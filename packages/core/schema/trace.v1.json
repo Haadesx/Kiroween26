@@ -95,7 +95,7 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["i", "key", "node", "t"],
-        "properties": { "i": { "type": "integer", "minimum": 0 }, "key": { "$ref": "#/definitions/key" }, "node": { "type": "string" }, "t": { "type": "number", "minimum": 0 } }
+        "properties": { "i": { "type": "integer", "minimum": 1 }, "key": { "$ref": "#/definitions/key" }, "node": { "type": "string" }, "t": { "type": "number", "minimum": 0 } }
       }
     },
     "findings": {

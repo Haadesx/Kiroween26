@@ -82,6 +82,9 @@ importers:
       '@tabquest/explorer':
         specifier: workspace:*
         version: link:../explorer
+      playwright:
+        specifier: ^1.65.2
+        version: 1.65.2
 
   packages/core:
     devDependencies:
