@@ -9,7 +9,9 @@
     <a class="skip-link" href="#settings">Skip to settings</a>
 
     <header class="site-header">
-      <a class="logo" id="logo" href="./" data-testid="logo">Hollow Hunters Supply</a>
+      <!-- Logo links to this page's own settings section: a fixture keeps the keyboard explorer
+           inside its own flow, never across to another page. -->
+      <a class="logo" id="logo" href="#settings" data-testid="logo">Hollow Hunters Supply</a>
       <p class="tagline">Gear for the things that go bump.</p>
     </header>
 
@@ -73,7 +75,7 @@
     </main>
 
     <footer class="site-footer">
-      <a href="../" data-testid="fixtures-link">All TabQuest fixtures</a>
+      <p>Hollow Hunters Supply · a TabQuest keyboard fixture</p>
     </footer>
 
     <dialog class="dialog" id="familiar-dialog" data-testid="familiar-dialog" aria-labelledby="familiar-title">
