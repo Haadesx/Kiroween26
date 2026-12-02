@@ -14,10 +14,12 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 
 ## Shot 1 — 0:00–0:05 · The contrast (hook)
 
-- **On screen:** split screen, no voice for the first second. Left: axe on `/fixtures/cursed-checkout/` — **0
-  violations**, large. Right: the same page with the "Join the Coven" modal open, focus ring stuck on Email, the "×"
-  visibly not focused. Caption: _passes axe. cannot check out._
-- **VO:** "This checkout passes axe with zero violations. A keyboard user cannot buy anything."
+- **On screen:** split screen, no voice for the first second. Left: the axe result for `/fixtures/cursed-checkout/` —
+  **0 serious or critical violations on load** (WCAG 2 A/AA tags, as the fixture suite asserts), large. Right: the same
+  page with the "Join the Coven" modal open, focus ring stuck on Email, the "×" visibly not focused. Caption:
+  _axe: 0 serious/critical on load. cannot check out._
+- **VO:** "This checkout passes axe with zero serious or critical violations on load. A keyboard user cannot buy
+  anything."
 
 ## Shot 2 — 0:05–0:18 · Why the scan misses it
 
@@ -51,8 +53,10 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 
 - **On screen:** `/fixtures/cursed-checkout/?fixed=1`, keyboard only: **6 × Tab** to _Checkout_ → **Enter** → **Escape**
   (focus returns to _Checkout_) → **3 × Tab** to _Place order_ → **Enter** → "Order placed". Then terminal:
-  `pnpm tabquest codegen traces/cursed.json --out tests/generated` → `pnpm exec playwright test tests/generated` —
-  red on the cursed page. Cut, same spec with `TABQUEST_TASK_URL='…/cursed-checkout/?fixed=1'` — green.
+  `pnpm tabquest codegen traces/cursed.json --out tests/generated`, then the red run **against the port this session
+  uses**: `TABQUEST_BASE_URL=http://localhost:4731/ pnpm exec playwright test tests/generated` — red on the cursed page.
+  Cut, same spec pointed at the fixed page with the full URL:
+  `TABQUEST_TASK_URL='http://localhost:4731/cursed-checkout/?fixed=1' pnpm exec playwright test tests/generated` — green.
 - **VO:** "Here's the fixed page. Escape closes the promo, focus returns to the checkout button, Place order is a real
   button, and the order completes with the keyboard alone. TabQuest exports the finding as a Playwright test. Red
   against the broken page, green against the fixed one. A bug report that can't rot."
@@ -69,8 +73,9 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 
 - **If issue #99 has landed** (the red→green recording): **On screen:** Kiro with the `cursed-checkout-trap-fix` spec
   open; the hook fires on save and replays `traces/golden/cursed-checkout.trace.json`; terminal goes red → green.
-  **VO:** "The bugfix spec lives in Kiro. I asked for the fix, Kiro wrote it, and a Kiro hook replayed the audit on
-  save — red to green, with nobody touching a mouse."
+  **VO:** "Kiro wrote the bugfix spec, and a Kiro hook replayed the audit on save — red to green, with nobody touching
+  a mouse." Do **not** say "Kiro wrote the fix" on the strength of the hook replay: authorship needs a Kiro-authored
+  implementation commit and a `KIRO_LOG` row for it, and neither issue #99 nor a hook run establishes that on its own.
 - **Otherwise** (today's state): **On screen:** the backwards-wisp spec in Kiro (`.kiro/specs/backwards-wisp`), then a
   fast cut of its property tests passing (`pnpm --filter @tabquest/web test`), and the Kiro Power loading in
   `kiro-cli`. **VO:** "Kiro wrote this feature from a spec: requirements, then eight correctness properties, then the
@@ -121,10 +126,13 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 ## Narration notes
 
 - Say "bounded keyboard audit", never "WCAG compliant" or "certified".
-- Say "axe" and "zero axe violations"; do not cite a Lighthouse result — we have not recorded one.
+- Say "axe" and "zero serious or critical violations **on load**" (WCAG 2 A/AA tags) — that is what the fixture suite
+  and the smoke check assert. Never say "zero violations" unqualified, and do not cite a Lighthouse result: we have not
+  recorded one.
 - Say "intentional loop" for the settings dialog, never "trap".
 - Say "no traps, no blocked paths" for the self-audit only because the dogfood run on `dev` is green (run
   [46870071882](https://github.com/Haadesx/Kiroween26/actions/runs/46870071882): one `completed`, zero trap/blocked).
-- Do not say Kiro wrote the bugfix unless issue [#99](https://github.com/Haadesx/Kiroween26/issues/99) has landed and
-  `docs/KIRO_LOG.md` has the row for it.
+- Do not say Kiro wrote the bugfix unless `docs/KIRO_LOG.md` has a row for the implementation itself. A hook replay, or
+  issue [#99](https://github.com/Haadesx/Kiroween26/issues/99) closing, establishes that the audit ran — not who wrote
+  the fix.
 - The word "haunted" belongs to the visuals, not the claims: keep the technical sentences plain.

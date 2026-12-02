@@ -31,13 +31,16 @@ ls traces/golden/                 # see "goldens" below
   Settings 2; recorded by the _Golden traces_ workflow, committed by the bot). The **deployed** app can lag a deploy behind
   `dev`: if a task still says "Not recorded yet", run `gh workflow run deploy.yml --ref dev` and wait for Pages, then
   confirm each task shows a trace before recording Shots 3 and 4.
-- **Kiro evidence is real and recorded:** `docs/KIRO_LOG.md` has **fifteen rows**, each with a session id and a commit —
+- **Kiro evidence is real and recorded:** `docs/KIRO_LOG.md` has **fifteen rows**, each with a surface and a commit —
   from the `kiro-cli` + Playwright MCP walk that got trapped in "Join the Coven" (`docs/kiro-evidence/`), through the
   backwards-wisp spec and its property tests (#75), the Kiro Power (#84), the `trap-hunter` run (#91), the Windows hook
-  fix (#90) and the reusable Action (#95). Kiro pieces still **pending**: the on-screen red→green replay of the bugfix
-  spec (issue #99).
+  fix (#90) and the reusable Action (#95). Two of those rows (the Kiro 3.7/3.8 trap walk and the Power activation) carry
+  a surface and a commit but no session id — the CLI printed none for them — so do not invent one. Kiro pieces still
+  **pending**: the on-screen red→green replay of the bugfix spec (issue #99).
 - **Write-up in review:** `docs/KIRO_WRITEUP.md` is PR #92, still open, so the site footer's "Kiro write-up" link 404s
-  until it merges. Not yours to write — ask the orchestrator/teammate.
+  until it merges. Not yours to write — ask the orchestrator/teammate. If PR #100 lands first, the footer gains a link
+  to `docs/KIRO_LOG.md`; that is a different link and does not replace the write-up, which stays "in review" here
+  until #92 merges.
 
 ---
 
@@ -73,7 +76,8 @@ after pasting.
 ```
 The tools we reached for check the wrong layer. axe reads the markup and tells you the page is fine; it never presses
 Tab. So we built the shop we were afraid of: a potion store with a "Join the Coven" promo that wraps Tab inside itself,
-swallows Escape and offers a mouse-only "x" to close. It passes axe with zero violations. A keyboard user cannot leave
+swallows Escape and offers a mouse-only "x" to close. It passes axe with zero serious or critical violations on load.
+A keyboard user cannot leave
 the modal, and if they somehow did, "Place order" is a div so they cannot buy anything either. That gap is the whole
 product: automation tests rules, not journeys.
 
@@ -104,14 +108,18 @@ a visitor can watch their own keyboard trail — "your path, not an audit" — b
 (press Escape twice; the second one is the demo's, not the shop's). The CLI generates Playwright tests for supported
 dialog traps and for completed goals; each trace retains every finding, so the report is complete even where the
 generator does not synthesise a test.
+
+The repository root is also a composite GitHub Action: point it at your own task files and a preview URL and it fails
+the pull request when the journey traps or blocks, uploading the trace and the generated Playwright test. It was built
+from a Kiro spec and dogfooded on our own fixtures (docs/ACTION.md).
 ```
 
 **How we built it**
 
 ```
 A pnpm monorepo in TypeScript, Node 22. apps/fixtures holds three static Vite pages: the cursed checkout, the same
-page with ?fixed=1, and a correctly built native dialog settings page — all three pass axe with zero violations, which
-is the point. packages/explorer holds the recorder, the two-level bounded explorer, the trace writer and the code
+page with ?fixed=1, and a correctly built native dialog settings page — all three pass axe with zero serious or critical
+violations on load, which is the point. packages/explorer holds the recorder, the two-level bounded explorer, the trace writer and the code
 generator. packages/core holds the graph and classifier core: state hashing, Tarjan SCCs, classification, predicates,
 shortest replay, with property-based tests at 200 fast-check runs per property. packages/cli is tabquest explore |
 replay | codegen. apps/web is React 19 + SVG: task picker, maze, nonvisual trace, replay controls, findings.
@@ -185,9 +193,8 @@ run.
 
 ```
 Firefox and WebKit runs, since tab order and dialog focus differ at the edges. Traps in iframes and shadow DOM, both
-currently out of scope. A GitHub Action that audits a PR preview against a task file and comments with the trace.
-Richer predicates (element visibility, ARIA state) so a task can express more than text and URL. Recording a
-before/after pair per fix and treating the red-to-green transition as the regression signal.
+currently out of scope. Richer predicates (element visibility, ARIA state) so a task can express more than text and URL.
+Recording a before/after pair per fix and treating the red-to-green transition as the regression signal.
 ```
 
 ### 1.3 "How this was made" field (if the form has one)
@@ -199,10 +206,12 @@ engineer and independent reviewer: it designed the two-level explorer and the de
 wrote the follow-up fixes; the explorer itself, the AT1-AT4 harness and the golden-trace pipeline were implemented by
 DeepSeek workers against that design. The Kiro steering files and specs in .kiro/ were written by those agents in
 Kiro's formats, and the classifier core was implemented against those specs. docs/KIRO_LOG.md is the canonical record
-of work done inside Kiro itself and lists only sessions that really happened - so far one: a kiro-cli + Playwright MCP
-session that walked the deployed checkout and got trapped, with its transcript and screenshot in docs/kiro-evidence/.
-We would rather say that than claim credit Kiro has not earned. Every commit names the tool that wrote it in its
-Built-With trailer.
+of work done inside Kiro itself and lists only sessions that really happened: fifteen rows, with session ids and
+commits - from the kiro-cli + Playwright MCP walk that got trapped in the shop (transcript and screenshot in
+docs/kiro-evidence/), through the backwards-wisp spec and its eight property tests, the Kiro Power, the trap-hunter
+agent run and the Windows hook fix, to the reusable GitHub Action. One thing is still pending and is not claimed: the
+on-screen red-to-green replay of the bugfix spec (issue #99). We would rather say that than claim credit Kiro has not
+earned. Every commit names the tool that wrote it in its Built-With trailer.
 ```
 
 ### 1.4 Best Student Project fields

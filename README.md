@@ -34,8 +34,8 @@ real keystrokes and fails the job on a trap or a blocked task. Inputs and the fu
 ## What it does
 
 axe checks markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an
-intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero violations while a
-keyboard user cannot close the promo modal and cannot buy anything.
+intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero serious or critical violations
+and still trap a keyboard user in a promo modal they cannot close.
 
 TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus
 position, builds a graph of where each key sends you, and shows the exact step where the journey dies.
@@ -179,7 +179,7 @@ the earlier 180 s budget truncated on the runner ([#96](https://github.com/Haade
 ## How Kiro was used
 
 Kiro did real work here, not decoration. Every row below is a session in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md)
-(fifteen rows), with the session id and the commit it produced:
+(fifteen rows), with the session id where the CLI printed one and the commit it produced:
 
 - **Trap walk (G-14, `590ed99`, PR #69).** `kiro-cli` 3.8.1 drove the Playwright MCP through the deployed Cursed
   Checkout with the keyboard and got stuck in "Join the Coven". Transcript and screenshot:
@@ -198,13 +198,16 @@ Kiro did real work here, not decoration. Every row below is a session in [`docs/
 - **Windows hook fix (G-39, PR #90).** Kiro rewrote the four hook matchers separator-agnostically and extended
   `scripts/check-hooks.mjs` with POSIX and Windows path checks (`sess_2936a173`, `f48a941`).
 
-**Who wrote the files in Kiro's formats.** The specs, steering files, hooks, agent definition and Power manifest were
-written by our AI agent team, not by Kiro: `hades-ds-kiro-specs` and `hades-ds-kiro-extras` (`Built-With: deepseek`,
-PRs [#44](https://github.com/Haadesx/Kiroween26/pull/44) and [#63](https://github.com/Haadesx/Kiroween26/pull/63)),
-validated against the Kiro v1 reference; the graph/classifier core in `packages/core/src/**` was implemented by
-DeepSeek workers against `focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker
-too. Every commit carries a `Built-With:` trailer naming the tool that actually ran, and
-[`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of what happened inside Kiro.
+**Who wrote the files in Kiro's formats.** Not all of them were Kiro's. The original steering files, the three early
+specs (`focus-graph-core`, `keyboard-explorer`, `haunted-ui`), the bugfix spec, the four hooks and the `trap-hunter`
+agent were written by `hades-ds-kiro-specs` and `hades-ds-kiro-extras` (`Built-With: deepseek`, PRs
+[#44](https://github.com/Haadesx/Kiroween26/pull/44) and [#63](https://github.com/Haadesx/Kiroween26/pull/63)) against
+the Kiro v1 reference; the graph/classifier core in `packages/core/src/**` was implemented by DeepSeek workers against
+`focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker too. The later artefacts —
+`backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite — were produced in Kiro sessions, and
+their commits say `kiro-spec`, `kiro-pbt`, `kiro-cli` or `kiro-hook`. Two `KIRO_LOG` rows (the trap walk and the Power
+activation) carry no session id because the CLI printed none. Every commit carries a `Built-With:` trailer naming the
+tool that actually ran, and [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of what happened inside Kiro.
 
 **Artefacts on `dev`:** five steering files in [`.kiro/steering/`](.kiro/steering); six requirements-first specs in
 [`.kiro/specs/`](.kiro/specs) — [`focus-graph-core`](.kiro/specs/focus-graph-core),

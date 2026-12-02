@@ -8,7 +8,7 @@ Repo: <https://github.com/Haadesx/Kiroween26> · Demo: <https://haadesx.github.i
 ## Inspiration
 
 The tools we reached for check the wrong layer. axe reads the markup and tells you the page is fine; it never presses Tab. So we built the shop we were afraid of: a potion store with a "Join the
-Coven" promo that wraps Tab inside itself, swallows Escape and offers a mouse-only "×" to close. It passes axe with zero violations. A keyboard user cannot leave the modal, and if they somehow did, "Place order" is a `<div>` — so
+Coven" promo that wraps Tab inside itself, swallows Escape and offers a mouse-only "×" to close. It passes axe with zero serious or critical violations on load. A keyboard user cannot leave the modal, and if they somehow did, "Place order" is a `<div>` — so
 they cannot buy anything either. That gap is the whole product: automation tests rules, not journeys.
 
 The Costume Contest framing came second, and honestly it helped. A keyboard trap _is_ a haunted room: you keep walking,
@@ -51,7 +51,7 @@ from a Kiro spec and dogfooded on our own fixtures (`docs/ACTION.md`).
 A pnpm monorepo in TypeScript, Node 22:
 
 - `apps/fixtures` — three static Vite pages: the cursed checkout, the same page with `?fixed=1`, and a correctly built
-  native `<dialog>` settings page. All three pass axe with zero violations, which is the point.
+  native `<dialog>` settings page. All three pass axe with zero serious or critical violations on load, which is the point.
 - `packages/explorer` — the recorder, the two-level bounded explorer, the trace writer and the code generator.
 - `packages/core` — the graph/classifier core: state hashing, Tarjan SCCs, classification, predicates, shortest replay.
   Property-based tests with fast-check at 200 runs per property.
