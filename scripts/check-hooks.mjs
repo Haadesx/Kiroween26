@@ -37,6 +37,50 @@ const HOOK_KEYS = ['name', 'description', 'trigger', 'matcher', 'action', 'timeo
 // Kiro's documented ceiling for a command action, in seconds.
 const MAX_TIMEOUT_SECONDS = 300;
 
+// Kiro CLI (verified on 3.8.1, Windows) sends PostFileSave hooks JSON on stdin with an ABSOLUTE
+// `file_path`, e.g. D:\Projects\TabQuest\Kiroween26\packages\core\src\scc.ts, and tests `matcher`
+// as an UNANCHORED regex against it. A matcher like "^packages/core/src/" therefore never matches:
+// the path is absolute and Windows separators are backslashes, so the hook silently never fires.
+// Every matcher must accept both separators and must not rely on a leading `^`. This table pins
+// that: one sample inside each hook's target folder (POSIX and Windows form) and one outside it.
+const MATCHER_SAMPLES = {
+  'contracts.json': {
+    inside: ['/home/dev/Kiroween26/packages/core/src/types.ts', 'D:\\Projects\\TabQuest\\Kiroween26\\packages\\core\\src\\types.ts'],
+    outside: 'packages/core/src/scc.ts',
+  },
+  'core-tests.json': {
+    inside: ['/home/dev/Kiroween26/packages/core/src/scc.ts', 'D:\\Projects\\TabQuest\\Kiroween26\\packages\\core\\src\\scc.ts'],
+    outside: 'apps/web/src/App.tsx',
+  },
+  'web-a11y.json': {
+    inside: ['/home/dev/Kiroween26/apps/web/src/App.tsx', 'D:\\Projects\\TabQuest\\Kiroween26\\apps\\web\\src\\App.tsx'],
+    outside: 'packages/core/src/scc.ts',
+  },
+  'fixture-replay.json': {
+    inside: ['/home/dev/Kiroween26/apps/fixtures/src/main.ts', 'D:\\Projects\\TabQuest\\Kiroween26\\apps\\fixtures\\src\\main.ts'],
+    outside: 'apps/web/src/App.tsx',
+  },
+};
+
+function checkMatcherSamples(file, hook, where) {
+  const samples = MATCHER_SAMPLES[file];
+  if (samples === undefined) return warn(where, `no entry in MATCHER_SAMPLES for ${file}`);
+  if (typeof hook.matcher !== 'string') return fail(where, 'matcher is required so the hook is scoped to its folder');
+  let re;
+  try {
+    re = new RegExp(hook.matcher);
+  } catch {
+    return; // already reported as invalid
+  }
+  for (const path of samples.inside) {
+    if (!re.test(path)) fail(where, `matcher does not match ${path} (Kiro sends absolute paths, Windows uses backslashes)`);
+  }
+  // The outside sample is checked in POSIX and Windows form too.
+  for (const path of [samples.outside, `/home/dev/Kiroween26/${samples.outside}`, `D:\\x\\${samples.outside.replaceAll('/', '\\')}`]) {
+    if (re.test(path)) fail(where, `matcher must not match ${path}`);
+  }
+}
+
 const errors = [];
 const warnings = [];
 const lines = [];
@@ -295,6 +339,7 @@ for (const file of files) {
   document.hooks.forEach((hook, index) => {
     hookCount += 1;
     validateHook(`${path} hooks[${index}]`, hook, packages, rootScripts);
+    if (isObject(hook)) checkMatcherSamples(file, hook, `${path} hooks[${index}]`);
   });
 }
 
