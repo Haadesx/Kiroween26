@@ -52,5 +52,6 @@ describe('Maze properties', () => {
       ),
       RUNS,
     );
-  });
+    // 200 full Maze renders under jsdom take more than vitest's 5 s default on the CI runner.
+  }, 60_000);
 });
