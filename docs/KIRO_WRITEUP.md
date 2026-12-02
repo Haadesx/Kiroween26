@@ -135,7 +135,7 @@
 
 On the second day, Kiro took over most of the remaining development work. Each item has its own issue and PR, Kiro wrote every line, and each PR went through the same Codex review as the rest of the repo. Items marked *(PR open)* were still in review when this was written.
 
-- **Kiro-authored PBT for the core classifier** (#115, *(PR open)*):
+- **Kiro-authored PBT for the core classifier** (#115, merged):
   - It extends the spec (Requirement 16, Properties 11–16) with SCC checked against brute force, escapable rings, truncation, a trap witness from an independent walker, `shortestReplay` checked against BFS, and `stateHash`.
   - Kiro **mutation-checked its own suite** against deliberately broken classifiers, and added a textbox control after one mutant survived.
   - When #108 made the trap rule stricter (recovery reachability), two of the ten properties failed. That was a rule change, not a bug, so Kiro rewrote Properties 12 and 14 against the new Decision and killed six classifier mutants. Codex then found two more mutants that survived. Kiro made P14 compare reported and expected traps in both directions and added a re-entry case to P12, and both mutants now fail.
@@ -146,7 +146,7 @@ On the second day, Kiro took over most of the remaining development work. Each i
 - **AT5 as an automated test** (#127, merged):
   - The generated Playwright spec is run by the real test runner: red on the cursed checkout, green on the fixed one.
   - Bound tests show each exploration limit truncates and never yields a trap. The timeout test is deterministic, with no sleeps.
-- **Spec sync** (#124, *(PR open)*): Kiro audited the three original specs against the shipped code in spec mode, fixed the drift, and filed what it couldn't settle as #123. For example, steering says "never autoplay" while the app autoplays. After #108 it rewrote the trap clauses. Codex review then caught two clauses that still contradicted the shipped code, the blur exit and iframe boundaries, and Kiro also brought the CLI exit-3 rules in line with #109.
+- **Spec sync** (#124, *(PR open)*): Kiro audited the three original specs against the shipped code in spec mode, fixed the drift, and filed what it couldn't settle as #123. For example, steering says "never autoplay" while the app autoplays. After #108 it rewrote the trap clauses. Codex review then caught two clauses that still contradicted the shipped code, the blur exit and iframe boundaries, and Kiro also brought the CLI exit-3 rules in line with #109. A second round scoped the same-document focus-loss rule so it no longer contradicted the explorer's inconclusive disclosures. Kiro then merged #115 into it, keeping both PRs' requirement blocks.
 - **Steering v2** (#116, merged): all five steering files revised with lessons from real sessions, plus `testing.md`.
 - **Two more custom agents:**
   - `provenance-auditor` (#117, merged) audits `KIRO_LOG.md` against git. Its first verdicts were partly wrong. A reviewer caught that, Kiro corrected the policy, and the agent now enforces read-only with **V3 permission rules**, so it runs headless with no trust flags. Both transcripts are kept.
@@ -156,6 +156,7 @@ On the second day, Kiro took over most of the remaining development work. Each i
   - the action installs its own pnpm, so it no longer depends on the consumer's pnpm version;
   - a missing task path fails loudly;
   - CLI exit 3 is handled.
+- **Evidence encoding repair** (#139, merged): Kiro found that text captured through the Windows console (code page 437) had been saved as mojibake in the a11y-reviewer evidence. It restored 26 characters by the exact cp437-to-UTF-8 inverse and added a note to the file. Codex caught one two-byte sequence that the first scan missed, and Kiro widened the scan to catch both forms.
 - **Windows test infrastructure** (#135, merged): the explorer acceptance runner could not start `pnpm.cmd` on Windows (#128). Kiro fixed the spawn and the process-tree cleanup for Windows only. Codex asked for `taskkill` to be called by absolute path with its result checked, and then approved.
 - **TabQuest Patrol v1.1** (Crew app): Crew notifications for new traps only, via the gateway's `state.notify`, with Hypothesis properties. A **Draft fix** dialog that itself follows the keyboard-trap fix patterns.
 
