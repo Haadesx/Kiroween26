@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { Trace } from '@tabquest/core';
 import { Maze } from './Maze';
+import { layoutMaze } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
@@ -137,18 +138,22 @@ describe('finding markers', () => {
       'trap',
     ]);
     expect(svg.textContent).toContain('No keyboard exit');
-    expect(svg.textContent).toContain('Warded loop — Esc door');
+    // This synthetic loop has no edge leaving it, so the drawing must not promise a key.
+    expect(svg.textContent).toContain('Warded loop — keyboard exit');
+    const loopDecor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(loopDecor.map((group) => group.textContent).join(' ')).toContain('exit');
     expect(svg.textContent).toContain('Completed: lantern path to the exit');
     expect(svg.textContent).toContain('Focus lost: no visible focus');
     for (const marker of markers) {
       expect(marker.querySelector('title')?.textContent?.trim().length).toBeGreaterThan(0);
     }
 
-    // Decorations the text labels point at: a warded circle with an Esc door, lanterns and an exit
-    // door, a fog patch, and the trap's carved rune.
+    // Decorations the text labels point at: a warded circle with a key-labelled door (this loop
+    // proves no key, so the door stays neutral), lanterns and an exit door, a fog patch, and the
+    // trap's carved rune.
     const loop = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
     expect(loop.some((group) => group.querySelector('ellipse') !== null)).toBe(true);
-    expect(loop.map((group) => group.textContent).join(' ')).toContain('Esc');
+    expect(loop.map((group) => group.textContent).join(' ')).toContain('exit');
     const completed = svg.querySelector('[data-testid="finding-decor"][data-kind="completed"]');
     expect(completed?.querySelectorAll('circle').length).toBeGreaterThan(0);
     expect(completed?.querySelector('rect')).toBeTruthy();
@@ -209,6 +214,249 @@ describe('backwards focus arrow', () => {
     renderMaze(4);
 
     expect(screen.getByTestId('maze-svg').textContent).not.toContain('Focus jumped backwards');
+  });
+});
+
+interface ScreenSpec {
+  url: string;
+  dialog: string | null;
+  variants: { macro: string; names: string[] }[];
+}
+
+/** A small trace shaped like a real recording: one screen, several focusable-set variants. */
+function syntheticTrace(screens: ScreenSpec[], stepNodes: string[]): Trace {
+  const nodes: Trace['nodes'] = {};
+  const macros: Trace['macros'] = {};
+  const edges: Trace['edges'] = [];
+  for (const screen of screens) {
+    for (const variant of screen.variants) {
+      macros[variant.macro] = {
+        url: screen.url,
+        openDialogs: screen.dialog === null ? [] : [screen.dialog],
+        expanded: [],
+        focusableHash: `${variant.macro}-hash`,
+      };
+      variant.names.forEach((name, index) => {
+        const node = `${variant.macro}#${index}`;
+        nodes[node] = {
+          macro: variant.macro,
+          focus: {
+            selector: `#${node}`,
+            role: 'button',
+            name,
+            tag: 'button',
+            inDialog: screen.dialog,
+            rect: null,
+            visibleFocus: true,
+            isBody: false,
+          },
+        };
+        if (index > 0) edges.push({ from: `${variant.macro}#${index - 1}`, key: 'Tab', to: node });
+      });
+      edges.push({ from: `${variant.macro}#${variant.names.length - 1}`, key: 'Tab', to: `${variant.macro}#0` });
+    }
+  }
+  return {
+    schema: 'tabquest.trace/v1',
+    task: {
+      id: 'synthetic',
+      title: 'Synthetic screens',
+      startUrl: '/',
+      goal: { type: 'textVisible', text: 'done' },
+      keys: ['Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape'],
+      bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+    },
+    recordedAt: '2026-12-02T00:00:00.000Z',
+    engine: 'playwright',
+    browser: 'test',
+    nodes,
+    macros,
+    edges,
+    steps: stepNodes.map((node, index) => ({ i: index + 1, key: 'Tab' as const, node, t: index * 100 })),
+    findings: [],
+    stats: {
+      macroStates: Object.keys(macros).length,
+      nodes: Object.keys(nodes).length,
+      presses: stepNodes.length,
+      ms: 0,
+      truncated: false,
+    },
+  };
+}
+
+/** A two-node dialog ring with one edge leaving it, to prove the ward names the real key. */
+function loopFixture(exitKey: 'Escape' | 'Enter' | 'Space' | null, exitRole: 'button' | 'textbox' = 'button'): Trace {
+  const trace = syntheticTrace(
+    [
+      { url: '/coven/', dialog: 'Join the Coven', variants: [{ macro: 'v0', names: ['Email', 'Join'] }] },
+      { url: '/coven/', dialog: null, variants: [{ macro: 'page', names: ['Logo'] }] },
+    ],
+    ['v0#0'],
+  );
+  const nodes = structuredClone(trace.nodes);
+  const email = nodes['v0#0'];
+  if (email !== undefined) email.focus.role = exitRole;
+  const edges = [...trace.edges];
+  if (exitKey !== null) edges.push({ from: 'v0#0', key: exitKey, to: 'page#0' });
+  return {
+    ...trace,
+    nodes,
+    edges,
+    findings: [
+      {
+        kind: 'intentional-loop',
+        nodes: ['v0#0', 'v0#1'],
+        container: 'Join the Coven',
+        replay: [],
+        explanation: 'loop',
+      },
+    ],
+  };
+}
+
+describe('warded loop exits', () => {
+  it('shows an Esc door when Escape is the edge that leaves', () => {
+    render(<Maze trace={loopFixture('Escape')} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — Esc door');
+    expect(marker?.querySelector('title')?.textContent).toContain('Escape leaves it');
+    const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(decor.map((group) => group.textContent).join(' ')).toContain('Esc');
+  });
+
+  it('shows the Enter glyph when Enter on a button is what leaves', () => {
+    render(<Maze trace={loopFixture('Enter', 'button')} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — Enter door');
+    expect(marker?.querySelector('title')?.textContent).toContain('Enter leaves it');
+    const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(decor.map((group) => group.textContent).join(' ')).toContain('⏎');
+  });
+
+  it('stays neutral when Enter on a textbox is not a real exit', () => {
+    render(<Maze trace={loopFixture('Enter', 'textbox')} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — keyboard exit');
+    expect(marker?.querySelector('title')?.textContent).toContain('shows a keyboard exit');
+  });
+
+  it('counts every proven exit instead of naming one', () => {
+    const trace = loopFixture('Escape');
+    const second = loopFixture('Space');
+    const both: Trace = {
+      ...trace,
+      edges: [...trace.edges, ...second.edges.filter((edge) => edge.key === 'Space')],
+    };
+    render(<Maze trace={both} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — 2 exits');
+    expect(marker?.querySelector('title')?.textContent).toContain('Escape, Space');
+  });
+});
+
+describe('scaling to real traces', () => {
+  it('wraps the drawing in a focusable scroll viewport and never shrinks the type', () => {
+    const { svg } = renderMaze(0);
+    const viewport = screen.getByTestId('maze-viewport');
+    const layout = layoutMaze(sample);
+
+    expect(viewport.getAttribute('tabindex')).toBe('0');
+    expect(viewport.getAttribute('role')).toBe('group');
+    expect(viewport.getAttribute('aria-label')).toMatch(/scroll/i);
+    // width:100% with min-width = the viewBox width means the scale never drops below 1:1.
+    expect(svg.style.minWidth).toBe(`${layout.width}px`);
+  });
+
+  it('draws variant rings and folds near-duplicates behind a +N badge', () => {
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: 'Join the Coven',
+          variants: [
+            { macro: 'v0', names: ['Email', 'Join'] },
+            { macro: 'v1', names: ['Email', 'Join', 'Close'] },
+            { macro: 'v2', names: ['Email', 'Join', 'Close', 'Cancel'] },
+            { macro: 'v3', names: ['Email', 'Join', 'Close', 'Cancel', 'Back'] },
+          ],
+        },
+      ],
+      ['v0#0', 'v0#1'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const room = svg.querySelector('[data-testid="maze-room"]');
+
+    expect(room?.getAttribute('data-variants')).toBe('2');
+    expect(room?.getAttribute('data-folded')).toBe('2');
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(2);
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')[0]?.getAttribute('data-visited')).toBe('true');
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')[1]?.getAttribute('data-visited')).toBe('false');
+
+    const folded = svg.querySelector('[data-testid="maze-folded"]');
+    expect(folded?.textContent).toContain('+2 variants');
+    expect(folded?.querySelector('title')?.textContent).toContain('2 near-duplicate');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('2 near-duplicate variants folded');
+  });
+
+  it('keeps a <title> for every node, including the folded ones', () => {
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: null,
+          variants: [
+            { macro: 'a', names: ['Logo', 'Checkout'] },
+            { macro: 'b', names: ['Logo', 'Checkout', 'Promo'] },
+            { macro: 'c', names: ['Logo', 'Checkout', 'Promo', 'Close'] },
+          ],
+        },
+      ],
+      ['a#0', 'a#1'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+
+    for (const node of Object.keys(trace.nodes)) {
+      const group = svg.querySelector(`[data-node="${node}"]`);
+      expect(group, `node ${node} must be present in the drawing`).toBeTruthy();
+      expect(group?.querySelector('title')?.textContent?.trim().length, `node ${node} needs a title`).toBeGreaterThan(
+        0,
+      );
+    }
+    // The folded variant is drawn as a badge plus one described group per hidden node.
+    const layout = layoutMaze(trace);
+    const foldedNodes = layout.rooms.reduce((total, room) => total + room.hiddenNodes, 0);
+    expect(foldedNodes).toBeGreaterThan(0);
+    expect(svg.querySelectorAll('[data-testid="maze-folded-node"]')).toHaveLength(foldedNodes);
+    const folded = svg.querySelector('[data-testid="maze-folded"]');
+    expect(folded?.querySelector('desc')?.textContent).toContain('Folded focus positions');
+  });
+
+  it('keeps the wisp on the step node across rooms on a multi-screen trace', () => {
+    const trace = syntheticTrace(
+      [
+        { url: '/checkout/', dialog: null, variants: [{ macro: 'page', names: ['Logo', 'Checkout'] }] },
+        { url: '/checkout/', dialog: 'Join the Coven', variants: [{ macro: 'coven', names: ['Email', 'Join'] }] },
+      ],
+      ['page#0', 'page#1', 'coven#0', 'coven#1'],
+    );
+    render(<Maze trace={trace} step={3} reducedMotion />);
+    const wisp = screen.getByTestId('wisp');
+
+    expect(wisp.getAttribute('data-node')).toBe('coven#0');
+    expect(wisp.getAttribute('data-macro')).toBe('coven');
+    const room = screen.getByTestId('maze-svg').querySelector('[data-room="coven"]');
+    expect(room).toBeTruthy();
+    expect(room?.querySelector('[data-node="coven#0"]')).toBeTruthy();
   });
 });
 
