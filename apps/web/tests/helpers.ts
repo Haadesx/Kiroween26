@@ -12,31 +12,15 @@ export function skipLink(page: Page): Locator {
 }
 
 export async function stepItems(page: Page): Promise<Locator> {
-  const hooked = page.locator('[data-testid="trace-steps"] li');
-  if ((await hooked.count()) > 0) return hooked;
-  return page.locator('main ol > li, main ul > li').filter({ hasText: /Step\s+\d+:/ });
+  return page.locator('[data-testid="trace-steps"] li');
 }
 
 export async function liveRegion(page: Page): Promise<Locator> {
-  const hooked = page.locator('[data-testid="live-region"]');
-  if ((await hooked.count()) > 0) return hooked.first();
-  const status = page.getByRole('status');
-  if ((await status.count()) > 0) return status.first();
-  return page.locator('[aria-live="polite"]').first();
+  return page.locator('[data-testid="live-region"]');
 }
 
 export async function taskPicker(page: Page): Promise<Locator> {
-  const hooked = page.locator('[data-testid="task-picker"]');
-  if ((await hooked.count()) > 0) {
-    const inner = hooked.first().locator('select, [role="radiogroup"]');
-    if ((await inner.count()) > 0) return inner.first();
-    return hooked.first();
-  }
-  const select = page.getByRole('combobox', { name: /task/i });
-  if ((await select.count()) > 0) return select.first();
-  const group = page.getByRole('group', { name: /task/i });
-  if ((await group.count()) > 0) return group.first();
-  return page.getByRole('combobox').first();
+  return page.getByRole('combobox', { name: 'Task', exact: true });
 }
 
 export function summonPause(page: Page): Locator {
@@ -56,10 +40,7 @@ export function showFix(page: Page): Locator {
 }
 
 export function tryItYourself(page: Page): Locator {
-  return page
-    .getByRole('button', { name: /^try it yourself\b/i })
-    .or(page.getByRole('link', { name: /^try it yourself\b/i }))
-    .first();
+  return page.getByRole('link', { name: /^try it yourself\b/i }).first();
 }
 
 export function highContrast(page: Page): Locator {
@@ -86,9 +67,7 @@ export async function currentStepNumber(page: Page): Promise<number> {
 }
 
 export async function findings(page: Page): Promise<Locator> {
-  const hooked = page.locator('[data-testid="findings"]');
-  if ((await hooked.count()) > 0) return hooked.first();
-  return page.getByRole('region', { name: /finding/i }).first();
+  return page.locator('[data-testid="findings"]');
 }
 
 /** Focus a control and operate it with the keyboard, as a keyboard user would. */

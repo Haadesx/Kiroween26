@@ -32,9 +32,10 @@ test('replay: three Step forwards advance aria-current three steps and the live 
 
   const announcementBefore = (await live.innerText()).replace(/\s+/g, ' ').trim();
 
-  // The shell highlights step 1 on load, so "three presses forward" means +3
-  // from wherever the cursor starts, not literally step 3.
+  // The shell marks step 1 current on load, so "three presses forward" means
+  // +3 from there, not literally step 3. Keep the model explicit.
   const start = await currentStepNumber(page);
+  expect(start, 'the shell marks the first step current on load').toBe(1);
   const total = await items.count();
   expect(start + 3, 'the trace has at least three steps after the current one').toBeLessThanOrEqual(
     total,

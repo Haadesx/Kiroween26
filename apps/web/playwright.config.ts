@@ -8,6 +8,9 @@ const BASE_URL = `http://localhost:${PORT}`;
 // product targets Chromium keyboard behaviour and the brief pins it.
 export default defineConfig({
   testDir: './tests',
+  // .pw.ts, not .spec.ts: vitest's default include also matches *.spec.ts, and
+  // this branch must pass `pnpm verify` on its own (before wp6's --dir src lands).
+  testMatch: '**/*.pw.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
