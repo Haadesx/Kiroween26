@@ -48,7 +48,6 @@ interface Observation {
 }
 
 interface ReverseMismatch {
-  macro: MacroId;
   from: NodeId;
   expected: NodeId;
   actual: NodeId;
@@ -115,7 +114,9 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       edgesByKey.set(marker, edge);
       edges.push(edge);
     }
-    if (sameDocument && nodes.get(to)!.focus.isBody && nodes.get(from)!.macro !== nodes.get(to)!.macro) {
+    const source = nodes.get(from)!;
+    const target = nodes.get(to)!;
+    if (sameDocument && !source.focus.isBody && target.focus.isBody && source.macro !== target.macro) {
       sameDocumentEdges.add(edge);
     }
   }
@@ -257,7 +258,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         if (next === null) return;
         addEdge(current, 'Shift+Tab', next.node, previous.timeOrigin === observation.timeOrigin);
         if (expected !== undefined && next.node !== expected) {
-          mismatches.push({ macro: state.id, from: current, expected, actual: next.node });
+          mismatches.push({ from: current, expected, actual: next.node });
         }
         if (next.macro !== state.id) {
           enqueue(next);
@@ -329,43 +330,28 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   /**
    * The frozen Finding shape has no mismatch kind and the explorer must not invent one, so a
-   * reverse-ring mismatch is disclosed inside the findings that cover that macro. Core still
+   * reverse-ring mismatch is disclosed inside the findings that cover that ring. Core still
    * decides every finding kind; this only appends observed evidence.
    */
-  function attachReverseMismatches(raw: Finding[], foldedMacros: Map<number, Set<MacroId>>): Finding[] {
-    const findings = raw.map((finding) => ({
-      ...finding,
-      nodes: [...finding.nodes],
-      replay: [...finding.replay],
-    }));
-    const byMacro = new Map<MacroId, ReverseMismatch[]>();
-    for (const mismatch of mismatches) {
-      const list = byMacro.get(mismatch.macro) ?? [];
-      list.push(mismatch);
-      byMacro.set(mismatch.macro, list);
-    }
-    for (const [macro, list] of byMacro) {
-      const detail = list
+  function attachReverseMismatches(findings: Finding[], foldedNodes: Map<number, Set<NodeId>>): Finding[] {
+    return findings.map((finding, index) => {
+      if (finding.kind !== 'trap' && finding.kind !== 'intentional-loop') return finding;
+      const ring = foldedNodes.get(index) ?? new Set(finding.nodes);
+      const detail = mismatches
+        .filter(({ from }) => ring.has(from))
         .map(
           (mismatch) =>
             `Shift+Tab from ${label(mismatch.from)} reached ${label(mismatch.actual)} but the Tab ring predicts ${label(mismatch.expected)}`,
         )
         .join('; ');
-      const recipients = findings.filter(
-        (finding, index) =>
-          foldedMacros.get(index)?.has(macro) || finding.nodes.some((node) => nodes.get(node)?.macro === macro),
-      );
-      for (const finding of recipients.length > 0 ? recipients : findings.slice(0, 1)) {
-        finding.explanation = `${finding.explanation} Reverse-ring mismatch: ${detail}.`;
-      }
-    }
-    return findings;
+      return detail ? { ...finding, explanation: `${finding.explanation} Reverse-ring mismatch: ${detail}.` } : finding;
+    });
   }
 
   function dedupeDialogRings(findings: Finding[]): Finding[] {
     const output: Finding[] = [];
     const byDialog = new Map<string, number>();
-    const foldedMacros = new Map<number, Set<MacroId>>();
+    const foldedNodes = new Map<number, Set<NodeId>>();
     for (const finding of findings) {
       if ((finding.kind === 'trap' || finding.kind === 'intentional-loop') && finding.container !== null) {
         const entries = finding.nodes.map((node) => nodes.get(node)!);
@@ -375,17 +361,17 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
           const key = JSON.stringify([finding.kind, [...urls][0], finding.container, controls]);
           const index = byDialog.get(key);
           if (index !== undefined) {
-            for (const entry of entries) foldedMacros.get(index)!.add(entry.macro);
+            for (const node of finding.nodes) foldedNodes.get(index)!.add(node);
             if (finding.replay.length < output[index]!.replay.length) output[index] = finding;
             continue;
           }
           byDialog.set(key, output.length);
-          foldedMacros.set(output.length, new Set(entries.map((entry) => entry.macro)));
+          foldedNodes.set(output.length, new Set(finding.nodes));
         }
       }
       output.push(finding);
     }
-    return attachReverseMismatches(output, foldedMacros);
+    return attachReverseMismatches(output, foldedNodes);
   }
 
   function sameDocumentFocusLoss(finding: Finding, graph: Graph): Finding[] {
@@ -491,9 +477,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) =>
-    finding.kind === 'focus-lost' ? sameDocumentFocusLoss(finding, graph) : [finding],
-  );
+  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) => {
+    if (finding.kind === 'focus-lost') return sameDocumentFocusLoss(finding, graph);
+    // The top-level recorder cannot distinguish any two focus positions inside the same iframe.
+    if (finding.kind === 'trap' && finding.nodes.every((node) => table[node]?.focus.tag === 'iframe')) return [];
+    return [finding];
+  });
   const findings = dedupeDialogRings(rawFindings);
   const steps = await recordSteps(findings);
 
