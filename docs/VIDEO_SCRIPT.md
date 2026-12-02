@@ -12,14 +12,14 @@ same static build.
 
 ## Shot 1 — 0:00–0:14 · The trap
 
-- **On screen:** `/fixtures/cursed-checkout/`. The cart, "Potions & Peril". Press **Tab** five times to reach
+- **On screen:** `/fixtures/cursed-checkout/`. The cart, "Potions & Peril". Tab to
   *Checkout*, press **Enter**, then **Escape** three times. The "Join the Coven" modal does not move.
-- **VO:** "This is a checkout that passes every automated accessibility scan. Zero violations. Now watch what happens
-  when you only have a keyboard."
+- **VO:** "This is a checkout that passes axe with zero violations. Now watch what happens when you only have a
+  keyboard."
 
 ## Shot 2 — 0:14–0:30 · The scan that says it is fine
 
-- **On screen:** split — the axe/Lighthouse result for the same URL ("0 violations"), then a close-up of the modal with
+- **On screen:** split — the axe result for the same URL (0 violations, wcag2a/2aa), then a close-up of the modal with
   the focus ring stuck on the Email field. Hover the non-focusable "×" so the viewer sees it is a `<div>`.
 - **VO:** "axe checks markup. It cannot tell you that this promo modal wraps Tab inside itself, swallows Escape, and
   hides its only close button behind a mouse click. Static tools test rules. Nobody tests the journey."
@@ -28,7 +28,7 @@ same static build.
 
 - **On screen:** `/` (TabQuest). Pick **Cursed Checkout** in the task picker, press **Summon** (or Space). The wisp
   walks the rooms; one room turns blood-red with the "No keyboard exit" sigil. Cut to the trace list scrolled to the
-  Escape step: *Step 9: Escape → focus stays on "Email" textbox in dialog "Join the Coven"*. Then the findings panel:
+  Escape step: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*. Then the findings panel:
   **trap in dialog "Join the Coven"**.
 - **VO:** "TabQuest does. I pick a task — reach 'Order placed' — and press Summon. These are real keystrokes, recorded
   in a real browser. The will-o'-the-wisp is focus, walking room to room. One room turns blood-red: no keyboard exit.
@@ -107,10 +107,15 @@ If that is not true on the day, the video simply omits it. The rest of the scrip
 5. **Captions** on, and keep on-screen text ≥ 18 px so it survives 1080p video compression.
 6. **Audio:** voice-over only, or music we have a licence for. No copyrighted tracks — hackathon rule.
 7. **Runtime check:** total under 3:00, ideally 2:45; trim Shot 6 first if long.
+8. **Red-to-green shot (Shot 5) needs the trap-collapse fix**: regenerate the spec from a fresh cursed trace and
+   confirm the fixed-page run is green before recording it. If it is still red, cut the second half of Shot 5 and
+   keep only "the spec is red on the broken page".
 
 ## Narration notes
 
 - Say "bounded keyboard audit", never "WCAG compliant" or "certified".
+- Say "axe" and "zero axe violations"; do not say "every automated scan" and do not cite a Lighthouse result — we have
+  not recorded one.
 - Say "intentional loop" for the settings dialog, never "trap".
 - Do not say Kiro built the fix unless the optional insert is used and `docs/KIRO_LOG.md` backs it.
 - The "We ran TabQuest on TabQuest" clause in Shot 7 is only true once the CI dogfood run (GOAL G-31) is green. Drop

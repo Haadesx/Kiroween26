@@ -7,10 +7,8 @@ Repo: <https://github.com/Haadesx/Kiroween26> · Demo: <https://haadesx.github.i
 
 ## Inspiration
 
-Every accessibility tool we reached for checks the wrong layer. axe, Lighthouse and Pa11y read the markup and tell you
-the page is fine; none of them presses Tab. So we built the shop we were afraid of: a potion store with a "Join the
-Coven" promo that wraps Tab inside itself, swallows Escape and offers a mouse-only "×" to close. It passes a static scan
-with zero violations. A keyboard user cannot leave the modal, and if they somehow did, "Place order" is a `<div>` — so
+The tools we reached for check the wrong layer. axe reads the markup and tells you the page is fine; it never presses Tab. So we built the shop we were afraid of: a potion store with a "Join the
+Coven" promo that wraps Tab inside itself, swallows Escape and offers a mouse-only "×" to close. It passes axe with zero violations. A keyboard user cannot leave the modal, and if they somehow did, "Place order" is a `<div>` — so
 they cannot buy anything either. That gap is the whole product: automation tests rules, not journeys.
 
 The Costume Contest framing came second, and honestly it helped. A keyboard trap *is* a haunted room: you keep walking,
@@ -32,7 +30,7 @@ position, builds a graph of where each key sends you, and classifies what it fin
 
 The web UI replays a recorded trace as a haunted maze of rooms and corridors: a will-o'-the-wisp marks the current focus,
 a trap is a blood-red room with a "No keyboard exit" sigil, an escapable loop is a purple ward, a blocked goal is a
-tombstone. Everything the maze shows is also a text trace ("Step 9: Escape → focus stays on 'Email' textbox in dialog
+tombstone. Everything the maze shows is also a text trace ("Escape → focus stays on 'Email' textbox in dialog
 'Join the Coven'"), announced in a live region, with the same information available to a screen reader. The CLI exports
 any finding as a deterministic `@playwright/test` file, so the audit leaves behind a regression test instead of a
 screenshot.

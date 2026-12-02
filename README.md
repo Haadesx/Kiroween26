@@ -6,7 +6,7 @@
 
 A Kiroween 2026 entry (Devpost, **Costume Contest**).
 
-axe, Lighthouse and Pa11y check markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an intentional modal loop needs behavioural judgement — so a checkout can pass every static scan while a keyboard user cannot close the promo modal and cannot buy anything. TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus position, builds a graph of where each key sends you, and shows the exact step where the journey dies.
+axe checks markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero violations while a keyboard user cannot close the promo modal and cannot buy anything. TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus position, builds a graph of where each key sends you, and shows the exact step where the journey dies.
 
 > **Bounded keyboard audit — not a WCAG certification.**
 
@@ -19,12 +19,12 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 
 1. Open the live URL. The banner states the scope: a bounded keyboard audit, not a WCAG certification.
 2. Pick **Cursed Checkout** in the task picker, then press **Summon** (or Space).
-3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Step 9: Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
+3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
 4. Switch to **Haunted Settings**. The same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap.
 5. Press **Try it yourself** to open the fixture in a new tab and walk into the trap with your own keyboard. axe still passes it.
 6. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
 
-The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI.
+The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. Until CI has published a task's trace, that task says "Not recorded yet", and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
 
 ## Local quickstart
 
@@ -32,6 +32,7 @@ Node 22+ and pnpm 10 (`corepack enable` if you do not have pnpm).
 
 ```sh
 pnpm install
+pnpm exec playwright install chromium         # the explorer and the e2e suites drive a real browser
 pnpm build
 pnpm --filter @tabquest/fixtures preview      # http://localhost:4173 in another terminal
 
@@ -129,16 +130,21 @@ We would rather say that than imply work Kiro did not do.
 - **The hosted demo is exactly as fresh as the last CI recording.** Tasks without a recorded trace say "Not recorded
   yet" rather than showing a fabricated map, and the sample trace that ships in `traces/sample/` is hand-written demo
   data, labelled as such in the UI.
+- **Export is the CLI, not (yet) the button.** `tabquest codegen` writes the test file today; the in-page "Export test"
+  button is still disabled with a note saying so.
 
 ## Tooling disclosure
 
 A two-person team, each running several coding agents. Claude Code (Opus) acted as orchestrator, architect, integrator
 and final reviewer. OpenCode workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex
 acted as senior engineer and independent reviewer: it built the two-level explorer, the determinism work and the
-golden-trace CI, and reviewed every pull request before it merged. The Kiro steering files and specs were authored by
-those agents in Kiro's own formats, as disclosed above. Coordination happened entirely through the repository: `GOAL.md`
-for the plan and claims, one issue per work item, pull requests with review comments, and commit trailers naming the
-tool that wrote each change. Nothing in this repository is copied from another project.
+golden-trace CI. Every pull request into `dev` is meant to pass its review, but Codex was offline for part of the build
+window, so pull requests #38–#47 were merged under the documented exception in `GOAL.md` — ds-review PASS plus a green
+integrated `verify:p1`, labelled `codex-review-pending`, with Codex reviewing them after merge and its findings becoming
+fix items. The Kiro steering files and specs were authored by those agents in Kiro's own formats, as disclosed above.
+Coordination happened entirely through the repository: `GOAL.md` for the plan and claims, one issue per work item, pull
+requests with review comments, and commit trailers naming the tool that wrote each change. Nothing in this repository is
+copied from another project.
 
 ## Progress
 
