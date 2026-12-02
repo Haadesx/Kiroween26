@@ -101,3 +101,45 @@ describe('invisible focus in the step sentence', () => {
     expect(stepAnnouncement(invisible, 1)).toContain('No visible focus indicator.');
   });
 });
+
+describe('navigation steps that end on the page body', () => {
+  const bodyTrace = () =>
+    syntheticTrace([
+      { name: 'Place order', role: 'button' },
+      { name: '', tag: 'body', role: null, isBody: true, macro: 'confirmation', url: '/cursed-checkout/confirmation/' },
+    ]);
+
+  it('says the page changed instead of naming an empty control', () => {
+    const trace = bodyTrace();
+
+    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).text).toBe(
+      'Step 2: Tab → the page changed; focus is on the page itself (no control focused) — now on /cursed-checkout/confirmation/',
+    );
+  });
+
+  it('drops the URL clause when the macro did not move', () => {
+    const trace = syntheticTrace([
+      { name: 'Place order', role: 'button' },
+      { name: '', tag: 'body', role: null, isBody: true },
+    ]);
+
+    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).text).toBe(
+      'Step 2: Tab → the page changed; focus is on the page itself (no control focused)',
+    );
+  });
+
+  it('reads as a sentence in the live region too', () => {
+    const trace = bodyTrace();
+
+    expect(stepAnnouncement(trace, 2)).toBe(
+      'Step 2 of 2: Tab. The page changed; focus is on the page itself (no control focused), now on /cursed-checkout/confirmation/.',
+    );
+  });
+
+  it('never marks a body step as a missing focus indicator', () => {
+    const trace = bodyTrace();
+
+    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).invisibleFocus).toBe(false);
+    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).isBody).toBe(true);
+  });
+});
