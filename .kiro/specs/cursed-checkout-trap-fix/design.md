@@ -148,22 +148,28 @@ it is owned by the browser, never mirrored in a variable.
 
 ## How TabQuest verifies the fix
 
-**AT3 — exploration says `completed`.** `tasks/cursed-checkout-fixed.task.json` targets `/cursed-checkout/?fixed=1`
-with `goal.textVisible: "Order placed"` and the five keys. `tabquest explore tasks/cursed-checkout-fixed.task.json
---base http://localhost:4173` (the manual preview port; the fixtures e2e suite uses 4273) must classify the run `completed` with zero `trap` and zero `blocked`
-findings. This is the same predicate that fails on the cursed URL, which is what makes the pair a
-before/after rather than two unrelated pages. On the cursed URL the promo's ring is a `trap` under the
-canonical definition in `GOAL.md:75`: the run is not truncated, the ring is not the page's top-level ring,
-and it has no qualifying exit (Escape is swallowed, the close control is not a button or link) and no path
-to the goal. Status: the explorer (G-20) and CLI (G-21) are landing on their own branches; until they are on
-`dev` the criterion is checked by the e2e below. An exploratory run by `wp5-cli` (2026-12-02, scratch
-worktree, no committed trace) reached `completed` in 7 keys with no `trap` observed, but it hit the 90 s bound
-(`TRUNCATED`, 17 macro states, 1846 presses), so it is evidence that the fixed page has a keyboard path to
-the goal — not AT3 evidence: a truncated trace cannot prove the absence of a trap. The acceptance line is
-`completed` with `stats.truncated === false`, or, if the bound is still reached, the honest wording is
-"completed, bound reached, no trap observed".
+**AT3 — exploration says `completed`.** `tasks/cursed-checkout-fixed.task.json` targets
+`/cursed-checkout/?fixed=1` with `goal.textVisible: "Order placed"` and the five keys.
+`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` (the manual preview
+port; the fixtures e2e suite uses 4273) must classify the run `completed` with zero `trap` and zero `blocked`
+findings and `stats.truncated === false`. This is the same predicate that fails on the cursed URL, which is
+what makes the pair a before/after rather than two unrelated pages.
 
-**AT5 — the exported spec goes red then green.** `tabquest codegen traces/…/cursed-checkout.json --out <dir>`
+On the cursed URL the promo's ring is a `trap` under the canonical definition in `GOAL.md` → Decisions,
+2026-12-02 — trap definition (canonical): the run is not truncated, the ring is not the page's top-level
+ring, and it has no qualifying exit (Escape is swallowed, the close control is not a button or link) and no
+path to the goal.
+
+Status, first hand on `dev` `ebcf270` (2026-12-02, fixtures previewed on 4173):
+`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` produced `completed`
+in **7 key presses** with **no `trap` and no `blocked`** finding — 17 macro states, 81 nodes, 371 edges,
+7 findings (5 `intentional-loop`, 1 `completed`, 1 `focus-lost`) — but it stopped on the 90 s bound
+(`stats.truncated: true`, 90006 ms). The "no trap" half of AT3 is therefore observed and the "not truncated"
+half is not, and a truncated run cannot prove the absence of a trap. AT3 stays open until the fixed task's
+bounds are raised or the task is narrowed; `wp5-cli` independently got 17 macro states, 83 nodes, 1846
+presses and the same 90 s truncation from a scratch worktree, so it is the page, not one machine.
+
+**AT5 — the exported spec goes red then green.** `tabquest codegen <trace>.trace.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with
 `TABQUEST_TASK_URL=http://localhost:4173/cursed-checkout/` and it fails; run it with `…?fixed=1` and it
 passes. The same file, one environment variable — that is the red→green proof, and it is the reason the
@@ -197,8 +203,14 @@ the HTML and the module disagree, and the fixture should fail immediately.
 
 ## The red → green demo moment
 
-1. `tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173` → one `trap`, container
-   "Join the Coven", step 9 of the replay: Escape pressed, focus unchanged.
+1. `tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173` → AT1 wants exactly one
+   `trap`, container "Join the Coven", plus the `blocked` on Place order. On `dev` `ebcf270` the run takes
+   32 s, is not truncated (8 macro states, 32 nodes, 623 presses) and reports 8 findings: 4 `trap` in
+   "Join the Coven", 3 `trap` on the page's own tab order (Checkout, body, skip link, logo), 1 `blocked`.
+   The page-level ones are the top-level ring, which the canonical definition excludes from `trap`, so the
+   demo's "exactly one trap" line needs that G-20 classifier defect fixed first — recorded here because the
+   demo script depends on it. The dialog trap's own replay is 5 keys: Shift+Tab, Shift+Tab, Enter, Enter,
+   Enter.
 2. The maze UI replays the same trace; the wisp circles the promo's three controls and never leaves.
 3. `tabquest codegen` on that trace, run against the cursed URL → red.
 4. Same spec, `TABQUEST_TASK_URL=…?fixed=1` → green; the browser finishes on "Order placed", keyboard only.

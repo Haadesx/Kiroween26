@@ -35,8 +35,8 @@ AT3 (explore → `completed`) and AT5 (codegen spec red on cursed, green on fixe
   - [x] 5.2 `scripts/check-hooks.mjs` validates the hook files and resolves the command against the repo's pnpm scripts and the CLI's command registry
 
 - [ ] 6. TabQuest's verdict on the fixed page
-  - [ ] 6.1 AT3: `tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` (manual preview port) → `completed`, zero `trap`/`blocked`, `stats.truncated === false` _(Requirement 9.2)_ — blocked on G-20/G-21 reaching `dev`. Citation, when it lands, must be the golden trace with its `recordedAt`, not a scratch run: wp5-cli's exploratory run (2026-12-02, not on dev) completed in 7 keys with no trap but hit the 90 s bound, which is useful and is not acceptance.
-  - [ ] 6.2 AT5: `tabquest codegen` on the cursed trace, run with `TABQUEST_TASK_URL=…/cursed-checkout/` fails and with `…?fixed=1` passes _(Requirement 9.1)_ — blocked on G-21
+  - [ ] 6.1 AT3: `tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` (manual preview port) → `completed`, zero `trap`/`blocked`, `stats.truncated === false` _(Requirement 9.2)_ — half-observed on `dev` `ebcf270`: completed in **7 keys**, zero `trap`/`blocked`, 17 macro states, 81 nodes, but `truncated: true` at the 90 s bound. Needs a bounds decision (raise `timeoutMs` for this task or narrow it) from the G-20/G-23 owners, then the citation must be the golden trace with its `recordedAt`.
+  - [ ] 6.2 AT5: `tabquest codegen <trace>.trace.json --out <dir>`, run with `TABQUEST_TASK_URL=…/cursed-checkout/` fails and with `…?fixed=1` passes _(Requirement 9.1)_ — the CLI is on `dev` (G-21 merged in `96b5585`); wp5-cli observed 4 failed / 4 passed on the same generated file, so what is missing is the golden trace to cite, not the command
   - [ ] 6.3 Run the fixture hook once for real, after G-23 records `traces/golden/` (today the validator warns that the directory does not exist yet)
 
 - [ ] 7. Capture the demo evidence
