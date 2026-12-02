@@ -59,8 +59,9 @@ its system packages are installed with `playwright install --with-deps`.
 5. Fails the step if any finding kind is in `fail-on`. A task that crashes (CLI exit code 2), a trace
    that cannot be read, or a `tasks` glob that matches nothing always fails, whatever `fail-on` says.
 
-Exit codes of `tabquest explore` are 0 (no trap or blocked finding), 1 (trap or blocked) and 2
-(usage error or crash). The action never invents a result: every trace comes from the real CLI.
+Exit codes of `tabquest explore` are 0 (no trap or blocked finding), 1 (trap or blocked), 2
+(usage error or crash) and 3 (truncated without a verdict, reported as INCONCLUSIVE). The action
+never invents a result: every trace comes from the real CLI.
 
 ## Developing the action
 
