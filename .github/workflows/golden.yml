@@ -11,9 +11,12 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+# Queue instead of cancel: dev gets frequent merges, and cancelling the running recording starved it
+# (every run cancelled before finishing). GitHub keeps only the newest pending run, so this still
+# converges on the latest dev tip.
 concurrency:
   group: golden-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   # Write the golden commit, and dispatch the Pages deploy that the bot push may not trigger.
