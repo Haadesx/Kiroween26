@@ -392,8 +392,8 @@ describe('backwardsFocusSteps record-order independence', () => {
     );
   });
 
-  it('Property 9: staggered rows chained beyond the tolerance are stable under shuffling', () => {
-    // Feature: backwards-wisp, Property 9: Record-order independence
+  it('Property 9b: staggered rows chained beyond the tolerance are stable under shuffling', () => {
+    // Feature: backwards-wisp, Property 9 (staggered-rows case): Record-order independence
     // Each neighbour is 1..tolerance-1 px below the previous one, so the chain spans more than
     // the tolerance although every adjacent pair is "the same row" pairwise.
     const staggered = fc

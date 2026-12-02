@@ -399,6 +399,7 @@ Property tests (fast-check, `numRuns: 200`):
   nodes on staggered y offsets (each 1..`ROW_TOLERANCE_PX`-1 px below the previous, so the chain
   spans more than the tolerance), random Tab/Shift+Tab visits, shuffle the records, assert the
   result is unchanged. A unit test covers the A(x20,y0), B(x10,y5), C(x0,y10) example.
+  Property 9 is exercised by two tests (9 and 9b): test 9 covers arbitrary traces (a), and test 9b covers the staggered-rows case (b).
 - **Property 10 (Coincident positions):** generate two nodes with identical rect position plus a third at an arbitrary position, random Tab/Shift+Tab visits, assert no step between the two coincident nodes is flagged. A unit test covers A, B coincident and C farther right (Tab B to A, Shift+Tab A to B).
 
 Each property test carries the comment:
