@@ -63,6 +63,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-38 · kiro · mate-kiro · kiro/backwards-wisp · New feature built end-to-end in Kiro spec mode: 'backwards wisp' — flag Tab steps where focus jumps visually backwards (WCAG 2.4.3 hint, from recorded `rect`s; UI-only, no contract change) — spec + tasks executed by Kiro + PBT
 - [~] G-39 · kiro · mate-kiro · kiro/live-run · Exercise wp/kiro-extras artifacts in a real Kiro session: hooks fire on save, `trap-hunter` agent run, Kiro executes `cursed-checkout-trap-fix` tasks; screen-record red→green; KIRO_LOG rows from real sessions only
 - [~] G-47 · kiro · mate-kiro · kiro/power · Kiro Power `tabquest-keyboard-audit` (Agent Plugins format: plugin.json + skills + mcp.json with Playwright MCP), built in Kiro CLI; installable from this repo's GitHub URL; activates on keyboard-trap / focus-order / modal keywords
+- [~] G-48 · kiro · mate-kiro · kiro/action · Reusable GitHub Action `tabquest-action` (composite, `action.yml` at repo root): runs `tabquest explore` on a team's own task files against their preview URL, fails the job on trap/blocked, uploads the trace + generated Playwright test, writes a job summary — built by Kiro spec mode, dogfooded on our fixtures in a workflow
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
 - [x] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter` → #63 merged: .kiro/agents/trap-hunter.json
 
