@@ -1,0 +1,17 @@
+<!doctype html><title>anchor</title>
+<script src="trap.js"></script>
+<div id="c"><button>Accept</button><a href="#main">Skip to content</a></div>
+<main id="main" tabindex="-1">
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const c = document.getElementById('c');
+  wrapTab(c);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && document.activeElement === document.body) {
+      e.preventDefault();
+      c.querySelector('button').focus();
+    }
+  });
+</script>

@@ -59,12 +59,10 @@ export const scenarios: Scenario[] = [
   {
     name: 'dialog with no exit is a trap',
     sig,
-    nodes: nodes({
-      a: focus('a'),
-      b: focus('b'),
-      d1: focus('Email', 'Join the Coven', 'textbox'),
-      d2: focus('Join', 'Join the Coven'),
-    }),
+    nodes: {
+      ...nodes({ a: body, b: focus('b') }),
+      ...nodes({ d1: focus('Email', 'Join the Coven', 'textbox'), d2: focus('Join', 'Join the Coven') }, 'dialog'),
+    },
     edges: page,
     start: 'a',
     goals: new Set(),
@@ -75,12 +73,10 @@ export const scenarios: Scenario[] = [
   {
     name: 'escapable dialog loop is intentional',
     sig,
-    nodes: nodes({
-      a: focus('a'),
-      b: focus('b'),
-      d1: focus('Name', 'Settings', 'textbox'),
-      d2: focus('Save', 'Settings'),
-    }),
+    nodes: {
+      ...nodes({ a: body, b: focus('b') }),
+      ...nodes({ d1: focus('Name', 'Settings', 'textbox'), d2: focus('Save', 'Settings') }, 'dialog'),
+    },
     edges: [...page, { from: 'd1', key: 'Escape', to: 'b' }],
     start: 'a',
     goals: new Set(),
@@ -91,12 +87,10 @@ export const scenarios: Scenario[] = [
   {
     name: 'truncated graph never asserts a trap',
     sig,
-    nodes: nodes({
-      a: focus('a'),
-      b: focus('b'),
-      d1: focus('Email', 'Join the Coven', 'textbox'),
-      d2: focus('Join', 'Join the Coven'),
-    }),
+    nodes: {
+      ...nodes({ a: body, b: focus('b') }),
+      ...nodes({ d1: focus('Email', 'Join the Coven', 'textbox'), d2: focus('Join', 'Join the Coven') }, 'dialog'),
+    },
     edges: page,
     start: 'a',
     goals: new Set(),
@@ -105,15 +99,12 @@ export const scenarios: Scenario[] = [
     context,
   },
   {
-    name: 'observed Escape to a dead-end macro is intentional',
+    name: 'observed Escape to a dead-end focus does not prove recovery',
     sig,
-    nodes: nodes({
-      a: focus('a'),
-      b: focus('b'),
-      d1: focus('Email', 'Coven', 'textbox'),
-      d2: focus('Join', 'Coven'),
-      x: focus('x'),
-    }),
+    nodes: {
+      ...nodes({ a: body, b: focus('b'), x: focus('x') }),
+      ...nodes({ d1: focus('Email', 'Coven', 'textbox'), d2: focus('Join', 'Coven') }, 'dialog'),
+    },
     edges: [...page, { from: 'd1', key: 'Escape', to: 'x' }],
     start: 'a',
     goals: new Set(),
@@ -124,13 +115,10 @@ export const scenarios: Scenario[] = [
   {
     name: 'native dialog ring through body is intentional',
     sig,
-    nodes: nodes({
-      a: focus('a'),
-      b: focus('Change familiar'),
-      d1: focus('Confirm', 'Familiar'),
-      d2: focus('Cancel', 'Familiar'),
-      body,
-    }),
+    nodes: {
+      ...nodes({ a: body, b: focus('Change familiar') }),
+      ...nodes({ d1: focus('Confirm', 'Familiar'), d2: focus('Cancel', 'Familiar'), body }, 'dialog'),
+    },
     edges: [
       { from: 'a', key: 'Tab', to: 'b' },
       { from: 'b', key: 'Tab', to: 'a' },

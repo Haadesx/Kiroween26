@@ -1,0 +1,25 @@
+<!doctype html><title>escreveal</title>
+<script src="trap.js"></script>
+<main>
+  <button id="a">Start</button><button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  let armed = false;
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.activeElement.id === 'a') {
+      document.activeElement.blur();
+      if (!armed) {
+        armed = true;
+        const c = document.createElement('div');
+        c.id = 'c';
+        c.innerHTML = '<button>Promo</button><button>Deal</button>';
+        document.body.prepend(c);
+        wrapTab(c);
+      }
+    } else if (e.key === 'Tab' && armed && document.activeElement === document.body) {
+      e.preventDefault();
+      document.querySelector('#c button').focus();
+    }
+  });
+</script>

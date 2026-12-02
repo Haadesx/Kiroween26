@@ -1,0 +1,18 @@
+<!doctype html><title>spa</title>
+<script src="trap.js"></script>
+<div id="app">
+  <div id="m" role="dialog" aria-modal="true" aria-label="Gate">
+    <button>Join</button><a id="go" href="/cart">Go to cart</a>
+  </div>
+</div>
+<script>
+  const m = document.getElementById('m');
+  wrapTab(m);
+  m.querySelector('button').focus();
+  document.getElementById('go').onclick = (e) => {
+    e.preventDefault();
+    history.pushState({}, '', '/cart');
+    document.getElementById('app').innerHTML =
+      '<h1>Cart</h1><button onclick="document.getElementById(\'msg\').textContent=\'Done\'">Buy</button><p id="msg"></p>';
+  };
+</script>

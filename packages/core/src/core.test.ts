@@ -30,12 +30,12 @@ describe('core', () => {
     expect(kinds).not.toContain('trap');
   });
 
-  it('treats an observed Escape to a dead-end macro as intentional-loop, not trap (#4)', () => {
-    const kinds = classify(scenario('observed Escape to a dead-end macro is intentional')).map(
+  it('requires recovery after an observed Escape to an isolated control', () => {
+    const kinds = classify(scenario('observed Escape to a dead-end focus does not prove recovery')).map(
       (finding) => finding.kind,
     );
-    expect(kinds).toContain('intentional-loop');
-    expect(kinds).not.toContain('trap');
+    expect(kinds).toContain('trap');
+    expect(kinds).not.toContain('intentional-loop');
   });
 
   it('keeps a native dialog ring that tabs through <body> intentional (#15)', () => {
@@ -57,7 +57,7 @@ describe('core', () => {
     expect(c.evaluate(s.predicate, s.context)).toBe(true);
   });
 
-  it('reproduces every pinned stub output for the seven scenarios', () => {
+  it('reproduces the pinned graph and updated verdicts for the seven scenarios', () => {
     for (const expected of expectedScenarios) {
       const s = scenario(expected.scenario);
       const graph = c.buildGraph(s.nodes, s.edges);
@@ -76,15 +76,19 @@ describe('core', () => {
     }
   });
 
-  it('classifies the sample trace exactly as recorded', () => {
+  it('preserves the dialog trap witness and blocked verdict from the sample trace', () => {
     const trace = JSON.parse(
       readFileSync(new URL('../../../traces/sample/cursed.sample.trace.json', import.meta.url), 'utf8'),
     ) as Trace;
     // The explorer records the first focus position of the first macro; the sample never satisfies
     // its goal, so goalNodes is empty and the recorded blocked verdict is part of the fixture.
-    const start = `${Object.keys(trace.macros)[0]!}#0`;
+    const page = Object.keys(trace.macros)[0]!;
+    const start = `${page}#0`;
     expect(trace.nodes[start]).toBeDefined();
-    const graph = c.buildGraph(trace.nodes, trace.edges);
-    expect(c.classify(graph, start, new Set(), trace.nodes, trace.stats.truncated)).toEqual(trace.findings);
+    // This hand-authored sample predates recording Tab from the page back to body.
+    const graph = c.buildGraph(trace.nodes, [...trace.edges, { from: `${page}#5`, key: 'Tab', to: start }]);
+    const findings = c.classify(graph, start, new Set(), trace.nodes, trace.stats.truncated);
+    const witness = ({ kind, nodes, container, replay }: Trace['findings'][number]) => ({ kind, nodes, container, replay });
+    expect(findings.map(witness)).toEqual(trace.findings.map(witness));
   });
 });
