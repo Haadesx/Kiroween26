@@ -72,6 +72,8 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-54 · kiro · mate-kiro · kiro/a11y-reviewer · Kiro custom agent `a11y-reviewer` (a11y-ui steering + axe/keyboard rules) and real reviews of open PRs posted as [mate-kiro] comments — built in Kiro
 - [~] G-55 · kiro · mate-kiro · separate repo · TabQuest Patrol v1.1 (Kiro Crew app): Crew notifications for new traps + 'draft fix' action using the keyboard-trap-fix patterns — built in Kiro
 - [~] G-56 · kiro · mate-kiro · kiro/at5-bounds · Kiro-authored tests for gaps found by the G-52 audit (#123): an automated AT5 test (generated spec fails on cursed, passes on ?fixed=1) and explorer bound tests at maxMacroStates / maxDepth / maxTabRing limits — built in Kiro
+- [~] G-57 · kiro · mate-kiro · kiro/test-hygiene · Kiro removes test-hygiene debt found in G-53: waitForTimeout sleeps in judge-first-10s.pw.ts, conditional test.skip in ghosts/show-fix, duplicate describe blocks in Maze.test.tsx — built in Kiro
+- [~] G-58 · kiro · mate-kiro · kiro/power-ci · Kiro adds a keyboard-trap-ci skill to the tabquest-keyboard-audit Power (wire the reusable Action into a consumer repo), verified by activation in a fresh folder — built in Kiro
 - [x] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify → #98 merged (a029bf6): AT1–AT9 PASS on the deployed site at ad78a9c, fresh-clone verify:p1 exit 0 (docs/VERIFY_REPORT.md)
 - [x] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter` → #63 merged: .kiro/agents/trap-hunter.json
 
