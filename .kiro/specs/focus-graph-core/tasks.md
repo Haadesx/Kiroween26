@@ -15,13 +15,13 @@ today and verified there; `[ ]` means it is still open. The seven scenarios in
 - [ ] 2. `stateHash` — deterministic macro IDs (G-15)
   - [ ] 2.1 Implement `packages/core/src/stateHash.ts` over `[url, openDialogs, expanded, focusableHash]`, FNV-1a 32-bit, 8 lower-case hex characters, matching the stub's wire format _(G-15)_
     _Requirements: 1.2, 1.5, 1.6_
-  - [ ] 2.2 Lock the canonical vectors (`48ec060c`, `57ffcde0`, `d7486e7f`, `63fd9dd7`) in a unit test so golden traces stay interpretable after G-16 _(G-15)_
+  - [ ] 2.2 Lock the canonical vectors in a unit test so golden traces stay interpretable after G-16: `{url:'/cursed-checkout/',openDialogs:[],expanded:[],focusableHash:''}` → `48ec060c`; `{url:'/cursed-checkout/',openDialogs:['Join the Coven'],expanded:[],focusableHash:'abc123'}` → `57ffcde0`; `{url:'/x',openDialogs:['a','b'],expanded:[],focusableHash:'h'}` → `d7486e7f`; the same with `openDialogs:['b','a']` → `63fd9dd7` _(G-15)_
     _Requirements: 1.6_
   - [ ] 2.3 Property test: equal signatures hash equally, any field or list-order change hashes differently (§Property 1, 200 runs) _(G-15)_
     _Requirements: 1.1, 1.3, 1.4, 13.1_
 
 - [ ] 3. `buildGraph` and the shared BFS (G-15)
-  - [ ] 3.1 Implement `packages/core/src/graph.ts`: adjacency map, all endpoints in `Graph.nodes`, input unchanged, duplicate `from`+`key`+`to` edges collapsed _(G-15)_
+  - [ ] 3.1 Implement `packages/core/src/graph.ts`: adjacency map in input order, all edge endpoints in `Graph.nodes`, input not mutated, duplicates kept (the explorer already de-duplicates by `from`+`key`+`to`; core does not reshape the trace) _(G-15)_
     _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
   - [ ] 3.2 Implement `packages/core/src/replayPlan.ts` BFS (`Map<NodeId, {prev, key}>`) and `shortestReplay`, returning `[]` for `from === to` and `null` when unreachable _(G-15)_
     _Requirements: 10.1, 10.3, 10.4_

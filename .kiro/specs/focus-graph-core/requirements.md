@@ -58,8 +58,9 @@ every traversal reads the same topology.
 3. WHEN a node has no outgoing edge, THEN the system SHALL treat it as a dead end rather than
    inventing an edge.
 4. The system SHALL NOT mutate the `edges` array or the `nodes` record it was given.
-5. WHEN the same edge appears twice, THEN the system SHALL present it once, keyed by
-   `from`+`key`+`to`, so a duplicated press does not distort `shortestReplay`.
+5. The system SHALL keep every edge it is given, duplicates included and in input order: the explorer
+   already de-duplicates by `from`+`key`+`to` before writing a trace, and core must not reshape the
+   evidence (the stub behaves the same way).
 
 ### Requirement 3 — Rings over Tab and Shift+Tab only
 
