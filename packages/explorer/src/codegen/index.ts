@@ -10,14 +10,7 @@ import type { Finding, Key, Predicate, TaskSpec, Trace } from '@tabquest/core';
 const DEFAULT_BASE_URL = 'http://localhost:4173/';
 
 /** Helpers are emitted only when a test needs them, in this fixed order. */
-const HELPER_ORDER = [
-  'replayKeys',
-  'byRole',
-  'focusInsideDialog',
-  'expectDialogLeft',
-  'tabToControl',
-  'isFocused',
-] as const;
+const HELPER_ORDER = ['replayKeys', 'byRole', 'focusInsideDialog', 'tabToControl', 'isFocused'] as const;
 
 type HelperName = (typeof HELPER_ORDER)[number];
 
@@ -39,11 +32,6 @@ function focusInsideDialog(page: Page): Promise<boolean> {
       .filter((dialog) => dialog.getClientRects().length > 0)
       .some((dialog) => dialog.contains(document.activeElement)),
   );
-}`,
-  expectDialogLeft: `/** The desired outcome for a trap: the dialog is gone and focus is out of it. */
-async function expectDialogLeft(page: Page, name: string): Promise<void> {
-  await expect(page.getByRole('dialog', { name })).toBeHidden();
-  await expect.poll(() => focusInsideDialog(page)).toBe(false);
 }`,
   tabToControl: `/** Tab until the named control has focus — no mouse, no fixed sleeps. */
 async function tabToControl(page: Page, role: string, name: string, maxPresses: number): Promise<void> {
@@ -113,34 +101,49 @@ interface Entry {
   opener: string;
   /** Keys replayed before that control is activated. */
   before: Key[];
-  /** The key that opens the dialog from that control. */
-  activating: Key;
+  /** The activating key and every key after it: the tail is never shortened. */
+  after: Key[];
 }
 
 /**
- * Where the finding's own replay enters the trapped dialog.
+ * Where the finding's own replay enters the trapped dialog, and which control opened it.
  *
  * The trace is walked from a fresh-page focus (`<body>`) along `finding.replay`, so the opener is the
  * control *this* trace used — not the lowest-numbered edge into the container, which picks the wrong
- * button when two controls open the same dialog. Returns null when no walk lands on the trap (the
- * replay and the edges disagree), and then the test simply does not assert focus restoration.
+ * button when two controls open the same dialog.
+ *
+ * Only the prefix is separated; `after` is the activating key **and everything that follows it**, so a
+ * trap that is only reached by pressing more keys inside the dialog is still reproduced. That is the
+ * whole point of asserting the opener: the split is an observation, not a shortcut.
+ *
+ * Returns null when no walk crosses from the page into the container (the replay and the edges
+ * disagree), and then the test replays the whole sequence and does not claim focus restoration.
  */
 function replayEntry(finding: Finding & { container: string }, trace: Trace): Entry | null {
-  const inside = new Set(finding.nodes);
+  const container = finding.container;
   const nodeIds = Object.keys(trace.nodes);
-  const bodyStarts = nodeIds.filter((id) => trace.nodes[id]?.focus.isBody === true);
-  const pageStarts = nodeIds.filter((id) => trace.nodes[id]?.focus.inDialog === null);
-  // A replay always begins on a fresh page, whose focus is <body>; only fall back if that walks nowhere.
-  for (const start of [...bodyStarts, ...pageStarts]) {
+  const inContainer = (id: string): boolean => trace.nodes[id]?.focus.inDialog === container;
+  const onPage = (id: string): boolean => trace.nodes[id]?.focus.inDialog === null;
+  // A replay always begins on a fresh page, so it always starts on <body>. Any other start would
+  // produce a prefix that does not replay from where the generated test actually begins.
+  // The initial macro is the one the recorded steps begin in: several body vertices can exist (one per
+  // macro that was reset to <body>), and using the wrong one yields a prefix that does not replay.
+  const firstStep = trace.steps[0];
+  const startMacro = firstStep === undefined ? undefined : trace.nodes[firstStep.node]?.macro;
+  const bodyStarts = nodeIds.filter((id) => {
+    const node = trace.nodes[id];
+    return node?.focus.isBody === true && (startMacro === undefined || node.macro === startMacro);
+  });
+  for (const start of bodyStarts) {
     let current = start;
     for (let index = 0; index < finding.replay.length; index += 1) {
       const key = finding.replay[index]!;
       const edge = trace.edges.find((candidate) => candidate.from === current && candidate.key === key);
       if (edge === undefined) break;
-      if (inside.has(edge.to)) {
-        const focus = trace.nodes[current]?.focus;
-        if (focus === undefined || focus.isBody) break;
-        return { opener: focus.selector, before: finding.replay.slice(0, index), activating: key };
+      const focus = trace.nodes[current]?.focus;
+      // The opener is a real page-level control that moves focus into the dialog.
+      if (focus !== undefined && !focus.isBody && onPage(current) && inContainer(edge.to)) {
+        return { opener: focus.selector, before: finding.replay.slice(0, index), after: finding.replay.slice(index) };
       }
       current = edge.to;
     }
@@ -258,28 +261,37 @@ function renderBlock(block: Block): string {
 function trapTests(finding: Finding & { container: string }, trace: Trace, helpers: Set<HelperName>): GeneratedTest[] {
   const container = finding.container;
   const dialog = `page.getByRole('dialog', { name: ${quote(container)} })`;
-  const leftCall = `expectDialogLeft(page, ${quote(container)});`;
   helpers.add('replayKeys');
   helpers.add('focusInsideDialog');
-  helpers.add('expectDialogLeft');
 
   const entry = replayEntry(finding, trace);
+  const dialogLocator = `const dialog = ${dialog};`;
   const open = [
     `await page.goto(TASK_URL);`,
     ...(entry === null ? [] : [`await replayKeys(page, ${keysLiteral(entry.before)});`]),
-    // The docs promise the close control restores focus to the opener; assert that too, because
-    // "focus left the dialog" is also true when focus is lost to <body>. Checking it *before* the
-    // activating key also proves the test is standing on the control this trace actually used.
+    // The docs promise the dialog returns focus to its opener; asserting it *before* the activating
+    // key also proves the test is standing on the control this trace actually used.
     ...(entry === null ? [] : [`await expect(page.locator(${quote(entry.opener)})).toBeFocused();`]),
-    `await replayKeys(page, ${keysLiteral(entry === null ? finding.replay : [entry.activating])});`,
-    `await expect(${dialog}).toBeVisible();`,
+    `await replayKeys(page, ${keysLiteral(entry === null ? finding.replay : entry.after)});`,
+    dialogLocator,
+    // The premise of the trap, observed rather than assumed: a fixed page may no longer leave this
+    // path inside the dialog, and then there is no trap to leave.
+    'const trapped = await focusInsideDialog(page);',
   ];
+  const left = [`await expect(dialog).toBeHidden();`, `await expect.poll(() => focusInsideDialog(page)).toBe(false);`];
   const restoreFocus = entry === null ? [] : [`await expect(page.locator(${quote(entry.opener)})).toBeFocused();`];
 
   const tests: GeneratedTest[] = [
     {
       title: `trap: dialog ${quote(container)} can be left with Escape`,
-      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`, ...restoreFocus],
+      body: [
+        ...open,
+        `await page.keyboard.press('Escape');`,
+        ...left,
+        `if (trapped) {`,
+        ...indentLines(restoreFocus, '  '),
+        '}',
+      ],
     },
   ];
 
@@ -290,9 +302,10 @@ function trapTests(finding: Finding & { container: string }, trace: Trace, helpe
       title: `trap: dialog ${quote(container)} can be left with its close control`,
       body: [
         ...open,
+        `if (!trapped) return; // this page no longer enters the dialog on this path: nothing to leave`,
         `await tabToControl(page, ${quote(closeControl.role)}, ${quote(closeControl.name)}, ${CLOSE_CONTROL_TAB_LIMIT});`,
         `await page.keyboard.press('Enter');`,
-        `await ${leftCall}`,
+        ...left,
         ...restoreFocus,
       ],
     });

@@ -63,8 +63,9 @@ describe('generateSpec', () => {
     expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab']);`);
     expect(spec).toContain(`await replayKeys(page, ['Enter']);`);
     expect(spec).toContain(`await page.keyboard.press('Escape');`);
-    expect(spec).toContain(`await expectDialogLeft(page, 'Join the Coven');`);
-    // The assertion must be "focus left the dialog", never "focus is still inside it".
+    // The assertions must be "the dialog is gone and focus left it", never "focus is still inside".
+    expect(spec).toContain(`await page.keyboard.press('Escape');`);
+    expect(spec).toContain('await expect(dialog).toBeHidden();');
     expect(spec).toContain('await expect.poll(() => focusInsideDialog(page)).toBe(false);');
   });
 
@@ -143,6 +144,21 @@ describe('generateSpec', () => {
     expect(spec).toContain('// skipped: no trap or completed goal in the trace');
     expect(spec).toContain('test.skip("no testable finding in this trace"');
     expect(spec.match(/^test\(/gm)).toBeNull();
+  });
+
+  it('replays every key after the opener, so a trap reached later inside the dialog still reproduces', async () => {
+    const trace = await variant((it) => {
+      it.findings = it.findings.filter((finding) => finding.kind === 'trap').slice(0, 1);
+      const found = trap(it);
+      // The trapped ring is only reached after one more key inside the dialog.
+      found.nodes = ['5544bfb9#1'];
+      found.replay = ['Tab', 'Shift+Tab', 'Enter', 'Tab'];
+    });
+    const spec = generateSpec(trace);
+    expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab']);`);
+    // The activating key keeps its tail: Enter *and* the Tab that reaches the trap.
+    expect(spec).toContain(`await replayKeys(page, ['Enter', 'Tab']);`);
+    expect(spec).toContain(`await expect(page.locator('#checkout')).toBeFocused();`);
   });
 
   it('picks the opener the finding replay actually used, not the lowest-id inbound edge', async () => {
@@ -233,7 +249,7 @@ describe('generateSpec', () => {
     });
     const spec = generateSpec(trace);
     expect(spec).toContain(`"The Coven's Portal"`);
-    expect(spec).toContain('await expectDialogLeft(page, "The Coven\'s Portal");');
+    expect(spec).toContain(`const dialog = page.getByRole('dialog', { name: "The Coven's Portal" });`);
   });
 
   it('keeps a repo-relative startUrl and reads the base from the environment', async () => {
