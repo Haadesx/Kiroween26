@@ -9,7 +9,9 @@
     <a class="skip-link" href="#cart">Skip to cart</a>
 
     <header class="site-header">
-      <a class="logo" id="logo" href="./" data-testid="logo">Potions &amp; Peril</a>
+      <!-- Logo links to this page's own cart, never to another fixture: a fixture must keep the
+           keyboard explorer inside its own flow. A fragment keeps ?fixed=1 intact. -->
+      <a class="logo" id="logo" href="#cart" data-testid="logo">Potions &amp; Peril</a>
       <p class="tagline">Est. 1692 · open all hours, whatever the hour</p>
     </header>
 
@@ -108,7 +110,7 @@
     </main>
 
     <footer class="site-footer">
-      <a href="../" data-testid="fixtures-link">All TabQuest fixtures</a>
+      <p>Potions &amp; Peril · a TabQuest keyboard fixture</p>
     </footer>
 
     <div class="modal" id="promo" data-testid="promo" hidden>
