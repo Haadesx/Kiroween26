@@ -3,9 +3,10 @@
  *
  * Structure is unchanged from G-12: same custom-property contract, same class hooks. What changed
  * is the paint. Colours are still chosen for contrast first and mood second: body text is >= 7:1
- * on its surface in the default theme, pure white on black in high contrast, and every UI border
- * clears 3:1. High contrast strips all texture, gradients and shadows — it is a reading mode, not
- * a dimmer version of the dark theme.
+ * on its surface in the default theme, pure white on black in high contrast, and every component
+ * border clears 3:1. The ornamental hairlines (--hairline) are decorative at ~2.4:1 by design and
+ * never carry meaning or mark an interactive edge. High contrast strips all texture, gradients and
+ * shadows — it is a reading mode, not a dimmer version of the dark theme.
  *
  * No fonts are downloaded: headings use the system serif stack (Iowan Old Style / Palatino /
  * Georgia), body copy the system sans stack. Nothing here is an image except one inline-SVG wisp
