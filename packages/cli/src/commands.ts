@@ -113,5 +113,9 @@ export async function codegenCommand(positionals: string[], values: Values, cont
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, generateSpec(trace), 'utf8');
   context.io.out(`wrote ${file}\n`);
+  if (!trace.findings.some((finding) => finding.kind === 'trap' || finding.kind === 'completed')) {
+    // Nothing to assert yet: warn here so nobody reads the placeholder spec as a generator bug.
+    context.io.err(`warning: ${trace.task.id} has no trap or completed finding, so the spec has no assertions\n`);
+  }
   return 0;
 }

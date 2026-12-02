@@ -66,6 +66,25 @@ describe('generateSpec', () => {
     expect(spec).toContain('await expect.poll(() => focusInsideDialog(page)).toBe(false);');
   });
 
+  it('reports a trap with no dialog container as a comment instead of a broken test', async () => {
+    const trace = await variant((it) => {
+      it.findings = [
+        ...it.findings,
+        {
+          kind: 'trap',
+          nodes: ['5061ba0a#5'],
+          container: null,
+          replay: ['Tab'],
+          explanation: 'Keyboard trap: focus cycles through 4 control(s) and no key leaves.',
+        },
+      ];
+    });
+    const spec = generateSpec(trace);
+    expect(spec).toContain('// trap with no dialog container, not exported: Keyboard trap: focus cycles');
+    // Only the dialog trap becomes a test: Escape plus the close control are not seen in the sample.
+    expect(spec.match(/^test\("trap/gm)?.length).toBe(1);
+  });
+
   it('emits no close-control test when the traced container has no focusable close control', async () => {
     const spec = generateSpec(await readSample());
     expect(spec).not.toContain('tabToControl');
@@ -103,6 +122,15 @@ describe('generateSpec', () => {
     expect(spec).not.toContain(`test("goal:`);
     expect(spec).toContain("// goal: text 'Order placed' is visible — not exported");
     expect(spec).toContain('// no keyboard path to the goal was recorded; regenerate from the fixed trace');
+  });
+
+  it('emits one placeholder test when the trace has nothing to assert', async () => {
+    const trace = await variant((it) => {
+      it.findings = [];
+    });
+    const spec = generateSpec(trace);
+    expect(spec).toContain('test("no testable finding in this trace", async () => {');
+    expect(spec.match(/^test\(/gm)?.length).toBe(1);
   });
 
   it('asserts that the close control restores focus to the opener', async () => {

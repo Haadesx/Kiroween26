@@ -277,6 +277,17 @@ describe('codegen', () => {
     expect(generated).toBe(generateSpec(await readSample()));
   });
 
+  it('warns on stderr when the trace has nothing to assert', async () => {
+    const trace = await readSample();
+    trace.findings = [];
+    const dir = await tempDir();
+    const path = join(dir, 'empty.trace.json');
+    await writeFile(path, JSON.stringify(trace), 'utf8');
+    const result = await run(['codegen', path, '--out', join(dir, 'tests')]);
+    expect(result.code).toBe(0);
+    expect(result.err).toContain('has no trap or completed finding');
+  });
+
   it('exits 2 for a file that is not a trace', async () => {
     const result = await run(['codegen', taskUrl.pathname, '--out', await tempDir()]);
     expect(result.code).toBe(2);

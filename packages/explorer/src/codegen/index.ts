@@ -41,8 +41,8 @@ function focusInsideDialog(page: Page): Promise<boolean> {
   );
 }`,
   expectDialogLeft: `/** The desired outcome for a trap: the dialog is gone and focus is out of it. */
-async function expectDialogLeft(page: Page, name?: string): Promise<void> {
-  await expect(page.getByRole('dialog', name === undefined ? {} : { name })).toBeHidden();
+async function expectDialogLeft(page: Page, name: string): Promise<void> {
+  await expect(page.getByRole('dialog', { name })).toBeHidden();
   await expect.poll(() => focusInsideDialog(page)).toBe(false);
 }`,
   tabToControl: `/** Tab until the named control has focus — no mouse, no fixed sleeps. */
@@ -79,17 +79,23 @@ export function specFileName(taskId: string): string {
   return `${taskId.replace(/[^\w.-]+/g, '-')}.spec.ts`;
 }
 
-/** A finding is a keyboard-trap report worth a regression test. */
-function isTrap(finding: Finding): boolean {
-  return finding.kind === 'trap';
+/**
+ * A trap finding a dialog regression test can describe. Traps without a container are top-level
+ * focus cycles: there is no dialog to assert on, so they are reported in the file as a comment
+ * instead of becoming a test that could only fail on its own precondition.
+ */
+function isContainerTrap(finding: Finding): finding is Finding & { container: string } {
+  return finding.kind === 'trap' && finding.container !== null;
 }
 
 /**
  * A control inside the trapped container that closes it. The cursed fixture's close "×" is a
  * `<div>`, so it never shows up here and no close-control test is generated for that page.
  */
-function findCloseControl(finding: Finding, trace: Trace): { role: string; name: string } | null {
-  if (finding.container === null) return null;
+function findCloseControl(
+  finding: Finding & { container: string },
+  trace: Trace,
+): { role: string; name: string } | null {
   for (const nodeId of finding.nodes) {
     const node = trace.nodes[nodeId];
     if (node === undefined) continue;
@@ -106,7 +112,7 @@ function findCloseControl(finding: Finding, trace: Trace): { role: string; name:
  * The page-level control that opened the trapped dialog, as a selector the trace recorded.
  * Deterministic: of the Enter/Space edges pointing into the container, the lowest NodeId wins.
  */
-function openerSelector(finding: Finding, trace: Trace): string | null {
+function openerSelector(finding: Finding & { container: string }, trace: Trace): string | null {
   const inside = new Set(finding.nodes);
   const candidates: { from: string; selector: string }[] = [];
   for (const edge of trace.edges) {
@@ -214,16 +220,16 @@ function indentLines(lines: string[], indent: string): string[] {
 
 function renderBlock(block: Block): string {
   if (isComment(block)) return block.comment.map((line) => `// ${line}`).join('\n');
-  const call = `test(${js(block.title)}`;
-  return [`${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
+  // Only ask for the page fixture in tests that touch it, so the placeholder has no unused argument.
+  const params = block.body.some((line) => /\bpage\b/.test(line)) ? 'async ({ page })' : 'async ()';
+  return [`test(${js(block.title)}, ${params} => {`, ...indentLines(block.body, '  '), '});'].join('\n');
 }
 
 /** The trap test: replay the finding's keys, then require a keyboard exit that un-focuses the dialog. */
-function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): GeneratedTest[] {
+function trapTests(finding: Finding & { container: string }, trace: Trace, helpers: Set<HelperName>): GeneratedTest[] {
   const container = finding.container;
-  const dialog =
-    container === null ? `page.getByRole('dialog')` : `page.getByRole('dialog', { name: ${quote(container)} })`;
-  const leftCall = container === null ? 'expectDialogLeft(page);' : `expectDialogLeft(page, ${quote(container)});`;
+  const dialog = `page.getByRole('dialog', { name: ${quote(container)} })`;
+  const leftCall = `expectDialogLeft(page, ${quote(container)});`;
   helpers.add('replayKeys');
   helpers.add('focusInsideDialog');
   helpers.add('expectDialogLeft');
@@ -240,7 +246,7 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
 
   const tests: GeneratedTest[] = [
     {
-      title: `trap: dialog ${container === null ? '(unnamed)' : quote(container)} can be left with Escape`,
+      title: `trap: dialog ${quote(container)} can be left with Escape`,
       body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`, ...restoreFocus],
     },
   ];
@@ -249,7 +255,7 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
   if (closeControl !== null) {
     helpers.add('tabToControl');
     tests.push({
-      title: `trap: dialog ${quote(container ?? '')} can be left with its close control`,
+      title: `trap: dialog ${quote(container)} can be left with its close control`,
       body: [
         ...open,
         `await tabToControl(page, ${quote(closeControl.role)}, ${quote(closeControl.name)}, ${CLOSE_CONTROL_TAB_LIMIT});`,
@@ -305,12 +311,29 @@ export function generateSpec(trace: Trace): string {
   const helpers = new Set<HelperName>();
   const blocks: Block[] = [];
 
-  for (const finding of trace.findings.filter(isTrap)) {
+  for (const finding of trace.findings.filter(isContainerTrap)) {
     blocks.push(...trapTests(finding, trace, helpers));
+  }
+  const containerless = trace.findings.filter((finding) => finding.kind === 'trap' && finding.container === null);
+  if (containerless.length > 0) {
+    blocks.push({
+      comment: containerless.map(
+        (finding) => `trap with no dialog container, not exported: ${finding.explanation.replace(/\s+/g, ' ')}`,
+      ),
+    });
   }
 
   const replay = completedReplay(trace);
   blocks.push(goalTest(trace.task, replay, helpers));
+
+  // A trace with only blocked/focus-lost findings has nothing to assert. Say so in the file:
+  // an empty spec makes Playwright exit 1 with "No tests found", which reads like a generator bug.
+  if (!blocks.some((block) => !isComment(block))) {
+    blocks.push({
+      title: 'no testable finding in this trace',
+      body: ['// The trace reported no trap and no completed goal, so there is nothing to assert yet.'],
+    });
+  }
 
   const orderedBlocks = uniqueTitles(blocks);
   const helperBlock = HELPER_ORDER.filter((name) => helpers.has(name)).map((name) => HELPERS[name]);
