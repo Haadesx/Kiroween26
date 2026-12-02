@@ -134,6 +134,54 @@ jobs:
           grep -q "Inconclusive" summary.md
           test -s summary.md
 
+  # Issue #99: a typo'd task path used to be skipped silently, so the job passed on the rest. This
+  # runs the real explore-all.sh with one real task file and one missing path. The CLI is a stub
+  # that writes a clean, untruncated trace: it exists only so the shell logic runs without a
+  # browser; the assertions are about the missing path, not about any exploration result.
+  missing-task:
+    name: Missing task path must fail the gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run explore-all.sh on one real task and one missing path
+        run: |
+          stub="$RUNNER_TEMP/stub"
+          mkdir -p "$stub/packages/cli/dist" "$stub/scripts/action"
+          cp scripts/action/summarize.mjs "$stub/scripts/action/"
+          echo '{"type":"module"}' > "$stub/package.json"
+          cat > "$stub/packages/cli/dist/bin.js" <<'JS'
+          import { writeFileSync } from 'node:fs';
+          const [cmd, , ...rest] = process.argv.slice(2);
+          if (cmd === 'explore') {
+            const out = rest[rest.indexOf('--out') + 1];
+            writeFileSync(out, JSON.stringify({ task: { id: 'stub' }, findings: [{ kind: 'completed', container: null, explanation: 'stub' }], stats: { macroStates: 1, presses: 1, truncated: false } }));
+          }
+          JS
+          set +e
+          TQ_TASKS=$'tasks/cursed-checkout-fixed.task.json\ntasks/typo-missing.task.json' \
+          TQ_BASE_URL=http://localhost TQ_OUT_DIR="$RUNNER_TEMP/out" TQ_ACTION_PATH="$stub" \
+            bash scripts/action/explore-all.sh > "$RUNNER_TEMP/explore.log" 2>&1
+          echo "script exit $?"
+          set -e
+          cat "$RUNNER_TEMP/explore.log"
+          grep -q '^::error file=tasks/typo-missing.task.json,title=TabQuest::task file not found' "$RUNNER_TEMP/explore.log"
+          grep -qP '^tasks/typo-missing\.task\.json\t\t2\t$' "$RUNNER_TEMP/out/results.tsv"
+
+      - name: Assert the gate fails and names the missing path
+        run: |
+          set +e
+          node scripts/action/summarize.mjs --results "$RUNNER_TEMP/out/results.tsv" --out "$RUNNER_TEMP/out/summary.md" 2> "$RUNNER_TEMP/stderr.txt"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/stderr.txt"
+          test "$code" -eq 1
+          grep -q 'tasks/typo-missing.task.json' "$RUNNER_TEMP/stderr.txt"
+
   # Review fix (hades-codex): pnpm/action-setup read the CONSUMER's package.json and failed when it
   # pinned another pnpm. `uses:` cannot take a working-directory, so the realistic consumer layout is
   # used: the action checked out into a subdirectory, and a consumer package.json at the workspace
