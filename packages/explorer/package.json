@@ -12,7 +12,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests --exclude 'test/acceptance/**'",
+    "test:acceptance": "node test/acceptance/run.mjs"
   },
   "dependencies": {
     "@tabquest/core": "workspace:*",
