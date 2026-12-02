@@ -66,6 +66,19 @@
           Your cart is empty. The shop is sorry, or possibly haunted.
         </p>
 
+        <!-- G-35 "invisible ghosts": a real, keyboard-focusable control with no visible focus
+             indicator (see .ghost-focus in shop.css). Deliberate — it is what TabQuest can see
+             and a static scan cannot. It sits before Checkout so it never touches the trap. -->
+        <div class="gift-wrap">
+          <input
+            class="gift-wrap__box ghost-focus"
+            id="gift-wrap"
+            data-testid="gift-wrap"
+            type="checkbox"
+          />
+          <label class="gift-wrap__label" for="gift-wrap">Gift-wrap in cobwebs (+2 galleons)</label>
+        </div>
+
         <p class="cart-total">
           Total:
           <strong><span id="cart-total-amount" data-testid="cart-total">21</span> galleons</strong>

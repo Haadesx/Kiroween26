@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Dedicated e2e port: 4173 is the manual/explorer preview port and other agents may hold it.
-const PORT = 4273;
+const PORT = Number(process.env.E2E_FIXTURES_PORT ?? 4273);
 const BASE_URL = `http://localhost:${PORT}`;
 
 // The suite pins one port because the fixture app is built with a relative base (`./`), so the

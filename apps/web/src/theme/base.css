@@ -1,30 +1,47 @@
 /*
- * Base theme for the TabQuest shell (G-12).
- * wp10-polish restyles the haunted look in P3; nothing here may be removed before it lands
- * because the high-contrast theme is a contract (aria-pressed on the toggle must switch it).
+ * TabQuest theme — candle-lit haunted shell (G-30 costume pass).
  *
- * Colours are chosen for contrast, not mood: text is >= 7:1 on its surface in the normal
- * theme and pure white on black in high contrast, and UI borders clear 3:1 in both.
+ * Structure is unchanged from G-12: same custom-property contract, same class hooks. What changed
+ * is the paint. Colours are still chosen for contrast first and mood second: body text is >= 7:1
+ * on its surface in the default theme, pure white on black in high contrast, and every component
+ * border clears 3:1. The ornamental hairlines (--hairline) are decorative at ~2.4:1 by design and
+ * never carry meaning or mark an interactive edge. High contrast strips all texture, gradients and
+ * shadows — it is a reading mode, not a dimmer version of the dark theme.
+ *
+ * No fonts are downloaded: headings use the system serif stack (Iowan Old Style / Palatino /
+ * Georgia), body copy the system sans stack. Nothing here is an image except one inline-SVG wisp
+ * in the logo, encoded as a data URI so it inherits the theme through CSS.
  */
 
 :root {
-  --bg: #14101c;
-  --surface: #1f1930;
-  --surface-strong: #2a2140;
-  --text: #f4efff;
-  --muted: #cdc2e4;
-  --accent: #cfaaff;
-  --accent-ink: #170f22;
-  --border: #6f5f96;
-  --focus-ring: #ffd76a;
+  /* Haunted palette: near-black violet, candle amber, dusty parchment text. */
+  --bg: #0d0912;
+  --surface: #171021;
+  --surface-strong: #221733;
+  --text: #f6efdf;
+  --muted: #cfc3ae;
+  --accent: #e8b96b;
+  --accent-ink: #1a1008;
+  --border: #7a6a97;
+  --focus-ring: #ffd479;
   --trap: #ff8f8f;
-  --loop: #d0b0ff;
-  --ok: #8ce8b0;
-  --radius: 10px;
+  --loop: #c9a6ff;
+  --ok: #9ff0bd;
+
+  /* Additive tokens (nothing reads these outside this file). */
+  --hairline: rgba(232, 185, 107, 0.36);
+  --halo: rgba(255, 212, 121, 0.16);
+  --glow: 0 0 24px -6px rgba(255, 212, 121, 0.35);
+  --shadow-deep: 0 24px 48px -32px #000;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius: 12px;
   --step: 0.5rem;
   color-scheme: dark;
 }
 
+/* High contrast is a reading mode: black, white, yellow, no texture, no shadow, thick edges. */
 :root[data-theme='high-contrast'] {
   --bg: #000000;
   --surface: #000000;
@@ -34,10 +51,15 @@
   --accent: #ffe66d;
   --accent-ink: #000000;
   --border: #ffffff;
-  --focus-ring: #00e5ff;
-  --trap: #ff9d9d;
-  --loop: #e3c9ff;
-  --ok: #a9ffc6;
+  --focus-ring: #ffffff;
+  /* One hue for every finding: the icon and its text label carry the meaning, never the colour. */
+  --trap: #ffe66d;
+  --loop: #ffe66d;
+  --ok: #ffe66d;
+  --hairline: #ffffff;
+  --halo: transparent;
+  --glow: none;
+  --shadow-deep: none;
   color-scheme: dark;
 }
 
@@ -53,26 +75,84 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background-color: var(--bg);
+  /* Candle pool at the top, a colder violet drift on the right, and a 3px fibre grain. All of it
+     is <= 10% alpha, so it cannot move any text below its 4.5:1 floor. */
+  background-image:
+    radial-gradient(1100px 520px at 18% -8%, rgba(232, 185, 107, 0.12), transparent 62%),
+    radial-gradient(900px 460px at 88% 2%, rgba(150, 106, 220, 0.12), transparent 66%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.01) 0 1px, transparent 1px 4px);
+  background-attachment: fixed;
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Page vignette: pulls the corners down so the centre reads as candlelight. Decorative only. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 92% at 50% 8%, transparent 52%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* High contrast: flat black, no grain, no candle pool, no vignette. */
+:root[data-theme='high-contrast'] body {
+  background-image: none;
+}
+
+:root[data-theme='high-contrast'] body::after {
+  display: none;
 }
 
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
   line-height: 1.25;
   margin: 0 0 var(--step);
+  letter-spacing: 0.01em;
+}
+
+h1 {
+  font-size: 2.1rem;
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.45rem;
 }
 
 h3 {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
+}
+
+/* Ornamental rule: a hairline with a diamond at its centre, drawn with gradients, not images. */
+h2::after {
+  content: '';
+  display: block;
+  height: 13px;
+  margin-top: 0.4rem;
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--accent) 0 3px, transparent 3.6px),
+    linear-gradient(90deg, transparent, var(--hairline) 18%, var(--hairline) 82%, transparent);
+  background-repeat: no-repeat;
+  background-position:
+    50% 50%,
+    50% 50%;
+  background-size:
+    16px 13px,
+    100% 1px;
 }
 
 p {
@@ -83,25 +163,39 @@ p {
 a {
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
   color: var(--text);
 }
 
+/* Focus: thick, warm, and never removed. High contrast turns it white on black. */
 :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
-/* Keyboard focus must be visible on every control, not just text links. */
+:root[data-theme='high-contrast'] :focus-visible {
+  outline-width: 4px;
+  outline-offset: 4px;
+}
+
 button:focus-visible,
 select:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
+}
+
+:root[data-theme='high-contrast'] button:focus-visible,
+:root[data-theme='high-contrast'] select:focus-visible,
+:root[data-theme='high-contrast'] a:focus-visible,
+:root[data-theme='high-contrast'] [tabindex]:focus-visible {
+  outline-width: 4px;
+  outline-offset: 4px;
 }
 
 .visually-hidden {
@@ -133,39 +227,141 @@ a:focus-visible,
   top: 0;
 }
 
+/* ── Header ─────────────────────────────────────────────────────────────── */
+
 .site-header {
-  padding: 1.5rem 1.5rem 1rem;
-  border-bottom: 1px solid var(--border);
+  position: relative;
+  padding: 1.75rem max(1.5rem, calc((100% - 1180px) / 2)) 1.35rem;
+  border-bottom: 1px solid var(--hairline);
+  background-image:
+    radial-gradient(680px 240px at 12% 0%, var(--halo), transparent 72%),
+    radial-gradient(420px 180px at 78% -10%, rgba(150, 106, 220, 0.14), transparent 70%);
+}
+
+:root[data-theme='high-contrast'] .site-header {
+  background-image: none;
+  border-bottom-width: 3px;
+  border-bottom-color: var(--border);
 }
 
 .logo {
-  font-size: 1.75rem;
-  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+  font-size: 2.2rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  font-variant-ligatures: none;
+  text-shadow: 0 0 22px rgba(255, 212, 121, 0.28);
+}
+
+:root[data-theme='high-contrast'] .logo {
+  text-shadow: none;
+}
+
+/* The will-o'-wisp mark: an inline SVG flame, so it scales with the font and needs no asset. */
+.logo::before {
+  content: '';
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  background: no-repeat center / contain
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 1.4c3.2 4.2 6.4 6.9 6.4 10.6a6.4 6.4 0 1 1-12.8 0C5.6 8.3 8.8 5.6 12 1.4z' fill='%23ffd479'/><path d='M12 7.4c1.5 2 2.6 3.4 2.6 5.1a2.6 2.6 0 1 1-5.2 0c0-1.7 1.1-3.1 2.6-5.1z' fill='%23fff6e0'/></svg>");
+  filter: drop-shadow(0 0 7px rgba(255, 212, 121, 0.6));
+}
+
+:root[data-theme='high-contrast'] .logo::before {
+  filter: none;
 }
 
 .tagline {
+  margin-bottom: 0.75rem;
   color: var(--muted);
-  font-size: 1.1rem;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+  letter-spacing: 0.01em;
 }
 
 .banner {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   margin-bottom: 0;
-  padding: 0.15rem 0.6rem;
+  padding: 0.2rem 0.75rem 0.2rem 0.6rem;
   border: 1px solid var(--border);
-  border-left: 5px solid var(--accent);
+  border-left: 4px solid var(--accent);
   border-radius: 4px;
+  background: var(--surface);
   color: var(--muted);
   font-size: 0.9rem;
+  letter-spacing: 0.01em;
+}
+
+.banner::before {
+  content: '';
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
 .prefs {
-  margin: 0.75rem 0 0;
+  position: absolute;
+  top: 1.85rem;
+  right: max(1.5rem, calc((100% - 1180px) / 2));
+  margin: 0;
   max-width: none;
 }
 
+@media (max-width: 760px) {
+  .prefs {
+    position: static;
+    margin-top: 0.9rem;
+  }
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+
 main {
-  padding: 1.25rem 1.5rem 2rem;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 1.6rem 1.5rem 2.5rem;
+}
+
+/* Wide screens: task and replay share one row so the maze starts near the fold. */
+@media (min-width: 1080px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    column-gap: 1.75rem;
+    align-items: start;
+  }
+
+  main > section {
+    margin-bottom: 1.35rem;
+  }
+
+  main > .task-picker {
+    grid-column: 1;
+  }
+
+  main > .replay {
+    grid-column: 2;
+  }
+
+  main > .replay::before {
+    content: none;
+  }
+
+  main > .panes,
+  main > .findings,
+  main > .export,
+  main > .how {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The skip link lands on <main tabindex="-1">, so the focus ring must stay: it is the only
@@ -176,17 +372,47 @@ main > section {
   margin-bottom: 1.75rem;
 }
 
+/* Section ornament between major blocks: a drawn diamond on a hairline. */
+main > section + section::before {
+  content: '';
+  display: block;
+  height: 15px;
+  margin: 0.2rem 0 1.5rem;
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--accent) 0 3px, transparent 3.6px),
+    linear-gradient(90deg, transparent, var(--hairline) 12%, var(--hairline) 88%, transparent);
+  background-repeat: no-repeat;
+  background-position:
+    50% 50%,
+    50% 50%;
+  background-size:
+    16px 15px,
+    100% 1px;
+}
+
 .task-picker label {
   display: block;
   font-weight: 600;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.15rem;
 }
+
+.task-picker .hint {
+  margin-bottom: 0;
+}
+
+.task-picker h3 {
+  margin-bottom: 0.35rem;
+  color: var(--accent);
+}
+
+/* ── Controls ───────────────────────────────────────────────────────────── */
 
 select,
 button {
   font: inherit;
   color: var(--text);
-  background: var(--surface-strong);
+  background-color: var(--surface-strong);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 55%);
   border: 2px solid var(--border);
   border-radius: var(--radius);
 }
@@ -198,35 +424,69 @@ select {
 
 button {
   min-height: 2.75rem;
-  padding: 0.45rem 1rem;
+  padding: 0.45rem 1.1rem;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+select:hover:not(:disabled) {
   border-color: var(--accent);
+  box-shadow:
+    var(--glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 button:disabled {
   cursor: not-allowed;
   color: var(--muted);
+  background-image: none;
   border-style: dashed;
+  box-shadow: none;
 }
 
+/* The Summon button is the one candle in the room: lit wax, dark ink, warm rim. */
 button.primary {
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: linear-gradient(180deg, #f6d79a, var(--accent) 55%, #cfa059);
   color: var(--accent-ink);
-  border-color: var(--accent);
+  border-color: #8a5f1f;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.25) inset,
+    0 10px 24px -14px rgba(255, 212, 121, 0.7);
 }
 
 button.primary:hover:not(:disabled) {
-  background: var(--text);
+  background-image: linear-gradient(180deg, #ffe9b8, #f3cc85 55%, #dcae66);
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.4) inset,
+    0 12px 28px -12px rgba(255, 212, 121, 0.85);
 }
 
 button[aria-pressed='true'] {
   border-color: var(--focus-ring);
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  box-shadow:
+    inset 0 0 0 2px var(--focus-ring),
+    0 0 18px -8px var(--focus-ring);
   font-weight: 700;
+}
+
+:root[data-theme='high-contrast'] select,
+:root[data-theme='high-contrast'] button {
+  background-image: none;
+  border-width: 3px;
+  box-shadow: none;
+}
+
+:root[data-theme='high-contrast'] button.primary,
+:root[data-theme='high-contrast'] button.primary:hover:not(:disabled) {
+  background-color: var(--accent);
+  background-image: none;
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Links styled as inline actions (findings' "Jump to step"), not as buttons: they stay links
@@ -240,10 +500,11 @@ button[aria-pressed='true'] {
 }
 
 .fix-panel {
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.85rem;
   border: 2px solid var(--focus-ring);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--glow);
   font-weight: 600;
 }
 
@@ -264,9 +525,10 @@ button[aria-pressed='true'] {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
-  padding: 0.45rem 1rem;
+  padding: 0.45rem 1.1rem;
   border: 2px solid var(--border);
   border-radius: var(--radius);
+  background: var(--surface);
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
@@ -274,36 +536,91 @@ button[aria-pressed='true'] {
 
 .control-row .try-it:hover {
   border-color: var(--accent);
+  color: var(--accent);
 }
 
 .hint,
 .trace-meta {
   color: var(--muted);
   font-size: 0.92rem;
+  line-height: 1.45;
 }
 
+/* The trace meta line is a run-length summary; a hair smaller keeps the date from splitting. */
+.trace-meta {
+  font-size: 0.86rem;
+  letter-spacing: 0.005em;
+}
+
+.replay .hint {
+  margin-bottom: 0.3rem;
+}
+
+/* ── The two panes ──────────────────────────────────────────────────────── */
+
+/* The maze is the hero: it takes every pixel the trace column does not need. */
 .panes {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
+  gap: 1.35rem;
   align-items: start;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 980px) {
   .panes {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+/*
+ * Parchment card: a dark sheet with a warm top-light, an outer rule, a faint inner frame and a
+ * long drop shadow. The inner frame is a pseudo-element inset into the padding, so it never
+ * touches content and never becomes a second interactive surface.
+ */
 .maze-pane,
-.trace-pane {
-  padding: 1rem;
-  background: var(--surface);
+.trace-pane,
+.finding {
+  position: relative;
+  padding: 1.1rem 1.15rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  background-color: var(--surface);
+  background-image: linear-gradient(168deg, rgba(255, 255, 255, 0.045), transparent 46%);
+  box-shadow: var(--shadow-deep);
 }
 
-/* Placeholder until wp7-maze swaps the real SVG in behind the same component. */
+.maze-pane::before,
+.trace-pane::before,
+.finding::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--hairline);
+  border-radius: calc(var(--radius) - 5px);
+  pointer-events: none;
+}
+
+.maze-pane {
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, rgba(232, 185, 107, 0.1), transparent 60%),
+    linear-gradient(168deg, rgba(255, 255, 255, 0.04), transparent 46%);
+}
+
+:root[data-theme='high-contrast'] .maze-pane,
+:root[data-theme='high-contrast'] .trace-pane,
+:root[data-theme='high-contrast'] .finding {
+  background-image: none;
+  border-width: 3px;
+  box-shadow: none;
+}
+
+:root[data-theme='high-contrast'] .maze-pane::before,
+:root[data-theme='high-contrast'] .trace-pane::before,
+:root[data-theme='high-contrast'] .finding::before {
+  display: none;
+}
+
+/* Placeholder kept for tasks whose trace is not bundled yet. */
 .maze-placeholder {
   display: grid;
   place-items: center;
@@ -315,11 +632,19 @@ button[aria-pressed='true'] {
   font-size: 0.95rem;
 }
 
+/* The figure is the drawing's frame; the browser's default 40px side margins would shrink it. */
+.maze {
+  margin: 0;
+}
+
 .maze figcaption {
-  margin-top: var(--step);
+  margin-top: 0.6rem;
   color: var(--muted);
   font-size: 0.92rem;
+  font-style: italic;
 }
+
+/* ── Trace list ─────────────────────────────────────────────────────────── */
 
 /* No nested scroll container: the list is the text equivalent, so it grows with the page
    rather than becoming a scrollable region that axe flags (scrollable-region-focusable) and
@@ -328,69 +653,214 @@ button[aria-pressed='true'] {
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: step;
 }
 
 .trace-list li {
-  padding: 0.4rem 0.6rem;
+  padding: 0.45rem 0.7rem;
   border-left: 4px solid transparent;
   border-radius: 4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .trace-list li + li {
-  border-top: 1px solid var(--surface-strong);
+  border-top: 1px solid rgba(122, 106, 151, 0.35);
 }
 
-/* Current step: thicker bar plus bold text, so the marker is not colour-only. */
+/* Current step: thicker bar, bold text and a warm wash, so the marker is not colour-only. */
 .trace-list li[aria-current='step'] {
   border-left: 6px solid var(--accent);
-  background: var(--surface-strong);
+  background-color: var(--surface-strong);
+  background-image: linear-gradient(90deg, var(--halo), transparent 70%);
   font-weight: 700;
 }
 
+:root[data-theme='high-contrast'] .trace-list li[aria-current='step'] {
+  background-image: none;
+  border-left-width: 8px;
+  outline: 2px solid var(--border);
+  outline-offset: -2px;
+}
+
+/* ── Findings ───────────────────────────────────────────────────────────── */
+
 .finding-list {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.9rem;
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.finding {
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--accent);
-  border-radius: var(--radius);
 }
 
 .finding p {
   margin-bottom: 0.4rem;
 }
 
+.finding h3 {
+  margin-bottom: 0.35rem;
+  padding-right: 2rem;
+}
+
+/* A sigil per finding kind: shape + heading text, never colour alone. */
+.finding::after {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.finding--trap {
+  border-left: 6px solid var(--trap);
+  background-color: #2a0d12;
+}
+
+.finding--trap::after {
+  content: '✖';
+  color: var(--trap);
+}
+
+.finding--intentional-loop {
+  border-left: 6px solid var(--loop);
+  background-color: #1e1430;
+}
+
+.finding--intentional-loop::after {
+  content: '↻';
+  color: var(--loop);
+}
+
+.finding--blocked {
+  border-left: 6px solid var(--muted);
+  background-color: #191322;
+}
+
+.finding--blocked::after {
+  content: '⊘';
+  color: var(--muted);
+}
+
+.finding--completed {
+  border-left: 6px solid var(--ok);
+  background-color: #0f2018;
+}
+
+.finding--completed::after {
+  content: '⚑';
+  color: var(--ok);
+}
+
+.finding--focus-lost {
+  border-left: 6px solid var(--muted);
+  background-color: #171126;
+}
+
+.finding--focus-lost::after {
+  content: '☁';
+  color: var(--muted);
+}
+
+:root[data-theme='high-contrast'] .finding {
+  background-color: var(--surface);
+  border-left-width: 8px;
+}
+
+/* ── How it works ───────────────────────────────────────────────────────── */
+
 .how-steps,
 .how-different {
-  margin: 0 0 1rem;
-  padding-left: 1.25rem;
+  margin: 0 0 1.1rem;
+  padding-left: 1.6rem;
   max-width: 68ch;
+}
+
+.how-steps {
+  list-style: decimal;
+}
+
+.how-steps li::marker {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.how-different {
+  list-style: disc;
 }
 
 .how-steps li,
 .how-different li {
-  margin-bottom: var(--step);
+  margin-bottom: 0.6rem;
 }
 
 .how-steps h3 {
   margin-bottom: 0.15rem;
+  color: var(--accent);
+}
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+
+footer {
+  max-width: 1180px;
+  margin-inline: auto;
 }
 
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 1.25rem;
   margin: 0;
-  padding: 1rem 1.5rem 2rem;
-  border-top: 1px solid var(--border);
+  padding: 1.35rem 1.5rem 2.25rem;
+  border-top: 1px solid var(--hairline);
   list-style: none;
+}
+
+:root[data-theme='high-contrast'] .footer-links {
+  border-top: 3px solid var(--border);
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* ── Motion: only ever opt-in ───────────────────────────────────────────── */
+
+/* Every animation in the shell lives inside this query, so prefers-reduced-motion leaves the
+   page completely still (the e2e suite asserts document.getAnimations() is empty). */
+@media (prefers-reduced-motion: no-preference) {
+  .logo::before {
+    animation: wisp-flicker 3.4s ease-in-out infinite;
+  }
+
+  button,
+  select,
+  a,
+  .trace-list li {
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease,
+      box-shadow 180ms ease;
+  }
+
+  @keyframes wisp-flicker {
+    0%,
+    100% {
+      opacity: 1;
+      filter: drop-shadow(0 0 7px rgba(255, 212, 121, 0.6));
+    }
+    45% {
+      opacity: 0.82;
+      filter: drop-shadow(0 0 4px rgba(255, 212, 121, 0.42));
+    }
+    70% {
+      opacity: 0.95;
+      filter: drop-shadow(0 0 9px rgba(255, 212, 121, 0.7));
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

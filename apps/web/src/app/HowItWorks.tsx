@@ -18,7 +18,7 @@ const HOW_STEPS: readonly HowStep[] = [
   },
   {
     title: 'Replay and fix',
-    body: 'Step through the recorded trace and watch where the keyboard gets stuck. The fix is a spec Kiro writes, and the same trace proves the fixed shop can be finished with the keyboard alone.',
+    body: 'Step through the recorded trace and watch where the keyboard gets stuck. The fixed shop is the same task after the change, and the same trace proves it can be finished with the keyboard alone.',
   },
 ];
 

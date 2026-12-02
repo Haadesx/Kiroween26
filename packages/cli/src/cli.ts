@@ -68,26 +68,40 @@ Options:
 Exit codes: 0 written · 2 usage error or crash.
 `;
 
+type OptionKind = 'value' | 'flag';
+type CommandOptions = Record<string, OptionKind>;
+
 type Command = {
   help: string;
-  options: Record<string, 'value' | 'flag'>;
+  options: CommandOptions;
   run(positionals: string[], values: Values, context: CommandContext): Promise<number>;
 };
+
+/**
+ * The machine-readable option registry: one entry per command, `--flag` -> whether it takes a value.
+ * Exported because scripts/check-hooks.mjs resolves hook commands against it — keep this the single
+ * source so a hook can never point at a flag this CLI no longer accepts.
+ */
+export const COMMAND_OPTIONS = {
+  explore: { '--base': 'value', '--base-url': 'value', '--out': 'value', '--headed': 'flag', '--help': 'flag' },
+  replay: { '--base': 'value', '--base-url': 'value', '--fail-on-diff': 'flag', '--help': 'flag' },
+  codegen: { '--out': 'value', '--help': 'flag' },
+} as const satisfies Record<string, CommandOptions>;
 
 const COMMANDS: Record<string, Command> = {
   explore: {
     help: EXPLORE_HELP,
-    options: { '--base': 'value', '--base-url': 'value', '--out': 'value', '--headed': 'flag', '--help': 'flag' },
+    options: COMMAND_OPTIONS.explore,
     run: exploreCommand,
   },
   replay: {
     help: REPLAY_HELP,
-    options: { '--base': 'value', '--base-url': 'value', '--fail-on-diff': 'flag', '--help': 'flag' },
+    options: COMMAND_OPTIONS.replay,
     run: replayCommand,
   },
   codegen: {
     help: CODEGEN_HELP,
-    options: { '--out': 'value', '--help': 'flag' },
+    options: COMMAND_OPTIONS.codegen,
     run: codegenCommand,
   },
 };

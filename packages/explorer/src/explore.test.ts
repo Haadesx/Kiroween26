@@ -217,14 +217,16 @@ describe('explore on a local trap fixture', () => {
     expect(trace.steps[trap!.replay.length - 1]?.node).toBe(trap!.nodes[0]);
   }, 120_000);
 
-  it('includes the activation that makes an inline goal true when focus stays put', async () => {
+  it('records an inline goal at the focus position limit without adding a focus position', async () => {
     if (!browser) throw new Error('browser did not start');
     const task = taskFor('inline-goal', `${baseUrl}inline-goal`, 'Save settings');
     task.goal = { type: 'textVisible', text: 'Settings saved' };
     task.keys = ['Tab', 'Enter'];
+    task.bounds.maxTabRing = 2;
 
     const trace = await explore(browser, task);
     const completed = trace.findings.find((finding) => finding.kind === 'completed');
+    expect(trace.stats.truncated).toBe(false);
     expect(completed?.replay).toEqual(['Tab', 'Enter']);
     expect(trace.steps.map((step) => step.key)).toEqual(completed?.replay);
   }, 120_000);

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { FindingKind, Trace } from '@tabquest/core';
 import {
   layoutMaze,
@@ -21,7 +21,7 @@ export interface MazeProps {
 }
 
 const BADGE_ICON_X = 14;
-const BADGE_TEXT_X = 26;
+const BADGE_TEXT_X = 32;
 
 const BADGE_CLASS: Record<FindingKind, string | undefined> = {
   trap: styles.badgeTrap,
@@ -47,7 +47,9 @@ function roomTint(room: RoomLayout): string {
 function roomTitle(room: RoomLayout): string {
   const tiles = room.tiles.length === 1 ? 'tile' : 'tiles';
   const kind = room.dialog === null ? 'page' : `dialog "${room.dialog}"`;
-  return `Room "${room.label}" (${kind}): ${room.tiles.length} ${tiles}.`;
+  const ghosts = room.tiles.filter((tile) => tile.ghost).length;
+  const ghostNote = ghosts === 0 ? '' : `, ${ghosts} with no visible focus indicator`;
+  return `Room "${room.label}" (${kind}): ${room.tiles.length} ${tiles}${ghostNote}.`;
 }
 
 /** The Tab ring reads as a corridor: consecutive tiles are joined in the gap between rows. */
@@ -61,9 +63,34 @@ function corridorPath(tiles: TileLayout[]): string {
     const toY = to.y + to.h / 2;
     if (Math.abs(from.y - to.y) < 1) segments.push(`M${from.x + from.w} ${fromY} H${to.x}`);
     else
-      segments.push(`M${from.x + from.w} ${fromY} h8 V${from.y + from.h + TILE_GAP / 2} H${to.x - 8} V${toY} H${to.x}`);
+      segments.push(
+        `M${from.x + from.w} ${fromY} h10 V${from.y + from.h + TILE_GAP / 2} H${to.x - 10} V${toY} H${to.x}`,
+      );
   }
   return segments.join(' ');
+}
+
+/** Cobweb in a room corner: two strands and three sagging threads, drawn up-left. */
+function Cobweb({ x, y, flipY = false }: { x: number; y: number; flipY?: boolean }) {
+  return (
+    <g className={styles.cobweb} aria-hidden="true" transform={`translate(${x} ${y})${flipY ? ' scale(1,-1)' : ''}`}>
+      <path d="M0 0 h-40 M0 0 v40 M0 0 L-34 34" />
+      <path d="M-14 0 Q-10 10 0 14" />
+      <path d="M-26 0 Q-18 18 0 26" />
+      <path d="M-36 0 Q-26 26 0 36" />
+    </g>
+  );
+}
+
+/** A sconce on the room frame: bracket, cup, flame. The flame flickers only when allowed. */
+function Sconce({ x, y }: { x: number; y: number }) {
+  return (
+    <g className={styles.sconce} aria-hidden="true" transform={`translate(${x} ${y})`}>
+      <path className={styles.sconceBracket} d="M0 -6 v10 M-5 -6 h10" />
+      <path className={styles.sconceCup} d="M-5 -6 h10 l-2 6 h-6 z" />
+      <path className={styles.sconceFlame} d="M0 -16 c3 4 4.5 6.5 4.5 9a4.5 4.5 0 1 1-9 0c0-2.5 1.5-5 4.5-9z" />
+    </g>
+  );
 }
 
 function MarkerIcon({ kind }: { kind: FindingKind }) {
@@ -106,10 +133,121 @@ function MarkerIcon({ kind }: { kind: FindingKind }) {
   }
 }
 
-function MarkerBadge({ marker }: { marker: MarkerLayout }) {
+/** Shared halves for the badges and for the carved trap sigil. */
+function MarkerFrame({ marker, children }: { marker: MarkerLayout; children: ReactNode }) {
   return (
     <g data-testid="finding-marker" data-kind={marker.kind} data-room={marker.room} data-label={marker.label}>
       <title>{marker.title}</title>
+      {children}
+    </g>
+  );
+}
+
+/** The trap is carved into the room: a large circle-slash rune with its own blood glow. */
+function TrapSigil({ marker }: { marker: MarkerLayout }) {
+  const rune = marker.rune;
+  if (rune === undefined) return null;
+  const { cx: x, cy: y, r } = rune;
+  return (
+    <MarkerFrame marker={marker}>
+      <circle cx={x} cy={y} r={r + 26} className={styles.trapGlow} aria-hidden="true" />
+      <circle cx={x} cy={y} r={r} className={styles.trapRune} />
+      <circle cx={x} cy={y} r={r - 7} className={styles.trapRuneInner} aria-hidden="true" />
+      <line x1={x - r * 0.62} y1={y + r * 0.62} x2={x + r * 0.62} y2={y - r * 0.62} className={styles.trapSlash} />
+      {[0, 90, 180, 270].map((angle) => {
+        const radians = (angle * Math.PI) / 180;
+        const inner = r + 6;
+        const outer = r + 13;
+        return (
+          <line
+            key={angle}
+            x1={x + Math.cos(radians) * inner}
+            y1={y + Math.sin(radians) * inner}
+            x2={x + Math.cos(radians) * outer}
+            y2={y + Math.sin(radians) * outer}
+            className={styles.trapTick}
+            aria-hidden="true"
+          />
+        );
+      })}
+      <text x={x} y={y + r + 24} textAnchor="middle" className={styles.trapLabel}>
+        {marker.label}
+      </text>
+    </MarkerFrame>
+  );
+}
+
+/** Blocked: a tombstone slab engraved with the reason, beside the text label. */
+function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
+  const stone = marker.stone;
+  return (
+    <MarkerFrame marker={marker}>
+      <rect
+        x={marker.x}
+        y={marker.y}
+        width={marker.w}
+        height={marker.h}
+        rx={8}
+        className={cx(styles.badge, BADGE_CLASS[marker.kind])}
+      />
+      {stone === undefined ? null : (
+        <g className={styles.tombstone} aria-hidden="true">
+          <path
+            d={`M${stone.x} ${stone.y + stone.h} V${stone.y + stone.h / 2} a${stone.w / 2} ${stone.h / 2.4} 0 0 1 ${stone.w} 0 V${stone.y + stone.h} Z`}
+            className={styles.tombstoneStone}
+          />
+          <line
+            x1={stone.x + stone.w / 2}
+            y1={stone.y + 12}
+            x2={stone.x + stone.w / 2}
+            y2={stone.y + 26}
+            className={styles.tombstoneCross}
+          />
+          <line
+            x1={stone.x + stone.w / 2 - 7}
+            y1={stone.y + 18}
+            x2={stone.x + stone.w / 2 + 7}
+            y2={stone.y + 18}
+            className={styles.tombstoneCross}
+          />
+          <text x={stone.x + stone.w / 2} y={stone.y + 36} textAnchor="middle" className={styles.tombstoneText}>
+            GOAL
+          </text>
+          <text x={stone.x + stone.w / 2} y={stone.y + 43} textAnchor="middle" className={styles.tombstoneText}>
+            UNREACHABLE
+          </text>
+        </g>
+      )}
+      <g transform={`translate(${marker.x + marker.w - 22} ${marker.y + 18})`}>
+        <g transform="scale(0.8)">
+          <MarkerIcon kind="blocked" />
+        </g>
+      </g>
+      <text
+        x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 26)}
+        y={marker.y + 26}
+        className={styles.badgeText}
+      >
+        {marker.label}
+      </text>
+      {marker.label2 === undefined ? null : (
+        <text
+          x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 26)}
+          y={marker.y + 43}
+          className={styles.badgeTextSmall}
+        >
+          {marker.label2}
+        </text>
+      )}
+    </MarkerFrame>
+  );
+}
+
+function MarkerBadge({ marker }: { marker: MarkerLayout }) {
+  if (marker.kind === 'trap') return <TrapSigil marker={marker} />;
+  if (marker.kind === 'blocked') return <TombstoneBadge marker={marker} />;
+  return (
+    <MarkerFrame marker={marker}>
       <rect
         x={marker.x}
         y={marker.y}
@@ -124,71 +262,150 @@ function MarkerBadge({ marker }: { marker: MarkerLayout }) {
       <text x={marker.x + BADGE_TEXT_X} y={marker.y + marker.h / 2 + 4} className={styles.badgeText}>
         {marker.label}
       </text>
+    </MarkerFrame>
+  );
+}
+
+/** Decorations that belong behind the tiles: the ward around the ring and the fog patch. */
+function MarkerDecorUnder({ marker }: { marker: MarkerLayout }) {
+  return (
+    <g aria-hidden="true" data-testid="finding-decor" data-kind={marker.kind}>
+      {marker.ellipse === undefined ? null : (
+        <>
+          <ellipse
+            cx={marker.ellipse.cx}
+            cy={marker.ellipse.cy}
+            rx={marker.ellipse.rx}
+            ry={marker.ellipse.ry}
+            className={styles.loopWard}
+          />
+          {Array.from({ length: 10 }, (_, index) => {
+            const angle = (index / 10) * Math.PI * 2;
+            const inner = 0.97;
+            const outer = 1.05;
+            return (
+              <line
+                key={index}
+                x1={marker.ellipse!.cx + Math.cos(angle) * marker.ellipse!.rx * inner}
+                y1={marker.ellipse!.cy + Math.sin(angle) * marker.ellipse!.ry * inner}
+                x2={marker.ellipse!.cx + Math.cos(angle) * marker.ellipse!.rx * outer}
+                y2={marker.ellipse!.cy + Math.sin(angle) * marker.ellipse!.ry * outer}
+                className={styles.loopRune}
+              />
+            );
+          })}
+        </>
+      )}
+      {marker.fog === undefined ? null : (
+        <g className={styles.fogGroup}>
+          <ellipse
+            cx={marker.fog.cx}
+            cy={marker.fog.cy}
+            rx={marker.fog.rx}
+            ry={marker.fog.ry}
+            className={styles.fogPatch}
+          />
+          <ellipse
+            cx={marker.fog.cx + marker.fog.rx * 0.45}
+            cy={marker.fog.cy + marker.fog.ry * 0.3}
+            rx={marker.fog.rx * 0.7}
+            ry={marker.fog.ry * 0.55}
+            className={styles.fogPatchSoft}
+          />
+        </g>
+      )}
     </g>
   );
 }
 
-function MarkerDecor({ marker }: { marker: MarkerLayout }) {
+/** Decorations that belong on top of the tiles: the "Esc" door and the lantern path. */
+function MarkerDecorOver({ marker }: { marker: MarkerLayout }) {
   return (
     <g aria-hidden="true" data-testid="finding-decor" data-kind={marker.kind}>
-      {marker.ellipse === undefined ? null : (
-        <ellipse
-          cx={marker.ellipse.cx}
-          cy={marker.ellipse.cy}
-          rx={marker.ellipse.rx}
-          ry={marker.ellipse.ry}
-          className={styles.loopWard}
-        />
+      {marker.escDoor === undefined ? null : (
+        <g className={styles.escDoor}>
+          <rect x={marker.escDoor.x} y={marker.escDoor.y} width={marker.escDoor.w} height={marker.escDoor.h} rx={4} />
+          <text x={marker.escDoor.x + marker.escDoor.w / 2} y={marker.escDoor.y + 18} textAnchor="middle">
+            Esc
+          </text>
+        </g>
       )}
-      {marker.fog === undefined ? null : (
-        <ellipse
-          cx={marker.fog.cx}
-          cy={marker.fog.cy}
-          rx={marker.fog.rx}
-          ry={marker.fog.ry}
-          className={styles.fogPatch}
-        />
+      {marker.lanterns === undefined ? null : (
+        <g className={styles.lanterns}>
+          {marker.lanterns.map((lantern, index) => (
+            <g key={`${lantern.x}-${lantern.y}-${index}`} transform={`translate(${lantern.x} ${lantern.y})`}>
+              <circle r={13} className={styles.lanternGlow} />
+              <rect x={-5} y={-8} width={10} height={16} rx={3} className={styles.lanternBody} />
+              <circle r={2.4} className={styles.lanternFlame} />
+            </g>
+          ))}
+        </g>
       )}
-      {marker.path === undefined ? null : <path d={marker.path} className={styles.lanternPath} />}
       {marker.door === undefined ? null : (
-        <>
+        <g className={styles.exitDoorGroup}>
           <rect
             x={marker.door.x}
             y={marker.door.y}
             width={marker.door.w}
             height={marker.door.h}
-            rx={2}
+            rx={3}
             className={styles.exitDoor}
           />
           <circle
-            cx={marker.door.x + marker.door.w - 4}
+            cx={marker.door.x + marker.door.w - 5}
             cy={marker.door.y + marker.door.h / 2}
-            r={1.6}
-            className={styles.exitDoor}
+            r={1.8}
+            className={styles.exitDoorKnob}
           />
-        </>
+        </g>
       )}
     </g>
   );
 }
 
 function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
+  const lineHeight = 15;
+  const firstLineY = tile.y + 30;
   return (
-    <g data-testid="maze-tile" data-node={tile.node} data-x={tile.x} data-y={tile.y}>
+    <g
+      data-testid="maze-tile"
+      data-node={tile.node}
+      data-x={tile.x}
+      data-y={tile.y}
+      data-ghost={tile.ghost ? 'true' : 'false'}
+    >
       <title>{tile.title}</title>
       <rect
         x={tile.x}
         y={tile.y}
         width={tile.w}
         height={tile.h}
-        rx={6}
-        className={cx(styles.tile, tile.leftover && styles.tileLeftover, current && styles.tileCurrent)}
+        rx={7}
+        className={cx(
+          styles.tile,
+          tile.leftover && styles.tileLeftover,
+          tile.ghost && styles.tileGhost,
+          current && styles.tileCurrent,
+        )}
       />
-      <text x={tile.x + 10} y={tile.y + 26} className={styles.tileName}>
-        {tile.label}
-      </text>
-      <text x={tile.x + 10} y={tile.y + 45} className={styles.tileMeta}>
-        {tile.meta}
+      {tile.ghost ? (
+        <g
+          className={styles.ghostMark}
+          transform={`translate(${tile.x + tile.w - 20} ${tile.y + 18})`}
+          aria-hidden="true"
+        >
+          <path d="M0 -8 a7 7 0 0 1 7 7 v10 l-3.5 -3 -3.5 3 -3.5 -3 -3.5 3 v-10 a7 7 0 0 1 7 -7z" />
+          <circle cx={-2.4} cy={-1} r={1.2} />
+          <circle cx={2.4} cy={-1} r={1.2} />
+        </g>
+      ) : null}
+      {tile.labelLines.map((line, index) => (
+        <text key={line + index} x={tile.x + 12} y={firstLineY + index * lineHeight} className={styles.tileName}>
+          {line}
+        </text>
+      ))}
+      <text x={tile.x + 12} y={tile.y + tile.h - 12} className={styles.tileMeta}>
+        {tile.ghost ? `${tile.meta} · no visible focus` : tile.meta}
       </text>
     </g>
   );
@@ -203,24 +420,88 @@ function Room({
   markers: MarkerLayout[];
   current: TileLayout | undefined;
 }) {
+  const tilesTop = room.y + ROOM_PAD + 38;
+  const tilesBottom = room.tiles.reduce((bottom, tile) => Math.max(bottom, tile.y + tile.h), tilesTop);
   return (
     <g data-testid="maze-room" data-room={room.macro} data-label={room.label}>
       <title>{roomTitle(room)}</title>
-      <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={12} className={cx(styles.room, roomTint(room))} />
-      <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 14} className={styles.roomLabel}>
+      <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={14} className={cx(styles.room, roomTint(room))} />
+      <rect
+        x={room.x + 5}
+        y={room.y + 5}
+        width={room.w - 10}
+        height={room.h - 10}
+        rx={10}
+        className={styles.roomInset}
+        aria-hidden="true"
+      />
+      {[
+        [room.x + 5, room.y + 5],
+        [room.x + room.w - 5, room.y + 5],
+        [room.x + 5, room.y + room.h - 5],
+        [room.x + room.w - 5, room.y + room.h - 5],
+      ].map(([x, y]) => (
+        <rect
+          key={`${x}-${y}`}
+          x={(x ?? 0) - 7}
+          y={(y ?? 0) - 7}
+          width={14}
+          height={14}
+          rx={3}
+          className={styles.stoneBlock}
+          aria-hidden="true"
+        />
+      ))}
+      <Cobweb x={room.x + room.w - 8} y={room.y + room.h - 8} flipY />
+      {room.kinds.includes('trap') ? (
+        <g className={styles.drips} aria-hidden="true">
+          {[0.16, 0.44, 0.72].map((fraction, index) => (
+            <rect
+              key={fraction}
+              x={room.x + room.w * fraction}
+              y={room.y + 2}
+              width={5}
+              height={18}
+              rx={2.5}
+              className={styles.drip}
+              style={{ animationDelay: `${index * 2.3}s` }}
+            />
+          ))}
+        </g>
+      ) : null}
+      <ellipse
+        cx={room.x + room.w / 2}
+        cy={(tilesTop + tilesBottom) / 2}
+        rx={room.w / 2 - ROOM_PAD - 6}
+        ry={(tilesBottom - tilesTop) / 2 + 8}
+        className={styles.roomFog}
+        aria-hidden="true"
+      />
+      <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 16} className={styles.roomLabel}>
         {room.label}
       </text>
-      <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 29} className={styles.roomMeta}>
+      <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 33} className={styles.roomMeta}>
         {room.dialog === null ? 'page' : 'dialog'} · {room.tiles.length} {room.tiles.length === 1 ? 'tile' : 'tiles'}
       </text>
+      {markers
+        .filter((marker) => marker.ellipse !== undefined || marker.fog !== undefined)
+        .map((marker, index) => (
+          <MarkerDecorUnder key={`under-${marker.kind}-${index}`} marker={marker} />
+        ))}
       <path d={corridorPath(room.tiles)} className={styles.corridor} aria-hidden="true" />
+      <Sconce x={room.x + room.w - ROOM_PAD - 6} y={room.y + ROOM_PAD + 10} />
       {room.tiles.map((tile) => (
         <Tile key={tile.node} tile={tile} current={tile.node === current?.node} />
       ))}
+      {markers
+        .filter((marker) => marker.lanterns !== undefined || marker.escDoor !== undefined || marker.door !== undefined)
+        .map((marker, index) => (
+          <MarkerDecorOver key={`over-${marker.kind}-${index}`} marker={marker} />
+        ))}
       {room.closesRing ? (
         <g>
           <title>Tab from the last tile returns to the first: the ring closes.</title>
-          <text x={room.x + room.w - ROOM_PAD} y={room.y + ROOM_PAD + 14} textAnchor="end" className={styles.ringEnd}>
+          <text x={room.x + room.w - ROOM_PAD} y={room.y + ROOM_PAD + 33} textAnchor="end" className={styles.ringEnd}>
             Tab ↺
           </text>
         </g>
@@ -255,9 +536,9 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
 }
 
 /**
- * The haunted maze: one panel per macro state, one tile per focusable node, and a will-o'-wisp on
- * the node focus stands on at `step`. Every group carries a `<title>`; the trace list next to it is
- * the full text equivalent, and nothing here is focusable.
+ * The haunted maze: one panelled room per macro state, one tile per focusable node, a will-o'-wisp
+ * on the node focus stands on at `step`, and a tail for the last three presses. Every group carries
+ * a `<title>`; the trace list next to it is the full text equivalent, and nothing here is focusable.
  */
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const layout = useMemo(() => layoutMaze(trace), [trace]);
@@ -275,6 +556,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
         ),
     [layout, trace, step, currentNode],
   );
+  const tail = trail.slice(-3);
 
   return (
     <svg
@@ -308,14 +590,26 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
       <g data-testid="maze-trail" aria-hidden="true">
         {trail.map((tile, index) => (
           <g key={`${tile.node}-${index}`}>
-            <circle cx={tile.x + tile.w - 9} cy={tile.y + tile.h - 9} r={3.5} className={styles.trail} />
+            <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
           </g>
         ))}
       </g>
 
-      {layout.markers.map((marker, index) => (
-        <MarkerDecor key={`decor-${marker.kind}-${index}`} marker={marker} />
-      ))}
+      <g data-testid="wisp-tail" aria-hidden="true">
+        {tail.map((tile, index) => {
+          const weight = (index + 1) / (tail.length + 1);
+          return (
+            <circle
+              key={`${tile.node}-tail-${index}`}
+              cx={tile.x + tile.w / 2}
+              cy={tile.y + tile.h / 2}
+              r={4 + weight * 6}
+              className={styles.wispTail}
+              style={{ opacity: 0.08 + weight * 0.14 }}
+            />
+          );
+        })}
+      </g>
 
       {current === undefined ? null : (
         <g
@@ -326,9 +620,10 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           transform={`translate(${current.x + current.w / 2} ${current.y + current.h / 2})`}
           aria-hidden="true"
         >
-          <circle r={20} className={styles.halo} />
-          <circle r={8} className={styles.core} />
-          <path d="M0 -15 C6 -7, 6 1, 0 5 C-6 1, -6 -7, 0 -15 Z" className={styles.flame} />
+          <circle r={40} className={styles.haloOuter} />
+          <circle r={26} className={styles.halo} />
+          <circle r={11} className={styles.core} />
+          <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
         </g>
       )}
     </svg>
