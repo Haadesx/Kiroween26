@@ -7,7 +7,7 @@ through a Windows console set to code page 437, and the UTF-8 bytes of every non
 were stored as one cp437 character per byte. The cases were `docs/kiro-evidence/g54-a11y-reviews.md`
 (26 characters, #138/#139), the keyboard-explorer spec on `kiro/spec-sync` (34 characters, then 2
 more, #124). A reviewer found each one. The first scan looked only for three-byte sequences starting
-with `Γ` (U+0393), and hades-codex had to find the two-byte `├ù` (a garbled `×`) by hand. Nothing in
+with `Γ` (U+0393), and hades-codex had to find the two-byte U+251C U+00F9 (a garbled `×`) by hand. Nothing in
 `pnpm verify` or in the Kiro hooks checks for this.
 
 This spec adds `scripts/check-encoding.mjs`, a checker that finds every such sequence, reports where
@@ -35,7 +35,7 @@ Windows-1252), line endings (#48), and files git does not track.
 ### Requirement 1: Find every mojibake sequence
 
 **User Story:** As a reviewer, I want every garbled character found by a script, so that I do not
-have to spot `├ù` by eye.
+have to spot a garbled `×` by eye.
 
 #### Acceptance Criteria
 
@@ -124,7 +124,7 @@ claim is not only from generated tests.
 #### Acceptance Criteria
 
 1. WHEN the Checker scans the pre-fix revision of `docs/kiro-evidence/g54-a11y-reviews.md`
-   (`git show 357b172^:docs/kiro-evidence/g54-a11y-reviews.md`, before G-60's repair), THE Checker
+   (`git show 357b172~1:docs/kiro-evidence/g54-a11y-reviews.md`, before G-60's repair), THE Checker
    SHALL report 26 sequences: 10 `U+2014`, 15 `U+203A` and 1 `U+00D7`.
 2. WHEN the Checker scans `dev` after this change, THE Checker SHALL report 0 sequences.
 3. Each property in `scripts/__tests__/check-encoding.test.mjs` SHALL run at least `NUM_RUNS` (200)

@@ -57,8 +57,11 @@ _Validates: Requirements 1.1, 1.4._
 **Property 2 - Repair is the exact inverse.** For every string `s`, `repairText(garble(s)) === s`.
 _Validates: Requirements 3.1, 3.2._
 
-**Property 3 - No cp437 character, no finding.** For every string over Unicode with the 128 cp437
-characters removed, `findMojibake` returns `[]` and `repairText` returns the input unchanged.
+**Property 3 - No lead character, no finding.** For every string with no cp437 lead character (other
+cp437 characters, such as continuations like `é` or `ù`, and Latin-1 letters are allowed),
+`findMojibake` returns `[]` and `repairText` returns the input unchanged. The generator decides
+what a lead is from `CP437_HIGH` directly, not from `cp437Byte`, so a broken `cp437Byte` cannot
+also change the generated input.
 _Validates: Requirement 1.3._
 
 **Property 4 - Mixed text is repaired locally.** For every pair of strings `a` (with no cp437
@@ -98,8 +101,9 @@ and sets exit code 2.
 ## Testing strategy
 
 `scripts/__tests__/check-encoding.test.mjs` runs under the existing `pnpm test:scripts` (Vitest,
-`--dir scripts`). It holds Properties 1-6, plus examples: the exact `├ù` → `×` case Codex found, the
-`ΓÇö` → `—` case, a 4-byte emoji, a clean string with `— › · × é`, and a `main` run against a temp
+`--dir scripts`). It holds Properties 1-6, plus examples: the table compared code point by code point with Python's
+`cp437` codec (a second source next to .NET), the exact U+251C U+00F9 → `×` case Codex found, the
+U+0393 U+00C7 U+00F6 → `—` case, a 4-byte emoji, a clean string with `— › · × é`, and a `main` run against a temp
 git repository for exit codes 0 and 1 and for `--fix`. Requirement 7.1 is checked by a one-off
 command recorded in the PR, not by a test: the test suite should not depend on a historical commit
 being present in a shallow clone.
