@@ -17,7 +17,7 @@
 // whose replay misses its source node marks the trace truncated instead of inventing an edge.
 import type { Browser, Page } from 'playwright';
 import { core } from '@tabquest/core';
-import type { DomSignature, Edge, Finding, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
+import type { DomSignature, Edge, Finding, Graph, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
 import { domSignature, pressKey, snapshotFocus, visibleText } from './recorder/index.js';
 import { ExplorationTimeout, withFreshPage } from './reset.js';
 
@@ -44,6 +44,7 @@ interface Observation {
   focus: NodeEntry['focus'];
   goal: boolean;
   key: string;
+  timeOrigin: number;
 }
 
 interface ReverseMismatch {
@@ -59,7 +60,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   const nodes = new Map<NodeId, NodeEntry>();
   const macros = new Map<MacroId, DomSignature>();
   const edges: Edge[] = [];
-  const edgeKeys = new Set<string>();
+  const edgesByKey = new Map<string, Edge>();
+  const sameDocumentEdges = new Set<Edge>();
   const states = new Map<MacroId, MacroState>();
   const goalNodes = new Set<NodeId>();
   const mismatches: ReverseMismatch[] = [];
@@ -105,11 +107,17 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     queue.push(item);
   }
 
-  function addEdge(from: NodeId, key: Key, to: NodeId): void {
+  function addEdge(from: NodeId, key: Key, to: NodeId, sameDocument: boolean): void {
     const marker = `${from}\u0000${key}\u0000${to}`;
-    if (edgeKeys.has(marker)) return;
-    edgeKeys.add(marker);
-    edges.push({ from, key, to });
+    let edge = edgesByKey.get(marker);
+    if (edge === undefined) {
+      edge = { from, key, to };
+      edgesByKey.set(marker, edge);
+      edges.push(edge);
+    }
+    if (sameDocument && nodes.get(to)!.focus.isBody && nodes.get(from)!.macro !== nodes.get(to)!.macro) {
+      sameDocumentEdges.add(edge);
+    }
   }
 
   function shortestTo(node: NodeId): Key[] | null {
@@ -129,9 +137,11 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   async function observe(page: Page, observedFocus?: NodeEntry['focus']): Promise<Observation> {
     const signature = await domSignature(page);
     const focus = observedFocus ?? (await snapshotFocus(page));
-    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
+    // The time origin distinguishes document navigations without entering the trace or node identity.
+    const [text, timeOrigin] = await Promise.all([visibleText(page), page.evaluate(() => performance.timeOrigin)]);
+    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: text, focus });
     // An inline update can satisfy the goal without moving focus or changing the DOM signature.
-    return { signature, focus, goal, key: JSON.stringify([focus.selector, goal]) };
+    return { signature, focus, goal, key: JSON.stringify([focus.selector, goal]), timeOrigin };
   }
 
   /**
@@ -184,7 +194,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     }
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
-      if (existingNode(await observe(page)) !== entry) {
+      let previous = await observe(page);
+      if (existingNode(previous) !== entry) {
         truncated = true;
         return;
       }
@@ -193,9 +204,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       for (let step = 0; step < bounds.maxTabRing; step++) {
         if (outOfTime()) return;
         const focus = await press(page, 'Tab');
-        const next = locate(await observe(page, focus), state.depth + 1, state.depth < bounds.maxDepth);
+        const observation = await observe(page, focus);
+        const next = locate(observation, state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
-        addEdge(current, 'Tab', next.node);
+        addEdge(current, 'Tab', next.node, previous.timeOrigin === observation.timeOrigin);
         if (next.macro !== state.id) {
           // Tab changed the macro (a real page change); this macro's ring did not close.
           enqueue(next);
@@ -204,6 +216,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         if (seen.has(next.node)) return;
         seen.add(next.node);
         current = next.node;
+        previous = observation;
       }
       // maxTabRing hit without a repeat: the ring was never fully observed.
       truncated = true;
@@ -228,7 +241,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     }
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
-      if (existingNode(await observe(page)) !== entry) {
+      let previous = await observe(page);
+      if (existingNode(previous) !== entry) {
         truncated = true;
         return;
       }
@@ -238,9 +252,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         if (outOfTime()) return;
         const expected = incoming.get(current);
         const focus = await press(page, 'Shift+Tab');
-        const next = locate(await observe(page, focus), state.depth + 1, state.depth < bounds.maxDepth);
+        const observation = await observe(page, focus);
+        const next = locate(observation, state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
-        addEdge(current, 'Shift+Tab', next.node);
+        addEdge(current, 'Shift+Tab', next.node, previous.timeOrigin === observation.timeOrigin);
         if (expected !== undefined && next.node !== expected) {
           mismatches.push({ macro: state.id, from: current, expected, actual: next.node });
         }
@@ -251,17 +266,20 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         if (next.node === entry || visited.has(next.node)) return;
         visited.add(next.node);
         current = next.node;
+        previous = observation;
       }
       truncated = true;
     });
   }
 
-  async function probeKey(source: NodeId, prefix: Key[], key: Key): Promise<Observation | null> {
+  async function probeKey(source: NodeId, prefix: Key[], key: Key) {
     return withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
-      if (existingNode(await observe(page)) !== source) return null;
+      const before = await observe(page);
+      if (existingNode(before) !== source) return null;
       const focus = await press(page, key);
-      return observe(page, focus);
+      const observation = await observe(page, focus);
+      return { observation, sameDocument: before.timeOrigin === observation.timeOrigin };
     });
   }
 
@@ -291,9 +309,9 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
           truncated = true;
           continue;
         }
-        const after = locate(result.value, state.depth + 1, canAddMacro);
+        const after = locate(result.value.observation, state.depth + 1, canAddMacro);
         if (after === null) continue;
-        addEdge(source, probeKeys[index]!, after.node);
+        addEdge(source, probeKeys[index]!, after.node, result.value.sameDocument);
         if (after.macro !== state.id) enqueue(after);
       }
       if (timedOut) return;
@@ -314,7 +332,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
    * reverse-ring mismatch is disclosed inside the findings that cover that macro. Core still
    * decides every finding kind; this only appends observed evidence.
    */
-  function attachReverseMismatches(raw: Finding[]): Finding[] {
+  function attachReverseMismatches(raw: Finding[], foldedMacros: Map<number, Set<MacroId>>): Finding[] {
     const findings = raw.map((finding) => ({
       ...finding,
       nodes: [...finding.nodes],
@@ -333,7 +351,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
             `Shift+Tab from ${label(mismatch.from)} reached ${label(mismatch.actual)} but the Tab ring predicts ${label(mismatch.expected)}`,
         )
         .join('; ');
-      const recipients = findings.filter((finding) => finding.nodes.some((node) => nodes.get(node)?.macro === macro));
+      const recipients = findings.filter(
+        (finding, index) =>
+          foldedMacros.get(index)?.has(macro) || finding.nodes.some((node) => nodes.get(node)?.macro === macro),
+      );
       for (const finding of recipients.length > 0 ? recipients : findings.slice(0, 1)) {
         finding.explanation = `${finding.explanation} Reverse-ring mismatch: ${detail}.`;
       }
@@ -341,27 +362,44 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return findings;
   }
 
-  function dedupeTraps(findings: Finding[]): Finding[] {
+  function dedupeDialogRings(findings: Finding[]): Finding[] {
     const output: Finding[] = [];
     const byDialog = new Map<string, number>();
+    const foldedMacros = new Map<number, Set<MacroId>>();
     for (const finding of findings) {
-      if (finding.kind === 'trap' && finding.container !== null) {
+      if ((finding.kind === 'trap' || finding.kind === 'intentional-loop') && finding.container !== null) {
         const entries = finding.nodes.map((node) => nodes.get(node)!);
         const urls = new Set(entries.map((entry) => macros.get(entry.macro)!.url));
         if (urls.size === 1) {
           const controls = entries.map(({ focus }) => JSON.stringify([focus.selector, focus.role, focus.name])).sort();
-          const key = JSON.stringify([[...urls][0], finding.container, controls]);
+          const key = JSON.stringify([finding.kind, [...urls][0], finding.container, controls]);
           const index = byDialog.get(key);
           if (index !== undefined) {
+            for (const entry of entries) foldedMacros.get(index)!.add(entry.macro);
             if (finding.replay.length < output[index]!.replay.length) output[index] = finding;
             continue;
           }
           byDialog.set(key, output.length);
+          foldedMacros.set(output.length, new Set(entries.map((entry) => entry.macro)));
         }
       }
       output.push(finding);
     }
-    return output;
+    return attachReverseMismatches(output, foldedMacros);
+  }
+
+  function sameDocumentFocusLoss(finding: Finding, graph: Graph): Finding[] {
+    const candidates = new Set(finding.nodes);
+    const lost = new Set<NodeId>();
+    let replay: Key[] | undefined;
+    for (const edge of sameDocumentEdges) {
+      if (!candidates.has(edge.to)) continue;
+      const prefix = core.shortestReplay(graph, startNode, edge.from);
+      if (prefix === null) continue;
+      lost.add(edge.to);
+      if (replay === undefined || prefix.length < replay.length - 1) replay = [...prefix, edge.key];
+    }
+    return replay === undefined ? [] : [{ ...finding, nodes: finding.nodes.filter((node) => lost.has(node)), replay }];
   }
 
   function tabCycleFrom(start: NodeId): Key[] {
@@ -453,7 +491,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const findings = dedupeTraps(attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated)));
+  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) =>
+    finding.kind === 'focus-lost' ? sameDocumentFocusLoss(finding, graph) : [finding],
+  );
+  const findings = dedupeDialogRings(rawFindings);
   const steps = await recordSteps(findings);
 
   const stats = {
