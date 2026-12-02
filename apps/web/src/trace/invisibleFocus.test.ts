@@ -17,7 +17,8 @@ describe('invisibleFocusNodes', () => {
     expect(invisibleFocusNodes(trace)).toEqual([
       {
         nodes: ['synthetic#1'],
-        key: '#node-1',
+        key: '/cursed-checkout/\u0000#node-1',
+        url: '/cursed-checkout/',
         name: 'Remove Ghost Lantern',
         role: 'button',
         tag: 'button',
@@ -38,7 +39,7 @@ describe('invisibleFocusNodes', () => {
     const controls = invisibleFocusNodes(trace);
 
     expect(controls).toHaveLength(1);
-    expect(controls[0]?.key).toBe('#gift-wrap');
+    expect(controls[0]?.key).toBe('/cursed-checkout/\u0000#gift-wrap');
     expect(controls[0]?.nodes).toEqual(['synthetic#0', 'synthetic#2', 'synthetic#3']);
     expect(controls[0]?.firstStep).toBe(1);
   });
@@ -47,7 +48,7 @@ describe('invisibleFocusNodes', () => {
     const controls = invisibleFocusNodes(goldenCursed);
 
     expect(controls).toHaveLength(1);
-    expect(controls[0]?.key).toBe('#gift-wrap');
+    expect(controls[0]?.key).toBe('/cursed-checkout/\u0000#gift-wrap');
     expect(controls[0]?.name).toBe('Gift-wrap in cobwebs (+2 galleons)');
     expect(controls[0]?.nodes.length).toBeGreaterThan(1);
   });
@@ -61,7 +62,7 @@ describe('invisibleFocusNodes', () => {
     const controls = invisibleFocusNodes(trace);
 
     expect(controls).toHaveLength(1);
-    expect(controls[0]?.key).toBe('checkbox\u0000Gift-wrap');
+    expect(controls[0]?.key).toBe('/cursed-checkout/\u0000checkbox\u0000Gift-wrap');
   });
 
   it('orders by first step and puts controls no step reaches last', () => {
@@ -110,5 +111,48 @@ describe('hasInvisibleFocus', () => {
     expect(hasInvisibleFocus(focus({ visibleFocus: true }))).toBe(false);
     expect(hasInvisibleFocus(focus({ visibleFocus: false, isBody: true }))).toBe(false);
     expect(hasInvisibleFocus(undefined)).toBe(false);
+  });
+});
+
+describe('control identity is scoped to the recorded page', () => {
+  it('keeps two controls that share a selector on different routes apart', () => {
+    const trace = syntheticTrace([
+      { name: 'Continue', selector: '#continue', visibleFocus: false, macro: 'checkout', url: '/checkout' },
+      { name: 'Continue', selector: '#continue', visibleFocus: false, macro: 'confirmation', url: '/confirmation' },
+    ]);
+
+    const controls = invisibleFocusNodes(trace);
+
+    expect(controls).toHaveLength(2);
+    expect(controls.map((entry) => entry.url)).toEqual(['/checkout', '/confirmation']);
+    expect(controls.map((entry) => entry.key)).toEqual(['/checkout\u0000#continue', '/confirmation\u0000#continue']);
+  });
+
+  it('still folds the same selector across macro states of one route', () => {
+    const trace = syntheticTrace([
+      { name: 'Continue', selector: '#continue', visibleFocus: false, macro: 'a', url: '/checkout' },
+      { name: 'Continue', selector: '#continue', visibleFocus: false, macro: 'b', url: '/checkout' },
+    ]);
+
+    const controls = invisibleFocusNodes(trace);
+
+    expect(controls).toHaveLength(1);
+    expect(controls[0]?.nodes).toEqual(['synthetic#0', 'synthetic#1']);
+  });
+
+  it('scopes the role and name fallback to the route too', () => {
+    const trace = syntheticTrace([
+      { name: 'Continue', role: 'link', selector: '', visibleFocus: false, macro: 'checkout', url: '/checkout' },
+      {
+        name: 'Continue',
+        role: 'link',
+        selector: '',
+        visibleFocus: false,
+        macro: 'confirmation',
+        url: '/confirmation',
+      },
+    ]);
+
+    expect(invisibleFocusNodes(trace)).toHaveLength(2);
   });
 });

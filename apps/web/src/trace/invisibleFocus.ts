@@ -4,10 +4,13 @@ export interface InvisibleFocusControl {
   /** Every recorded DOM state in which this same control had no visible focus ring. */
   nodes: NodeId[];
   /**
-   * Identity used to deduplicate. The recorder's selector is preferred because one control seen
-   * in four macro states is still one control; role+name is the fallback when a selector is empty.
+   * Identity used to deduplicate, scoped to the recorded page: `<url>\u0000<selector>`, or the
+   * role+name fallback within that URL. One control seen in four macro states is still one control;
+   * the same `#id` on two routes is not.
    */
   key: string;
+  /** Recorded URL this control was seen on. CSS selectors are document-local, so it is part of identity. */
+  url: string;
   /** Accessible name, falling back to the tag then the node id. */
   name: string;
   role: string;
@@ -18,11 +21,16 @@ export interface InvisibleFocusControl {
   rect: FocusSnapshot['rect'];
 }
 
-/** Stable identity for "the same control", across macro states. */
-function controlKey(focus: FocusSnapshot): string {
+/**
+ * Stable identity for "the same control": the recorded page plus the selector. Selectors are
+ * document-local, so `#continue` on /checkout and /confirmation are two different controls even
+ * though the string matches; within one page, four macro states of `#gift-wrap` are one control.
+ * Empty or body selectors fall back to role + name, still scoped to the URL.
+ */
+function controlKey(focus: FocusSnapshot, url: string): string {
   const selector = focus.selector.trim();
-  if (selector !== '' && selector !== 'body') return selector;
-  return `${focus.role ?? focus.tag}\u0000${focus.name || focus.tag}`;
+  if (selector !== '' && selector !== 'body') return `${url}\u0000${selector}`;
+  return `${url}\u0000${focus.role ?? focus.tag}\u0000${focus.name || focus.tag}`;
 }
 
 /**
@@ -34,6 +42,10 @@ function controlKey(focus: FocusSnapshot): string {
  * summary must say one control; the maze (wp10-polish) still gets every node id it needs to place
  * a ghost wherever that control was reached.
  *
+ * Identity is scoped to the recorded page as well as the selector: a CSS selector is only unique
+ * inside one document, so '#continue' on /checkout and '/confirmation' are two controls, while the
+ * same selector across macro states of one URL is one control.
+ *
  * The page body is excluded: it never draws a focus ring and focusing it is not a control.
  */
 export function invisibleFocusNodes(trace: Trace): InvisibleFocusControl[] {
@@ -43,7 +55,8 @@ export function invisibleFocusNodes(trace: Trace): InvisibleFocusControl[] {
     const focus = entry.focus;
     if (focus.visibleFocus || focus.isBody) continue;
 
-    const key = controlKey(focus);
+    const url = trace.macros[entry.macro]?.url ?? '';
+    const key = controlKey(focus, url);
     const stepIndex = trace.steps.findIndex((step) => step.node === nodeId);
     const firstStep = stepIndex === -1 ? null : stepIndex + 1;
     const existing = byControl.get(key);
@@ -52,6 +65,7 @@ export function invisibleFocusNodes(trace: Trace): InvisibleFocusControl[] {
       byControl.set(key, {
         nodes: [nodeId],
         key,
+        url,
         name: focus.name || focus.tag,
         role: focus.role ?? focus.tag,
         tag: focus.tag,
