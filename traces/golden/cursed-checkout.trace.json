@@ -1,0 +1,1641 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "cursed-checkout",
+    "title": "Cursed Checkout: reach 'Order placed'",
+    "startUrl": "/cursed-checkout/",
+    "goal": {
+      "type": "textVisible",
+      "text": "Order placed"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-02T07:45:31.202Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "17dadbe8#0": {
+      "macro": "17dadbe8",
+      "focus": {
+        "selector": "#promo-email",
+        "role": "textbox",
+        "name": "Email",
+        "tag": "input",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 384,
+          "w": 427,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "17dadbe8#1": {
+      "macro": "17dadbe8",
+      "focus": {
+        "selector": "#promo-join",
+        "role": "button",
+        "name": "Join",
+        "tag": "button",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 430,
+          "w": 73,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "48796dfc#0": {
+      "macro": "48796dfc",
+      "focus": {
+        "selector": "#promo-email",
+        "role": "textbox",
+        "name": "Email",
+        "tag": "input",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 384,
+          "w": 427,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "48796dfc#1": {
+      "macro": "48796dfc",
+      "focus": {
+        "selector": "#promo-join",
+        "role": "button",
+        "name": "Join",
+        "tag": "button",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 430,
+          "w": 73,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4caa2012#0": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "4caa2012#1": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "role=link[name=\"Skip to cart\"]",
+        "role": "link",
+        "name": "Skip to cart",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 16,
+          "y": 0,
+          "w": 137,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4caa2012#2": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "#logo",
+        "role": "link",
+        "name": "Potions & Peril",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 40,
+          "y": 31,
+          "w": 173,
+          "h": 35
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4caa2012#3": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "#remove-ghost-lantern",
+        "role": "button",
+        "name": "Remove Ghost Lantern",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 503,
+          "y": 360,
+          "w": 183,
+          "h": 32
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4caa2012#4": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "#remove-spirit-board",
+        "role": "button",
+        "name": "Remove Spirit Board",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 473,
+          "y": 430,
+          "w": 164,
+          "h": 32
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4caa2012#5": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "#gift-wrap",
+        "role": "checkbox",
+        "name": "Gift-wrap in cobwebs (+2 galleons)",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 494,
+          "w": 18,
+          "h": 18
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "4caa2012#6": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "#checkout",
+        "role": "button",
+        "name": "Checkout",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 573,
+          "w": 123,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4caa2012#7": {
+      "macro": "4caa2012",
+      "focus": {
+        "selector": "#cart",
+        "role": "region",
+        "name": "Two bottles, one destiny",
+        "tag": "section",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 204,
+          "w": 576,
+          "h": 367
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "6838e6c2#0": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "#remove-spirit-board",
+        "role": "button",
+        "name": "Remove Spirit Board",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 473,
+          "y": 360,
+          "w": 164,
+          "h": 32
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "6838e6c2#1": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "#gift-wrap",
+        "role": "checkbox",
+        "name": "Gift-wrap in cobwebs (+2 galleons)",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 424,
+          "w": 18,
+          "h": 18
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "6838e6c2#2": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "#checkout",
+        "role": "button",
+        "name": "Checkout",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 503,
+          "w": 123,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "6838e6c2#3": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "6838e6c2#4": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "role=link[name=\"Skip to cart\"]",
+        "role": "link",
+        "name": "Skip to cart",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 16,
+          "y": 0,
+          "w": 137,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "6838e6c2#5": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "#logo",
+        "role": "link",
+        "name": "Potions & Peril",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 40,
+          "y": 31,
+          "w": 173,
+          "h": 35
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "6838e6c2#6": {
+      "macro": "6838e6c2",
+      "focus": {
+        "selector": "#cart",
+        "role": "region",
+        "name": "Two bottles, one destiny",
+        "tag": "section",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 274,
+          "w": 576,
+          "h": 297
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "99f890c8#0": {
+      "macro": "99f890c8",
+      "focus": {
+        "selector": "#promo-email",
+        "role": "textbox",
+        "name": "Email",
+        "tag": "input",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 384,
+          "w": 427,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "99f890c8#1": {
+      "macro": "99f890c8",
+      "focus": {
+        "selector": "#promo-join",
+        "role": "button",
+        "name": "Join",
+        "tag": "button",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 430,
+          "w": 73,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "af55fa3a#0": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "#remove-ghost-lantern",
+        "role": "button",
+        "name": "Remove Ghost Lantern",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 503,
+          "y": 360,
+          "w": 183,
+          "h": 32
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "af55fa3a#1": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "#gift-wrap",
+        "role": "checkbox",
+        "name": "Gift-wrap in cobwebs (+2 galleons)",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 424,
+          "w": 18,
+          "h": 18
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "af55fa3a#2": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "#checkout",
+        "role": "button",
+        "name": "Checkout",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 503,
+          "w": 123,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "af55fa3a#3": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "af55fa3a#4": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "role=link[name=\"Skip to cart\"]",
+        "role": "link",
+        "name": "Skip to cart",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 16,
+          "y": 0,
+          "w": 137,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "af55fa3a#5": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "#logo",
+        "role": "link",
+        "name": "Potions & Peril",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 40,
+          "y": 31,
+          "w": 173,
+          "h": 35
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "af55fa3a#6": {
+      "macro": "af55fa3a",
+      "focus": {
+        "selector": "#cart",
+        "role": "region",
+        "name": "Two bottles, one destiny",
+        "tag": "section",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 274,
+          "w": 576,
+          "h": 297
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "d704fb1c#0": {
+      "macro": "d704fb1c",
+      "focus": {
+        "selector": "#checkout",
+        "role": "button",
+        "name": "Checkout",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 483,
+          "w": 123,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "d704fb1c#1": {
+      "macro": "d704fb1c",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "d704fb1c#2": {
+      "macro": "d704fb1c",
+      "focus": {
+        "selector": "role=link[name=\"Skip to cart\"]",
+        "role": "link",
+        "name": "Skip to cart",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 16,
+          "y": 0,
+          "w": 137,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "d704fb1c#3": {
+      "macro": "d704fb1c",
+      "focus": {
+        "selector": "#logo",
+        "role": "link",
+        "name": "Potions & Peril",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 40,
+          "y": 31,
+          "w": 173,
+          "h": 35
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "d704fb1c#4": {
+      "macro": "d704fb1c",
+      "focus": {
+        "selector": "#gift-wrap",
+        "role": "checkbox",
+        "name": "Gift-wrap in cobwebs (+2 galleons)",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 223,
+          "y": 404,
+          "w": 18,
+          "h": 18
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "d704fb1c#5": {
+      "macro": "d704fb1c",
+      "focus": {
+        "selector": "#cart",
+        "role": "region",
+        "name": "Two bottles, one destiny",
+        "tag": "section",
+        "inDialog": null,
+        "rect": {
+          "x": 200,
+          "y": 278,
+          "w": 576,
+          "h": 278
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "daee8b8e#0": {
+      "macro": "daee8b8e",
+      "focus": {
+        "selector": "#promo-email",
+        "role": "textbox",
+        "name": "Email",
+        "tag": "input",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 384,
+          "w": 427,
+          "h": 45
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "daee8b8e#1": {
+      "macro": "daee8b8e",
+      "focus": {
+        "selector": "#promo-join",
+        "role": "button",
+        "name": "Join",
+        "tag": "button",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 427,
+          "y": 430,
+          "w": 73,
+          "h": 47
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    }
+  },
+  "macros": {
+    "17dadbe8": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [
+        "Join the Coven"
+      ],
+      "expanded": [],
+      "focusableHash": "b851be29"
+    },
+    "48796dfc": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [
+        "Join the Coven"
+      ],
+      "expanded": [],
+      "focusableHash": "5aec37e3"
+    },
+    "4caa2012": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "c9282cb3"
+    },
+    "6838e6c2": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "0cf66d7b"
+    },
+    "99f890c8": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [
+        "Join the Coven"
+      ],
+      "expanded": [],
+      "focusableHash": "5662a091"
+    },
+    "af55fa3a": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "b675bf59"
+    },
+    "d704fb1c": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "89c7f2f1"
+    },
+    "daee8b8e": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [
+        "Join the Coven"
+      ],
+      "expanded": [],
+      "focusableHash": "4cd38cab"
+    }
+  },
+  "edges": [
+    {
+      "from": "17dadbe8#0",
+      "key": "Enter",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "17dadbe8#0",
+      "key": "Escape",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "17dadbe8#0",
+      "key": "Shift+Tab",
+      "to": "17dadbe8#1"
+    },
+    {
+      "from": "17dadbe8#0",
+      "key": "Space",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "17dadbe8#0",
+      "key": "Tab",
+      "to": "17dadbe8#1"
+    },
+    {
+      "from": "17dadbe8#1",
+      "key": "Enter",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "17dadbe8#1",
+      "key": "Escape",
+      "to": "17dadbe8#1"
+    },
+    {
+      "from": "17dadbe8#1",
+      "key": "Shift+Tab",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "17dadbe8#1",
+      "key": "Space",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "17dadbe8#1",
+      "key": "Tab",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "48796dfc#0",
+      "key": "Enter",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "48796dfc#0",
+      "key": "Escape",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "48796dfc#0",
+      "key": "Shift+Tab",
+      "to": "48796dfc#1"
+    },
+    {
+      "from": "48796dfc#0",
+      "key": "Space",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "48796dfc#0",
+      "key": "Tab",
+      "to": "48796dfc#1"
+    },
+    {
+      "from": "48796dfc#1",
+      "key": "Enter",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "48796dfc#1",
+      "key": "Escape",
+      "to": "48796dfc#1"
+    },
+    {
+      "from": "48796dfc#1",
+      "key": "Shift+Tab",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "48796dfc#1",
+      "key": "Space",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "48796dfc#1",
+      "key": "Tab",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "4caa2012#0",
+      "key": "Enter",
+      "to": "4caa2012#0"
+    },
+    {
+      "from": "4caa2012#0",
+      "key": "Escape",
+      "to": "4caa2012#0"
+    },
+    {
+      "from": "4caa2012#0",
+      "key": "Shift+Tab",
+      "to": "4caa2012#6"
+    },
+    {
+      "from": "4caa2012#0",
+      "key": "Space",
+      "to": "4caa2012#0"
+    },
+    {
+      "from": "4caa2012#0",
+      "key": "Tab",
+      "to": "4caa2012#1"
+    },
+    {
+      "from": "4caa2012#1",
+      "key": "Enter",
+      "to": "4caa2012#7"
+    },
+    {
+      "from": "4caa2012#1",
+      "key": "Escape",
+      "to": "4caa2012#1"
+    },
+    {
+      "from": "4caa2012#1",
+      "key": "Shift+Tab",
+      "to": "4caa2012#0"
+    },
+    {
+      "from": "4caa2012#1",
+      "key": "Space",
+      "to": "4caa2012#1"
+    },
+    {
+      "from": "4caa2012#1",
+      "key": "Tab",
+      "to": "4caa2012#2"
+    },
+    {
+      "from": "4caa2012#2",
+      "key": "Enter",
+      "to": "4caa2012#7"
+    },
+    {
+      "from": "4caa2012#2",
+      "key": "Escape",
+      "to": "4caa2012#2"
+    },
+    {
+      "from": "4caa2012#2",
+      "key": "Shift+Tab",
+      "to": "4caa2012#1"
+    },
+    {
+      "from": "4caa2012#2",
+      "key": "Space",
+      "to": "4caa2012#2"
+    },
+    {
+      "from": "4caa2012#2",
+      "key": "Tab",
+      "to": "4caa2012#3"
+    },
+    {
+      "from": "4caa2012#3",
+      "key": "Enter",
+      "to": "6838e6c2#0"
+    },
+    {
+      "from": "4caa2012#3",
+      "key": "Escape",
+      "to": "4caa2012#3"
+    },
+    {
+      "from": "4caa2012#3",
+      "key": "Shift+Tab",
+      "to": "4caa2012#2"
+    },
+    {
+      "from": "4caa2012#3",
+      "key": "Space",
+      "to": "6838e6c2#0"
+    },
+    {
+      "from": "4caa2012#3",
+      "key": "Tab",
+      "to": "4caa2012#4"
+    },
+    {
+      "from": "4caa2012#4",
+      "key": "Enter",
+      "to": "af55fa3a#0"
+    },
+    {
+      "from": "4caa2012#4",
+      "key": "Escape",
+      "to": "4caa2012#4"
+    },
+    {
+      "from": "4caa2012#4",
+      "key": "Shift+Tab",
+      "to": "4caa2012#3"
+    },
+    {
+      "from": "4caa2012#4",
+      "key": "Space",
+      "to": "af55fa3a#0"
+    },
+    {
+      "from": "4caa2012#4",
+      "key": "Tab",
+      "to": "4caa2012#5"
+    },
+    {
+      "from": "4caa2012#5",
+      "key": "Enter",
+      "to": "4caa2012#5"
+    },
+    {
+      "from": "4caa2012#5",
+      "key": "Escape",
+      "to": "4caa2012#5"
+    },
+    {
+      "from": "4caa2012#5",
+      "key": "Shift+Tab",
+      "to": "4caa2012#4"
+    },
+    {
+      "from": "4caa2012#5",
+      "key": "Space",
+      "to": "4caa2012#5"
+    },
+    {
+      "from": "4caa2012#5",
+      "key": "Tab",
+      "to": "4caa2012#6"
+    },
+    {
+      "from": "4caa2012#6",
+      "key": "Enter",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "4caa2012#6",
+      "key": "Escape",
+      "to": "4caa2012#6"
+    },
+    {
+      "from": "4caa2012#6",
+      "key": "Shift+Tab",
+      "to": "4caa2012#5"
+    },
+    {
+      "from": "4caa2012#6",
+      "key": "Space",
+      "to": "48796dfc#0"
+    },
+    {
+      "from": "4caa2012#6",
+      "key": "Tab",
+      "to": "4caa2012#0"
+    },
+    {
+      "from": "4caa2012#7",
+      "key": "Enter",
+      "to": "4caa2012#7"
+    },
+    {
+      "from": "4caa2012#7",
+      "key": "Escape",
+      "to": "4caa2012#7"
+    },
+    {
+      "from": "4caa2012#7",
+      "key": "Space",
+      "to": "4caa2012#7"
+    },
+    {
+      "from": "6838e6c2#0",
+      "key": "Enter",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "6838e6c2#0",
+      "key": "Escape",
+      "to": "6838e6c2#0"
+    },
+    {
+      "from": "6838e6c2#0",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#5"
+    },
+    {
+      "from": "6838e6c2#0",
+      "key": "Space",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "6838e6c2#0",
+      "key": "Tab",
+      "to": "6838e6c2#1"
+    },
+    {
+      "from": "6838e6c2#1",
+      "key": "Enter",
+      "to": "6838e6c2#1"
+    },
+    {
+      "from": "6838e6c2#1",
+      "key": "Escape",
+      "to": "6838e6c2#1"
+    },
+    {
+      "from": "6838e6c2#1",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#0"
+    },
+    {
+      "from": "6838e6c2#1",
+      "key": "Space",
+      "to": "6838e6c2#1"
+    },
+    {
+      "from": "6838e6c2#1",
+      "key": "Tab",
+      "to": "6838e6c2#2"
+    },
+    {
+      "from": "6838e6c2#2",
+      "key": "Enter",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "6838e6c2#2",
+      "key": "Escape",
+      "to": "6838e6c2#2"
+    },
+    {
+      "from": "6838e6c2#2",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#1"
+    },
+    {
+      "from": "6838e6c2#2",
+      "key": "Space",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "6838e6c2#2",
+      "key": "Tab",
+      "to": "6838e6c2#3"
+    },
+    {
+      "from": "6838e6c2#3",
+      "key": "Enter",
+      "to": "6838e6c2#3"
+    },
+    {
+      "from": "6838e6c2#3",
+      "key": "Escape",
+      "to": "6838e6c2#3"
+    },
+    {
+      "from": "6838e6c2#3",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#2"
+    },
+    {
+      "from": "6838e6c2#3",
+      "key": "Space",
+      "to": "6838e6c2#3"
+    },
+    {
+      "from": "6838e6c2#3",
+      "key": "Tab",
+      "to": "6838e6c2#4"
+    },
+    {
+      "from": "6838e6c2#4",
+      "key": "Enter",
+      "to": "6838e6c2#6"
+    },
+    {
+      "from": "6838e6c2#4",
+      "key": "Escape",
+      "to": "6838e6c2#4"
+    },
+    {
+      "from": "6838e6c2#4",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#3"
+    },
+    {
+      "from": "6838e6c2#4",
+      "key": "Space",
+      "to": "6838e6c2#4"
+    },
+    {
+      "from": "6838e6c2#4",
+      "key": "Tab",
+      "to": "6838e6c2#5"
+    },
+    {
+      "from": "6838e6c2#5",
+      "key": "Enter",
+      "to": "6838e6c2#6"
+    },
+    {
+      "from": "6838e6c2#5",
+      "key": "Escape",
+      "to": "6838e6c2#5"
+    },
+    {
+      "from": "6838e6c2#5",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#4"
+    },
+    {
+      "from": "6838e6c2#5",
+      "key": "Space",
+      "to": "6838e6c2#5"
+    },
+    {
+      "from": "6838e6c2#5",
+      "key": "Tab",
+      "to": "6838e6c2#0"
+    },
+    {
+      "from": "6838e6c2#6",
+      "key": "Enter",
+      "to": "6838e6c2#6"
+    },
+    {
+      "from": "6838e6c2#6",
+      "key": "Escape",
+      "to": "6838e6c2#6"
+    },
+    {
+      "from": "6838e6c2#6",
+      "key": "Space",
+      "to": "6838e6c2#6"
+    },
+    {
+      "from": "99f890c8#0",
+      "key": "Enter",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "99f890c8#0",
+      "key": "Escape",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "99f890c8#0",
+      "key": "Shift+Tab",
+      "to": "99f890c8#1"
+    },
+    {
+      "from": "99f890c8#0",
+      "key": "Space",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "99f890c8#0",
+      "key": "Tab",
+      "to": "99f890c8#1"
+    },
+    {
+      "from": "99f890c8#1",
+      "key": "Enter",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "99f890c8#1",
+      "key": "Escape",
+      "to": "99f890c8#1"
+    },
+    {
+      "from": "99f890c8#1",
+      "key": "Shift+Tab",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "99f890c8#1",
+      "key": "Space",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "99f890c8#1",
+      "key": "Tab",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "af55fa3a#0",
+      "key": "Enter",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "af55fa3a#0",
+      "key": "Escape",
+      "to": "af55fa3a#0"
+    },
+    {
+      "from": "af55fa3a#0",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#5"
+    },
+    {
+      "from": "af55fa3a#0",
+      "key": "Space",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "af55fa3a#0",
+      "key": "Tab",
+      "to": "af55fa3a#1"
+    },
+    {
+      "from": "af55fa3a#1",
+      "key": "Enter",
+      "to": "af55fa3a#1"
+    },
+    {
+      "from": "af55fa3a#1",
+      "key": "Escape",
+      "to": "af55fa3a#1"
+    },
+    {
+      "from": "af55fa3a#1",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#0"
+    },
+    {
+      "from": "af55fa3a#1",
+      "key": "Space",
+      "to": "af55fa3a#1"
+    },
+    {
+      "from": "af55fa3a#1",
+      "key": "Tab",
+      "to": "af55fa3a#2"
+    },
+    {
+      "from": "af55fa3a#2",
+      "key": "Enter",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "af55fa3a#2",
+      "key": "Escape",
+      "to": "af55fa3a#2"
+    },
+    {
+      "from": "af55fa3a#2",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#1"
+    },
+    {
+      "from": "af55fa3a#2",
+      "key": "Space",
+      "to": "99f890c8#0"
+    },
+    {
+      "from": "af55fa3a#2",
+      "key": "Tab",
+      "to": "af55fa3a#3"
+    },
+    {
+      "from": "af55fa3a#3",
+      "key": "Enter",
+      "to": "af55fa3a#3"
+    },
+    {
+      "from": "af55fa3a#3",
+      "key": "Escape",
+      "to": "af55fa3a#3"
+    },
+    {
+      "from": "af55fa3a#3",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#2"
+    },
+    {
+      "from": "af55fa3a#3",
+      "key": "Space",
+      "to": "af55fa3a#3"
+    },
+    {
+      "from": "af55fa3a#3",
+      "key": "Tab",
+      "to": "af55fa3a#4"
+    },
+    {
+      "from": "af55fa3a#4",
+      "key": "Enter",
+      "to": "af55fa3a#6"
+    },
+    {
+      "from": "af55fa3a#4",
+      "key": "Escape",
+      "to": "af55fa3a#4"
+    },
+    {
+      "from": "af55fa3a#4",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#3"
+    },
+    {
+      "from": "af55fa3a#4",
+      "key": "Space",
+      "to": "af55fa3a#4"
+    },
+    {
+      "from": "af55fa3a#4",
+      "key": "Tab",
+      "to": "af55fa3a#5"
+    },
+    {
+      "from": "af55fa3a#5",
+      "key": "Enter",
+      "to": "af55fa3a#6"
+    },
+    {
+      "from": "af55fa3a#5",
+      "key": "Escape",
+      "to": "af55fa3a#5"
+    },
+    {
+      "from": "af55fa3a#5",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#4"
+    },
+    {
+      "from": "af55fa3a#5",
+      "key": "Space",
+      "to": "af55fa3a#5"
+    },
+    {
+      "from": "af55fa3a#5",
+      "key": "Tab",
+      "to": "af55fa3a#0"
+    },
+    {
+      "from": "af55fa3a#6",
+      "key": "Enter",
+      "to": "af55fa3a#6"
+    },
+    {
+      "from": "af55fa3a#6",
+      "key": "Escape",
+      "to": "af55fa3a#6"
+    },
+    {
+      "from": "af55fa3a#6",
+      "key": "Space",
+      "to": "af55fa3a#6"
+    },
+    {
+      "from": "d704fb1c#0",
+      "key": "Enter",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "d704fb1c#0",
+      "key": "Escape",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "d704fb1c#0",
+      "key": "Shift+Tab",
+      "to": "d704fb1c#4"
+    },
+    {
+      "from": "d704fb1c#0",
+      "key": "Space",
+      "to": "17dadbe8#0"
+    },
+    {
+      "from": "d704fb1c#0",
+      "key": "Tab",
+      "to": "d704fb1c#1"
+    },
+    {
+      "from": "d704fb1c#1",
+      "key": "Enter",
+      "to": "d704fb1c#1"
+    },
+    {
+      "from": "d704fb1c#1",
+      "key": "Escape",
+      "to": "d704fb1c#1"
+    },
+    {
+      "from": "d704fb1c#1",
+      "key": "Shift+Tab",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "d704fb1c#1",
+      "key": "Space",
+      "to": "d704fb1c#1"
+    },
+    {
+      "from": "d704fb1c#1",
+      "key": "Tab",
+      "to": "d704fb1c#2"
+    },
+    {
+      "from": "d704fb1c#2",
+      "key": "Enter",
+      "to": "d704fb1c#5"
+    },
+    {
+      "from": "d704fb1c#2",
+      "key": "Escape",
+      "to": "d704fb1c#2"
+    },
+    {
+      "from": "d704fb1c#2",
+      "key": "Shift+Tab",
+      "to": "d704fb1c#1"
+    },
+    {
+      "from": "d704fb1c#2",
+      "key": "Space",
+      "to": "d704fb1c#2"
+    },
+    {
+      "from": "d704fb1c#2",
+      "key": "Tab",
+      "to": "d704fb1c#3"
+    },
+    {
+      "from": "d704fb1c#3",
+      "key": "Enter",
+      "to": "d704fb1c#5"
+    },
+    {
+      "from": "d704fb1c#3",
+      "key": "Escape",
+      "to": "d704fb1c#3"
+    },
+    {
+      "from": "d704fb1c#3",
+      "key": "Shift+Tab",
+      "to": "d704fb1c#2"
+    },
+    {
+      "from": "d704fb1c#3",
+      "key": "Space",
+      "to": "d704fb1c#3"
+    },
+    {
+      "from": "d704fb1c#3",
+      "key": "Tab",
+      "to": "d704fb1c#4"
+    },
+    {
+      "from": "d704fb1c#4",
+      "key": "Enter",
+      "to": "d704fb1c#4"
+    },
+    {
+      "from": "d704fb1c#4",
+      "key": "Escape",
+      "to": "d704fb1c#4"
+    },
+    {
+      "from": "d704fb1c#4",
+      "key": "Shift+Tab",
+      "to": "d704fb1c#3"
+    },
+    {
+      "from": "d704fb1c#4",
+      "key": "Space",
+      "to": "d704fb1c#4"
+    },
+    {
+      "from": "d704fb1c#4",
+      "key": "Tab",
+      "to": "d704fb1c#0"
+    },
+    {
+      "from": "d704fb1c#5",
+      "key": "Enter",
+      "to": "d704fb1c#5"
+    },
+    {
+      "from": "d704fb1c#5",
+      "key": "Escape",
+      "to": "d704fb1c#5"
+    },
+    {
+      "from": "d704fb1c#5",
+      "key": "Space",
+      "to": "d704fb1c#5"
+    },
+    {
+      "from": "daee8b8e#0",
+      "key": "Enter",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "daee8b8e#0",
+      "key": "Escape",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "daee8b8e#0",
+      "key": "Shift+Tab",
+      "to": "daee8b8e#1"
+    },
+    {
+      "from": "daee8b8e#0",
+      "key": "Space",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "daee8b8e#0",
+      "key": "Tab",
+      "to": "daee8b8e#1"
+    },
+    {
+      "from": "daee8b8e#1",
+      "key": "Enter",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "daee8b8e#1",
+      "key": "Escape",
+      "to": "daee8b8e#1"
+    },
+    {
+      "from": "daee8b8e#1",
+      "key": "Shift+Tab",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "daee8b8e#1",
+      "key": "Space",
+      "to": "daee8b8e#0"
+    },
+    {
+      "from": "daee8b8e#1",
+      "key": "Tab",
+      "to": "daee8b8e#0"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "4caa2012#6",
+      "t": 33.14104099999895
+    },
+    {
+      "i": 2,
+      "key": "Enter",
+      "node": "48796dfc#0",
+      "t": 65.0486159999964
+    },
+    {
+      "i": 3,
+      "key": "Tab",
+      "node": "48796dfc#1",
+      "t": 98.2987979999998
+    },
+    {
+      "i": 4,
+      "key": "Tab",
+      "node": "48796dfc#0",
+      "t": 131.8406329999998
+    },
+    {
+      "i": 5,
+      "key": "Escape",
+      "node": "48796dfc#0",
+      "t": 165.12866599999688
+    }
+  ],
+  "findings": [
+    {
+      "kind": "trap",
+      "nodes": [
+        "48796dfc#0",
+        "48796dfc#1"
+      ],
+      "container": "Join the Coven",
+      "replay": [
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves."
+    },
+    {
+      "kind": "blocked",
+      "nodes": [
+        "4caa2012#0"
+      ],
+      "container": null,
+      "replay": [],
+      "explanation": "The goal was never reached in 36 reachable focus positions; the target is likely not keyboard-focusable."
+    }
+  ],
+  "stats": {
+    "macroStates": 8,
+    "nodes": 36,
+    "presses": 784,
+    "ms": 19476.767087,
+    "truncated": false
+  }
+}

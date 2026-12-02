@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tabquest-keyboard-audit",
+  "version": "1.0.0",
+  "description": "Walk a page keyboard-only through the Playwright MCP, find keyboard traps and lost focus, fix them, and prove the fix. A bounded keyboard audit, not WCAG certification.",
+  "author": {
+    "name": "TabQuest",
+    "url": "https://github.com/Haadesx/Kiroween26"
+  },
+  "keywords": [
+    "keyboard trap",
+    "focus trap",
+    "keyboard navigation",
+    "keyboard accessibility",
+    "focus order",
+    "focus lost",
+    "modal accessibility",
+    "tab order",
+    "tabindex",
+    "WCAG 2.1.2",
+    "escape key",
+    "tabquest"
+  ],
+  "homepage": "https://github.com/Haadesx/Kiroween26",
+  "repository": "https://github.com/Haadesx/Kiroween26",
+  "license": "MIT"
+}

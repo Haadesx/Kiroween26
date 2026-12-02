@@ -72,23 +72,37 @@ const code = await (async () => {
     if (build !== 0) return build;
   }
 
-  const port = await freePort();
-  const base = `http://localhost:${port}/`;
-  let stderr = '';
-  const preview = spawn(
-    pnpm,
-    // --bypass-lock: another preview of the same fixtures may be running on another port (a
-    // developer's own server); this run owns only the free port it just picked.
-    ['--filter', '@tabquest/fixtures', 'exec', 'vite', 'preview', '--port', String(port), '--strictPort', '--bypass-lock'],
-    { cwd: root, detached: process.platform !== 'win32', stdio: ['ignore', 'ignore', 'pipe'] },
-  );
-  preview.stderrText = () => stderr;
-  preview.stderr.on('data', (chunk) => {
-    stderr += chunk.toString();
-  });
+  // A port picked by freePort() can be taken before vite binds it. Retry on a new port instead of
+  // reporting vite's strictPort exit as if the fixtures build were broken.
+  async function startPreview() {
+    for (let attempt = 1; ; attempt++) {
+      const port = await freePort();
+      const base = `http://localhost:${port}/`;
+      let stderr = '';
+      const preview = spawn(
+        pnpm,
+        // --bypass-lock: another preview of the same fixtures may be running on another port (a
+        // developer's own server); this run owns only the free port it just picked.
+        ['--filter', '@tabquest/fixtures', 'exec', 'vite', 'preview', '--port', String(port), '--strictPort', '--bypass-lock'],
+        { cwd: root, detached: process.platform !== 'win32', stdio: ['ignore', 'ignore', 'pipe'] },
+      );
+      preview.stderrText = () => stderr;
+      preview.stderr.on('data', (chunk) => {
+        stderr += chunk.toString();
+      });
+      try {
+        await waitForServer(base, preview);
+        return { preview, base };
+      } catch (error) {
+        stop(preview);
+        if (attempt >= 3) throw error;
+        process.stderr.write(`acceptance: preview start attempt ${attempt} failed; retrying on a new port\n`);
+      }
+    }
+  }
 
+  const { preview, base } = await startPreview();
   try {
-    await waitForServer(base, preview);
     process.stderr.write(`acceptance: fixtures at ${base}\n`);
     const vitest = await run(
       pnpm,

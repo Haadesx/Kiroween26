@@ -8,8 +8,9 @@
  * colour alone. High contrast drops every texture, glow and animation and keeps the shapes.
  */
 
-/* The viewport is the scroll container: the drawing keeps its designed type size and the pane
-   scrolls instead. It is focusable so the arrow keys and Space scroll it, like any scroll region. */
+/* The maze owns the page's single scroll region (#74 removed the shell wrapper): the drawing keeps
+   its designed type size and this element scrolls instead. It is focusable so arrow keys and Space
+   scroll it, like any scroll region; the SVG keeps min-width = its viewBox. */
 .viewport {
   display: block;
   max-height: min(76vh, 720px);
@@ -55,6 +56,8 @@
   --maze-ok-fill: #10261b;
   --maze-trail: #b3a2dd;
   --maze-stone: #2b2236;
+  /* Cyan, unused by any finding colour; 9:1 on the tile fill. */
+  --maze-backwards: #6fd3ff;
 }
 
 /* High contrast: flat black rooms, pure white ink, thick white edges, no glow or texture. */
@@ -71,6 +74,7 @@
   --maze-loop-fill: #000000;
   --maze-ok-fill: #000000;
   --maze-stone: #000000;
+  --maze-backwards: #ffffff;
 }
 
 .room {
@@ -262,6 +266,19 @@
   stroke: none;
 }
 
+/*
+ * backwards-wisp: a left-pointing arrow on tiles that took part in a backwards focus jump. The
+ * colour is the second signal; the arrow shape and the step text are the first. Deliberately
+ * static: no transition or animation here, so reduced motion needs no override.
+ */
+.backwardsArrow {
+  fill: none;
+  stroke: var(--maze-backwards);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .tileName {
   fill: var(--maze-ink);
   font-size: 13px;
@@ -380,9 +397,9 @@
 
 .tombstoneText {
   fill: var(--maze-muted);
-  font-size: 5.8px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 /* ── Warded loop, fog, lanterns ────────────────────────────────────────── */

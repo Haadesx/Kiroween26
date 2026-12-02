@@ -13,6 +13,7 @@ import {
   type RoomVariant,
   type TileLayout,
 } from './layout';
+import { backwardsFocusSteps, type BackwardsStep } from '../trace/backwardsFocus';
 import styles from './Maze.module.css';
 
 export interface MazeProps {
@@ -214,20 +215,20 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
             x1={stone.x + stone.w / 2}
             y1={stone.y + 12}
             x2={stone.x + stone.w / 2}
-            y2={stone.y + 26}
+            y2={stone.y + 28}
             className={styles.tombstoneCross}
           />
           <line
-            x1={stone.x + stone.w / 2 - 7}
-            y1={stone.y + 18}
-            x2={stone.x + stone.w / 2 + 7}
-            y2={stone.y + 18}
+            x1={stone.x + stone.w / 2 - 8}
+            y1={stone.y + 19}
+            x2={stone.x + stone.w / 2 + 8}
+            y2={stone.y + 19}
             className={styles.tombstoneCross}
           />
-          <text x={stone.x + stone.w / 2} y={stone.y + 36} textAnchor="middle" className={styles.tombstoneText}>
+          <text x={stone.x + stone.w / 2} y={stone.y + 42} textAnchor="middle" className={styles.tombstoneText}>
             GOAL
           </text>
-          <text x={stone.x + stone.w / 2} y={stone.y + 43} textAnchor="middle" className={styles.tombstoneText}>
+          <text x={stone.x + stone.w / 2} y={stone.y + 53} textAnchor="middle" className={styles.tombstoneText}>
             UNREACHABLE
           </text>
         </g>
@@ -388,7 +389,21 @@ function MarkerDecorOver({ marker }: { marker: MarkerLayout }) {
   );
 }
 
-function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
+/**
+ * Marks a focus position that was the source or destination of a backwards focus jump. Decorative
+ * for assistive tech (aria-hidden): the step list carries the same fact as text. The arrow shape
+ * and its colour are two signals, and the base class has no motion.
+ */
+function BackwardsArrow() {
+  return (
+    <g className={styles.backwardsArrow} aria-hidden="true">
+      <title>Focus jumped backwards</title>
+      <path d="M10 2 L2 10 L10 18 M2 10 H20" />
+    </g>
+  );
+}
+
+function Tile({ tile, current, backwards }: { tile: TileLayout; current: boolean; backwards: BackwardsStep[] }) {
   const lineHeight = 15;
   const firstLineY = tile.y + 30;
   return (
@@ -425,6 +440,11 @@ function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
           <circle cx={2.4} cy={-1} r={1.2} />
         </g>
       ) : null}
+      {backwards.some((entry) => entry.fromNode === tile.node || entry.toNode === tile.node) ? (
+        <g transform={`translate(${tile.x + tile.w - 34} ${tile.y + 54})`}>
+          <BackwardsArrow />
+        </g>
+      ) : null}
       {tile.labelLines.map((line, index) => (
         <text key={line + index} x={tile.x + 12} y={firstLineY + index * lineHeight} className={styles.tileName}>
           {line}
@@ -442,11 +462,13 @@ function Variant({
   showLabel,
   markers,
   current,
+  backwards,
 }: {
   variant: RoomVariant;
   showLabel: boolean;
   markers: MarkerLayout[];
   current: TileLayout | undefined;
+  backwards: BackwardsStep[];
 }) {
   return (
     <g data-testid="maze-variant" data-macro={variant.macro} data-visited={variant.visited ? 'true' : 'false'}>
@@ -466,7 +488,7 @@ function Variant({
         ))}
       <path d={corridorPath(variant.tiles)} className={styles.corridor} aria-hidden="true" />
       {variant.tiles.map((tile) => (
-        <Tile key={tile.node} tile={tile} current={tile.node === current?.node} />
+        <Tile key={tile.node} tile={tile} current={tile.node === current?.node} backwards={backwards} />
       ))}
     </g>
   );
@@ -476,10 +498,12 @@ function Room({
   room,
   markers,
   current,
+  backwards,
 }: {
   room: RoomLayout;
   markers: MarkerLayout[];
   current: TileLayout | undefined;
+  backwards: BackwardsStep[];
 }) {
   const firstVariant = room.variants[0];
   const tilesTop = firstVariant?.y ?? room.y + ROOM_PAD;
@@ -561,6 +585,7 @@ function Room({
           showLabel={room.variants.length > 1}
           markers={markers}
           current={current}
+          backwards={backwards}
         />
       ))}
       {room.closesRing ? (
@@ -644,6 +669,7 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
  */
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const layout = useMemo(() => layoutMaze(trace), [trace]);
+  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   const currentNode = nodeAtStep(trace, step);
   const current = currentNode === null ? undefined : layout.tiles.get(currentNode);
   const trail = useMemo(
@@ -659,15 +685,15 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     [layout, trace, step, currentNode],
   );
   const tail = trail.slice(-3);
-  const roomLabel = layout.rooms.length === 1 ? '1 room' : `${layout.rooms.length} rooms`;
 
   return (
     <div
       className={styles.viewport}
       data-testid="maze-viewport"
+      data-rooms={layout.rooms.length}
       tabIndex={0}
       role="group"
-      aria-label={`Maze viewport, ${roomLabel}. The drawing is larger than the pane on small screens: scroll inside this region to see every room.`}
+      aria-label={`Maze map, ${layout.rooms.length} room${layout.rooms.length === 1 ? '' : 's'}. Scroll inside this region to see every room.`}
     >
       <svg
         className={styles.maze}
@@ -689,6 +715,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             room={room}
             markers={layout.markers.filter((marker) => marker.room === room.macro)}
             current={current}
+            backwards={backwards}
           />
         ))}
 

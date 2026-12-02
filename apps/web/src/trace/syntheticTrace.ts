@@ -12,20 +12,35 @@ export interface SyntheticFocus {
   visibleFocus?: boolean;
   isBody?: boolean;
   inDialog?: string | null;
+  rect?: { x: number; y: number; w: number; h: number } | null;
+  /** Macro (DOM state) name, so a test can model a navigation into a different URL. Defaults to 'synthetic'. */
+  macro?: string;
+  /** URL recorded for that macro. */
+  url?: string;
+  /** Override the recorded selector, e.g. to model one control seen in several DOM states. */
+  selector?: string;
 }
 
-export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Trace {
+export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[], keys?: Key[]): Trace {
   const nodes: Trace['nodes'] = {};
+  const macros: Trace['macros'] = {};
   focuses.forEach((focus, index) => {
+    const macro = focus.macro ?? 'synthetic';
+    macros[macro] ??= {
+      url: focus.url ?? '/cursed-checkout/',
+      openDialogs: [],
+      expanded: [],
+      focusableHash: 'deadbeef',
+    };
     nodes[`synthetic#${index}`] = {
-      macro: 'synthetic',
+      macro,
       focus: {
-        selector: `#node-${index}`,
+        selector: focus.selector ?? `#node-${index}`,
         role: focus.role === undefined ? 'button' : focus.role,
         name: focus.name ?? `Control ${index}`,
         tag: focus.tag ?? 'button',
         inDialog: focus.inDialog ?? null,
-        rect: null,
+        rect: focus.rect ?? null,
         visibleFocus: focus.visibleFocus ?? true,
         isBody: focus.isBody ?? false,
       },
@@ -33,9 +48,9 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Tra
   });
 
   const visited = visit ?? focuses.map((_, index) => index);
-  const steps: Trace['steps'] = visited.map((nodeIndex) => ({
+  const steps: Trace['steps'] = visited.map((nodeIndex, stepIndex) => ({
     i: 0,
-    key: 'Tab' as Key,
+    key: keys?.[stepIndex] ?? ('Tab' as Key),
     node: `synthetic#${nodeIndex}`,
     t: 0,
   }));
@@ -57,7 +72,7 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Tra
     engine: 'playwright',
     browser: 'synthetic',
     nodes,
-    macros: { synthetic: { url: '/cursed-checkout/', openDialogs: [], expanded: [], focusableHash: 'deadbeef' } },
+    macros,
     edges: [],
     steps,
     findings: [],
