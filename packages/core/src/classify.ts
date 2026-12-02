@@ -7,10 +7,15 @@ const label = (nodes: Trace['nodes'], id: NodeId): string => {
   return focus ? `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}` : id;
 };
 
+type UrlOf = (node: NodeId) => string | undefined;
+
 /**
  * Rings are SCCs over Tab/Shift+Tab only. Using all keys would merge a dialog with its opener
  * through the Escape edge and hide the very loop we need to report (#15); exits are judged
  * afterwards on edges of every key.
+ *
+ * Without a URL table this is the frozen CoreApi behaviour: one finding per ring. `classifyWithMacros`
+ * adds URL-aware collapsing and navigation-aware focus-lost without changing this function.
  */
 export function classify(
   g: Graph,
@@ -18,6 +23,37 @@ export function classify(
   goalNodes: Set<NodeId>,
   nodes: Trace['nodes'],
   truncated: boolean,
+): Finding[] {
+  return classifyWith(g, start, goalNodes, nodes, truncated, undefined);
+}
+
+/**
+ * URL-aware variant for callers that have the trace's macro table (the explorer). The same dialog
+ * is recorded once per macro state; this reports one finding per equivalent (kind, URL, container,
+ * controls), keeping the whole shortest-witness ring so nodes[0] is where its replay lands. A body
+ * arrival is only `focus-lost` when the URL did not change, i.e. the same document changed state.
+ */
+export function classifyWithMacros(
+  g: Graph,
+  start: NodeId,
+  goalNodes: Set<NodeId>,
+  nodes: Trace['nodes'],
+  truncated: boolean,
+  macros: Trace['macros'],
+): Finding[] {
+  return classifyWith(g, start, goalNodes, nodes, truncated, (node) => {
+    const macro = nodes[node]?.macro;
+    return macro === undefined ? undefined : macros[macro]?.url;
+  });
+}
+
+function classifyWith(
+  g: Graph,
+  start: NodeId,
+  goalNodes: Set<NodeId>,
+  nodes: Trace['nodes'],
+  truncated: boolean,
+  urlOf: UrlOf | undefined,
 ): Finding[] {
   const findings: Finding[] = [];
   const reach = bfsFrom(g, start);
@@ -33,6 +69,47 @@ export function classify(
   // The page's top-level ring is the one the first Tab from `start` lands in (start is often <body>).
   const firstTab = (g.out.get(start) ?? []).find((e) => e.key === 'Tab')?.to ?? start;
   const topRing = new Set(rings.find((component) => component.includes(firstTab)) ?? [start]);
+
+  const controlsKey = (component: NodeId[]): string =>
+    JSON.stringify(
+      component
+        .filter((node) => !nodes[node]?.focus.isBody)
+        .map((node) => {
+          const focus = nodes[node]?.focus;
+          return [focus?.selector ?? node, focus?.role ?? null, focus?.name ?? null];
+        })
+        .sort(),
+    );
+  const uniformUrl = (component: NodeId[]): string | undefined => {
+    if (urlOf === undefined) return undefined;
+    const urls = new Set(
+      component.map((node) => urlOf(node)).filter((url): url is string => url !== undefined),
+    );
+    return urls.size === 1 ? [...urls][0]! : undefined;
+  };
+  // Equivalence mirrors the explorer's trap dedupe: same kind, URL, container and controls. The
+  // shortest witness wins; a tie goes to the lower node IDs so edge-array order cannot change it.
+  const indexBySignature = new Map<string, number>();
+  const pushOrMerge = (finding: Finding): void => {
+    const url = uniformUrl(finding.nodes);
+    if (url === undefined || finding.container === null) {
+      findings.push(finding);
+      return;
+    }
+    const key = JSON.stringify([finding.kind, url, finding.container, controlsKey(finding.nodes)]);
+    const index = indexBySignature.get(key);
+    if (index === undefined) {
+      indexBySignature.set(key, findings.length);
+      findings.push(finding);
+      return;
+    }
+    const existing = findings[index]!;
+    const shorter = finding.replay.length < existing.replay.length;
+    const sameLengthAndEarlier =
+      finding.replay.length === existing.replay.length &&
+      finding.nodes.join('\u0000') < existing.nodes.join('\u0000');
+    if (shorter || sameLengthAndEarlier) findings[index] = finding;
+  };
 
   for (const component of rings) {
     if (!reach.has(component[0]!)) continue;
@@ -63,7 +140,7 @@ export function classify(
     // for dialog rings turned fragmented page rings into false traps; truncation is also never
     // proof of no exit (#4).
     if (!exit && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
-      findings.push({
+      pushOrMerge({
         kind: 'trap',
         nodes: component,
         container: dialog,
@@ -76,7 +153,7 @@ export function classify(
     }
 
     if (dialog && exit) {
-      findings.push({
+      pushOrMerge({
         kind: 'intentional-loop',
         nodes: component,
         container: dialog,
@@ -107,11 +184,18 @@ export function classify(
     });
   }
 
-  const lost = [...reach.keys()].filter(
-    (node) =>
-      nodes[node]?.focus.isBody &&
-      [...g.out.values()].flat().some((e) => e.to === node && nodes[e.from]?.macro !== nodes[node]?.macro),
-  );
+  const lost = [...reach.keys()].filter((node) => {
+    if (!nodes[node]?.focus.isBody) return false;
+    const targetUrl = urlOf?.(node);
+    return [...g.out.values()]
+      .flat()
+      .some(
+        (e) =>
+          e.to === node &&
+          nodes[e.from]?.macro !== nodes[node]?.macro &&
+          (targetUrl === undefined || urlOf?.(e.from) === targetUrl),
+      );
+  });
   if (lost.length > 0) {
     findings.push({
       kind: 'focus-lost',
