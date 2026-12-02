@@ -10,7 +10,7 @@ import type { Finding, Key, Predicate, TaskSpec, Trace } from '@tabquest/core';
 const DEFAULT_BASE_URL = 'http://localhost:4173/';
 
 /** Helpers are emitted only when a test needs them, in this fixed order. */
-const HELPER_ORDER = ['replayKeys', 'byRole', 'focusInsideDialog', 'tabToControl', 'isFocused'] as const;
+const HELPER_ORDER = ['replayKeys', 'byRole', 'focusInside', 'tabToControl', 'isFocused'] as const;
 
 type HelperName = (typeof HELPER_ORDER)[number];
 
@@ -25,12 +25,15 @@ async function replayKeys(page: Page, keys: string[]): Promise<void> {
 function byRole(page: Page, role: string, name: string): Locator {
   return page.getByRole(role as Parameters<Page['getByRole']>[0], { name, exact: true });
 }`,
-  focusInsideDialog: `/** True while focus sits inside a dialog that is still on screen. */
-function focusInsideDialog(page: Page): Promise<boolean> {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('dialog, [role="dialog"], [aria-modal="true"]'))
-      .filter((dialog) => dialog.getClientRects().length > 0)
-      .some((dialog) => dialog.contains(document.activeElement)),
+  focusInside: `/**
+ * True while focus sits inside THIS dialog. Scoped on purpose: when a nested dialog closes it
+ * correctly returns focus to a control inside its parent dialog, and a page-wide check would
+ * call that a failure.
+ */
+async function focusInside(dialog: Locator): Promise<boolean> {
+  return (
+    (await dialog.count()) > 0 &&
+    dialog.evaluate((el) => el.getClientRects().length > 0 && el.contains(document.activeElement))
   );
 }`,
   tabToControl: `/** Tab until the named control has focus — no mouse, no fixed sleeps. */
@@ -116,14 +119,18 @@ interface Entry {
  * trap that is only reached by pressing more keys inside the dialog is still reproduced. That is the
  * whole point of asserting the opener: the split is an observation, not a shortcut.
  *
- * Returns null when no walk crosses from the page into the container (the replay and the edges
- * disagree), and then the test replays the whole sequence and does not claim focus restoration.
+ * Returns null when no walk follows the whole replay and lands inside the trapped ring (the replay and
+ * the edges disagree), and then the test replays the whole sequence and does not claim focus restoration.
  */
 function replayEntry(finding: Finding & { container: string }, trace: Trace): Entry | null {
   const container = finding.container;
   const nodeIds = Object.keys(trace.nodes);
+  const trapped = new Set(finding.nodes);
   const inContainer = (id: string): boolean => trace.nodes[id]?.focus.inDialog === container;
-  const onPage = (id: string): boolean => trace.nodes[id]?.focus.inDialog === null;
+  // "Outside" means a different dialog context, so a nested dialog's opener can itself be a control
+  // inside another dialog. Requiring a page-level focus would make an inside control look like the
+  // opener of a nested dialog.
+  const outside = (id: string): boolean => trace.nodes[id]?.focus.inDialog !== container;
   // A replay always begins on a fresh page, so it always starts on <body>. Any other start would
   // produce a prefix that does not replay from where the generated test actually begins.
   // The initial macro is the one the recorded steps begin in: several body vertices can exist (one per
@@ -136,17 +143,25 @@ function replayEntry(finding: Finding & { container: string }, trace: Trace): En
   });
   for (const start of bodyStarts) {
     let current = start;
+    let entry: Entry | null = null;
+    let walkable = true;
     for (let index = 0; index < finding.replay.length; index += 1) {
       const key = finding.replay[index]!;
       const edge = trace.edges.find((candidate) => candidate.from === current && candidate.key === key);
-      if (edge === undefined) break;
+      if (edge === undefined) {
+        // A partial walk vouches for nothing: a prefix it produced would not replay from a fresh page.
+        walkable = false;
+        break;
+      }
       const focus = trace.nodes[current]?.focus;
-      // The opener is a real page-level control that moves focus into the dialog.
-      if (focus !== undefined && !focus.isBody && onPage(current) && inContainer(edge.to)) {
-        return { opener: focus.selector, before: finding.replay.slice(0, index), after: finding.replay.slice(index) };
+      // The opener is the control whose activation moves focus into this dialog from another context.
+      if (entry === null && focus !== undefined && !focus.isBody && outside(current) && inContainer(edge.to)) {
+        entry = { opener: focus.selector, before: finding.replay.slice(0, index), after: finding.replay.slice(index) };
       }
       current = edge.to;
     }
+    // Only trust the derivation when the whole replay, tail included, ends inside the trapped ring.
+    if (walkable && entry !== null && trapped.has(current)) return entry;
   }
   return null;
 }
@@ -262,7 +277,7 @@ function trapTests(finding: Finding & { container: string }, trace: Trace, helpe
   const container = finding.container;
   const dialog = `page.getByRole('dialog', { name: ${quote(container)} })`;
   helpers.add('replayKeys');
-  helpers.add('focusInsideDialog');
+  helpers.add('focusInside');
 
   const entry = replayEntry(finding, trace);
   const dialogLocator = `const dialog = ${dialog};`;
@@ -276,9 +291,11 @@ function trapTests(finding: Finding & { container: string }, trace: Trace, helpe
     dialogLocator,
     // The premise of the trap, observed rather than assumed: a fixed page may no longer leave this
     // path inside the dialog, and then there is no trap to leave.
-    'const trapped = await focusInsideDialog(page);',
+    // Both the premise and the postcondition are scoped to THIS dialog: a fixed nested dialog
+    // returns focus to its parent dialog, which a page-wide check would misread as a failure.
+    'const trapped = await focusInside(dialog);',
   ];
-  const left = [`await expect(dialog).toBeHidden();`, `await expect.poll(() => focusInsideDialog(page)).toBe(false);`];
+  const left = [`await expect(dialog).toBeHidden();`, `await expect.poll(() => focusInside(dialog)).toBe(false);`];
   const restoreFocus = entry === null ? [] : [`await expect(page.locator(${quote(entry.opener)})).toBeFocused();`];
 
   const tests: GeneratedTest[] = [
@@ -373,7 +390,9 @@ export function generateSpec(trace: Trace): string {
 
   // A trace with only blocked/focus-lost findings has nothing to assert. Say so in the file:
   // an empty spec makes Playwright exit 1 with "No tests found", which reads like a generator bug.
+  let placeholder = false;
   if (!blocks.some((block) => !isComment(block))) {
+    placeholder = true;
     blocks.push({
       title: 'no testable finding in this trace',
       body: ['// The trace reported no trap and no completed goal, so there is nothing to assert yet.'],
@@ -384,14 +403,21 @@ export function generateSpec(trace: Trace): string {
   const orderedBlocks = uniqueTitles(blocks);
   const helperBlock = HELPER_ORDER.filter((name) => helpers.has(name)).map((name) => HELPERS[name]);
   const typeImports: string[] = [];
-  if (helpers.size > 0) typeImports.push('Page');
-  if (helpers.has('byRole')) typeImports.push('Locator');
+  const usesPage = (['replayKeys', 'byRole', 'tabToControl', 'isFocused'] as const).some((name) => helpers.has(name));
+  if (usesPage) typeImports.push('Page');
+  if (helpers.has('byRole') || helpers.has('focusInside')) typeImports.push('Locator');
 
   const header = [
     `// Generated by \`tabquest codegen\` from the ${quote(trace.task.id)} trace — do not edit by hand.`,
     '// Every test asserts the DESIRED behaviour: red on a page with the reported problem,',
     '// green once the page is fixed. TABQUEST_BASE_URL points the default URL at another base',
     '// path; TABQUEST_TASK_URL overrides it outright, e.g. ".../cursed-checkout/?fixed=1".',
+    ...(placeholder
+      ? [
+          '// NOTE: this trace had nothing testable, so the only test below is SKIPPED. It proves',
+          '// nothing about the page until a trap or a completed goal is recorded.',
+        ]
+      : []),
     '/// <reference lib="dom" />',
     `import { expect, test } from '@playwright/test';`,
     ...(typeImports.length > 0 ? [`import type { ${typeImports.join(', ')} } from '@playwright/test';`] : []),

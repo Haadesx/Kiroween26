@@ -96,6 +96,16 @@ const VARIANT_TRAP_FIXTURE = FIXTURE.replace(
   '<button id="other" type="button" onclick="this.remove()">Remove item</button>',
 );
 
+const VARIANT_LOOP_FIXTURE = VARIANT_TRAP_FIXTURE.replace(
+  "if (event.key === 'Escape') { event.preventDefault(); return; }",
+  "if (event.key === 'Escape') { event.preventDefault(); modal.close(); return; }",
+)
+  .replace('</main>', '<a href="/arrival">Continue</a></main>')
+  .replace(
+    'var at = ring.indexOf',
+    "if (event.shiftKey && !document.getElementById('other')) return;\n          var at = ring.indexOf",
+  );
+
 const INLINE_GOAL_FIXTURE = `<!doctype html>
 <button id="save" type="button">Save</button>
 <p role="status" id="status"></p>
@@ -171,7 +181,13 @@ describe('explore on a local trap fixture', () => {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       if (request.url === '/inline-goal') response.end(INLINE_GOAL_FIXTURE);
       else if (request.url === '/variant-trap') response.end(VARIANT_TRAP_FIXTURE);
-      else response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
+      else if (request.url === '/variant-loop') response.end(VARIANT_LOOP_FIXTURE);
+      else if (request.url === '/arrival') response.end('<!doctype html><h1>Arrived</h1>');
+      else if (request.url === '/same-document') {
+        response.end(
+          `<!doctype html><button onclick="history.pushState({}, '', '/arrival'); this.remove()">Continue</button>`,
+        );
+      } else response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
     });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -215,6 +231,34 @@ describe('explore on a local trap fixture', () => {
     const [trap] = traps;
     expect(trap?.replay).toEqual(['Tab', 'Enter']);
     expect(trace.steps[trap!.replay.length - 1]?.node).toBe(trap!.nodes[0]);
+  }, 120_000);
+
+  it('reports one escapable loop and keeps same-page focus loss separate from navigation', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const trace = await explore(browser, taskFor('variant-loop', `${baseUrl}variant-loop`, 'Escapable dialog'));
+    expect(trace.stats.truncated).toBe(false);
+    expect(Object.values(trace.macros).filter((macro) => macro.openDialogs.length > 0)).toHaveLength(2);
+    const loops = trace.findings.filter((finding) => finding.kind === 'intentional-loop');
+    expect(loops).toHaveLength(1);
+    expect(loops[0]?.replay).toEqual(['Tab', 'Enter']);
+    expect(loops[0]?.explanation).toContain('Reverse-ring mismatch');
+
+    const urlOf = (node: string) => trace.macros[trace.nodes[node]!.macro]!.url;
+    expect(trace.edges.some((edge) => urlOf(edge.from) === '/variant-loop' && urlOf(edge.to) === '/arrival')).toBe(true);
+    const lost = trace.findings.find((finding) => finding.kind === 'focus-lost');
+    expect(lost?.nodes.map(urlOf)).toEqual(['/variant-loop']);
+    expect(lost?.replay).toHaveLength(3);
+  }, 120_000);
+
+  it('keeps focus loss when a same-document route change moves focus to the body', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('same-document', `${baseUrl}same-document`, 'Change route');
+    task.keys = ['Tab', 'Enter'];
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    const lost = trace.findings.find((finding) => finding.kind === 'focus-lost');
+    expect(lost?.replay).toEqual(['Tab', 'Enter']);
+    expect(lost?.nodes.map((node) => trace.macros[trace.nodes[node]!.macro]!.url)).toEqual(['/arrival']);
   }, 120_000);
 
   it('records an inline goal at the focus position limit without adding a focus position', async () => {

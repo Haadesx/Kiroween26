@@ -1,0 +1,122 @@
+name: Golden traces
+
+# Record the three demo tasks against the real fixtures and commit the traces the web app bundles.
+#
+# Every dev push triggers a run on purpose. A path-filtered trigger loses the golden update when a
+# docs/UI-only push lands while this job is recording: the push below fails as non-fast-forward and
+# the new dev tip does not schedule another run. The bot's own commit is made with GITHUB_TOKEN, and
+# GitHub does not start workflows for those pushes, so triggering on every push cannot loop.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+# Queue instead of cancel: dev gets frequent merges, and cancelling the running recording starved it
+# (every run cancelled before finishing). GitHub keeps only the newest pending run, so this still
+# converges on the latest dev tip.
+concurrency:
+  group: golden-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  # Write the golden commit, and dispatch the Pages deploy that the bot push may not trigger.
+  contents: write
+  actions: write
+
+jobs:
+  record-golden:
+    name: Record golden traces
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: |
+          pnpm --filter @tabquest/core build
+          pnpm --filter @tabquest/explorer build
+          pnpm --filter @tabquest/cli build
+          pnpm --filter @tabquest/fixtures build
+
+      # AT1–AT4 must pass before a trace is published as golden.
+      - name: Acceptance (AT1–AT4)
+        run: pnpm --filter @tabquest/explorer test:acceptance
+
+      # Serve and explore in one step so the preview process lives for the whole recording.
+      - name: Record traces
+        run: |
+          pnpm --filter @tabquest/fixtures preview > /tmp/fixtures.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 120); do
+            if curl -fsS -o /dev/null http://localhost:4173/; then break; fi
+            sleep 0.5
+          done
+          curl -fsS -o /dev/null http://localhost:4173/ || { cat /tmp/fixtures.log; exit 1; }
+
+          mkdir -p traces/fresh
+          for task in cursed-checkout cursed-checkout-fixed haunted-settings; do
+            node scripts/explore-task.mjs "tasks/$task.task.json" \
+              --base-url http://localhost:4173/ \
+              --out "traces/fresh/$task.trace.json"
+          done
+
+          pnpm check:schema
+          # The exact files that will be published must carry the AT1–AT3 verdicts, not just a
+          # passing schema: a later recording can differ from the one the acceptance suite checked.
+          node packages/explorer/test/acceptance/check-traces.mjs traces/fresh
+
+      - name: Upload fresh traces
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-traces
+          path: traces/fresh/*.trace.json
+          if-no-files-found: error
+          retention-days: 14
+
+      # A manual dispatch can target any ref; only dev may publish goldens.
+      - name: Commit changed goldens
+        if: github.ref == 'refs/heads/dev'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if node packages/explorer/test/acceptance/stable-trace.mjs traces/fresh traces/golden; then
+            echo "goldens unchanged — nothing to commit"
+            exit 0
+          fi
+          mkdir -p traces/golden
+          cp traces/fresh/*.trace.json traces/golden/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add traces/golden
+          git commit -m "chore(golden): record traces [skip ci]" -m "Goal: G-23
+          Agent: github-actions
+          Built-With: claude"
+          # dev moves while this ~11 min job runs, so a single push loses the race. Only traces/golden
+          # changes here, so rebasing onto the newest dev cannot conflict with other work.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin dev && git push origin HEAD:dev && break
+            echo "push attempt $attempt lost the race; retrying"
+            sleep $((attempt * 5))
+            [ "$attempt" = 5 ] && exit 1
+          done
+          # A push made with GITHUB_TOKEN is not guaranteed to trigger the Pages workflow, so
+          # dispatch it explicitly against the new dev tip.
+          gh workflow run deploy.yml --ref dev
