@@ -8,6 +8,58 @@
  * colour alone. High contrast drops every texture, glow and animation and keeps the shapes.
  */
 
+/* Toolbar above the scroll region: one real button, collapsed by default, for the parts of the graph
+   the replay never reached. The hint says what is hidden in plain words, so the map never silently
+   omits rooms. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+}
+
+.toggle {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border: 1px solid var(--maze-edge, #7a6a97);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--maze-ink, #f4ecdc);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.toggle:hover {
+  border-color: var(--maze-focus, #ffd479);
+}
+
+.toggle:focus-visible {
+  outline: 3px solid var(--maze-focus, #ffd479);
+  outline-offset: 2px;
+}
+
+.toggleHint {
+  flex: 1 1 22ch;
+  margin: 0;
+  color: var(--maze-muted, #c3b6a4);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+:global([data-theme='high-contrast']) .toggle {
+  border-color: #ffffff;
+  color: #ffffff;
+  background: #000000;
+}
+
 /* The maze owns the page's single scroll region (#74 removed the shell wrapper): the drawing keeps
    its designed type size and this element scrolls instead. It is focusable so arrow keys and Space
    scroll it, like any scroll region; the SVG keeps min-width = its viewBox. */

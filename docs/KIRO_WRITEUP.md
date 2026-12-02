@@ -131,6 +131,35 @@
 - **Tests.** 111 pytest passing (17 Hypothesis properties), and 22 UI tests.
 - ⏳ **pending:** installed and enabled inside the Crew desktop app, with a screenshot.
 
+## Day two: Kiro as the reviewer, the tester and the auditor
+
+On the second day, Kiro took over most of the remaining development work. Each item has its own issue and PR, Kiro wrote every line, and each PR went through the same Codex review as the rest of the repo. Items marked *(PR open)* were still in review when this was written.
+
+- **Kiro-authored PBT for the core classifier** (#115, *(PR open)*):
+  - It extends the spec (Requirement 14, Properties 11–16) with SCC checked against brute force, escapable rings, truncation, a trap witness from an independent walker, `shortestReplay` checked against BFS, and `stateHash`.
+  - Kiro **mutation-checked its own suite** against deliberately broken classifiers, and added a textbox control after one mutant survived.
+  - Properties 12 and 14 are being re-based onto the stricter recovery-reachability trap rule (#108).
+- **Web test hardening** (#126, *(PR open)*):
+  - A coverage audit spec and **78 new tests** (15 properties).
+  - **Five deliberate mutations**, each caught.
+  - **Two real bugs fixed spec-first:** a zero-step trace offered a dead "Jump to step 1" link, and a truncated run looked complete because nothing in the UI read `stats.truncated`.
+- **AT5 as an automated test** (#127, *(PR open)*):
+  - The generated Playwright spec is run by the real test runner: red on the cursed checkout, green on the fixed one.
+  - Bound tests show each exploration limit truncates and never yields a trap. The timeout test is deterministic, with no sleeps.
+- **Spec sync** (#124, *(PR open)*): Kiro audited the three original specs against the shipped code in spec mode, fixed the drift, and filed what it couldn't settle as #123. For example, steering says "never autoplay" while the app autoplays.
+- **Steering v2** (#116, *(PR open)*): all five steering files revised with lessons from real sessions, plus `testing.md`.
+- **Two more custom agents:**
+  - `provenance-auditor` (#117, *(PR open)*) audits `KIRO_LOG.md` against git. Its first verdicts were partly wrong. A reviewer caught that, Kiro corrected the policy, and the agent now enforces read-only with **V3 permission rules**, so it runs headless with no trust flags. Both transcripts are kept.
+  - `a11y-reviewer` (#121, *(PR open)*) reviewed two merged PRs for real, and its should-fix items became issue #122. It is now deny-by-default too.
+- **The Action, hardened twice from review** (#95, #110, merged):
+  - truncated means inconclusive and fails the gate;
+  - the action installs its own pnpm, so it no longer depends on the consumer's pnpm version;
+  - a missing task path fails loudly;
+  - CLI exit 3 is handled.
+- **TabQuest Patrol v1.1** (Crew app): Crew notifications for new traps only, via the gateway's `state.notify`, with Hypothesis properties. A **Draft fix** dialog that itself follows the keyboard-trap fix patterns.
+
+**What day two taught us:** Kiro is as useful *reviewing* and *auditing* as it is building. The `a11y-reviewer` caught that a layout polish invalidated the golden traces before we recorded the demo. The test-hardening run found two UI bugs that three other agents' tests had missed.
+
 ## What we'd tell another team
 
 - **Review the spec, not the diff.** The cheapest bug we fixed never became code.

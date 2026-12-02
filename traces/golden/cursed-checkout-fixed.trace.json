@@ -22,7 +22,7 @@
       "timeoutMs": 90000
     }
   },
-  "recordedAt": "2026-12-02T07:46:28.118Z",
+  "recordedAt": "2026-12-02T16:43:38.592Z",
   "engine": "playwright",
   "browser": "chromium 159.0.8154.6",
   "nodes": {
@@ -90,7 +90,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 503,
+          "y": 602,
           "w": 123,
           "h": 47
         },
@@ -108,7 +108,7 @@
         "inDialog": null,
         "rect": {
           "x": 503,
-          "y": 360,
+          "y": 459,
           "w": 183,
           "h": 32
         },
@@ -229,11 +229,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 424,
+          "y": 523,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -345,7 +345,7 @@
       "focus": {
         "selector": "#confirmation",
         "role": "main",
-        "name": "Order placed The coven has your order. A bat will be in touch before the next new moon.",
+        "name": "Keyboard only: nothing to operate here — this is the end of the checkout. Order placed The coven has your order. A bat will be in touch before the next new moon.",
         "tag": "main",
         "inDialog": null,
         "rect": {
@@ -368,7 +368,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 483,
+          "y": 582,
           "w": 123,
           "h": 47
         },
@@ -435,11 +435,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 404,
+          "y": 503,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -453,7 +453,7 @@
         "inDialog": null,
         "rect": {
           "x": 200,
-          "y": 278,
+          "y": 294,
           "w": 576,
           "h": 278
         },
@@ -471,7 +471,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 503,
+          "y": 602,
           "w": 123,
           "h": 47
         },
@@ -489,7 +489,7 @@
         "inDialog": null,
         "rect": {
           "x": 473,
-          "y": 360,
+          "y": 459,
           "w": 164,
           "h": 32
         },
@@ -610,11 +610,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 424,
+          "y": 523,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -700,7 +700,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 483,
+          "y": 582,
           "w": 123,
           "h": 47
         },
@@ -821,11 +821,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 404,
+          "y": 503,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -911,7 +911,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 573,
+          "y": 672,
           "w": 123,
           "h": 47
         },
@@ -1050,7 +1050,7 @@
         "inDialog": null,
         "rect": {
           "x": 503,
-          "y": 360,
+          "y": 459,
           "w": 183,
           "h": 32
         },
@@ -1068,7 +1068,7 @@
         "inDialog": null,
         "rect": {
           "x": 473,
-          "y": 430,
+          "y": 529,
           "w": 164,
           "h": 32
         },
@@ -1086,11 +1086,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 494,
+          "y": 593,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -1158,7 +1158,7 @@
         "inDialog": null,
         "rect": {
           "x": 503,
-          "y": 360,
+          "y": 459,
           "w": 183,
           "h": 32
         },
@@ -1176,11 +1176,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 424,
+          "y": 523,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -1194,7 +1194,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 503,
+          "y": 602,
           "w": 123,
           "h": 47
         },
@@ -1333,7 +1333,7 @@
         "inDialog": null,
         "rect": {
           "x": 473,
-          "y": 360,
+          "y": 459,
           "w": 164,
           "h": 32
         },
@@ -1351,11 +1351,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 424,
+          "y": 523,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -1369,7 +1369,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 503,
+          "y": 602,
           "w": 123,
           "h": 47
         },
@@ -1503,7 +1503,7 @@
         "inDialog": null,
         "rect": {
           "x": 503,
-          "y": 360,
+          "y": 459,
           "w": 183,
           "h": 32
         },
@@ -1521,7 +1521,7 @@
         "inDialog": null,
         "rect": {
           "x": 473,
-          "y": 430,
+          "y": 529,
           "w": 164,
           "h": 32
         },
@@ -1539,11 +1539,11 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 494,
+          "y": 593,
           "w": 18,
           "h": 18
         },
-        "visibleFocus": false,
+        "visibleFocus": true,
         "isBody": false
       }
     },
@@ -1557,7 +1557,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 573,
+          "y": 672,
           "w": 123,
           "h": 47
         },
@@ -4104,43 +4104,43 @@
       "i": 1,
       "key": "Shift+Tab",
       "node": "b3f1abbf#6",
-      "t": 32.385952999997244
+      "t": 32.32675200000085
     },
     {
       "i": 2,
       "key": "Enter",
       "node": "f55a9329#0",
-      "t": 65.34740099999908
+      "t": 66.17943799999921
     },
     {
       "i": 3,
       "key": "Escape",
       "node": "60f79d35#0",
-      "t": 99.45872099999542
+      "t": 98.86223900000186
     },
     {
       "i": 4,
       "key": "Tab",
       "node": "60f79d35#1",
-      "t": 132.0568029999995
+      "t": 131.66955700000108
     },
     {
       "i": 5,
       "key": "Tab",
       "node": "60f79d35#2",
-      "t": 165.48703399999795
+      "t": 164.8332240000018
     },
     {
       "i": 6,
       "key": "Tab",
       "node": "60f79d35#3",
-      "t": 199.0141270000022
+      "t": 198.00322900000174
     },
     {
       "i": 7,
       "key": "Enter",
       "node": "38b62b2c#0",
-      "t": 249.99630700000125
+      "t": 231.81050700000196
     }
   ],
   "findings": [
@@ -4180,7 +4180,7 @@
     "macroStates": 17,
     "nodes": 95,
     "presses": 2589,
-    "ms": 56494.996405,
+    "ms": 55149.994021,
     "truncated": false
   }
 }

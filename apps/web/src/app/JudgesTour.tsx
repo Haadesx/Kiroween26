@@ -24,7 +24,9 @@ interface JudgesTourProps {
  */
 export function JudgesTour({ repoUrl, fixturesUrl, fixedTraceBundled, trap }: JudgesTourProps) {
   return (
-    <details className={styles.tour} data-testid="judges-tour">
+    // Open on load: the tour is the first thing a judge should read, and a closed disclosure is
+    // invisible to someone who does not know it is there. Native <details> still lets them close it.
+    <details className={styles.tour} data-testid="judges-tour" open>
       <summary className={styles.summary}>For judges: 60-second tour</summary>
       <ol className={styles.steps}>
         <li>

@@ -6,12 +6,12 @@ Earlier snapshot kept below: `1ddd476e9a183f067ab2fde087744c4f6c8fd380`
 Clone: `git clone https://github.com/Haadesx/Kiroween26 && git checkout dev` into a new directory
 Machine: macOS (darwin arm64), no CI runner
 
-| tool | version |
-|---|---|
-| Node | v26.13.0 |
-| pnpm | 10.27.0 |
-| Playwright | 1.65.2 |
-| Chromium | 159.0.8154.6 (Playwright's bundled build) |
+| tool       | version                                   |
+| ---------- | ----------------------------------------- |
+| Node       | v26.13.0                                  |
+| pnpm       | 10.27.0                                   |
+| Playwright | 1.65.2                                    |
+| Chromium   | 159.0.8154.6 (Playwright's bundled build) |
 
 Setup, exactly as a judge would run it (ports chosen to avoid collisions on this machine):
 
@@ -76,8 +76,8 @@ findings: 1
   completed — Task completed keyboard-only in 5 key presses.
 ```
 
-`truncated: false`, **zero trap/blocked**, exit 0. The 180 s task budget from `wp/dogfood-budget` is
-what lets the deployed run finish.
+`truncated: false`, **zero trap/blocked**, exit 0. The 300 s task budget from
+[#97](https://github.com/Haadesx/Kiroween26/pull/97) is what lets the deployed run finish.
 
 ### AT8 · property-based tests — PASS
 
@@ -277,13 +277,13 @@ Provenance, stated plainly: this suite was written by `hades-ds-core` (DeepSeek,
 
 ## AT9 · compliance and provenance at `1ddd476` — PARTIAL (fixed in the final run above)
 
-| check | command | result |
-|---|---|---|
-| MIT licence detected | `gh api repos/Haadesx/Kiroween26 --jq .license.spdx_id` | `MIT` |
-| `.kiro` not ignored | `git check-ignore .kiro` | no output, exit 1 |
-| README run + judge instructions | `README.md` | quickstart, `pnpm verify`, codegen red/green demo present |
-| KIRO_LOG rows match trailers | `node scripts/check-provenance.mjs` | `0 failure(s)`, 1 KIRO_LOG row, 1 Kiro commit |
-| fresh clone passes the gate | `pnpm verify` | **FAIL** — exit 1 on the stale `show-fix.pw.ts` test; every other gate is green (below) |
+| check                           | command                                                 | result                                                                                  |
+| ------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| MIT licence detected            | `gh api repos/Haadesx/Kiroween26 --jq .license.spdx_id` | `MIT`                                                                                   |
+| `.kiro` not ignored             | `git check-ignore .kiro`                                | no output, exit 1                                                                       |
+| README run + judge instructions | `README.md`                                             | quickstart, `pnpm verify`, codegen red/green demo present                               |
+| KIRO_LOG rows match trailers    | `node scripts/check-provenance.mjs`                     | `0 failure(s)`, 1 KIRO_LOG row, 1 Kiro commit                                           |
+| fresh clone passes the gate     | `pnpm verify`                                           | **FAIL** — exit 1 on the stale `show-fix.pw.ts` test; every other gate is green (below) |
 
 Green parts of the fresh-clone `pnpm verify`:
 

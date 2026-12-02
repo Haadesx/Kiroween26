@@ -64,8 +64,8 @@ Pure functions, exported and unit-tested; `main` is the only code that touches f
 | `parseFailOn(text)` | split on commas/whitespace, lower-case, de-duplicate; throws on a value outside `FINDING_KINDS` |
 | `shouldFail(findings, failOn)` | `findings.some(f => failOn.includes(f.kind))` |
 | `parseResults(text)` | rows `{task, trace, exploreExit, codegenExit}`; throws on a malformed line |
-| `collect(rows, loadTrace)` | per task: `{error}` for explore exit other than 0/1 or an unreadable trace, else `{id, title, findings, stats, truncated, codegenError}`; `truncated = stats.truncated === true` |
-| `evaluate(entries, failOn)` | `{traps, blocked, errors, inconclusive, failingKinds, failed}`; `inconclusive` lists one message per truncated task; `failed = errors.length > 0 || inconclusive.length > 0 || shouldFail(all, failOn)`; zero entries is an error |
+| `collect(rows, loadTrace)` | per task: `{error}` for explore exit other than 0/1/3 or an unreadable trace (exit 3 with no trace is still INCONCLUSIVE, not an error), else `{id, title, findings, stats, truncated, codegenError}`; `truncated = stats.truncated === true`, `inconclusive = truncated || exploreExit === 3` |
+| `evaluate(entries, failOn)` | `{traps, blocked, errors, inconclusive, failingKinds, failed}`; `inconclusive` lists one message per truncated or exit-3 task; `failed = errors.length > 0 || inconclusive.length > 0 || shouldFail(all, failOn)`; zero entries is an error |
 | `renderMarkdown(entries, failOn, verdict)` | the job summary |
 | `cell(value)` | escape one table cell |
 
@@ -79,7 +79,7 @@ a file name.
 
 ### Dogfood workflow
 
-Five jobs: `unit` (`node --test scripts/action/*-test.mjs`), `truncated-gate` (runs `summarize.mjs`
+Six jobs: `unit` (`node --test scripts/action/*-test.mjs`), `missing-task` (real script, one real and one missing task path, stub CLI, asserts annotation, row and failed gate), `truncated-gate` (runs `summarize.mjs`
 on a truncated trace and asserts exit 1), `expect-fail`, `expect-pass`, and `consumer` (a temporary
 workspace whose root `package.json` pins `pnpm@9.15.0` and holds a copy of the fixed task, with the
 action checked out into `tabquest-action/` and used as `uses: ./tabquest-action`, because a `uses:`
@@ -98,7 +98,9 @@ persistent format and no change to `types.ts` or the JSON schema.
 | Situation | Behaviour |
 | --- | --- |
 | trace has `stats.truncated: true` | INCONCLUSIVE message naming the task, gate fails, evidence still uploaded. A partial exploration cannot show that no trap exists, even with explore exit 0 |
-| explore exit 2 | error entry, annotation, other tasks still run, gate fails |
+| explore exit 3 | INCONCLUSIVE message naming the task, gate fails, trace loaded if present, codegen still runs; independent of `stats.truncated` |
+| explore exit 2 or any other non-0/1/3 | error entry, annotation, other tasks still run, gate fails |
+| matched task path is not a file | `::error file=<path>::` annotation, row `<path> TAB TAB 2 TAB`, gate fails, other tasks still run |
 | trace missing or not a trace | error entry, gate fails |
 | codegen non-zero | error entry, gate fails |
 | duplicate task id | error entry (first trace kept), gate fails |

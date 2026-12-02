@@ -1,0 +1,22 @@
+/* The judge-facing verdict strip. Deliberately loud: it sits above the controls and is the first
+   sentence a judge reads. Colours come from the theme variables so high contrast keeps working. */
+
+.hero {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border, #6f5f96);
+  border-left: 5px solid var(--trap, #ff8f8f);
+  border-radius: var(--radius, 10px);
+  background: var(--surface, #1f1930);
+  font-size: 1.05rem;
+  max-width: none;
+}
+
+.stuck {
+  color: var(--muted, #cdc2e4);
+}
+
+.fixed {
+  color: var(--ok, #8ce8b0);
+  font-weight: 700;
+}
