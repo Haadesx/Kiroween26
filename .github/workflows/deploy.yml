@@ -1,8 +1,10 @@
 name: Deploy to GitHub Pages
 
+# Deploy from dev only: dev and main share one Pages URL, so a phase merge into main
+# would otherwise roll the live site back to older content.
 on:
   push:
-    branches: [dev, main]
+    branches: [dev]
   workflow_dispatch:
 
 # Never let two Pages deploys interleave; a queued one supersedes nothing, so no cancel.
