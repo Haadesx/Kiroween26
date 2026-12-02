@@ -26,6 +26,24 @@ E2E_FIXTURES_PORT=47913 E2E_WEB_PORT=47914 pnpm verify
 `dev` moves while this report is being written; everything below was measured on the SHA above.
 The first CI-recorded golden traces (`traces/golden/*.trace.json`) are part of this clone.
 
+## Current status (re-run on `dev` `6afca05`, after #83 and #65)
+
+The dated evidence below is the `1ddd476` snapshot. This re-run checks the current release:
+
+- AT1–AT4: **PASS** — `test:acceptance` 6/6 in 467.55 s (AT1 18.6 s, AT2 4.9 s, AT3 53.2 s,
+  AT4 98.5/25.0/265.9 s).
+- `pnpm verify` (`E2E_FIXTURES_PORT=47913 E2E_WEB_PORT=47914`): **PASS**, exit 0 — core 26, web 100,
+  explorer 58, cli 27, scripts 29, fixtures e2e 11, web e2e 19 passed + 1 conditionally skipped;
+  provenance 0 failures; contracts/`.kiro`/schema ok. The show-fix test now passes (#83); the skip is
+  the "task has no recording" case, which no longer exists because all three tasks have goldens (a
+  conditional skip inside the test, not a disabled test).
+- Dogfood: **FAIL** on this head — `node scripts/dogfood.mjs` exits 1 with
+  `stats: 8 macro states · 141 nodes · 3428 presses · 90011 ms · truncated`; the script rejects the
+  truncated run. The task-budget fix is on `wp/dogfood-budget` (not merged yet).
+- Deployed smoke: **PASS** (20/20; the live Pages site).
+
+So the current release passes every gate except the dogfood budget, which is being fixed separately.
+
 ## AT1–AT4 · bounded explorer on the real fixtures — PASS
 
 Command:
@@ -58,6 +76,11 @@ The harness builds the fixtures, serves them on a free port, runs Vitest, and st
 Command (from the same clone, which includes the CI goldens):
 
 ```sh
+# Serve the built fixtures on a free 47xxx port (the acceptance harness stopped its own preview).
+pnpm --filter @tabquest/fixtures exec vite preview --port 47915 --strictPort --bypass-lock &
+server=$!
+for i in $(seq 1 40); do curl -fsS -o /dev/null http://localhost:47915/ && break; sleep 0.5; done
+
 node packages/cli/dist/bin.js codegen traces/golden/cursed-checkout.trace.json --out .tmp-at5g
 # 1 generated test: "trap: dialog 'Join the Coven' can be left with Escape"
 TABQUEST_BASE_URL=http://localhost:47915/ \
@@ -65,6 +88,8 @@ TABQUEST_BASE_URL=http://localhost:47915/ \
 TABQUEST_BASE_URL=http://localhost:47915/ \
   TABQUEST_TASK_URL='http://localhost:47915/cursed-checkout/?fixed=1' \
   pnpm exec playwright test .tmp-at5g/cursed-checkout.spec.ts --reporter=list
+
+kill "$server"
 ```
 
 ```
