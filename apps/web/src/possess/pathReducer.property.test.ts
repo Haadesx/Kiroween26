@@ -47,7 +47,7 @@ describe('addStop properties', () => {
         for (let index = 0; index < PATH_LIMIT + 3; index += 1) state = addStop(state, stop);
         expect(state.stops).toHaveLength(PATH_LIMIT);
       }),
-      { numRuns: 200 },
+      RUNS,
     );
   });
 });

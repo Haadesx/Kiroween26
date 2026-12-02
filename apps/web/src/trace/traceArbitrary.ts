@@ -17,8 +17,36 @@ export const KINDS: readonly FindingKind[] = ['trap', 'blocked', 'intentional-lo
 /** A node id that is never recorded in `trace.nodes`. */
 export const MISSING_NODE: NodeId = 'ghost#9';
 
-/** Property runs required by the tech steering. */
-export const RUNS = { numRuns: 200 } as const;
+/** Seed used when `FC_SEED` is unset, so every CI run checks the same 200 cases. */
+export const DEFAULT_SEED = 20261204;
+
+/**
+ * Reads `FC_SEED` from the environment. Through `globalThis` because this package is typed with
+ * `vite/client` only (no Node types), and Vitest runs these files in Node where `process` exists.
+ */
+function seedFromEnv(): number {
+  const raw = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FC_SEED;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_SEED;
+  const seed = Number(raw);
+  // fast-check takes a 32-bit integer seed; reject anything else rather than silently reseeding.
+  if (!Number.isInteger(seed) || seed < -0x80000000 || seed > 0xffffffff) {
+    throw new Error(`FC_SEED must be a 32-bit integer, got "${raw}". Unset it to use the default seed ${DEFAULT_SEED}.`);
+  }
+  return seed;
+}
+
+/**
+ * Shared options for every `fc.assert` in the web tests: 200 runs (testing steering) and a pinned
+ * seed, so two runs of the suite exercise identical cases. Without a seed fast-check seeds from
+ * `Date.now()`.
+ *
+ * - Reproduce a failure: fast-check prints `{ seed: S, path: "P" }` with the counter-example. Run
+ *   with `FC_SEED=S`, and to jump straight to the shrunk case pass `{ ...RUNS, path: 'P' }` to that
+ *   one `fc.assert` locally (do not commit the path).
+ * - Explore other cases: `FC_SEED=<any 32-bit integer> pnpm --filter @tabquest/web test`
+ *   (PowerShell: `$env:FC_SEED=123; pnpm --filter @tabquest/web test`).
+ */
+export const RUNS = { numRuns: 200, seed: seedFromEnv() } as const;
 
 const keyArb = fc.constantFrom(...KEYS);
 

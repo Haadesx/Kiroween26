@@ -48,3 +48,11 @@ Issue #118, branch `kiro/web-tests`, agent `mate-kiro`. Tests only, except the R
       `replay-keys.pw.ts` "held modifiers" failed with `Expected: 2, Received: 4`
   - [x] 6.2 Gates green: `pnpm --filter @tabquest/web test` 35 files / 260 tests; `typecheck` clean; `pnpm lint` clean;
     `pnpm --filter @tabquest/web test:e2e` 44 passed, 1 skipped (pre-existing conditional skip in `show-fix.pw.ts:78`) _(R17)_
+
+- [x] 8. Determinism (hades-codex review on `8e522e3`)
+  - [x] 8.1 `RUNS` in `traceArbitrary.ts` pins `seed` (`FC_SEED` or `DEFAULT_SEED`), keeps `numRuns: 200`; the
+    inline `{ numRuns: 200 }` in `possess/pathReducer.property.test.ts` now uses `RUNS`, so every `fc.assert`
+    added by this spec shares it (design "Determinism")
+  - [x] 8.2 `pnpm --filter @tabquest/web test` run twice with `FC_SEED` unset: 35 files / 260 tests both times;
+    `FC_SEED=7` 35 / 260; `FC_SEED=abc` fails with the `FC_SEED must be a 32-bit integer` error; `pnpm lint`
+    and web `typecheck` clean

@@ -20,8 +20,20 @@ exports `traceArb`: a fast-check arbitrary that builds a `Trace` with
 - 0-3 findings of any kind over random subsets of nodes, `container` null or `'Coven'`, a non-empty
   unique explanation.
 
-All properties run with `{ numRuns: 200 }`; fast-check prints the seed and the shrunk counter-example
-on failure, which reproduces the case (`fc.assert(..., { seed, path })`).
+All properties pass the shared `RUNS` options from `traceArbitrary.ts` (`numRuns: 200`, pinned
+`seed`); fast-check prints the seed, path and shrunk counter-example on failure.
+
+## Determinism
+
+Without a `seed`, fast-check seeds from `Date.now()`, so two CI runs of the same commit would check
+different cases and a red run might not reproduce. `RUNS` therefore pins the seed: `FC_SEED` from
+the environment when set (a 32-bit integer; anything else throws), otherwise the constant
+`DEFAULT_SEED`. Every `fc.assert` added by this spec passes `RUNS`, never an inline options object.
+
+- Reproduce a failure: rerun with `FC_SEED=<printed seed>`; to start at the shrunk case, pass
+  `{ ...RUNS, path: '<printed path>' }` to that one `fc.assert` locally and do not commit it.
+- Explore new cases: run the suite with a different `FC_SEED`. A failure found that way becomes an
+  example test or a fixed-seed regression, not a change to `DEFAULT_SEED` to dodge it.
 
 ## Correctness Properties
 
