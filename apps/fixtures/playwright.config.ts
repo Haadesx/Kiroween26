@@ -18,8 +18,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    // Runs from `apps/fixtures` (playwright is invoked there), so these are the package scripts.
-    command: 'pnpm build && pnpm preview',
+    // `--filter` keeps this correct whether playwright is launched from the repo root or from
+    // `apps/fixtures`, and every script still runs with the package as its working directory.
+    command: 'pnpm --filter @tabquest/fixtures build && pnpm --filter @tabquest/fixtures preview',
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
