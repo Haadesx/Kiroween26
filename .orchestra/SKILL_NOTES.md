@@ -17,3 +17,5 @@ Every Bash call starts with `source /Volumes/Auxilary/Side_Projects/Kiroween_26/
 - **Worker count:** Hades raised the cap from 4 to **10 concurrent**, spawned in batches of 4. §3.4 referenced in the goal does not exist; roles = implementers + test authors + reviewer + a11y auditor.
 - **hades-codex** (Codex) joined as senior engineer/reviewer: owns G-20, AT4, G-23; reviews every PR before merge.
 - **Hades: the orchestrator delegates;** it doesn't implement beyond contracts and glue.
+
+- **Merge gate exit code (2026-12-02):** never chain a push after `(pnpm verify:p1 > log; echo ...; grep ...)`, because the subshell returns grep's status, not verify's. That pushed #134 with a lint failure (fixed in fb2af64). Use `pnpm verify:p1 > log 2>&1; rc=$?; ... [ $rc = 0 ] && git push`.

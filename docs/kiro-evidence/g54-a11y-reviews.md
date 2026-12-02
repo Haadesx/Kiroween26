@@ -4,6 +4,8 @@ Kiro CLI 3.8.1, `--agent a11y-reviewer --model claude-sonnet-5.5 --trust-tools=r
 
 ## Invocation note (after review)
 
+Encoding note (G-60, #138): the captured output first passed through a Windows console set to code page 437, which garbled 26 characters. Each `—` or `›` was stored as three characters starting with U+0393 `Γ`, and the one `×` as the two characters U+251C U+00F9. They were mapped back through cp437 to UTF-8. That mapping is an exact inverse, and no other character changed.
+
 The line above and the two reviews below are the original record, unchanged. That run used blanket trust (`--trust-tools=read,shell`), which pre-approved every read and shell call instead of relying on the agent's own rules; the profile at bf89c96 also allowed broad `git *` forms and the pnpm test suites. Both reviews report "none run", so no tests were executed. After hades-codex's review, the profile denies every shell command except `git diff <a>...<b> -- <paths>`, `git show <rev>:<path>` and `git log --oneline|--format=<fmt> <a>..<b>`, denies all writes, and only asks a human to run tests in an isolated worktree. The current invocation passes no trust flag. In a headless run, Kiro denies anything the rules do not allow:
 
 ```
@@ -165,16 +167,16 @@ Exit Code: -1
 - no findings
 
 ### Looks good
-- `apps/fixtures/cursed-checkout/index.html:20` ΓÇö the new `how-to` line is a plain `<p>` with no tabindex, so it adds no focus stop and the promo trap is unchanged. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first; fixtures contract (Cursed Checkout).
-- `apps/fixtures/cursed-checkout/confirmation/index.html:19` ΓÇö same plain, non-focusable instruction line. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first.
-- `apps/fixtures/haunted-settings/index.html:19` ΓÇö the `how-to` line sits outside the native dialog and does not touch its Escape or focus-return behaviour. Rule: fixtures contract (Haunted Settings).
-- `apps/fixtures/src/styles/shop.css:28-31` ΓÇö the fixed-only ring (`outline: 3px solid var(--focus)`) is more specific than the cursed `.gift-wrap__box:focus` rule, so it wins on `?fixed=1`. The cursed rule stays as it was. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first (visible focus).
-- `apps/fixtures/src/styles/base.css:337` ΓÇö `.how-to` text `#cfc6dd` on `#1b1527` computes to 10.8:1, above the 4.5:1 text minimum. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Contrast.
-- `apps/fixtures/src/styles/base.css:349` ΓÇö `.badge` text `#0c1a10` on `#b6f2c6` computes to 14.1:1, and the word "Fixed" carries the meaning, not colour. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Contrast and no colour-only meaning.
-- `apps/fixtures/src/cursed-checkout/fixed.ts:55` ΓÇö the ring is added to `#gift-wrap`, which exists in `cursed-checkout/index.html` as the checkbox with `id="gift-wrap"`. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first.
-- `apps/fixtures/src/cursed-checkout/fixed.ts:31` ΓÇö `scrollIntoView` only changes scroll position. Focus still moves only on the user's close action, and no timer or load effect calls `focus()`. Rule: a11y-ui.md ΓÇ║ Never (focus moved without the user asking).
-- `apps/fixtures/index.html:32` ΓÇö the fixed-page card copy drops "Kiro" from "the Kiro fix". Product steering allows "Kiro's" only where Kiro evidence exists, so this matches the provenance rule. Rule: product.md ΓÇ║ The demo this serves.
-- `apps/fixtures/tests/fixed-viewport.e2e.ts:9-31` ΓÇö the new test checks that Escape returns focus to Checkout and that Checkout's box stays inside a 480├ù400 viewport. A focus check alone would miss an off-screen opener. Rule: product.md ΓÇ║ The demo this serves (fixed path returns focus to the opener).
+- `apps/fixtures/cursed-checkout/index.html:20` — the new `how-to` line is a plain `<p>` with no tabindex, so it adds no focus stop and the promo trap is unchanged. Rule: a11y-ui.md › The bar › Keyboard-first; fixtures contract (Cursed Checkout).
+- `apps/fixtures/cursed-checkout/confirmation/index.html:19` — same plain, non-focusable instruction line. Rule: a11y-ui.md › The bar › Keyboard-first.
+- `apps/fixtures/haunted-settings/index.html:19` — the `how-to` line sits outside the native dialog and does not touch its Escape or focus-return behaviour. Rule: fixtures contract (Haunted Settings).
+- `apps/fixtures/src/styles/shop.css:28-31` — the fixed-only ring (`outline: 3px solid var(--focus)`) is more specific than the cursed `.gift-wrap__box:focus` rule, so it wins on `?fixed=1`. The cursed rule stays as it was. Rule: a11y-ui.md › The bar › Keyboard-first (visible focus).
+- `apps/fixtures/src/styles/base.css:337` — `.how-to` text `#cfc6dd` on `#1b1527` computes to 10.8:1, above the 4.5:1 text minimum. Rule: a11y-ui.md › The bar › Contrast.
+- `apps/fixtures/src/styles/base.css:349` — `.badge` text `#0c1a10` on `#b6f2c6` computes to 14.1:1, and the word "Fixed" carries the meaning, not colour. Rule: a11y-ui.md › The bar › Contrast and no colour-only meaning.
+- `apps/fixtures/src/cursed-checkout/fixed.ts:55` — the ring is added to `#gift-wrap`, which exists in `cursed-checkout/index.html` as the checkbox with `id="gift-wrap"`. Rule: a11y-ui.md › The bar › Keyboard-first.
+- `apps/fixtures/src/cursed-checkout/fixed.ts:31` — `scrollIntoView` only changes scroll position. Focus still moves only on the user's close action, and no timer or load effect calls `focus()`. Rule: a11y-ui.md › Never (focus moved without the user asking).
+- `apps/fixtures/index.html:32` — the fixed-page card copy drops "Kiro" from "the Kiro fix". Product steering allows "Kiro's" only where Kiro evidence exists, so this matches the provenance rule. Rule: product.md › The demo this serves.
+- `apps/fixtures/tests/fixed-viewport.e2e.ts:9-31` — the new test checks that Escape returns focus to Checkout and that Checkout's box stays inside a 480×400 viewport. A focus check alone would miss an off-screen opener. Rule: product.md › The demo this serves (fixed path returns focus to the opener).
 
 ### Checks to request
 - `git worktree add <scratch-dir> dbb385efcd6a45de7a1b49b4aec461035a7e3f8b^2`, then inside `<scratch-dir>`: `pnpm install --frozen-lockfile`, then `pnpm --filter @tabquest/fixtures test:e2e` with `E2E_FIXTURES_PORT` set to a free port. Run it on `dbb385efcd6a45de7a1b49b4aec461035a7e3f8b^2`.
