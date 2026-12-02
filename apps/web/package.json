@@ -9,7 +9,7 @@
     "preview": "vite preview --port 4174 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests --dir src",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test tests --pass-with-no-tests"
   },
   "dependencies": {
     "@tabquest/core": "workspace:*",

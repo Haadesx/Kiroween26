@@ -55,7 +55,7 @@ export function ReplayControls({
             <option value="2">2×</option>
           </select>
         </span>
-        <button type="button" onClick={onShowFix} disabled={fixedTask === null} aria-describedby="show-fix-note">
+        <button type="button" onClick={onShowFix} disabled={fixedTask === null}>
           Show fix
         </button>
         <a className="try-it" href={fixtureHref} target="_blank" rel="noopener noreferrer">

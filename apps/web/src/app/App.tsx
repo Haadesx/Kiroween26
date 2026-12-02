@@ -6,7 +6,7 @@ import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
 import { useReplay } from '../controls/useReplay';
-import { TASKS, getFixedTask, getTask, getTrace, type TaskId } from '../trace/loadTraces';
+import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '../trace/loadTraces';
 import { StepList } from '../trace/StepList';
 import { stepAnnouncement } from '../trace/stepText';
 import { usePrefersReducedMotion } from '../trace/usePrefersReducedMotion';
@@ -53,7 +53,11 @@ export function App() {
           <select
             id="task-select"
             value={taskId}
-            onChange={(event) => setTaskId(event.target.value as TaskId)}
+            onChange={(event) => {
+              // A native select hands back a string; the trace lookup needs the narrowed id.
+              const value = event.target.value;
+              if (isTaskId(value)) setTaskId(value);
+            }}
           >
             {TASKS.map((option) => (
               <option key={option.id} value={option.id}>
@@ -120,7 +124,7 @@ export function App() {
 
         <section className="export" aria-labelledby="export-heading">
           <h2 id="export-heading">Export test</h2>
-          <button type="button" disabled aria-describedby="export-note">
+          <button type="button" disabled>
             Export test
           </button>
           <p className="hint" id="export-note">

@@ -63,6 +63,10 @@ export function getTrace(taskId: TaskId): Trace | null {
   return golden.get(taskId) ?? samples.find((trace) => trace.task.id === taskId) ?? null;
 }
 
+export function isTaskId(value: string): value is TaskId {
+  return TASKS.some((option) => option.id === value);
+}
+
 export function getTask(taskId: TaskId): TaskOption {
   const task = TASKS.find((option) => option.id === taskId);
   if (!task) throw new Error(`Unknown task id: ${taskId}`);
