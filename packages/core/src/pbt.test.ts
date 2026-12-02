@@ -7,7 +7,9 @@ import {
   domSignatureArb,
   escapableRingArb,
   focus,
+  pageRingWithExitArb,
   randomGraphArb,
+  stackedDialogRingsArb,
   trapRingArb,
 } from './test-arbitraries.js';
 import type { DomSignature, Edge, Finding, FocusSnapshot, Graph, Key, NodeId, Trace } from './types.js';
@@ -245,6 +247,40 @@ describe('Property 3 — an escapable dialog ring is never a trap', () => {
           expect(ringCase.nodes.ringBody?.focus.isBody).toBe(true);
         },
       ),
+      { numRuns: NUM_RUNS },
+    );
+  });
+});
+
+describe('Property 6 — an observed qualifying exit beats a trap', () => {
+  it(`a non-dialog ring with an exit is never a trap (${NUM_RUNS} runs)`, () => {
+    fc.assert(
+      fc.property(pageRingWithExitArb, (pageRing) => {
+        const g = kiroCore.buildGraph(pageRing.nodes, pageRing.edges);
+        const findings = kiroCore.classify(g, pageRing.start, new Set(), pageRing.nodes, false);
+        const ring = new Set(pageRing.ring);
+        for (const finding of findings) {
+          if (finding.kind === 'trap') expect(finding.nodes.some((node) => ring.has(node))).toBe(false);
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+});
+
+describe('One trap per dialog container', () => {
+  it(`collapses macro-state rings sharing a container (${NUM_RUNS} runs)`, () => {
+    fc.assert(
+      fc.property(stackedDialogRingsArb, (stacked) => {
+        const g = kiroCore.buildGraph(stacked.nodes, stacked.edges);
+        const findings = kiroCore.classify(g, stacked.start, new Set(), stacked.nodes, false);
+        const traps = findings.filter((finding) => finding.kind === 'trap');
+
+        expect(traps).toHaveLength(1);
+        expect(traps[0]!.container).toBe(stacked.container);
+        expect(traps[0]!.nodes).toEqual(stacked.rings.flat().sort());
+        expect(traps[0]!.replay).toEqual(['Tab', 'Enter']);
+      }),
       { numRuns: NUM_RUNS },
     );
   });

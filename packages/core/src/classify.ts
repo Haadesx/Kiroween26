@@ -34,6 +34,20 @@ export function classify(
   const firstTab = (g.out.get(start) ?? []).find((e) => e.key === 'Tab')?.to ?? start;
   const topRing = new Set(rings.find((component) => component.includes(firstTab)) ?? [start]);
 
+  // The same dialog is recorded once per macro state, so several Tab rings can share a container.
+  // The audit reports one trap per dialog, with the union of its nodes and the shortest replay.
+  const trapIndexByContainer = new Map<string, number>();
+  const explainTrap = (container: string | null, component: NodeId[]): string => {
+    const states = new Set(component.map((node) => nodes[node]?.macro ?? node)).size;
+    if (states === 1) {
+      return `Keyboard trap${container ? ` in dialog '${container}'` : ''}: focus cycles through ${component.length} control(s) (${component
+        .map((node) => label(nodes, node))
+        .join(', ')}) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.`;
+    }
+    const controls = [...new Set(component.map((node) => label(nodes, node)))];
+    return `Keyboard trap in dialog '${container}': focus cycles through ${controls.length} control(s) (${controls.join(', ')}) across ${states} recorded states, and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.`;
+  };
+
   for (const component of rings) {
     if (!reach.has(component[0]!)) continue;
     const inComponent = new Set(component);
@@ -59,18 +73,35 @@ export function classify(
           ['button', 'link'].includes(nodes[e.from]?.focus.role ?? '')),
     );
 
-    // An observed qualifying exit beats a trap verdict, and a truncated graph has incomplete exit
-    // evidence, so neither may produce a trap (#4).
-    if (!(dialog && exit) && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
-      findings.push({
-        kind: 'trap',
-        nodes: component,
-        container: dialog,
-        replay,
-        explanation: `Keyboard trap${dialog ? ` in dialog '${dialog}'` : ''}: focus cycles through ${component.length} control(s) (${component
-          .map((node) => label(nodes, node))
-          .join(', ')}) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.`,
-      });
+    // A qualifying exit is proof the ring can be left, whatever the container. The stub only
+    // honoured exits for dialog rings, which turned fragmented page rings into false traps.
+    if (!exit && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
+      if (dialog === null) {
+        findings.push({
+          kind: 'trap',
+          nodes: component,
+          container: null,
+          replay,
+          explanation: explainTrap(null, component),
+        });
+      } else {
+        const existingIndex = trapIndexByContainer.get(dialog);
+        if (existingIndex === undefined) {
+          trapIndexByContainer.set(dialog, findings.length);
+          findings.push({
+            kind: 'trap',
+            nodes: component,
+            container: dialog,
+            replay,
+            explanation: explainTrap(dialog, component),
+          });
+        } else {
+          const existing = findings[existingIndex]!;
+          existing.nodes = [...new Set([...existing.nodes, ...component])].sort();
+          if (replay.length < existing.replay.length) existing.replay = replay;
+          existing.explanation = explainTrap(dialog, existing.nodes);
+        }
+      }
       continue;
     }
 
