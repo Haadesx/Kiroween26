@@ -1,0 +1,359 @@
+import type { FocusSnapshot } from '@tabquest/core';
+import { chromium, type Browser, type Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { domSignature, focusLog, installRecorder, pressKey, snapshotFocus, stabilize, visibleText } from './index.js';
+
+const LAUNCH_TIMEOUT = 120_000;
+const TEST_TIMEOUT = 30_000;
+
+let browser: Browser;
+
+beforeAll(async () => {
+  browser = await chromium.launch();
+}, LAUNCH_TIMEOUT);
+
+afterAll(async () => {
+  await browser.close();
+});
+
+/**
+ * Builds a page with `setContent` — no server — and installs the recorder *after* the content:
+ * `setContent` keeps the window but drops document listeners, so a listener installed earlier would
+ * never see a `focusin`.
+ */
+async function pageWith(html: string): Promise<Page> {
+  const page = await browser.newPage();
+  await page.setContent(html);
+  await installRecorder(page);
+  await stabilize(page);
+  return page;
+}
+
+async function tabs(page: Page, count: number): Promise<FocusSnapshot[]> {
+  const snapshots: FocusSnapshot[] = [];
+  for (let i = 0; i < count; i++) snapshots.push(await pressKey(page, 'Tab'));
+  return snapshots;
+}
+
+const TEN_FOCUSABLES = `<!doctype html><html lang="en"><body>
+  <h1>Ten focusables</h1>
+  <button id="one">One</button>
+  <a id="two" href="#two">Two</a>
+  <input id="three" aria-label="Three">
+  <select id="four" aria-label="Four"><option>a</option></select>
+  <textarea id="five" aria-label="Five"></textarea>
+  <button id="six">Six</button>
+  <button id="seven">Seven</button>
+  <button id="eight">Eight</button>
+  <button id="nine">Nine</button>
+  <button id="ten">Ten</button>
+</body></html>`;
+
+const EXPECTED_TEN = ['#one', '#two', '#three', '#four', '#five', '#six', '#seven', '#eight', '#nine', '#ten'];
+
+describe('pressKey', () => {
+  it(
+    'snapshots the ten focus positions reached by ten Tab presses',
+    async () => {
+      const page = await pageWith(TEN_FOCUSABLES);
+      const snapshots = await tabs(page, 10);
+
+      expect(snapshots.map((s) => s.selector)).toEqual(EXPECTED_TEN);
+      expect(snapshots.map((s) => s.isBody)).toEqual(EXPECTED_TEN.map(() => false));
+      expect(snapshots.map((s) => `${s.role}:${s.name}`)).toEqual([
+        'button:One',
+        'link:Two',
+        'textbox:Three',
+        'combobox:Four',
+        'textbox:Five',
+        'button:Six',
+        'button:Seven',
+        'button:Eight',
+        'button:Nine',
+        'button:Ten',
+      ]);
+      expect(snapshots[0]!.rect).not.toBeNull();
+      expect(snapshots[0]!.rect!.w).toBeGreaterThan(0);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'gives identical snapshots, signatures and logs when the same page is recorded twice',
+    async () => {
+      const first = await pageWith(TEN_FOCUSABLES);
+      const firstSnapshots = await tabs(first, 10);
+      const firstSignature = await domSignature(first);
+      const firstLog = await focusLog(first);
+      await first.close();
+
+      const second = await pageWith(TEN_FOCUSABLES);
+      const secondSnapshots = await tabs(second, 10);
+      const secondSignature = await domSignature(second);
+      const secondLog = await focusLog(second);
+      await second.close();
+
+      expect(secondSnapshots).toEqual(firstSnapshots);
+      expect(secondSignature).toEqual(firstSignature);
+      expect(secondLog).toEqual(firstLog);
+      expect(firstLog).toEqual(EXPECTED_TEN);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'treats Space as a real space key',
+    async () => {
+      const page = await pageWith(TEN_FOCUSABLES);
+      await pressKey(page, 'Tab');
+      // Space on a button activates it; the button's own focus position is unchanged.
+      const afterSpace = await pressKey(page, 'Space');
+      expect(afterSpace.selector).toBe('#one');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('inDialog', () => {
+  it(
+    'names the enclosing native modal dialog',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="open">Open</button>
+      <dialog id="dlg" aria-label="Confirm delete"><button id="ok">OK</button><button id="cancel">Cancel</button></dialog>
+      <script>document.getElementById('dlg').showModal();</script>
+    </body></html>`);
+
+      const snapshot = await snapshotFocus(page);
+      expect(snapshot.selector).toBe('#ok'); // showModal() focuses the first control in the dialog
+      expect(snapshot.inDialog).toBe('Confirm delete');
+      expect((await domSignature(page)).openDialogs).toEqual(['Confirm delete']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'names the enclosing role=dialog/aria-modal container',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="outside">Outside</button>
+      <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <h2 id="modal-title">Settings</h2>
+        <button id="save">Save</button>
+      </div>
+    </body></html>`);
+
+      const snapshots = await tabs(page, 2);
+      expect(snapshots[0]!.selector).toBe('#outside');
+      expect(snapshots[0]!.inDialog).toBeNull();
+      expect(snapshots[1]!.selector).toBe('#save');
+      expect(snapshots[1]!.inDialog).toBe('Settings');
+      expect((await domSignature(page)).openDialogs).toEqual(['Settings']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('isBody', () => {
+  it(
+    'reports the body once focus leaves the last control',
+    async () => {
+      const page = await pageWith('<button id="only">Only</button>');
+      const onButton = await pressKey(page, 'Tab');
+      expect(onButton.isBody).toBe(false);
+      expect(onButton.selector).toBe('#only');
+
+      const onBody = await pressKey(page, 'Tab');
+      expect(onBody.isBody).toBe(true);
+      expect(onBody.selector).toBe('body');
+      expect(onBody.tag).toBe('body');
+      expect(onBody.name).toBe('');
+      expect(onBody.role).toBeNull();
+      expect(onBody.rect).toBeNull();
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('visibleFocus', () => {
+  it(
+    'is true for an outlined control and false for outline:none',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="ring" style="outline: 3px solid rgb(255, 0, 0)">Ring</button>
+      <button id="noring" style="outline: none">No ring</button>
+    </body></html>`);
+
+      const snapshots = await tabs(page, 2);
+      expect(snapshots[0]!.selector).toBe('#ring');
+      expect(snapshots[0]!.visibleFocus).toBe(true);
+      expect(snapshots[1]!.selector).toBe('#noring');
+      expect(snapshots[1]!.visibleFocus).toBe(false);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('selector fallbacks', () => {
+  it(
+    'uses the id when it is unique',
+    async () => {
+      const page = await pageWith('<button id="by-id">By id</button>');
+      expect((await pressKey(page, 'Tab')).selector).toBe('#by-id');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'uses data-testid when there is no usable id',
+    async () => {
+      const page = await pageWith('<button data-testid="by-testid">By test id</button>');
+      expect((await pressKey(page, 'Tab')).selector).toBe('[data-testid="by-testid"]');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'uses a Playwright role selector when the role and name are unique',
+    async () => {
+      const page = await pageWith('<button aria-label="By role">Visible label</button>');
+      expect((await pressKey(page, 'Tab')).selector).toBe('role=button[name="By role"]');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'falls back to an nth-of-type path when role and name are ambiguous',
+    async () => {
+      const page = await pageWith('<button>Dup</button><button>Dup</button>');
+      const snapshots = await tabs(page, 2);
+      expect(snapshots.map((s) => s.selector)).toEqual([
+        'body > button:nth-of-type(1)',
+        'body > button:nth-of-type(2)',
+      ]);
+      expect(snapshots.map((s) => s.name)).toEqual(['Dup', 'Dup']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('domSignature', () => {
+  it(
+    'changes when a dialog opens',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="open" onclick="document.getElementById('dlg').showModal()">Open</button>
+      <dialog id="dlg" aria-label="Confirm"><button id="ok">OK</button></dialog>
+    </body></html>`);
+
+      const before = await domSignature(page);
+      expect(before.openDialogs).toEqual([]);
+
+      await pressKey(page, 'Tab'); // focus Open
+      await page.keyboard.press('Enter'); // Enter activates the button, which opens the dialog
+      await stabilize(page);
+      const after = await domSignature(page);
+
+      expect(after.openDialogs).toEqual(['Confirm']);
+      expect(after.focusableHash).not.toBe(before.focusableHash);
+      expect((await snapshotFocus(page)).inDialog).toBe('Confirm');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'lists aria-expanded controls by name',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button aria-expanded="true" aria-controls="panel">Menu</button>
+      <div id="panel">Links</div>
+      <button aria-expanded="false">Closed</button>
+    </body></html>`);
+
+      expect((await domSignature(page)).expanded).toEqual(['Menu']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'reports pathname + search only, dropping the origin and the hash',
+    async () => {
+      const page = await pageWith('<p>Haunted</p><script>location.hash = "frag";</script>');
+      const signature = await domSignature(page);
+      const url = new URL(page.url());
+
+      expect(signature.url).toBe(url.pathname + url.search);
+      expect(signature.url).not.toContain('#');
+      expect(signature.url).not.toContain('://');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'hashes the visible tabbable controls as eight lowercase hex digits',
+    async () => {
+      const page = await pageWith(TEN_FOCUSABLES);
+      const signature = await domSignature(page);
+      expect(signature.focusableHash).toMatch(/^[0-9a-f]{8}$/);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('focusLog', () => {
+  it(
+    'keeps the selectors in focus order for a page built with setContent',
+    async () => {
+      const page = await pageWith(TEN_FOCUSABLES);
+      await tabs(page, 3);
+      expect(await focusLog(page)).toEqual(['#one', '#two', '#three']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'survives a real navigation when installed before goto',
+    async () => {
+      const page = await browser.newPage();
+      await installRecorder(page);
+      const html = '<button id="a">A</button><button data-testid="b">B</button>';
+      await page.goto(`data:text/html,${encodeURIComponent(html)}`);
+
+      await pressKey(page, 'Tab');
+      await pressKey(page, 'Tab');
+      expect(await focusLog(page)).toEqual(['#a', '[data-testid="b"]']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+describe('visibleText', () => {
+  it(
+    'returns document.body.innerText',
+    async () => {
+      const page = await pageWith('<h1>Haunted checkout</h1><p>Total: $13.00</p>');
+      const text = await visibleText(page);
+      expect(text).toContain('Haunted checkout');
+      expect(text).toContain('Total: $13.00');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
