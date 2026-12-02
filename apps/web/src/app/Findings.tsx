@@ -24,7 +24,7 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
           {findings.map((finding, index) => {
             const step = trace ? findingStep(trace, finding) : 1;
             return (
-              <li key={`${finding.kind}-${index}`} className="finding">
+              <li key={`${finding.kind}-${index}`} className={`finding finding--${finding.kind}`}>
                 <h3>{findingHeading(finding)}</h3>
                 <p>{finding.explanation}</p>
                 <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>

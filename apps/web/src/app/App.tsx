@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
+import { ExportTest } from './ExportTest';
 import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
+import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
 import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
 import { useReplay } from '../controls/useReplay';
 import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '../trace/loadTraces';
+import { provenanceLine } from '../trace/provenance';
 import { StepList } from '../trace/StepList';
 import { stepAnnouncement } from '../trace/stepText';
 import { usePrefersReducedMotion } from '../trace/usePrefersReducedMotion';
@@ -16,20 +19,55 @@ const FIXTURES_URL = `${import.meta.env.BASE_URL}fixtures/`;
 
 /**
  * Single page shell. State lives here and nowhere else: the selected task, the replay clock,
- * the theme, and the reduced-motion preference. Everything below it is presentational.
+ * the theme, the live-region notice and the reduced-motion preference. Everything below it is
+ * presentational.
  */
 export function App() {
   const [taskId, setTaskId] = useState<TaskId>('cursed-checkout');
-  const trace = useMemo(() => getTrace(taskId), [taskId]);
+  const traceEntry = useMemo(() => getTrace(taskId), [taskId]);
+  const trace = traceEntry?.trace ?? null;
   const replay = useReplay(trace);
   const reducedMotion = usePrefersReducedMotion();
   const [highContrast, toggleHighContrast] = useHighContrast();
 
-  useGlobalReplayKeys({ toggle: replay.toggle, next: replay.next, prev: replay.prev });
+  // The live region speaks either an action notice ("Showing the fixed trace") or the step the
+  // replay is standing on. Any replay action clears the notice, so the next announcement is the
+  // step again and a stale notice can never mask it.
+  const [notice, setNotice] = useState('');
+  const clearNotice = () => setNotice('');
+
+  const controls = {
+    ...replay,
+    toggle: () => {
+      clearNotice();
+      replay.toggle();
+    },
+    next: () => {
+      clearNotice();
+      replay.next();
+    },
+    prev: () => {
+      clearNotice();
+      replay.prev();
+    },
+    goToStep: (step: number) => {
+      clearNotice();
+      replay.goToStep(step);
+    },
+  };
+
+  useGlobalReplayKeys({ toggle: controls.toggle, next: controls.next, prev: controls.prev });
 
   const task = getTask(taskId);
   const fixedTask = getFixedTask(taskId);
-  const announcement = trace ? stepAnnouncement(trace, replay.cursor) : '';
+  const stepText = trace ? stepAnnouncement(trace, replay.cursor) : '';
+  const announcement = notice || stepText;
+
+  const showFix = () => {
+    if (fixedTask === null) return;
+    setNotice(`Showing the fixed trace for ${fixedTask.label}.`);
+    setTaskId(fixedTask.id);
+  };
 
   return (
     <>
@@ -51,6 +89,12 @@ export function App() {
       </header>
 
       <main id="main" tabIndex={-1}>
+        <JudgesTour
+          repoUrl={REPO_URL}
+          fixturesUrl={FIXTURES_URL}
+          fixedTraceBundled={getTrace('cursed-checkout-fixed') !== null}
+        />
+
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}
         <section className="task-picker">
@@ -63,7 +107,10 @@ export function App() {
             onChange={(event) => {
               // A native select hands back a string; the trace lookup needs the narrowed id.
               const value = event.target.value;
-              if (isTaskId(value)) setTaskId(value);
+              if (isTaskId(value)) {
+                clearNotice();
+                setTaskId(value);
+              }
             }}
           >
             {TASKS.map((option) => (
@@ -75,7 +122,7 @@ export function App() {
           <p className="hint">{task.blurb}</p>
           {taskId.endsWith('-fixed') ? (
             <p className="fix-panel" data-testid="fix-panel">
-              Showing the fixed trace: the same task after the Kiro fix, replayed from a fresh recording.
+              Showing the fixed trace: the same task after the fix, replayed from a fresh recording.
             </p>
           ) : null}
         </section>
@@ -84,9 +131,9 @@ export function App() {
           <h2 id="replay-heading">Replay</h2>
           <ReplayControls
             trace={trace}
-            replay={replay}
+            replay={controls}
             fixedTask={fixedTask}
-            onShowFix={() => fixedTask && setTaskId(fixedTask.id)}
+            onShowFix={showFix}
             fixtureHref={`${FIXTURES_URL}${task.fixturePath}`}
             fixtureLabel={task.label}
           />
@@ -98,8 +145,13 @@ export function App() {
         <div className="panes">
           <section className="maze-pane" aria-labelledby="maze-heading">
             <h2 id="maze-heading">Maze</h2>
-            {trace ? (
-              <MazeSlot trace={trace} step={replay.cursor} reducedMotion={reducedMotion} />
+            {traceEntry ? (
+              <>
+                <MazeSlot trace={traceEntry.trace} step={replay.cursor} reducedMotion={reducedMotion} />
+                <p className="hint" data-testid="provenance">
+                  {provenanceLine(traceEntry)}
+                </p>
+              </>
             ) : (
               <p className="hint">No maze map yet for this task.</p>
             )}
@@ -111,7 +163,7 @@ export function App() {
               <>
                 <p className="trace-meta">
                   {trace.steps.length} steps · {Object.keys(trace.nodes).length} focus positions ·{' '}
-                  {trace.findings.length} findings · recorded {trace.recordedAt.slice(0, 10)}
+                  {trace.findings.length} findings
                 </p>
                 <StepList trace={trace} currentStep={replay.cursor} />
               </>
@@ -121,18 +173,9 @@ export function App() {
           </section>
         </div>
 
-        <Findings trace={trace} onJumpToStep={replay.goToStep} />
+        <Findings trace={trace} onJumpToStep={controls.goToStep} />
 
-        <section className="export" aria-labelledby="export-heading">
-          <h2 id="export-heading">Export test</h2>
-          <button type="button" disabled>
-            Export test
-          </button>
-          <p className="hint" id="export-note">
-            Disabled for now: the Playwright code generator ships in phase 2, so there is no test file to download
-            yet.
-          </p>
-        </section>
+        <ExportTest taskId={taskId} hasTrace={trace !== null} source={traceEntry?.source ?? null} />
 
         <HowItWorks />
       </main>
