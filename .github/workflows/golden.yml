@@ -62,21 +62,27 @@ jobs:
       # Serve and explore in one step so the preview process lives for the whole recording.
       - name: Record traces
         run: |
-          # Spawn vite directly so --bypass-lock and --strictPort are explicit: a busy 4173 must
-          # fail in a second, not drift to another port while the curl loop waits on 4173.
-          pnpm --filter @tabquest/fixtures exec vite preview --port 4173 --strictPort --bypass-lock > /tmp/fixtures.log 2>&1 &
+          # Pick a free port: a busy 4173 (or someone else's listener) must not be mistaken for
+          # our preview, and --strictPort makes a lost race a one-second failure.
+          port=$(node -e 'const net = require("node:net"); const s = net.createServer(); s.listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close(); });')
+          pnpm --filter @tabquest/fixtures exec vite preview --port "$port" --strictPort --bypass-lock > /tmp/fixtures.log 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
+          base="http://localhost:$port/"
           for attempt in $(seq 1 120); do
-            if curl -fsS -o /dev/null http://localhost:4173/; then break; fi
+            kill -0 "$server" 2>/dev/null || { cat /tmp/fixtures.log; echo "preview exited before it was ready"; exit 1; }
+            if curl -fsS -o /dev/null "$base"; then break; fi
             sleep 0.5
           done
-          curl -fsS -o /dev/null http://localhost:4173/ || { cat /tmp/fixtures.log; exit 1; }
+          # A 200 can come from an unrelated listener; require our process to still be alive and
+          # serving the fixtures page before recording against it.
+          kill -0 "$server" 2>/dev/null || { cat /tmp/fixtures.log; exit 1; }
+          curl -fsS "$base" | grep -q 'TabQuest' || { cat /tmp/fixtures.log; echo "listener on $port is not the fixtures build"; exit 1; }
 
           mkdir -p traces/fresh
           for task in cursed-checkout cursed-checkout-fixed haunted-settings; do
             node scripts/explore-task.mjs "tasks/$task.task.json" \
-              --base-url http://localhost:4173/ \
+              --base-url "$base" \
               --out "traces/fresh/$task.trace.json"
           done
 
@@ -121,11 +127,16 @@ jobs:
           inputs="apps/fixtures packages/explorer packages/core packages/cli tasks scripts/explore-task.mjs scripts/validate-traces.mjs pnpm-lock.yaml package.json pnpm-workspace.yaml tsconfig.base.json"
           for attempt in 1 2 3 4 5; do
             git fetch origin dev
-            if ! git diff --quiet "$base" origin/dev -- $inputs; then
-              echo "recording inputs changed on dev ($base vs $(git rev-parse --short origin/dev)); not publishing, the queued run will re-record"
+            target=$(git rev-parse origin/dev)
+            if ! git diff --quiet "$base" "$target" -- $inputs; then
+              echo "recording inputs changed on dev ($base vs ${target:0:7}); not publishing, the queued run will re-record"
               exit 0
             fi
-            git pull --rebase origin dev && git push origin HEAD:dev && break
+            # Rebase onto the exact SHA just diffed. A second fetch inside pull --rebase could
+            # advance to an unchecked tip; if dev moves after this check the push is rejected and
+            # the loop re-checks the new tip.
+            git rebase "$target" || { echo "rebase onto ${target:0:7} failed"; exit 1; }
+            git push origin HEAD:dev && break
             echo "push attempt $attempt lost the race; retrying"
             sleep $((attempt * 5))
             [ "$attempt" = 5 ] && exit 1
