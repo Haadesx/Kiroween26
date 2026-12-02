@@ -197,8 +197,6 @@ function assertionLines(predicate: Predicate, helpers: Set<HelperName>, indent: 
 interface GeneratedTest {
   title: string;
   body: string[];
-  /** Comment lines printed above the test, for the person reading the generated file. */
-  note?: string[];
 }
 
 /** A block that is only a comment: used when a trace cannot justify a goal test. */
@@ -217,8 +215,7 @@ function indentLines(lines: string[], indent: string): string[] {
 function renderBlock(block: Block): string {
   if (isComment(block)) return block.comment.map((line) => `// ${line}`).join('\n');
   const call = `test(${js(block.title)}`;
-  const note = (block.note ?? []).map((line) => `// ${line}`);
-  return [...note, `${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
+  return [`${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
 }
 
 /** The trap test: replay the finding's keys, then require a keyboard exit that un-focuses the dialog. */
