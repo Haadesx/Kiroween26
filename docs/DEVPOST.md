@@ -24,7 +24,8 @@ position, builds a graph of where each key sends you, and classifies what it fin
 - **trap** — a focus ring you cannot leave and cannot complete the task from;
 - **intentional-loop** — a modal that loops correctly, with a real way out (Escape, or a focusable close control). Never
   reported as a trap;
-- **blocked** — the goal is unreachable and the graph is complete; the report names the control you cannot reach;
+- **blocked** — the goal is unreachable and the graph is complete; the report says how many focus positions it
+  reached and that the target is likely not keyboard-focusable;
 - **completed** — with the shortest key replay that gets there;
 - **focus-lost** — a warning when focus falls back to `<body>` after the page changes.
 

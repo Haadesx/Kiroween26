@@ -31,7 +31,8 @@ The UI replays a trace as a haunted maze: rooms are DOM states, corridors are Ta
 current focus, a trap is a blood-red room, an escapable loop is a purple ward. Next to it is the same information as
 text — "Escape → focus stays on 'Email' textbox in dialog 'Join the Coven'" — announced in a live region, so the
 audit is usable by the people it is meant to protect. The page can also download the finding as a Playwright test, and
-a "possess the wisp" panel embeds the shop so you can watch your own keyboard trail build up inside it.
+a "possess the wisp" panel — still on the bench, not deployed yet — embeds the shop so you can watch your own keyboard
+trail build up inside it.
 
 ## The part that turned out to be hard
 
@@ -87,7 +88,9 @@ journey, which is the whole point.
 - The fixed page: <https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1>
 - The correctly built modal: <https://haadesx.github.io/Kiroween26/fixtures/haunted-settings/>
 
-`pnpm install && pnpm exec playwright install chromium && pnpm build`, then `pnpm tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173/`.
+`pnpm install && pnpm exec playwright install chromium && pnpm build`, then keep the fixtures served in another
+terminal with `pnpm --filter @tabquest/fixtures preview`, and finally
+`pnpm tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173/`.
 Exit code 1 means it found the trap — on this fixture, that is the correct answer.
 
 Built for **Kiroween 2026**. Tag: **#KiroweenHackathon26**.

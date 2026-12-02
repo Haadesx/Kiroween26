@@ -20,7 +20,7 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 1. Open the live URL. The banner states the scope: a bounded keyboard audit, not a WCAG certification.
 2. Pick **Cursed Checkout** in the task picker, then press **Summon** (or Space).
 3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
-4. Switch to **Haunted Settings**. The same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap.
+4. Switch to **Haunted Settings**. Once its trace is published, the same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap. Until then the panel says "Not recorded yet" — see the note below.
 5. Press **Try it yourself** to open the fixture in a new tab and walk into the trap with your own keyboard. axe still passes it.
 6. Press **Export test** to download the `@playwright/test` file generated for this trace.
 7. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
