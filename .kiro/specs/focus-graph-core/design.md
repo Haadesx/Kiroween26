@@ -140,10 +140,11 @@ share one `inDialog` value and the graph has an `Escape` edge (or an `Enter`/`Sp
 `button`/`link`) leaving that ring: `classify` never returns a `trap` for those nodes, and it returns
 `intentional-loop` whenever the goal is unsatisfied.
 
-**Property 4 — Every trap's replay reproduces it.** For all graphs and all `trap` findings `f`:
-re-pressing `f.replay` from `start` on the graph lands in a node of `f.nodes`, and the suffix of
-presses that stays inside `f.nodes` returns to its first node — i.e. the replay genuinely enters the
-ring rather than passing near it. `f.replay` is a shortest such sequence.
+**Property 4 — Every trap's replay reaches the ring.** For all graphs and all `trap` findings `f`:
+pressing `f.replay` from `start` on the graph lands on a node of `f.nodes`, and `f.replay` is a
+shortest such sequence. It is an *entry* replay, not a lap: entry is enough, because a shortest path
+to a ring ends the moment it arrives (the stub's `['Tab', 'Enter']` lands on the first dialog control
+and never walks the ring).
 
 **Property 5 — Truncation is never a verdict.** For all graphs and any goal set, if `truncated` is
 true then the result contains no `trap` and no `blocked` finding; only `intentional-loop`,

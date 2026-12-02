@@ -160,6 +160,9 @@ task finishes without a mouse.
    fewest keys, breaking ties by node ID, so the choice is deterministic.
 3. WHEN a `completed` finding is reported, THEN its `replay` SHALL be a shortest path from `start`
    to the goal node, and re-pressing those keys on the live page SHALL satisfy the predicate again.
+   When the goal became true without a change of `DomSignature` (visible text is not part of it), the
+   explorer SHALL append the press that completed it, so the stored replay still satisfies the
+   predicate; core's shortest path is a prefix of that replay, never a substitute for it.
 4. The system SHALL NOT report `completed` from a predicate that was never evaluated on a reachable
    node.
 
