@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Trace } from '@tabquest/core';
 import { App } from './App';
@@ -32,6 +32,28 @@ function traceItems(): HTMLElement[] {
   const list = screen.getByRole('list', { name: 'Trace' });
   return within(list).getAllByRole('listitem');
 }
+
+/**
+ * The shell plays the cursed recording once on load unless the visitor asked for reduced motion.
+ * Pinning reduce here keeps every other assertion in this file about a still page; the autoplay
+ * itself is covered in autoplay.test.tsx, where the preference is stubbed the other way.
+ */
+beforeAll(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  });
+});
 
 afterEach(() => {
   cleanup();
@@ -88,10 +110,11 @@ describe('replay controls', () => {
   it('leaves Space to the focused button instead of toggling the replay', () => {
     render(<App />);
 
-    const summon = screen.getByRole('button', { name: 'Summon' });
-    fireEvent.keyDown(summon, { key: ' ' });
+    const toggle = screen.getByRole('button', { name: 'Summon' });
+    fireEvent.keyDown(toggle, { key: ' ' });
 
-    expect(screen.getByRole('button', { name: 'Summon' })).toBeTruthy();
+    // The global shortcut must not have fired: the button still reads Summon, not Pause.
+    expect(screen.getByRole('button', { name: 'Summon' })).toBe(toggle);
   });
 
   it('switches to the fixed task from Show fix', () => {

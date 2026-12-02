@@ -334,6 +334,30 @@ main {
   margin-top: 0.5rem;
 }
 
+/* One line of "how to try it" on every fixture page. Plain text, no tabindex: never a focus stop. */
+.how-to {
+  margin: 0 0 1.25rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid var(--focus);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--bg-alt);
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+/* The fixed profile marks itself in the header; the cursed one does not. */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 /* Shared look for both close controls: the fixed path makes it a real <button>. */
 .close {
   display: grid;
