@@ -215,10 +215,23 @@ function validateHook(where, hook, packages, rootScripts) {
 
   if ('enabled' in hook && typeof hook.enabled !== 'boolean') fail(where, 'enabled must be true or false');
 
-  // `confirm` is the prompt shown before the action runs; `true` means "confirm with a default prompt".
-  if ('confirm' in hook && hook.confirm !== true) {
-    if (typeof hook.confirm !== 'string' || hook.confirm.trim() === '') {
-      fail(where, 'confirm must be a non-empty prompt string or true');
+  // `confirm` is the documented confirmation prompt: `{ question, options }`, where options is the
+  // list of answers offered (https://kiro.dev/docs/hooks/#confirmation-prompts). The inner object is
+  // left open to further keys on purpose — only the two documented fields are ours to judge.
+  if ('confirm' in hook) {
+    const confirm = hook.confirm;
+    if (!isObject(confirm)) {
+      fail(where, 'confirm must be an object with "question" and "options"');
+    } else {
+      if (typeof confirm.question !== 'string' || confirm.question.trim() === '') {
+        fail(where, 'confirm.question must be a non-empty string');
+      }
+      const options = confirm.options;
+      const validOptions =
+        Array.isArray(options) &&
+        options.length > 0 &&
+        options.every((option) => typeof option === 'string' && option.trim() !== '');
+      if (!validOptions) fail(where, 'confirm.options must be a non-empty array of non-empty strings');
     }
   }
 
