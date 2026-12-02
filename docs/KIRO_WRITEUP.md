@@ -14,6 +14,7 @@
 | **Powers** | We built and published our own power, `tabquest-keyboard-audit`, and verified it activates in a fresh folder | `powers/tabquest-keyboard-audit/`, `docs/kiro-evidence/g47-power-activation.md`, PR #84 |
 | **Steering** | Always-on and path-scoped steering for TabQuest; steering written by Kiro for the Crew app | `.kiro/steering/`, tabquest-patrol `.kiro/steering/` |
 | **Kiro Crew** | Built the **TabQuest Patrol** Crew app: nightly keyboard-trap patrols with a haunted dashboard | https://github.com/MuditxGarg/tabquest-patrol |
+| **Spec → shipped tool** | A reusable GitHub Action, built from a Kiro spec. Its first real runner caught a bug that Kiro fixed | `action.yml`, `.kiro/specs/github-action/`, PR #95 |
 
 ## 1. Kiro surfaces: IDE, CLI, Web, Crew
 
@@ -24,7 +25,7 @@
 - **Model choice per job.**
   - `auto` (1.0×) for specs and implementation.
   - `claude-haiku-5.5` (0.06× credits) for routine runs such as hook probes and power activation checks.
-  - Across about 25 sessions we used a small fraction of our hackathon credits.
+  - Across about 40 sessions we used a small fraction of our hackathon credits.
 - **Kiro Crew.** We built a Crew app (section 9) and used a real Crew 0.14.0 install, including its built-in apps, to settle design questions the docs didn't answer.
 - **Kiro IDE.** ⏳ pending: the on-camera bugfix spec → red → green with hooks (section 4).
 - **How they differed.**
@@ -81,6 +82,7 @@
   - One invalid regex disables every hook in its file.
   - Headless runs need `--trust-workspace` to load workspace hooks.
   - In `--no-interactive` mode, a long command hook is cut off when the session exits.
+- **The same lesson, a second time.** In the Crew app repo we asked Kiro to create test hooks. A real save showed the matcher fired but `cmd.exe` couldn't run `.venv/bin/python.exe …`, so Kiro added a cross-platform launcher. The next Kiro save ran the full pytest suite through the hook (`tabquest-patrol/docs/evidence/hooks-verified.md`).
 - ⏳ **pending:** Kiro IDE, the bugfix spec `cursed-checkout-trap-fix`, Kiro's patch, then the fixture hook replays and goes **red → green**, on video.
 
 ## 5. Steering
@@ -110,7 +112,14 @@
 - **Verified.** `kiro-cli powers install` succeeded. From an **unrelated empty folder**, a question about a promo-modal keyboard trap made Kiro activate the power and load the audit and fix skills, and the answer used TabQuest's trap versus intentional-loop rules.
 - **Why it matters.** This is how TabQuest's know-how reaches developers who never open our repo.
 
-## 9. Kiro Crew: the TabQuest Patrol app
+## 9. A spec that became a shipped tool: the GitHub Action
+
+- **What it is.** Kiro wrote `.kiro/specs/github-action/` and built a composite `action.yml`. Any repo can now run TabQuest's keyboard-trap check on every PR. It produces a job summary with plain-language findings, uploads traces and generated Playwright tests, and fails on `trap` or `blocked`.
+- **Testing.** A pure `scripts/action/summarize.mjs` has 12 `node:test` tests, including seeded property loops.
+- **The first real GitHub runner failed:** `pnpm/action-setup` can't read the action's own `package.json` inside a composite action. The dogfood workflow's guards failed loudly instead of passing silently. Kiro fixed it by reading `packageManager` and passing `version`.
+- **Result.** On the next run the cursed checkout job **failed with a trap**, and the fixed checkout and Haunted Settings jobs **passed** (PR #95).
+
+## 10. Kiro Crew: the TabQuest Patrol app
 
 - **Repo:** https://github.com/MuditxGarg/tabquest-patrol (MIT).
 - **What it does.** A Crew app that patrols a watch-list of sites for keyboard traps every night. It contributes:
