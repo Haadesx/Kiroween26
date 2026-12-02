@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Edge, NodeId, Trace } from '@tabquest/core';
-import { BADGE_H, findStartNode, layoutMaze, nodeAtStep, orderMacros, ringOrder, ROOM_PAD, trailNodes } from './layout';
+import {
+  BADGE_H,
+  blockedText,
+  findStartNode,
+  layoutMaze,
+  nodeAtStep,
+  orderMacros,
+  ringOrder,
+  ROOM_PAD,
+  trailNodes,
+  wrapLabel,
+} from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
@@ -475,5 +486,52 @@ describe('scaling to real recorded traces', () => {
 
     expect(layout.tiles.size).toBeGreaterThan(0);
     expect(elapsed, `layoutMaze took ${elapsed.toFixed(1)} ms for 100 nodes`).toBeLessThan(50);
+  });
+});
+
+describe('blocked findings say who blocks the goal (G-30)', () => {
+  it('names the dialog that holds focus when the trace never reached the wanted control', () => {
+    const text = blockedText(sample);
+
+    expect(text.label).toBe('Goal unreachable');
+    expect(text.label2).toBe('‘Order placed’ never appears');
+    expect(text.label3).toBe('‘Join the Coven’ holds focus');
+    expect(text.title).toContain('Email (textbox)');
+    expect(text.title).toContain('Join (button)');
+    expect(text.title).toContain('no key leaves it');
+  });
+
+  it('names the culprit element and its tag when the replay did reach something with the goal name', () => {
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    trace.task.goal = { type: 'textVisible', text: 'Place order' };
+    trace.nodes['5544bfb9#1']!.focus.name = 'Place order';
+    trace.nodes['5544bfb9#1']!.focus.tag = 'div';
+    trace.nodes['5544bfb9#1']!.focus.role = null;
+
+    const text = blockedText(trace);
+
+    expect(text.label).toBe('‘Place order’');
+    expect(text.label2).toBe('is a <div>, not a button');
+    expect(text.title).toContain('no key activates it');
+  });
+
+  it('falls back to the plain sentence when there is neither a culprit nor a trap', () => {
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    trace.findings = trace.findings.filter((finding) => finding.kind !== 'trap');
+
+    const text = blockedText(trace);
+
+    expect(text.label).toBe('Goal unreachable');
+    expect(text.label3).toBe('no keyboard route from the page start');
+    expect(text.title).toContain('‘Order placed’');
+  });
+});
+
+describe('tile labels never cut a name off (G-30)', () => {
+  it('wraps a long name onto three lines with no ellipsis', () => {
+    const lines = wrapLabel('Gift-wrap in cobwebs (+2 galleons)', 17, 3);
+
+    expect(lines).toEqual(['Gift-wrap in', 'cobwebs (+2', 'galleons)']);
+    expect(lines.join(' ')).toBe('Gift-wrap in cobwebs (+2 galleons)');
   });
 });

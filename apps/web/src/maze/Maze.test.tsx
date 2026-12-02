@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Trace } from '@tabquest/core';
 import { Maze } from './Maze';
 import { layoutMaze } from './layout';
@@ -16,6 +16,11 @@ afterEach(() => {
 function renderMaze(step: number, reducedMotion = false) {
   const view = render(<Maze trace={sample} step={step} reducedMotion={reducedMotion} />);
   return { ...view, svg: screen.getByTestId('maze-svg') };
+}
+
+/** The map is collapsed by default; tests that assert on the whole graph open it first. */
+function openFullGraph(): void {
+  fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
 }
 
 function tileCoords(svg: Element): string[] {
@@ -62,9 +67,12 @@ describe('maze accessibility', () => {
     expect(room?.querySelector('[data-testid="finding-marker"]')?.getAttribute('data-kind')).toBe('trap');
 
     const blocked = svg.querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
-    expect(blocked?.querySelector('title')?.textContent).toContain('Goal unreachable');
+    // (d) the blocked badge names the element that holds focus and why, using the trace's nodes.
+    expect(blocked?.querySelector('title')?.textContent).toContain('never reached');
     expect(blocked?.textContent).toContain('Goal unreachable');
-    expect(blocked?.textContent).toContain('no keyboard route from the page start');
+    expect(blocked?.textContent).toContain('‘Join the Coven’ holds focus');
+    expect(blocked?.querySelector('title')?.textContent).toContain('Email (textbox)');
+    expect(blocked?.querySelector('title')?.textContent).toContain('Join (button)');
   });
 });
 
@@ -392,6 +400,7 @@ describe('scaling to real traces', () => {
       ['v0#0', 'v0#1'],
     );
     render(<Maze trace={trace} step={2} reducedMotion />);
+    openFullGraph();
     const svg = screen.getByTestId('maze-svg');
     const room = svg.querySelector('[data-testid="maze-room"]');
 
@@ -402,9 +411,11 @@ describe('scaling to real traces', () => {
     expect(svg.querySelectorAll('[data-testid="maze-variant"]')[1]?.getAttribute('data-visited')).toBe('false');
 
     const folded = svg.querySelector('[data-testid="maze-folded"]');
-    expect(folded?.textContent).toContain('+2 variants');
-    expect(folded?.querySelector('title')?.textContent).toContain('2 near-duplicate');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('2 near-duplicate variants folded');
+    expect(folded?.textContent).toContain('2 more Tab loops');
+    expect(folded?.textContent).toContain('9 focus stops not shown');
+    expect(folded?.querySelector('title')?.textContent).toContain('2 more Tab loops');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('more Tab loop');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show full graph');
   });
 
   it('keeps a <title> for every node, including the folded ones', () => {
@@ -423,6 +434,7 @@ describe('scaling to real traces', () => {
       ['a#0', 'a#1'],
     );
     render(<Maze trace={trace} step={2} reducedMotion />);
+    openFullGraph();
     const svg = screen.getByTestId('maze-svg');
 
     for (const node of Object.keys(trace.nodes)) {
@@ -477,5 +489,249 @@ describe('deterministic layout', () => {
     expect(svg.getAttribute('width')).toBeNull();
     expect(svg.getAttribute('height')).toBeNull();
     expect(svg.getAttribute('viewBox')).toMatch(/^0 0 \d+(\.\d+)? \d+(\.\d+)?$/);
+  });
+});
+
+describe('keeping the wisp in view on a narrow screen (G-30)', () => {
+  const twoRooms = () =>
+    syntheticTrace(
+      [
+        { url: '/checkout/', dialog: null, variants: [{ macro: 'page', names: ['Logo', 'Checkout'] }] },
+        { url: '/checkout/', dialog: 'Join the Coven', variants: [{ macro: 'coven', names: ['Email', 'Join'] }] },
+      ],
+      ['page#0', 'page#1', 'coven#0', 'coven#1'],
+    );
+
+  interface ScrollCall {
+    room: string | null;
+    node: string | null;
+    options: ScrollIntoViewOptions | undefined;
+  }
+
+  let calls: ScrollCall[] = [];
+  const original = Element.prototype.scrollIntoView;
+
+  function captureScroll(): void {
+    calls = [];
+    Element.prototype.scrollIntoView = function scrollIntoView(this: Element, options?: ScrollIntoViewOptions) {
+      calls.push({
+        room: this.getAttribute('data-room'),
+        node: this.getAttribute('data-node'),
+        options,
+      });
+    };
+  }
+
+  afterEach(() => {
+    if (original === undefined) delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    else Element.prototype.scrollIntoView = original;
+  });
+
+  it('brings the wisp tile into view, nearest-first and smooth', () => {
+    captureScroll();
+    render(<Maze trace={twoRooms()} step={3} reducedMotion={false} />);
+
+    const last = calls.at(-1);
+    // The tile, not the room: a tall room's nearest edge can leave the wisp off-screen.
+    expect(last?.node).toBe('coven#0');
+    expect(last?.room).toBeNull();
+    expect(last?.options).toEqual({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  });
+
+  it('jumps instantly instead of animating when motion is reduced', () => {
+    captureScroll();
+    render(<Maze trace={twoRooms()} step={3} reducedMotion />);
+
+    expect(calls.at(-1)?.options).toEqual({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+  });
+
+  it('scrolls again when the replay moves to another room', () => {
+    captureScroll();
+    const trace = twoRooms();
+    const view = render(<Maze trace={trace} step={1} reducedMotion />);
+    expect(calls.at(-1)?.node).toBe('page#0');
+
+    view.rerender(<Maze trace={trace} step={4} reducedMotion />);
+    expect(calls.at(-1)?.node).toBe('coven#1');
+  });
+});
+
+describe('show full graph toggle (G-30)', () => {
+  const hiddenVariants = () =>
+    syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: 'Join the Coven',
+          variants: [
+            { macro: 'v0', names: ['Email', 'Join'] },
+            { macro: 'v1', names: ['Email', 'Join', 'Close'] },
+            { macro: 'v2', names: ['Email', 'Join', 'Close', 'Cancel'] },
+          ],
+        },
+      ],
+      ['v0#0'],
+    );
+
+  it('is a real button, collapsed by default, that controls the map region', () => {
+    render(<Maze trace={hiddenVariants()} step={1} reducedMotion />);
+    const toggle = screen.getByTestId('maze-full-graph-toggle');
+    const viewport = screen.getByTestId('maze-viewport');
+
+    expect(toggle.tagName).toBe('BUTTON');
+    expect(toggle.getAttribute('type')).toBe('button');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(viewport.id);
+    expect(toggle.textContent).toContain('Show full graph');
+    expect(viewport.getAttribute('data-full-graph')).toBe('false');
+  });
+
+  it('hides the parts this replay never reached until it is pressed', () => {
+    render(<Maze trace={hiddenVariants()} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(1);
+    expect(svg.querySelector('[data-testid="maze-folded"]')).toBeNull();
+    expect(svg.textContent).not.toContain('Tab loop 2');
+    expect(svg.textContent).not.toContain('more Tab loops');
+
+    fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
+    const expanded = screen.getByTestId('maze-svg');
+
+    expect(screen.getByTestId('maze-full-graph-toggle').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('maze-viewport').getAttribute('data-full-graph')).toBe('true');
+    expect(expanded.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(2);
+    expect(expanded.querySelector('[data-testid="maze-folded"]')).toBeTruthy();
+    expect(expanded.textContent).toContain('Tab loop 2');
+  });
+
+  it('uses plain words instead of engine terms', () => {
+    render(<Maze trace={hiddenVariants()} step={1} reducedMotion />);
+    fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
+    const svg = screen.getByTestId('maze-svg');
+    const text = svg.textContent ?? '';
+
+    expect(text).not.toMatch(/\bring \d/i);
+    expect(text).not.toContain('tiles folded');
+    expect(text).not.toMatch(/\d+ tiles/);
+    expect(text).toContain('focus stops');
+    expect(text).toContain('Tab loops');
+  });
+
+  it('keeps a room that holds a finding even when the replay never stood in it', () => {
+    const trace = hiddenVariants();
+    const withTrap: Trace = {
+      ...trace,
+      findings: [
+        { kind: 'trap', nodes: ['v0#0', 'v0#1'], container: 'Join the Coven', replay: [], explanation: 'trap' },
+      ],
+    };
+    render(<Maze trace={withTrap} step={1} reducedMotion />);
+
+    expect(screen.getByTestId('maze-svg').querySelector('[data-testid="finding-marker"]')).toBeTruthy();
+  });
+});
+
+describe('tile labels are shown in full (G-30)', () => {
+  it('wraps a long control name onto three lines instead of cutting it', () => {
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: null,
+          variants: [{ macro: 'cart', names: ['Gift-wrap in cobwebs (+2 galleons)'] }],
+        },
+      ],
+      ['cart#0'],
+    );
+    render(<Maze trace={trace} step={1} reducedMotion />);
+    const tile = screen.getByTestId('maze-svg').querySelector('[data-testid="maze-tile"]');
+    const drawn = Array.from(tile?.querySelectorAll('text') ?? [])
+      .map((line) => line.textContent ?? '')
+      .filter((line) => line.length > 0);
+
+    expect(drawn.slice(0, 3).join(' ')).toBe('Gift-wrap in cobwebs (+2 galleons)');
+    expect(tile?.textContent).not.toContain('…');
+  });
+
+  it('keeps the role line whole, without pushing it out of the tile', () => {
+    const base = syntheticTrace(
+      [{ url: '/checkout/', dialog: null, variants: [{ macro: 'cart', names: ['Gift-wrap'] }] }],
+      ['cart#0'],
+    );
+    const nodes = structuredClone(base.nodes);
+    nodes['cart#0'] = {
+      macro: 'cart',
+      focus: { ...nodes['cart#0']!.focus, role: 'checkbox', tag: 'input', visibleFocus: false },
+    };
+    const trace: Trace = { ...base, nodes };
+    render(<Maze trace={trace} step={1} reducedMotion />);
+    const tile = screen.getByTestId('maze-svg').querySelector('[data-testid="maze-tile"]');
+
+    const drawn = Array.from(tile?.querySelectorAll('text') ?? []).map((line) => line.textContent ?? '');
+
+    expect(drawn).toContain('checkbox');
+    expect(drawn.join(' ')).not.toContain('no visible focu');
+  });
+});
+
+describe('blocked finding names the culprit (G-30)', () => {
+  function blockedTrace(culprit: { name: string; tag: string; role: string | null } | null): Trace {
+    const trace = syntheticTrace(
+      [{ url: '/checkout/', dialog: null, variants: [{ macro: 'page', names: ['Checkout'] }] }],
+      ['page#0'],
+    );
+    const nodes = structuredClone(trace.nodes);
+    const macros = structuredClone(trace.macros);
+    const goalNode = 'page#1';
+    macros.page = { ...macros.page!, focusableHash: 'page-plus-goal' };
+    nodes[goalNode] = {
+      macro: 'page',
+      focus: {
+        selector: culprit === null ? 'body' : '#target',
+        role: culprit === null ? null : culprit.role,
+        name: culprit === null ? '' : culprit.name,
+        tag: culprit === null ? 'body' : culprit.tag,
+        inDialog: null,
+        rect: null,
+        visibleFocus: false,
+        isBody: culprit === null,
+      },
+    };
+    return {
+      ...trace,
+      nodes,
+      macros,
+      task: { ...trace.task, goal: { type: 'textVisible', text: culprit === null ? 'Order placed' : culprit.name } },
+      findings: [
+        { kind: 'blocked', nodes: [goalNode], container: null, replay: [], explanation: 'blocked' },
+        {
+          kind: 'trap',
+          nodes: ['page#0', goalNode],
+          container: 'Join the Coven',
+          replay: [],
+          explanation: 'trap',
+        },
+      ],
+    };
+  }
+
+  it('says the culprit is a div, not a button, when the trace recorded it as one', () => {
+    render(<Maze trace={blockedTrace({ name: 'Place order', tag: 'div', role: null })} step={1} reducedMotion />);
+    const badge = screen.getByTestId('maze-svg').querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
+
+    expect(badge?.textContent).toContain('‘Place order’');
+    expect(badge?.textContent).toContain('is a <div>, not a button');
+    expect(badge?.querySelector('title')?.textContent).toContain('no key activates it');
+  });
+
+  it('names the dialog holding focus, with its controls, when the culprit was never reached', () => {
+    render(<Maze trace={blockedTrace(null)} step={1} reducedMotion />);
+    const badge = screen.getByTestId('maze-svg').querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
+
+    expect(badge?.textContent).toContain('Goal unreachable');
+    expect(badge?.textContent).toContain('‘Order placed’ never appears');
+    expect(badge?.textContent).toContain('‘Join the Coven’ holds focus');
+    expect(badge?.querySelector('title')?.textContent).toContain('Checkout (button)');
   });
 });

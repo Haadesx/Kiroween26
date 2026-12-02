@@ -15,7 +15,7 @@ import type { FindingKind, FocusSnapshot, Key, MacroId, NodeId, Trace } from '@t
  */
 
 export const TILE_W = 132;
-export const TILE_H = 92;
+export const TILE_H = 112;
 export const TILE_GAP = 20;
 export const TILE_NAME_SIZE = 13;
 export const TILE_META_SIZE = 11;
@@ -112,6 +112,8 @@ export interface MarkerLayout extends Rect {
   label: string;
   /** Second, smaller line where a badge needs one (blocked). */
   label2?: string;
+  /** Third line, for a sentence that needs the room of two short rows. */
+  label3?: string;
   title: string;
   /** Warded circle for `intentional-loop`, drawn around the ring it belongs to. */
   ellipse?: { cx: number; cy: number; rx: number; ry: number };
@@ -163,7 +165,7 @@ const FINDING_LABEL_2: Partial<Record<FindingKind, string>> = {
 
 const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null, count: number) => string> = {
   trap: (room, dialog, count) =>
-    `${count > 1 ? `${count} keyboard traps` : 'Keyboard trap'} in room "${room}": no keyboard exit from ${dialog ? `dialog "${dialog}"` : 'the page ring'}.`,
+    `${count > 1 ? `${count} keyboard traps` : 'Keyboard trap'} in room "${room}": no keyboard exit from ${dialog ? `dialog "${dialog}"` : "the page's tab order"}.`,
   'intentional-loop': (room, _dialog, count) =>
     `${count > 1 ? `${count} warded loops` : 'Warded loop'} in room "${room}": focus cycles on purpose and a keyboard exit leaves it, so ${count > 1 ? 'they are' : 'it is'} not a trap.`,
   blocked: (room, _dialog, count) =>
@@ -290,8 +292,10 @@ function tileText(focus: FocusSnapshot, dialog: string | null, leftover: boolean
   const ghost = focus.visibleFocus === false && !focus.isBody;
   const name = focus.isBody ? 'Page start' : focus.name || focus.tag;
   const role = focus.isBody ? 'body' : (focus.role ?? focus.tag);
-  const labelLines = wrapLabel(name, 15, 2);
-  const meta = clean(role).slice(0, 22);
+  // Three lines at 17 characters: a name like "Gift-wrap in cobwebs (+2 galleons)" is drawn in
+  // full instead of ending in an ellipsis. TILE_H leaves room for the extra line.
+  const labelLines = wrapLabel(name, 17, 3);
+  const meta = clean(role);
   const title = [
     focus.isBody ? 'Page start (body has focus)' : `${clean(focus.name) || focus.tag} — ${role}`,
     dialog === null ? null : `in dialog "${dialog}"`,
@@ -482,6 +486,99 @@ export function loopTitle(room: string, keys: readonly Key[], count: number): st
   return `${noun} in room "${room}": focus cycles on purpose and ${keys.map((key) => EXIT_NAME[key]).join(', ')} all leave it, so ${them} not a trap.`;
 }
 
+/** The goal text the task asked for, when the predicate names one thing. */
+function goalPhrase(trace: Trace): string | null {
+  const goal = trace.task.goal;
+  if (goal.type === 'textVisible') return clean(goal.text);
+  if (goal.type === 'urlMatches') return clean(goal.pattern);
+  if (goal.type === 'focused') return clean(goal.name);
+  return null;
+}
+
+/**
+ * The control the task wanted, if the trace ever stood on it. A blocked finding points at the
+ * start state, not at the element that failed, so the badged sentence has to look for a node whose
+ * accessible name carries the goal text. Long names are shortened for the badge; the <title> keeps
+ * the whole sentence.
+ */
+function goalCulprit(trace: Trace, goalText: string | null): FocusSnapshot | null {
+  if (goalText === null) return null;
+  const wanted = goalText.toLowerCase();
+  for (const entry of Object.values(trace.nodes)) {
+    const focus = entry.focus;
+    if (focus.isBody) continue;
+    const name = clean(focus.name).toLowerCase();
+    if (name.length < 4) continue;
+    if (name === wanted || name.includes(wanted) || wanted.includes(name)) return focus;
+  }
+  return null;
+}
+
+export interface BlockedText {
+  /** First badge line: the culprit element, or the goal. */
+  label: string;
+  /** Second badge line: what the goal was, or why the element blocks it. */
+  label2: string;
+  /** Third badge line, when the sentence needs three short rows to fit a narrow room. */
+  label3?: string;
+  /** The whole sentence, for the <title>. */
+  title: string;
+}
+
+/**
+ * Names the element that blocks the goal and says why, in words a reader can act on — "is a <div>,
+ * not a button" rather than "goal unreachable". Everything here comes from the trace: the goal text
+ * from the task, the tag/role/name from a node, and the holding dialog from the trap finding. When
+ * the trace never stood on the control the goal wanted, the proven blocker is named instead — a
+ * blocked finding's own node is the start state, so pretending to know the culprit would be a guess.
+ */
+export function blockedText(trace: Trace): BlockedText {
+  const goalText = goalPhrase(trace);
+  const goal = goalText === null ? 'the goal' : `‘${goalText}’`;
+  const culprit = goalCulprit(trace, goalText);
+  const trap = trace.findings.find((finding) => finding.kind === 'trap' && finding.container !== null);
+
+  const tag = culprit === null ? '' : culprit.tag === '' ? (culprit.role ?? 'element') : culprit.tag;
+  const activates =
+    culprit !== null && (tag === 'button' || tag === 'a' || culprit.role === 'button' || culprit.role === 'link');
+  // A div standing in for a button is the case worth naming: it looks actionable and no key
+  // activates it. A real button that the replay never pressed is not a culprit, so it falls through.
+  if (culprit !== null && !activates) {
+    const name = clean(culprit.name) || tag;
+    const article = /^[aeiou]/i.test(tag) ? 'an' : 'a';
+    const isWhat = `${article} <${tag}>, not a button`;
+    return {
+      // Two short rows, so the badge holds the sentence without clipping on a 300 px room.
+      label: wrapLabel(`‘${name}’`, 24, 1)[0] ?? goal,
+      label2: `is ${isWhat}`,
+      title: `Goal ${goal} was never reached: ‘${name}’ is ${isWhat}, so no key activates it.`,
+    };
+  }
+
+  if (trap !== undefined) {
+    const holder = `‘${trap.container ?? ''}’`;
+    const controls = trap.nodes
+      .map((node) => trace.nodes[node]?.focus)
+      .filter((focus): focus is FocusSnapshot => focus !== undefined && !focus.isBody)
+      .map((focus) => `${clean(focus.name) || focus.tag} (${focus.role ?? focus.tag})`)
+      .join(', ');
+    return {
+      // Three rows of plain words: a row-per-fact fits a phone-width room, one long sentence clips.
+      label: 'Goal unreachable',
+      label2: `${goal} never appears`,
+      label3: `${holder} holds focus`,
+      title: `Goal ${goal} was never reached: focus is held by the dialog ${holder}${controls === '' ? '' : ` (${controls})`} and no key leaves it, so there is no keyboard route from the page start.`,
+    };
+  }
+
+  return {
+    label: 'Goal unreachable',
+    label2: `${goal} never appears`,
+    label3: 'no keyboard route from the page start',
+    title: `Goal ${goal} was never reached: no keyboard route from the page start.`,
+  };
+}
+
 /** Last meaningful path segment of a recorded URL, for disambiguating two rooms with one label. */
 function pathHint(url: string): string {
   const segments =
@@ -561,7 +658,7 @@ function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[], f
   const roomWord = rooms.length === 1 ? 'room' : 'rooms';
   const tileWord = tileCount === 1 ? 'focus position' : 'focus positions';
   const ghostNote = ghostCount === 0 ? '' : `, ${ghostCount} with no visible focus indicator`;
-  const foldedNote = folded === 0 ? '' : `, ${folded} near-duplicate variant${folded === 1 ? '' : 's'} folded`;
+  const foldedNote = folded === 0 ? '' : `, ${folded} more Tab loop${folded === 1 ? '' : 's'} behind Show full graph`;
   return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}${ghostNote}${foldedNote}, ${findings}.`;
 }
 
@@ -757,7 +854,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
         macro: variant.macro,
         index: variantIndex + 1,
         tiles: [],
-        label: `ring ${variantIndex + 1} · ${order.length} ${order.length === 1 ? 'tile' : 'tiles'}`,
+        label: `Tab loop ${variantIndex + 1} — ${order.length} ${order.length === 1 ? 'focus stop' : 'focus stops'}`,
         visited: variant.visited,
         x: room.x + ROOM_PAD,
         y: bandTop + (plan.drawn.length > 1 ? VARIANT_HEADER : 0),
@@ -844,6 +941,14 @@ export function layoutMaze(trace: Trace): MazeLayout {
     };
     const second = FINDING_LABEL_2[entry.kind];
     if (second !== undefined) base.label2 = second;
+
+    if (entry.kind === 'blocked') {
+      const text = blockedText(trace);
+      base.label = entry.count > 1 ? `${text.label} ×${entry.count}` : text.label;
+      base.label2 = text.label2;
+      if (text.label3 !== undefined) base.label3 = text.label3;
+      base.title = text.title;
+    }
 
     if (entry.kind === 'intentional-loop') {
       const keys = loopExitKeys(trace, entry.nodes);
