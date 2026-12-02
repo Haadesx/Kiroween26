@@ -1,5 +1,6 @@
 import type { Trace } from '@tabquest/core';
 import { findingLabel } from './findings';
+import { hasInvisibleFocus } from './invisibleFocus';
 
 export interface StepDescription {
   /** 1-based step number straight from the trace (`steps[].i`). */
@@ -7,6 +8,8 @@ export interface StepDescription {
   name: string;
   role: string;
   inDialog: string | null;
+  /** True when the focused control was drawn without a visible focus indicator (WCAG 2.4.7). */
+  invisibleFocus: boolean;
   text: string;
 }
 
@@ -14,19 +17,26 @@ export interface StepDescription {
  * The one place the step sentence is built, so the list, the live region and the tests never
  * disagree. Role falls back to the tag; a nameless control falls back to its tag too, and a
  * node missing from the trace falls back to its id instead of printing '' or undefined.
+ *
+ * A control with no visible focus indicator gets the clause appended here, so every consumer of
+ * the sentence says the same thing. The ghost glyph next to it is decoration: this clause is its
+ * text alternative, which is why the icon itself is aria-hidden.
  */
 export function describeStep(trace: Trace, step: Trace['steps'][number]): StepDescription {
   const focus = trace.nodes[step.node]?.focus;
   const name = focus ? focus.name || focus.tag : step.node;
   const role = focus ? (focus.role ?? focus.tag) : 'unknown';
   const inDialog = focus?.inDialog ?? null;
+  const invisibleFocus = hasInvisibleFocus(focus);
   const dialog = inDialog ? ` in dialog '${inDialog}'` : '';
+  const gap = invisibleFocus ? ' — no visible focus indicator' : '';
   return {
     i: step.i,
     name,
     role,
     inDialog,
-    text: `Step ${step.i}: ${step.key} → focus on '${name}' ${role}${dialog}`,
+    invisibleFocus,
+    text: `Step ${step.i}: ${step.key} → focus on '${name}' ${role}${dialog}${gap}`,
   };
 }
 
@@ -50,6 +60,7 @@ export function stepAnnouncement(trace: Trace, cursor: number): string {
   const parts = [
     `Step ${description.i} of ${trace.steps.length}: ${step.key}. Focus is on '${description.name}', ${description.role}${dialog}.`,
   ];
+  if (description.invisibleFocus) parts.push('No visible focus indicator.');
   for (const finding of trace.findings) {
     const enters = finding.nodes.includes(step.node) && !(previous && finding.nodes.includes(previous.node));
     if (enters) parts.push(`Finding (${findingLabel(finding.kind)}): ${finding.explanation}`);
