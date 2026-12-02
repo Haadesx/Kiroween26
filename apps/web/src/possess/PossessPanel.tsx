@@ -22,17 +22,17 @@ const POSSESSED: Record<TaskId, { fixturePath: string; escapeNote: string }> = {
   'cursed-checkout': {
     fixturePath: 'cursed-checkout/',
     escapeNote:
-      "This shop traps the keyboard on purpose, so the fixture's own Escape will not save you. Press Escape twice to leave the demo: the shop swallows the first press — that is the bug on show — and the second one is ours.",
+      "This shop traps the keyboard on purpose, so the fixture's own Escape will not save you. Press Escape twice to leave the demo: the shop swallows the first press — that is the bug on show — and the second one is ours. It works with focus stuck inside the promo, holding the key does not count as two presses, and there is no time limit between them.",
   },
   'cursed-checkout-fixed': {
     fixturePath: 'cursed-checkout/?fixed=1',
     escapeNote:
-      'This is the fixed shop: Escape closes the promo and hands focus back, so the first press belongs to the shop and the second one is ours. Press Escape twice to leave the demo.',
+      'This is the fixed shop: Escape closes the promo and hands focus back, so the promo never holds you. Press Escape twice to leave the demo — the first press goes to the shop, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
   },
   'haunted-settings': {
     fixturePath: 'haunted-settings/',
     escapeNote:
-      'This is a native dialog: Escape closes it and returns focus to whatever opened it, so the first press belongs to the page and the second one is ours. Press Escape twice to leave the demo.',
+      'This is a native dialog: Escape closes it and returns focus to whatever opened it, so the page never holds you. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
   },
 };
 
@@ -163,10 +163,7 @@ export function PossessPanel({ taskId = 'cursed-checkout' }: { taskId?: TaskId }
         same-origin copy of {task.label}: press Tab, Enter, Space and Escape yourself and watch your own trail. Nothing
         here is synthesised — the panel only listens for focus moving.
       </p>
-      <p className="possess__escape">
-        {possessed.escapeNote} It works with focus stuck inside the promo, holding the key does not count as two
-        presses, and there is no time limit between them.
-      </p>
+      <p className="possess__escape">{possessed.escapeNote}</p>
 
       <details className="possess__details" open={isOpen} onToggle={toggled}>
         <summary ref={summaryRef}>Possess the wisp</summary>

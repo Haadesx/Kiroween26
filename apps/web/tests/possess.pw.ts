@@ -146,7 +146,23 @@ test('possess: switching task with the frame open clears the captured path', asy
   await expect(list.locator('li')).toHaveCount(1);
 
   // Switch the task with the frame open: the fixture changes, so the captured trail must not
-  // carry over, and no "stuck in …" status from the old shop may survive.
+  // carry over, and no "stuck in …" status from the old shop may survive. Tab into the promo
+  // first so the stale state under test is the strong one: an escaped dialog, not an empty path.
+  for (let press = 0; press < 12; press += 1) {
+    const onCheckout = await page.evaluate(() => {
+      const frameElement = document.querySelector<HTMLIFrameElement>('[data-testid="possess-frame"]');
+      return frameElement?.contentDocument?.activeElement?.id === 'checkout';
+    });
+    if (onCheckout) {
+      break;
+    }
+    await page.keyboard.press('Tab');
+  }
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no keyboard exit");
+
   await page.getByRole('combobox', { name: 'Task', exact: true }).selectOption('cursed-checkout-fixed');
   await expect(list.locator('li')).toHaveCount(0);
   await expect(page.getByTestId('possess-status')).toHaveText('');

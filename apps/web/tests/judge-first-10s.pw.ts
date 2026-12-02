@@ -92,8 +92,17 @@ test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe cl
   const toggle = summonPause(page);
   await toggle.focus();
   await expect(toggle).toHaveText(/Pause/);
+  const startedAt = await currentStepNumber(page);
   await page.waitForTimeout(2200); // at least two ticks of the 900 ms clock
   await expect(toggle).toBeFocused();
+
+  // The scan happens while the replay is genuinely running, not after it has been stopped.
+  await expect(toggle).toHaveText(/Pause/);
+  expect(await currentStepNumber(page), 'the cursor must have advanced before the scan').toBeGreaterThan(startedAt);
+  const inMotion = await seriousViolations(page);
+  expect(inMotion, `Serious/critical axe violations while the replay is in motion:\n${inMotion.join('\n')}`).toEqual(
+    [],
+  );
 
   // Pause stops it: the cursor must not move afterwards.
   await page.keyboard.press(' ');
@@ -101,10 +110,4 @@ test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe cl
   const frozen = await currentStepNumber(page);
   await page.waitForTimeout(1500);
   expect(await currentStepNumber(page)).toBe(frozen);
-
-  const violations = await seriousViolations(page);
-  expect(
-    violations,
-    `Serious/critical axe violations while the replay is in motion:\n${violations.join('\n')}`,
-  ).toEqual([]);
 });
