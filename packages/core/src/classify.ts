@@ -59,9 +59,11 @@ export function classify(
           ['button', 'link'].includes(nodes[e.from]?.focus.role ?? '')),
     );
 
-    // An observed qualifying exit beats a trap verdict, and a truncated graph has incomplete exit
-    // evidence, so neither may produce a trap (#4).
-    if (!(dialog && exit) && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
+    // The canonical trap definition (GOAL Decision 2026-12-02) needs *no* qualifying exit, not just
+    // no exit from a dialog: Enter/Space on a button or link that leaves the ring is a real way out,
+    // even when it lands on a dead end. A truncated graph has incomplete exit evidence, so neither
+    // may produce a trap (#4).
+    if (exit === undefined && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
       findings.push({
         kind: 'trap',
         nodes: component,
