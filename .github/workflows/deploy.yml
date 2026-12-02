@@ -1,0 +1,76 @@
+name: Deploy to GitHub Pages
+
+# Deploy from dev only: dev and main share one Pages URL, so a phase merge into main
+# would otherwise roll the live site back to older content.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+# The running deploy is never cancelled. A single pending slot exists per concurrency group,
+# so if another push arrives while one deploy is queued, the newer run replaces that pending
+# job (the running one still finishes).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build static site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # configure-pages reads the Pages site config, which needs pages: read on private repos.
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Never publish a tree that does not pass the same gate CI runs, so a red dev cannot
+      # push a broken site to the public URL.
+      - name: Verify
+        run: pnpm verify
+
+      - name: Build site
+        run: node scripts/build-site.mjs
+        env:
+          # Pages serves the repo at https://haadesx.github.io/Kiroween26/.
+          BASE: /Kiroween26/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
