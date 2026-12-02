@@ -54,10 +54,10 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-24 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
 
 ## P3 · Haunt + harden (target Thu 18:00 ET, FEATURE FREEZE) — tag `phase-3`
-- [~] G-30 · deepseek · hades-ds-wp10-polish (pane wp7-maze) · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode
+- [x] G-30 · deepseek · hades-ds-wp10-polish (pane wp7-maze) · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode → #56 + #59 merged (Codex APPROVE ee2bef5); screenshots in docs/screenshots/
 - [~] G-31 · deepseek · hades-ds-wp11-dogfood (pane a11y-audit) · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
 - [~] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
-- [~] G-35 · deepseek · hades-ds-wp6-ui-shell (trace+findings), maze part queued for wp10-polish · wp/wp6-ghosts · Invisible ghosts: nodes with `visibleFocus:false` shown faded in the maze + trace text + findings count (issue #50) — no contract change
+- [x] G-35 · deepseek · hades-ds-wp6-ui-shell (trace+findings), maze part queued for wp10-polish · wp/wp6-ghosts · Invisible ghosts: nodes with `visibleFocus:false` shown faded in the maze + trace text + findings count (issue #50) — no contract change → #59 (maze ghosts), #60 (fixture), #64 (trace + findings) merged
 - [~] G-36 · deepseek · hades-ds-wp1-fixtures · wp/wp-possess · 'Possess the wisp': visitor's own real keyboard path over an embedded same-origin fixture, drawn live on the maze, labelled 'your path' not an audit (issue #49)
 - [ ] G-37 · kiro · mate-kiro (teammate) · separate repo · Bonus: Kiro Crew App 'TabQuest Patrol' (issue #51)
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
