@@ -20,13 +20,16 @@ import {
 } from './page';
 
 function closeAndRestoreFocus(page: CursedPage): void {
+  // Reveal the details step and hand focus back to the opener. Deliberately no custom scrolling:
+  // a scroll here can move the element that owns focus out of the viewport on a short screen, and
+  // it only papers over the real issue in the recorder (viewport rects captured at two different
+  // scroll offsets make a forward Tab look like "focus jumped backwards" — tracked in #103).
   closePromo(page);
-  // The details step is revealed below the fold. Bring it into view before restoring focus: the
-  // visitor sees the new step, and every control focused in this state is captured at the same
-  // scroll offset. Without this the recorder captures the two nodes at different offsets (viewport
-  // rects), and a forward move reads as "focus jumped backwards".
-  page.details.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  page.checkout.focus({ preventScroll: true });
+  page.checkout.focus();
+  // The opener must be visible as well as focused: on a short screen it can sit below the fold when
+  // the details step appears. Scroll it (and only it) into view; the backwards-focus hint is a
+  // recorder artefact tracked separately in #103, not something to paper over here.
+  page.checkout.scrollIntoView({ block: 'nearest', behavior: 'auto' });
 }
 
 export function mountFixed(page: CursedPage): void {
