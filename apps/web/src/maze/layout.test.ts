@@ -348,6 +348,58 @@ describe('scaling to real recorded traces', () => {
     expect(layout.connectors[0]?.title).toContain('Enter');
   });
 
+  it('routes variant handoffs through the gaps, never across a sibling tile', () => {
+    const trace = groupedTrace({
+      url: '/checkout/',
+      dialog: null,
+      variants: 2,
+      nodesPerVariant: 4,
+      stepsInVariant: [0, 1],
+    });
+    const withEnter: Trace = { ...trace, edges: [...trace.edges, { from: 'v0#3', key: 'Enter', to: 'v1#0' }] };
+    const layout = layoutMaze(withEnter);
+    const connector = layout.connectors[0];
+    expect(connector).toBeDefined();
+    if (connector === undefined) return;
+
+    // Sample every 2 units along the orthogonal path (M/V/H only) and fail if it lands in a tile.
+    const commands = connector.d.match(/[MVH][^MVH]*/g) ?? [];
+    const points: { x: number; y: number }[] = [];
+    let x = 0;
+    let y = 0;
+    for (const command of commands) {
+      const numbers = (command.slice(1).match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      if (command.startsWith('M')) {
+        x = numbers[0] ?? 0;
+        y = numbers[1] ?? 0;
+        points.push({ x, y });
+      } else if (command.startsWith('H')) {
+        const target = numbers[0] ?? x;
+        const step = target > x ? 2 : -2;
+        for (let cx = x; step > 0 ? cx < target : cx > target; cx += step) points.push({ x: cx, y });
+        x = target;
+      } else if (command.startsWith('V')) {
+        const target = numbers[0] ?? y;
+        const step = target > y ? 2 : -2;
+        for (let cy = y; step > 0 ? cy < target : cy > target; cy += step) points.push({ x, y: cy });
+        y = target;
+      }
+    }
+
+    const room = layout.rooms[0];
+    expect(room).toBeDefined();
+    const collisions = points.filter((point) =>
+      (room?.tiles ?? []).some(
+        (tile) =>
+          point.x > tile.x + 1 &&
+          point.x < tile.x + tile.w - 1 &&
+          point.y > tile.y + 1 &&
+          point.y < tile.y + tile.h - 1,
+      ),
+    );
+    expect(collisions, `connector ${connector.d} crosses ${collisions.length} tile sample(s)`).toHaveLength(0);
+  });
+
   it('keeps every badge and the folded row clear of the tiles in a multi-variant room', () => {
     const trace = groupedTrace({
       url: '/checkout/',

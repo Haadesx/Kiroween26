@@ -530,14 +530,17 @@ function connectorGeometry(
  * between bands rather than cutting across tiles, so the variant hand-off reads as a doorway.
  */
 function intraRoomGeometry(room: Rect, fromTile: Rect, toTile: Rect): { d: string; glyphX: number; glyphY: number } {
-  const fromY = fromTile.y + fromTile.h / 2;
+  // Tiles leave two free channels between them: the row gap under a row, and the vertical channel
+  // to the left of a tile (the room padding for the left column, the column gap otherwise).
+  // Travelling those never cuts a sibling tile, which a straight run to the room gutter did.
+  const rowGapY = fromTile.y + fromTile.h + TILE_GAP / 2;
+  const channelX = Math.max(room.x + ROOM_PAD / 2, toTile.x - TILE_GAP / 2);
+  const fromX = fromTile.x + fromTile.w / 2;
   const toY = toTile.y + toTile.h / 2;
-  // Run down the room's right-hand gutter, which is padding: the route never cuts a tile.
-  const gutterX = room.x + room.w - 10;
   return {
-    d: `M${fromTile.x + fromTile.w} ${fromY} H${gutterX} V${toY} H${toTile.x + toTile.w}`,
-    glyphX: gutterX,
-    glyphY: (fromY + toY) / 2,
+    d: `M${fromX} ${fromTile.y + fromTile.h} V${rowGapY} H${channelX} V${toY} H${toTile.x}`,
+    glyphX: (fromX + channelX) / 2,
+    glyphY: rowGapY,
   };
 }
 

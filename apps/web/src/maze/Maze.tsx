@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FindingKind, Trace } from '@tabquest/core';
 import {
   layoutMaze,
@@ -660,10 +660,43 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   );
   const tail = trail.slice(-3);
 
+  // The maze owns its scroll region unless the shell already wraps it in one (#74). Detecting the
+  // ancestor keeps exactly one focusable scroller whichever branch lands first, instead of a
+  // deployed state with zero or two.
+  const viewport = useRef<HTMLDivElement>(null);
+  const [nested, setNested] = useState(false);
+  useEffect(() => {
+    // A shell region is either the one wp6 ships (data-testid) or any ancestor that is already a
+    // scroll container. Only the presence of such an ancestor matters, never its size.
+    let node = viewport.current?.parentElement ?? null;
+    while (node !== null && node !== document.body) {
+      const style = window.getComputedStyle(node);
+      const scrolls = /(auto|scroll)/.test(`${style.overflowX} ${style.overflowY}`);
+      if (node.getAttribute('data-testid') === 'maze-scroll' || scrolls) {
+        setNested(true);
+        return;
+      }
+      node = node.parentElement;
+    }
+    setNested(false);
+  }, []);
+  const scrollable = !nested;
+
   return (
-    // Plain wrapper: the shell owns the single focusable scroll region (wp6 #74, data-testid
-    // "maze-scroll"). A second scroll container here would nest scrolls and add a tab stop.
-    <div className={styles.viewport} data-testid="maze-viewport" data-rooms={layout.rooms.length}>
+    <div
+      ref={viewport}
+      className={styles.viewport}
+      data-testid="maze-viewport"
+      data-rooms={layout.rooms.length}
+      data-scrollable={scrollable ? 'true' : 'false'}
+      tabIndex={scrollable ? 0 : undefined}
+      role={scrollable ? 'group' : undefined}
+      aria-label={
+        scrollable
+          ? `Maze map, ${layout.rooms.length} room${layout.rooms.length === 1 ? '' : 's'}. Scroll inside this region to see every room.`
+          : undefined
+      }
+    >
       <svg
         className={styles.maze}
         viewBox={`0 0 ${layout.width} ${layout.height}`}
