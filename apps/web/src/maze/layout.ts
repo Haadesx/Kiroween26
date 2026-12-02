@@ -1,15 +1,17 @@
 import type { FindingKind, FocusSnapshot, Key, MacroId, NodeId, Trace } from '@tabquest/core';
 
 /**
- * Deterministic geometry for the haunted maze (G-22, G-30).
+ * Deterministic geometry for the haunted maze (G-22, G-30, G-47).
  *
- * Pure: same trace in, same coordinates out. Nothing here measures the DOM or uses randomness,
- * so a layout snapshot is a real regression test.
+ * Pure: same trace in, same coordinates out. Nothing here measures the DOM or uses randomness, so
+ * a layout snapshot is a real regression test.
  *
- * Sizing rule: rooms wrap at two tiles per row while they are short enough (<= 6 tiles), which
- * keeps tiles ~130 user units wide. The SVG fills its pane, so that works out to ~130 px tiles at
- * 1280 px and full labels instead of initials. Longer rings fall back to three per row so a room
- * never becomes a tower.
+ * Real recorded traces do not have one macro per screen: every focusable-set change (a modal
+ * opening, a control appearing) is its own macro, so a checkout with a promo dialog produced 17
+ * macros for three actual screens. Macros that share a URL and the same open dialogs are therefore
+ * grouped into ONE room, and each macro inside it becomes a variant sub-corridor. Variants that the
+ * replay never visits are folded into a "+N variants" badge, which is what keeps a 87-node trace
+ * readable without hiding the tile the wisp is standing on.
  */
 
 export const TILE_W = 132;
@@ -19,16 +21,18 @@ export const TILE_NAME_SIZE = 13;
 export const TILE_META_SIZE = 11;
 export const ROOM_PAD = 20;
 export const ROOM_HEADER = 52;
-export const ROOM_GAP = 56;
-export const MARGIN = 24;
+export const VARIANT_HEADER = 18;
+export const ROOM_GAP = 44;
+export const MARGIN = 20;
 export const BADGE_H = 30;
 export const BADGE_GAP = 10;
 export const SIGIL_H = 118;
 export const MIN_ROOM_W = 300;
-export const MAX_ROOM_COLS = 3;
-/** Rooms up to this many tiles lay out two across; bigger rings use three. */
+export const MAX_ROOM_COLS = 2;
+/** Rooms up to this many tiles per variant lay out two across; bigger rings use three. */
 export const WRAP_AT_TWO = 6;
-export const MAX_VIZ_BADGE_H = 64;
+/** Variant sub-corridors drawn per room before the rest are folded into a badge. */
+export const MAX_VARIANTS_PER_ROOM = 2;
 
 export interface Rect {
   x: number;
@@ -39,6 +43,7 @@ export interface Rect {
 
 export interface TileLayout extends Rect {
   node: NodeId;
+  macro: MacroId;
   focusIndex: number;
   /** True when the node is not reachable by following Tab edges from the ring's first tile. */
   leftover: boolean;
@@ -53,15 +58,35 @@ export interface TileLayout extends Rect {
   title: string;
 }
 
+/** One macro's Tab ring, drawn as a sub-corridor of its room. */
+export interface RoomVariant extends Rect {
+  macro: MacroId;
+  /** 1-based position of this variant inside its room, in reading order. */
+  index: number;
+  tiles: TileLayout[];
+  label: string;
+  /** True when the replay or a finding stands somewhere in this variant. */
+  visited: boolean;
+}
+
 export interface RoomLayout extends Rect {
+  /** The first drawn variant: a stable id for `data-room` and marker lookup. */
   macro: MacroId;
   /** The open dialog's name, or "Page". */
   label: string;
   dialog: string | null;
+  url: string;
+  variants: RoomVariant[];
+  /** Every drawn tile, in reading order. */
   tiles: TileLayout[];
-  /** True when the last Tab in the ring leads back to the first tile. */
-  closesRing: boolean;
   kinds: FindingKind[];
+  /** Variants folded into the "+N variants" badge. */
+  hiddenVariants: number;
+  hiddenNodes: number;
+  /** Every node folded away, with the same title its tile would have carried. */
+  folded: { node: NodeId; title: string }[];
+  /** True when the last Tab of a drawn variant leads back to its first tile. */
+  closesRing: boolean;
 }
 
 export interface ConnectorLayout {
@@ -79,12 +104,16 @@ export interface ConnectorLayout {
 export interface MarkerLayout extends Rect {
   kind: FindingKind;
   room: MacroId;
+  /** The variant the marker points at, when it points at one. */
+  variant: MacroId | null;
+  /** How many identical findings were folded into this one marker (1 = not folded). */
+  count: number;
   /** Primary line of visible text. */
   label: string;
   /** Second, smaller line where a badge needs one (blocked). */
   label2?: string;
   title: string;
-  /** Warded circle for `intentional-loop`, drawn around the room's ring. */
+  /** Warded circle for `intentional-loop`, drawn around the ring it belongs to. */
   ellipse?: { cx: number; cy: number; rx: number; ry: number };
   /** Fog patch for `focus-lost`. */
   fog?: { cx: number; cy: number; rx: number; ry: number };
@@ -96,8 +125,10 @@ export interface MarkerLayout extends Rect {
   rune?: { cx: number; cy: number; r: number };
   /** Tombstone slab for `blocked`. */
   stone?: Rect;
-  /** "Esc" door glyph on the warded circle. */
-  escDoor?: Rect;
+  /** Keys the graph proves leave the loop (Escape, Enter, Space, …), display order. */
+  exitKeys?: Key[];
+  /** Door glyph on the warded circle, labelled with the key that actually leaves. */
+  exitDoor?: Rect & { label: string };
 }
 
 export interface MazeLayout {
@@ -111,12 +142,16 @@ export interface MazeLayout {
   tiles: Map<NodeId, TileLayout>;
   /** Nodes in the order the replay reached them, for the completed lantern path. */
   replayNodes: NodeId[];
+  /** Variants folded away across the whole maze. */
+  foldedVariants: number;
   summary: string;
 }
 
 const FINDING_LABEL: Record<FindingKind, string> = {
   trap: 'No keyboard exit',
-  'intentional-loop': 'Warded loop — Esc door',
+  // The loop's own label is built from the keys the graph proves can leave it; this is the
+  // fallback for a finding the maze cannot pin to an edge.
+  'intentional-loop': 'Warded loop — keyboard exit',
   blocked: 'Goal unreachable',
   completed: 'Completed: lantern path to the exit',
   'focus-lost': 'Focus lost: no visible focus',
@@ -126,14 +161,17 @@ const FINDING_LABEL_2: Partial<Record<FindingKind, string>> = {
   blocked: 'no keyboard route from the page start',
 };
 
-const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null) => string> = {
-  trap: (room, dialog) =>
-    `Keyboard trap in room "${room}": no keyboard exit from ${dialog ? `dialog "${dialog}"` : 'the page ring'}.`,
-  'intentional-loop': (room) =>
-    `Warded loop in room "${room}": focus cycles on purpose and an Esc door leaves it, so it is not a trap.`,
-  blocked: (room) => `Goal unreachable: the tombstone marks room "${room}" where the keyboard route starts.`,
-  completed: (room) => `Completed: lanterns mark the replay path to the exit door in room "${room}".`,
-  'focus-lost': (room) => `Focus lost: the fog patch in room "${room}" covers the node where the body has focus.`,
+const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null, count: number) => string> = {
+  trap: (room, dialog, count) =>
+    `${count > 1 ? `${count} keyboard traps` : 'Keyboard trap'} in room "${room}": no keyboard exit from ${dialog ? `dialog "${dialog}"` : 'the page ring'}.`,
+  'intentional-loop': (room, _dialog, count) =>
+    `${count > 1 ? `${count} warded loops` : 'Warded loop'} in room "${room}": focus cycles on purpose and a keyboard exit leaves it, so ${count > 1 ? 'they are' : 'it is'} not a trap.`,
+  blocked: (room, _dialog, count) =>
+    `${count > 1 ? `${count} blocked goals` : 'Goal unreachable'}: the tombstone marks room "${room}" where the keyboard route starts.`,
+  completed: (room, _dialog, count) =>
+    `Completed: lanterns mark the replay path to the exit door in room "${room}"${count > 1 ? ` (${count} runs)` : ''}.`,
+  'focus-lost': (room, _dialog, count) =>
+    `${count > 1 ? `${count} focus-lost nodes` : 'Focus lost'}: the fog patch in room "${room}" covers the node where the body has focus.`,
 };
 
 const FINDING_NOUN: Record<FindingKind, readonly [string, string]> = {
@@ -168,22 +206,20 @@ const KEY_NAME: Record<Key, string> = {
   Escape: 'Escape',
 };
 
-interface PlannedBadge {
-  kind: FindingKind;
-  height: number;
-}
-
-interface RoomPlan {
-  macro: MacroId;
-  label: string;
+interface GroupPlan {
+  key: string;
+  url: string;
   dialog: string | null;
-  order: { node: NodeId; leftover: boolean }[];
-  badges: PlannedBadge[];
+  label: string;
+  /** All macros in this group, ordered: step-bearing ones first, then by focus index. */
+  variants: { macro: MacroId; visited: boolean; firstIndex: number }[];
+  drawn: { macro: MacroId; visited: boolean }[];
+  hiddenVariants: number;
+  hiddenNodes: number;
   trapSigil: boolean;
+  badges: { kind: FindingKind; height: number; count: number }[];
   cols: number;
-  rows: number;
   contentW: number;
-  tilesH: number;
   width: number;
   height: number;
 }
@@ -332,7 +368,7 @@ export function ringOrder(trace: Trace, macro: MacroId): { node: NodeId; leftove
 }
 
 /**
- * Rooms in BFS order from the start node's macro so the story reads left→right; macros the trace
+ * Rooms in BFS order from the start node's macro so the story reads left→right; groups the trace
  * never connected follow in focus-index order. Macros with no recorded nodes are not drawn.
  */
 export function orderMacros(trace: Trace, startNode: NodeId | null): MacroId[] {
@@ -379,6 +415,89 @@ function dialogOf(trace: Trace, macro: MacroId): string | null {
   return null;
 }
 
+function urlOf(trace: Trace, macro: MacroId): string {
+  return trace.macros[macro]?.url ?? '';
+}
+
+const EXIT_ORDER: readonly Key[] = ['Escape', 'Enter', 'Space', 'Tab', 'Shift+Tab'];
+const EXIT_NAME: Record<Key, string> = {
+  Escape: 'Escape',
+  Enter: 'Enter',
+  Space: 'Space',
+  Tab: 'Tab',
+  'Shift+Tab': 'Shift+Tab',
+};
+const EXIT_GLYPH: Record<Key, string> = {
+  Escape: 'Esc',
+  Enter: '⏎',
+  Space: '␣',
+  Tab: 'Tab',
+  'Shift+Tab': '⇧',
+};
+
+/**
+ * Keys the recorded graph proves leave a loop. Core counts a loop as intentional only when an
+ * Edge leaves it, but it may be Escape, or Enter/Space on a button/link, so the drawing must not
+ * promise Escape. The keys come from the trace edges, never from the finding's prose.
+ */
+export function loopExitKeys(trace: Trace, loops: readonly NodeId[][]): Key[] {
+  const found = new Set<Key>();
+  for (const loop of loops) {
+    const inside = new Set(loop);
+    for (const edge of trace.edges) {
+      if (!inside.has(edge.from) || inside.has(edge.to)) continue;
+      // Same rule the classifier uses: Escape always qualifies; Enter/Space only activate a
+      // button or link. Tab/Shift+Tab just walk the ring, so they are not an exit.
+      const role = trace.nodes[edge.from]?.focus.role ?? '';
+      const qualifies =
+        edge.key === 'Escape' ||
+        ((edge.key === 'Enter' || edge.key === 'Space') && (role === 'button' || role === 'link'));
+      if (qualifies) found.add(edge.key);
+    }
+  }
+  return EXIT_ORDER.filter((key) => found.has(key));
+}
+
+/** Badge text for a warded loop: the key that leaves, or a neutral exit when the graph is quiet. */
+export function loopLabel(keys: readonly Key[]): string {
+  if (keys.length === 0) return 'Warded loop — keyboard exit';
+  if (keys.length > 1) return `Warded loop — ${keys.length} exits`;
+  const key = keys[0];
+  return key === undefined
+    ? 'Warded loop — keyboard exit'
+    : `Warded loop — ${EXIT_GLYPH[key] === '⏎' ? 'Enter' : EXIT_GLYPH[key] === '␣' ? 'Space' : EXIT_GLYPH[key] === '⇧' ? 'Shift+Tab' : EXIT_GLYPH[key]} door`;
+}
+
+/** Title for a warded loop that names the proven exit instead of assuming one. */
+export function loopTitle(room: string, keys: readonly Key[], count: number): string {
+  const noun = count > 1 ? `${count} warded loops` : 'Warded loop';
+  const them = count > 1 ? 'they are' : 'it is';
+  if (keys.length === 0) {
+    return `${noun} in room "${room}": focus cycles on purpose and the recorded graph shows a keyboard exit, so ${them} not a trap.`;
+  }
+  if (keys.length === 1) {
+    const key = keys[0];
+    return `${noun} in room "${room}": focus cycles on purpose and ${key === undefined ? 'a key' : EXIT_NAME[key]} leaves it, so ${them} not a trap.`;
+  }
+  return `${noun} in room "${room}": focus cycles on purpose and ${keys.map((key) => EXIT_NAME[key]).join(', ')} all leave it, so ${them} not a trap.`;
+}
+
+/** Last meaningful path segment of a recorded URL, for disambiguating two rooms with one label. */
+function pathHint(url: string): string {
+  const segments =
+    url
+      .split(/[?#]/)[0]
+      ?.split('/')
+      .filter((segment) => segment.length > 0) ?? [];
+  return segments.at(-1) ?? '';
+}
+
+/** Group key: same URL and same open dialogs means the same room. */
+function groupKey(trace: Trace, macro: MacroId): string {
+  const dialogs = (trace.macros[macro]?.openDialogs ?? []).join('|');
+  return `${urlOf(trace, macro)}\u0000${dialogs}`;
+}
+
 /** Connectors leave a room through the gap between rooms, never across a tile. */
 function connectorGeometry(
   fromRoom: Rect,
@@ -406,11 +525,26 @@ function connectorGeometry(
   return { d: `M${fromX} ${startY} V${gapY} H${toX} V${endY}`, glyphX: (fromX + toX) / 2, glyphY: gapY };
 }
 
-function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[]): string {
+/** A passage between two variants of one room: a bow from the source tile to the target tile. */
+function intraRoomGeometry(fromTile: Rect, toTile: Rect): { d: string; glyphX: number; glyphY: number } {
+  const goingDown = toTile.y >= fromTile.y;
+  const fromX = fromTile.x + fromTile.w / 2;
+  const fromY = goingDown ? fromTile.y + fromTile.h : fromTile.y;
+  const toX = toTile.x + toTile.w / 2;
+  const toY = goingDown ? toTile.y : toTile.y + toTile.h;
+  const bow = goingDown ? 26 : -26;
+  return {
+    d: `M${fromX} ${fromY} C${fromX + bow} ${fromY + bow}, ${toX + bow} ${toY - bow}, ${toX} ${toY}`,
+    glyphX: (fromX + toX) / 2 + bow / 2,
+    glyphY: (fromY + toY) / 2,
+  };
+}
+
+function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[], folded: number): string {
   const tileCount = rooms.reduce((total, room) => total + room.tiles.length, 0);
   const ghostCount = rooms.reduce((total, room) => total + room.tiles.filter((tile) => tile.ghost).length, 0);
   const counts = new Map<FindingKind, number>();
-  for (const marker of markers) counts.set(marker.kind, (counts.get(marker.kind) ?? 0) + 1);
+  for (const marker of markers) counts.set(marker.kind, (counts.get(marker.kind) ?? 0) + marker.count);
   const findings =
     counts.size === 0
       ? 'no findings'
@@ -423,60 +557,145 @@ function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[]): 
   const roomWord = rooms.length === 1 ? 'room' : 'rooms';
   const tileWord = tileCount === 1 ? 'focus position' : 'focus positions';
   const ghostNote = ghostCount === 0 ? '' : `, ${ghostCount} with no visible focus indicator`;
-  return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}${ghostNote}, ${findings}.`;
+  const foldedNote = folded === 0 ? '' : `, ${folded} near-duplicate variant${folded === 1 ? '' : 's'} folded`;
+  return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}${ghostNote}${foldedNote}, ${findings}.`;
 }
 
 export function layoutMaze(trace: Trace): MazeLayout {
   const startNode = findStartNode(trace);
+  const startMacro = startNode === null ? null : (trace.nodes[startNode]?.macro ?? null);
   const macros = orderMacros(trace, startNode);
 
+  // Which macros the replay actually stands in: those variants must always be drawn, or the wisp
+  // would have no tile to stand on.
+  const visitedMacros = new Set<MacroId>();
+  for (const step of trace.steps) {
+    const macro = trace.nodes[step.node]?.macro;
+    if (macro !== undefined) visitedMacros.add(macro);
+  }
+  if (startMacro !== null) visitedMacros.add(startMacro);
+
+  // Group in BFS macro order so the first macro seen fixes the room order.
+  const groups: { key: string; macros: MacroId[] }[] = [];
+  for (const macro of macros) {
+    const key = groupKey(trace, macro);
+    const existing = groups.find((group) => group.key === key);
+    if (existing === undefined) groups.push({ key, macros: [macro] });
+    else existing.macros.push(macro);
+  }
+
   const usedLabels = new Map<string, number>();
-  const plans: RoomPlan[] = macros.map((macro) => {
-    const dialog = dialogOf(trace, macro);
+  const plans: GroupPlan[] = groups.map((group) => {
+    const first = group.macros[0];
+    const dialog = first === undefined ? null : dialogOf(trace, first);
     const base = dialog ?? 'Page';
     const seen = (usedLabels.get(base) ?? 0) + 1;
     usedLabels.set(base, seen);
+    // Two groups can share a label (two "Page" screens). The URL's last path segment tells them
+    // apart better than a bare "(2)".
+    const urlHint = first === undefined ? '' : pathHint(urlOf(trace, first));
+    const variants = group.macros
+      .map((macro) => ({
+        macro,
+        visited: visitedMacros.has(macro),
+        firstIndex:
+          nodesOfMacro(trace, macro).at(0) === undefined
+            ? Number.MAX_SAFE_INTEGER
+            : focusIndex(nodesOfMacro(trace, macro)[0] ?? ''),
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.visited) - Number(a.visited) || a.firstIndex - b.firstIndex || a.macro.localeCompare(b.macro),
+      );
+
+    // Every variant the replay stands in is drawn — otherwise the wisp would have no tile — and
+    // the room is then filled up to the cap with the nearest unvisited variants.
+    const visitedVariants = variants.filter((variant) => variant.visited);
+    const extraVariants = variants
+      .filter((variant) => !variant.visited)
+      .slice(0, Math.max(0, MAX_VARIANTS_PER_ROOM - visitedVariants.length));
+    const drawn = [...visitedVariants, ...extraVariants].map(({ macro, visited }) => ({ macro, visited }));
+    const drawnMacros = new Set(drawn.map((variant) => variant.macro));
+    const hidden = variants.filter((variant) => !drawnMacros.has(variant.macro));
     return {
-      macro,
-      label: seen === 1 ? base : `${base} (${seen})`,
+      key: group.key,
+      url: first === undefined ? '' : urlOf(trace, first),
       dialog,
-      order: ringOrder(trace, macro),
-      badges: [],
+      label:
+        seen === 1
+          ? base
+          : urlHint.length > 0 && urlHint !== 'cursed-checkout'
+            ? `${base} (${urlHint})`
+            : `${base} (${seen})`,
+      variants,
+      drawn,
+      hiddenVariants: hidden.length,
+      hiddenNodes: sum(hidden.map((variant) => nodesOfMacro(trace, variant.macro).length)),
       trapSigil: false,
-      cols: 1,
-      rows: 1,
+      badges: [],
+      cols: 2,
       contentW: TILE_W,
-      tilesH: TILE_H,
       width: MIN_ROOM_W,
       height: 0,
     };
   });
 
-  // Findings get one marker in the room of their first recorded node. Anything pointing at a node
-  // the trace never recorded is left to the text findings panel rather than floating in mid-air.
-  const pending: { kind: FindingKind; primary: NodeId; roomIndex: number }[] = [];
+  // Findings: one marker per (kind, room), so eight identical loop findings become one badge
+  // carrying a ×8 count instead of eight stacked pills.
+  const pending: { kind: FindingKind; primary: NodeId; planIndex: number; count: number; nodes: NodeId[][] }[] = [];
   for (const finding of trace.findings) {
     const primary = finding.nodes.find((node) => trace.nodes[node] !== undefined);
     if (primary === undefined) continue;
     const macro = trace.nodes[primary]?.macro;
-    const roomIndex = plans.findIndex((plan) => plan.macro === macro);
-    if (roomIndex < 0) continue;
-    pending.push({ kind: finding.kind, primary, roomIndex });
-    const plan = plans[roomIndex];
+    if (macro === undefined) continue;
+    const key = groupKey(trace, macro);
+    const planIndex = plans.findIndex((plan) => plan.key === key);
+    if (planIndex < 0) continue;
+    const existing = pending.find((entry) => entry.kind === finding.kind && entry.planIndex === planIndex);
+    if (existing !== undefined) {
+      existing.count += 1;
+      existing.nodes.push(finding.nodes);
+      continue;
+    }
+    pending.push({ kind: finding.kind, primary, planIndex, count: 1, nodes: [finding.nodes] });
+    const plan = plans[planIndex];
     if (plan === undefined) continue;
     if (finding.kind === 'trap') plan.trapSigil = true;
-    else plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind) });
+    else plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind), count: 1 });
+  }
+  for (const entry of pending) {
+    const plan = plans[entry.planIndex];
+    const badge = plan?.badges.find((candidate) => candidate.kind === entry.kind);
+    if (badge !== undefined) badge.count = entry.count;
   }
 
   for (const plan of plans) {
-    const count = plan.order.length;
-    plan.cols = count === 0 ? 1 : Math.min(count <= WRAP_AT_TWO ? 2 : MAX_ROOM_COLS, count);
-    plan.rows = Math.max(1, Math.ceil(count / Math.max(1, plan.cols)));
+    plan.cols = 2;
+    for (const variant of plan.drawn) {
+      const count = nodesOfMacro(trace, variant.macro).length;
+      plan.cols = Math.max(plan.cols, count === 0 ? 1 : Math.min(count <= WRAP_AT_TWO ? 2 : MAX_ROOM_COLS, count));
+    }
     plan.contentW = plan.cols * TILE_W + Math.max(0, plan.cols - 1) * TILE_GAP;
-    plan.tilesH = plan.rows * TILE_H + Math.max(0, plan.rows - 1) * TILE_GAP;
+    const variantRows = plan.drawn.map((variant) =>
+      Math.max(1, Math.ceil(nodesOfMacro(trace, variant.macro).length / plan.cols)),
+    );
+    const tilesH = sum(variantRows.map((rows) => rows * TILE_H + Math.max(0, rows - 1) * TILE_GAP));
+    // Bands are separated by a TILE_GAP when they are placed, so the planned height must include
+    // those gaps or the badges eat into the last variant.
+    const bandGaps = Math.max(0, plan.drawn.length - 1) * TILE_GAP;
+    const variantHeader = plan.drawn.length > 1 ? VARIANT_HEADER * plan.drawn.length : 0;
     const badgeSpace = plan.badges.length === 0 ? 0 : BADGE_GAP + sum(plan.badges.map((badge) => badge.height));
+    const foldedSpace = plan.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
     plan.width = Math.max(MIN_ROOM_W, ROOM_PAD * 2 + plan.contentW);
-    plan.height = ROOM_PAD * 2 + ROOM_HEADER + plan.tilesH + badgeSpace + (plan.trapSigil ? SIGIL_H : 0);
+    plan.height =
+      ROOM_PAD * 2 +
+      ROOM_HEADER +
+      variantHeader +
+      tilesH +
+      bandGaps +
+      badgeSpace +
+      foldedSpace +
+      (plan.trapSigil ? SIGIL_H : 0);
   }
 
   const gridCols = Math.min(MAX_ROOM_COLS, Math.max(1, Math.ceil(Math.sqrt(plans.length))));
@@ -508,53 +727,94 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const column = index % gridCols;
     const row = Math.floor(index / gridCols);
     const room: RoomLayout = {
-      macro: plan.macro,
+      macro: plan.drawn[0]?.macro ?? '',
       label: plan.label,
       dialog: plan.dialog,
+      url: plan.url,
       x: colX[column] ?? MARGIN,
       y: rowY[row] ?? MARGIN,
       w: plan.width,
       h: plan.height,
+      variants: [],
       tiles: [],
-      closesRing: false,
       kinds: [],
+      hiddenVariants: plan.hiddenVariants,
+      hiddenNodes: plan.hiddenNodes,
+      folded: [],
+      closesRing: false,
     };
 
-    const tilesTop = room.y + ROOM_PAD + ROOM_HEADER;
-    plan.order.forEach((entry, tileIndex) => {
-      const focus = trace.nodes[entry.node]?.focus;
-      if (focus === undefined) return;
-      const text = tileText(focus, plan.dialog, entry.leftover);
-      const tileColumn = tileIndex % plan.cols;
-      const tileRow = Math.floor(tileIndex / plan.cols);
-      const tile: TileLayout = {
-        node: entry.node,
-        x: room.x + ROOM_PAD + tileColumn * (TILE_W + TILE_GAP),
-        y: tilesTop + tileRow * (TILE_H + TILE_GAP),
-        w: TILE_W,
-        h: TILE_H,
-        focusIndex: focusIndex(entry.node),
-        leftover: entry.leftover,
-        ...text,
+    let bandTop = room.y + ROOM_PAD + ROOM_HEADER;
+    plan.drawn.forEach((variant, variantIndex) => {
+      const order = ringOrder(trace, variant.macro);
+      const rows = Math.max(1, Math.ceil(order.length / plan.cols));
+      const bandHeight = rows * TILE_H + Math.max(0, rows - 1) * TILE_GAP;
+      const variantLayout: RoomVariant = {
+        macro: variant.macro,
+        index: variantIndex + 1,
+        tiles: [],
+        label: `ring ${variantIndex + 1} · ${order.length} ${order.length === 1 ? 'tile' : 'tiles'}`,
+        visited: variant.visited,
+        x: room.x + ROOM_PAD,
+        y: bandTop + (plan.drawn.length > 1 ? VARIANT_HEADER : 0),
+        w: plan.contentW,
+        h: bandHeight,
       };
-      room.tiles.push(tile);
-      tiles.set(tile.node, tile);
+
+      order.forEach((entry, tileIndex) => {
+        const focus = trace.nodes[entry.node]?.focus;
+        if (focus === undefined) return;
+        const text = tileText(focus, plan.dialog, entry.leftover);
+        const tileColumn = tileIndex % plan.cols;
+        const tileRow = Math.floor(tileIndex / plan.cols);
+        const tile: TileLayout = {
+          node: entry.node,
+          macro: variant.macro,
+          x: variantLayout.x + tileColumn * (TILE_W + TILE_GAP),
+          y: variantLayout.y + tileRow * (TILE_H + TILE_GAP),
+          w: TILE_W,
+          h: TILE_H,
+          focusIndex: focusIndex(entry.node),
+          leftover: entry.leftover,
+          ...text,
+        };
+        variantLayout.tiles.push(tile);
+        room.tiles.push(tile);
+        tiles.set(tile.node, tile);
+      });
+
+      const lastNode = order.at(-1)?.node;
+      const firstNode = order.at(0)?.node;
+      if (
+        lastNode !== undefined &&
+        firstNode !== undefined &&
+        trace.edges.some((edge) => edge.key === 'Tab' && edge.from === lastNode && edge.to === firstNode)
+      ) {
+        room.closesRing = true;
+      }
+
+      room.variants.push(variantLayout);
+      bandTop = variantLayout.y + bandHeight + TILE_GAP;
     });
 
-    const last = plan.order.at(-1);
-    const first = plan.order.at(0);
-    room.closesRing =
-      last !== undefined &&
-      first !== undefined &&
-      trace.edges.some((edge) => edge.key === 'Tab' && edge.from === last.node && edge.to === first.node);
+    const hiddenMacros = new Set(
+      plans[index]?.variants
+        .filter((variant) => !plan.drawn.some((drawn) => drawn.macro === variant.macro))
+        .map((variant) => variant.macro) ?? [],
+    );
+    for (const macro of hiddenMacros) {
+      for (const entry of ringOrder(trace, macro)) {
+        const focus = trace.nodes[entry.node]?.focus;
+        if (focus === undefined) continue;
+        room.folded.push({ node: entry.node, title: tileText(focus, plan.dialog, entry.leftover).title });
+      }
+    }
 
     rooms.push(room);
   });
 
-  // Badge stacks are bottom-aligned inside their room, in trace order. The trap is not a badge:
-  // it gets its own band with a carved rune, so it is placed first and never joins a stack.
   for (const entry of pending) {
-    const room = rooms[entry.roomIndex];
+    const room = rooms[entry.planIndex];
     if (room !== undefined && !room.kinds.includes(entry.kind)) room.kinds.push(entry.kind);
   }
 
@@ -562,9 +822,10 @@ export function layoutMaze(trace: Trace): MazeLayout {
   const markerPrimary: NodeId[] = [];
   const slotUsed = new Map<MacroId, number>();
   for (const entry of pending) {
-    const room = rooms[entry.roomIndex];
-    const roomPlan = plans[entry.roomIndex];
-    if (room === undefined || roomPlan === undefined) continue;
+    const room = rooms[entry.planIndex];
+    const plan = plans[entry.planIndex];
+    if (room === undefined || plan === undefined) continue;
+    const macro = trace.nodes[entry.primary]?.macro ?? null;
     const base: MarkerLayout = {
       x: room.x + ROOM_PAD,
       y: room.y,
@@ -572,17 +833,26 @@ export function layoutMaze(trace: Trace): MazeLayout {
       h: badgeHeight(entry.kind),
       kind: entry.kind,
       room: room.macro,
-      label: FINDING_LABEL[entry.kind],
-      title: FINDING_TITLE[entry.kind](room.label, room.dialog),
+      variant: macro,
+      count: entry.count,
+      label: entry.count > 1 ? `${FINDING_LABEL[entry.kind]} ×${entry.count}` : FINDING_LABEL[entry.kind],
+      title: FINDING_TITLE[entry.kind](room.label, room.dialog, entry.count),
     };
     const second = FINDING_LABEL_2[entry.kind];
     if (second !== undefined) base.label2 = second;
 
+    if (entry.kind === 'intentional-loop') {
+      const keys = loopExitKeys(trace, entry.nodes);
+      base.exitKeys = keys;
+      const badge = loopLabel(keys);
+      base.label = entry.count > 1 ? `${badge} ×${entry.count}` : badge;
+      base.title = loopTitle(room.label, keys, entry.count);
+    }
+
     if (entry.kind === 'trap') {
-      // The sigil sits above any badges the same room also carries (a trap and a blocked goal can
-      // share the page room when the trap is on the page itself).
-      const badgeStack = sum(roomPlan.badges.map((badge) => badge.height));
-      const bandTop = room.y + room.h - ROOM_PAD - badgeStack - SIGIL_H;
+      const badgeStack = sum(plan.badges.map((badge) => badge.height));
+      const foldedSpace = room.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
+      const bandTop = room.y + room.h - ROOM_PAD - badgeStack - foldedSpace - SIGIL_H;
       base.y = bandTop;
       base.h = SIGIL_H;
       base.rune = { cx: room.x + room.w / 2, cy: bandTop + 44, r: 33 };
@@ -593,9 +863,10 @@ export function layoutMaze(trace: Trace): MazeLayout {
 
     const slot = slotUsed.get(room.macro) ?? 0;
     slotUsed.set(room.macro, slot + 1);
-    const stackHeight = sum(roomPlan.badges.map((badge) => badge.height));
-    const offset = sum(roomPlan.badges.slice(0, slot).map((badge) => badge.height));
-    base.y = room.y + room.h - ROOM_PAD - stackHeight + offset;
+    const stackHeight = sum(plan.badges.map((badge) => badge.height));
+    const foldedSpace = room.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
+    const offset = sum(plan.badges.slice(0, slot).map((badge) => badge.height));
+    base.y = room.y + room.h - ROOM_PAD - foldedSpace - stackHeight + offset;
     if (entry.kind === 'blocked') base.stone = { x: base.x + 11, y: base.y + 7, w: 48, h: 50 };
     markers.push(base);
     markerPrimary.push(entry.primary);
@@ -607,24 +878,30 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const primary = markerPrimary[index];
     if (room === undefined || primary === undefined) return;
     const primaryTile = tiles.get(primary);
+    const variant = room.variants.find((candidate) => candidate.macro === marker.variant) ?? room.variants[0];
 
-    if (marker.kind === 'intentional-loop' && room.tiles.length > 0) {
-      const left = Math.min(...room.tiles.map((tile) => tile.x)) - 10;
-      const top = Math.min(...room.tiles.map((tile) => tile.y)) - 8;
-      const right = Math.max(...room.tiles.map((tile) => tile.x + tile.w)) + 10;
-      const bottom = Math.max(...room.tiles.map((tile) => tile.y + tile.h)) + 10;
+    if (marker.kind === 'intentional-loop' && variant !== undefined && variant.tiles.length > 0) {
+      const left = Math.min(...variant.tiles.map((tile) => tile.x)) - 10;
+      const top = Math.min(...variant.tiles.map((tile) => tile.y)) - 10;
+      const right = Math.max(...variant.tiles.map((tile) => tile.x + tile.w)) + 10;
+      const bottom = Math.max(...variant.tiles.map((tile) => tile.y + tile.h)) + 10;
       marker.ellipse = {
         cx: (left + right) / 2,
         cy: (top + bottom) / 2,
         rx: (right - left) / 2,
         ry: (bottom - top) / 2,
       };
-      if (primaryTile !== undefined) {
-        marker.escDoor = {
-          x: primaryTile.x + primaryTile.w - 12,
-          y: primaryTile.y + primaryTile.h / 2 - 14,
-          w: 26,
-          h: 28,
+      const firstTile = variant.tiles[0];
+      if (firstTile !== undefined) {
+        const keys = marker.exitKeys ?? [];
+        marker.exitDoor = {
+          x: firstTile.x + firstTile.w - 14,
+          y: firstTile.y + firstTile.h / 2 - 15,
+          w: 34,
+          h: 30,
+          // Only a single proven key is named on the door. Several keys (or none) read as a
+          // neutral "exit", so the door never implies one key is the only way out.
+          label: keys.length === 1 && keys[0] !== undefined ? EXIT_GLYPH[keys[0]] : 'exit',
         };
       }
     }
@@ -651,16 +928,23 @@ export function layoutMaze(trace: Trace): MazeLayout {
     }
   });
 
-  // Cross-room edges: Enter/Space/Escape that change macro. Same-room Tab results are the corridor.
+  // Cross-room edges: Enter/Space/Escape that change room. Same-room Tab results are the corridor.
+  const roomOfMacro = new Map<MacroId, RoomLayout>();
+  for (const room of rooms) {
+    for (const variant of room.variants) roomOfMacro.set(variant.macro, room);
+  }
   const connectors: ConnectorLayout[] = [];
   const grouped = new Map<string, { from: NodeId; to: NodeId; keys: Key[] }>();
   for (const edge of trace.edges) {
     const fromTile = tiles.get(edge.from);
     const toTile = tiles.get(edge.to);
     if (fromTile === undefined || toTile === undefined) continue;
-    const fromMacro = trace.nodes[edge.from]?.macro;
-    const toMacro = trace.nodes[edge.to]?.macro;
-    if (fromMacro === undefined || toMacro === undefined || fromMacro === toMacro) continue;
+    const fromRoom = roomOfMacro.get(fromTile.macro);
+    const toRoom = roomOfMacro.get(toTile.macro);
+    if (fromRoom === undefined || toRoom === undefined) continue;
+    // A macro change that stays in the same room is a variant hand-off (a control appeared or a
+    // dialog opened); it still needs a connector or the two rings read as disconnected.
+    if (fromRoom === toRoom && fromTile.macro === toTile.macro) continue;
     const key = `${edge.from}->${edge.to}`;
     const existing = grouped.get(key);
     if (existing === undefined) grouped.set(key, { from: edge.from, to: edge.to, keys: [edge.key] });
@@ -670,11 +954,11 @@ export function layoutMaze(trace: Trace): MazeLayout {
   for (const group of grouped.values()) {
     const fromTile = tiles.get(group.from);
     const toTile = tiles.get(group.to);
-    const fromRoom = rooms.find((room) => room.macro === trace.nodes[group.from]?.macro);
-    const toRoom = rooms.find((room) => room.macro === trace.nodes[group.to]?.macro);
+    const fromRoom = fromTile === undefined ? undefined : roomOfMacro.get(fromTile.macro);
+    const toRoom = toTile === undefined ? undefined : roomOfMacro.get(toTile.macro);
     if (fromTile === undefined || toTile === undefined || fromRoom === undefined || toRoom === undefined) continue;
-    const geometry = connectorGeometry(fromRoom, fromTile, toRoom, toTile);
-    // One key reads as a word ("Enter"); a combined edge falls back to glyphs so the pill fits the gap.
+    const geometry =
+      fromRoom === toRoom ? intraRoomGeometry(fromTile, toTile) : connectorGeometry(fromRoom, fromTile, toRoom, toTile);
     const label =
       group.keys.length === 1 ? KEY_SHORT[group.keys[0] ?? 'Enter'] : group.keys.map((key) => KEY_GLYPH[key]).join(' ');
     connectors.push({
@@ -698,6 +982,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
     if (!replayNodes.includes(step.node)) replayNodes.push(step.node);
   }
 
+  const foldedVariants = rooms.reduce((total, room) => total + room.hiddenVariants, 0);
+
   return {
     width,
     height,
@@ -707,7 +993,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
     markers,
     tiles,
     replayNodes,
-    summary: summaryOf(trace, rooms, markers),
+    foldedVariants,
+    summary: summaryOf(trace, rooms, markers, foldedVariants),
   };
 }
 
