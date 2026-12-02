@@ -1,4 +1,4 @@
-name: Exact-head AT5 and explorer bounds
+name: G-20 exact-head native modal verify
 
 on:
   workflow_dispatch:
@@ -7,27 +7,20 @@ permissions:
   contents: read
 
 jobs:
-  at5-bounds:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 264e1c8975c4c4e38f94ff54ee93333cbd4d35a9
+          ref: 1de071ca20169a8ee5516e67bb9f939c10c4be91
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @tabquest/core build && pnpm --filter @tabquest/fixtures build
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Run AT5 and tightened bounds on Chromium
-        env:
-          TABQUEST_BASE_URL: http://localhost:4273/
-        run: |
-          pnpm --filter @tabquest/fixtures exec vite preview --port 4273 --strictPort --bypass-lock >/tmp/tabquest-fixture.log 2>&1 &
-          preview=$!
-          trap 'kill "$preview" 2>/dev/null || true' EXIT
-          node --input-type=module -e 'for (let i = 0; i < 120; i++) { try { if ((await fetch(process.env.TABQUEST_BASE_URL)).ok) process.exit(0); } catch {} await new Promise((resolve) => setTimeout(resolve, 250)); } process.exit(1);' || { cat /tmp/tabquest-fixture.log; exit 1; }
-          pnpm --filter @tabquest/explorer exec vitest run test/acceptance/at5-codegen-polarity.test.ts test/acceptance/bounds.test.ts --no-file-parallelism --reporter verbose
+      - name: Verify exact native modal fix
+        run: pnpm verify
