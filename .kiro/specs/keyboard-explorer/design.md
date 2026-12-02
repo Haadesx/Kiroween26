@@ -199,6 +199,36 @@ appending the completing press, because `DomSignature` has no visible-text compo
 cannot tell the state before the press from the state after it. A fixture test covers it; it cannot be
 generated, because it is a fact about the page rather than about the graph.
 
+**Property 11 - The exported test has the right polarity (AT5).** For the Cursed Checkout trace
+recorded with default bounds, the spec from `generateSpec(trace)` has at least one failing `trap:`
+test against `/cursed-checkout/`, none failing on its "dialog is visible" premise, and zero failing
+or skipped tests (with at least one run) against `/cursed-checkout/?fixed=1`.
+(`test/acceptance/at5-codegen-polarity.test.ts`, Requirement 11.)
+
+**Property 12 - A tightened bound truncates and withholds the trap.** For each of
+`maxMacroStates`, `maxDepth` and `maxTabRing`, a run of Cursed Checkout with that bound tightened
+returns `stats.truncated === true`, no `trap` finding and a schema-valid trace, while the default
+bounds return `truncated === false`. (`test/acceptance/bounds.test.ts`, Requirement 12.1, 12.5,
+12.7.)
+
+**Property 13 - Counts respect the bound that was tightened.** `stats.macroStates ≤ maxMacroStates`
+and `|macros| ≤ maxMacroStates`; every macro's 0-1 BFS distance from the start macro over the trace's
+edges (cost 1 when the edge changes macro) is `≤ maxDepth`; each macro holds `≤ maxTabRing` nodes and
+distinct focus selectors. The start macro is computed independently by opening a fresh page with
+`withFreshPage` and hashing its `domSignature`, so the check does not trust the trace to name its own
+start. (Requirement 12.2-12.4.) Note that the "nodes per macro" form of Property 2 holds only while
+the goal is false: a goal-true focus position on the same selector is a second node, which is why
+the explorer caps distinct selectors and the test checks both on a task whose goal is never reached.
+
+**Property 14 - A deadline returns a truncated trace, not an error.** When the clock passes
+`timeoutMs` after the start state is recorded, `explore` resolves with `truncated: true`, no `trap`,
+no steps and a schema-valid trace. The test drives it by spying on `performance.now` and adding
+`timeoutMs + 1` ms when the third `BrowserContext` is requested (initial state, Tab ring, then
+Shift+Tab ring are strictly sequential, so the third context is always the reverse walk). A real
+small `timeoutMs` is not used: whether 50 ms elapses before or after the initial state depends on
+machine speed, and a deadline before the initial state makes `explore` throw `ExplorationTimeout`
+because there is no start node to build a trace on. (Requirement 12.6.)
+
 ## Error Handling
 
 - `ExplorationTimeout` is a distinct type carrying the original cause; the CLI maps it to exit code 1
