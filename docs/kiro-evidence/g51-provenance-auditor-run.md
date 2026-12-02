@@ -1,6 +1,6 @@
 # G-51 — provenance-auditor custom agent: first real run
 
-Command: `kiro-cli chat --v3 --no-interactive --trust-workspace --agent provenance-auditor --model claude-haiku-5.5 --trust-tools=read,shell "Audit KIRO_LOG provenance"` on 2026-12-02 12:11 ET, branch kiro/provenance-agent at d679a4f (dev). Raw final report, ANSI codes stripped:
+Command used for this run (superseded, see "How to run it now" below): `kiro-cli chat --v3 --no-interactive --trust-workspace --agent provenance-auditor --model claude-haiku-5.5 --trust-tools=read,shell "Audit KIRO_LOG provenance"` on 2026-12-02 12:11 ET, branch kiro/provenance-agent at d679a4f (dev). The agent config at that point had no `permissions` block and an earlier prompt. Raw final report, ANSI codes stripped, unchanged:
 
 The script exited 0 with 0 failures and 129 warnings. Next I'll check each unique SHA from the 16 rows with the read-only git commands.
 **Exit code:** 0 (`node scripts/check-provenance.mjs --verbose`). The script printed no FAIL lines and these 129 WARN lines:
@@ -176,7 +176,84 @@ No SHA in KIRO_LOG is missing from git, and no row lacks a `kiro-*` trailer. Row
 
 I changed nothing in the repository.
 
+## Annotation (after review)
+
+hades-codex reviewed this run on PR #117 (CHANGES on 30aa4a8). The transcript above is kept exactly as Kiro printed it; this section records which of its verdicts were wrong and why. Every git fact below was re-checked with `git log -1 --format="%(trailers:key=Built-With,valueonly)" <sha>` and `git log -1 --format=%B <sha> | git interpret-trailers --parse` on git 2.40.
+
+**The 14 'PROBLEM (rule 3)' rows are wrong.** The old prompt's rule 3 said that a `Co-Authored-By` line after `Built-With` "makes git stop seeing the block". Git does not work that way. It parses the final paragraph of the message as the trailer block, and on all 13 of those commits (`590ed99`, `3c2f5e8`, `ec57033`, `f43894a`, `daa19f2`, `01b9621`, `f48a941`, `71a00c9`, `dc9172f`, `d3fcc4e`, `80a3755`, `0e4e8a9`, `010710b`) `Co-Authored-By` sits in that same paragraph, directly after `Built-With`. `git interpret-trailers --parse` lists Goal, Agent, Built-With and Co-Authored-By for each of them, and the parsed `Built-With` value contains a `kiro-*` entry. The transcript even reports those parsed values, then overrides them with a rule git does not follow. None of these commits appears in the checker's WARN list. Correct verdict: **OK** for all 14 rows.
+
+**Rows 2 and 3 (`35eaa1a`) are a warning, not 'not in git'.** Here `Co-Authored-By` is a separate paragraph after a blank line, so it is the final paragraph and git's parsed `Built-With` is empty. The message still declares `Built-With: kiro-spec`. `scripts/check-provenance.mjs` and docs/PROVENANCE.md accept that declaration as historical: the body-line fallback counts it as a Kiro commit, the row passes, and the commit only shows up as a "present but not a trailer block" warning. Correct verdict: **WARN, legacy formatting**. Pushed history on dev is not rewritten for it.
+
+**The 'Script verdict' paragraph misreads the hint.** The checker's hint ("put Co-Authored-By before them") is printed because 65 commits in range declare all three trailers outside git's trailer block. It refers to commits like `35eaa1a`, not to the 13 commits above, which the checker never flagged.
+
+**The PR-only rule disagreed with the checker.** The old prompt allowed a `PR #n` reference without a SHA. The checker treats a row with no SHA as a failure, because a PR cannot be resolved from a clone. No row was PR-only at the time, so this did not change a verdict in this run. The prompt now follows the checker.
+
+**Corrected totals for this run:** 16 rows; 14 OK, 2 WARN legacy formatting (both `35eaa1a`), 0 FAIL missing SHA, 0 FAIL missing Kiro attribution. That matches the checker's 0 failures.
+
 ## What we did with it
 
-- The 14 'rule 3' rows are real: our earlier Kiro commits put `Co-Authored-By` after `Built-With`, while CONTRIBUTING.md wants the three trailers last. Git still parses them. From now on, Kiro commits put `Kiro-Session` and `Co-Authored-By` above `Goal/Agent/Built-With`. The open PRs #115 and #116 were re-committed that way.
-- `35eaa1a` (already on dev) has a blank line splitting its trailer block, so git can't read its `Built-With`. A pushed commit on dev is not rewritten; the row stays, and this note records why.
+- The agent's prompt now uses the checker's policy and names three classes: FAIL missing SHA (no SHA in the row, a PR-only reference, or a SHA that is not a commit), FAIL missing Kiro attribution (no `Built-With: kiro-*` anywhere in the message), and WARN legacy formatting (declared in the message, not in git's parsed trailers). It no longer flags a `Co-Authored-By` in the same final paragraph.
+- The agent config now has a Kiro V3 `permissions` block. Shell is allowed only for `node scripts/check-provenance.mjs [--verbose]` and the read forms of `git log`, `git show`, `git rev-parse`, `git cat-file` and `git interpret-trailers --parse`; every other shell command and every file write is denied.
+- `35eaa1a` stays as it is on dev, with the warning recorded here.
+- Kiro commits still keep Goal/Agent/Built-With in the final paragraph with no blank line after them. Putting `Kiro-Session` and `Co-Authored-By` above them, as #115 and #116 do, is a style choice; the earlier order was not a defect.
+
+## How to run it now
+
+```
+kiro-cli chat --v3 --no-interactive --trust-workspace --agent provenance-auditor "Audit KIRO_LOG provenance"
+```
+
+No `--trust-tools` and no `--trust-all-tools`. The agent's own `permissions` rules decide each call: the audit commands are allowed, everything else is denied. Kiro's permissions reference (kiro.dev/docs/permissions, "Presets in embedded and headless clients") says a headless session treats every `ask` as a deny, so a command no rule allows cannot run either. `--trust-workspace` is still needed, because an untrusted workspace does not load `.kiro/agents/` and asks before every shell command. This re-run has not been recorded yet; add its raw output below this section when it is.
+
+## Second run — permission-locked, no trust flags (2026-12-02 12:49 ET)
+
+`kiro-cli chat --v3 --no-interactive --trust-workspace --agent provenance-auditor --model claude-haiku-5.5 "Audit KIRO_LOG provenance…"`, with no `--trust-tools`; the agent's own permissions applied. Raw report, ANSI codes stripped:
+
+The checker exited 0 with no FAIL lines. It printed one WARN for a SHA the log names (35eaa1a). I'll verify each of the 15 unique SHAs in git, starting with existence.
+All 15 SHAs resolve to commits. Next, git's parsed `Built-With` value for each.
+Only 35eaa1a returns an empty parsed value. The method also calls for each full message, so I'll read all 15.
+Every SHA except 35eaa1a has a parsed `kiro-*` value that matches its message. For 35eaa1a the parsed value is empty, so I'll check which trailers git sees.
+**Exit code:** 0. The checker reported 0 failures and 130 warnings.
+
+**FAIL lines:** none.
+
+**WARN lines for SHAs named in KIRO_LOG:** one, for 35eaa1a (rows 2 and 3):
+`WARN  35eaa1a: Goal/Agent/Built-With are present but not a trailer block (git cannot parse them)`
+The other 129 warnings are on commits no KIRO_LOG row names, mostly merge commits.
+
+**Per-row classification** (17 rows, 15 unique SHAs, all verified with `cat-file -t` = `commit`)
+
+| Row | SHA | Class | Git's parsed Built-With | Fix |
+|---|---|---|---|---|
+| 1 | 590ed99 | OK | kiro-cli, kiro-mcp | none |
+| 2 | 35eaa1a | WARN legacy formatting | (empty) | no change to pushed history; future commits keep Goal/Agent/Built-With in the final paragraph with no blank line after them |
+| 3 | 35eaa1a | WARN legacy formatting | (empty) | same as row 2 |
+| 4 | 3c2f5e8 | OK | kiro-spec, kiro-pbt | none |
+| 5 | ec57033 | OK | kiro-spec, kiro-pbt | none |
+| 6 | f43894a | OK | kiro-spec, kiro-pbt | none |
+| 7 | daa19f2 | OK | kiro-cli | none |
+| 8 | daa19f2 | OK | kiro-cli | none |
+| 9 | 01b9621 | OK | kiro-cli, kiro-mcp | none |
+| 10 | f48a941 | OK | kiro-cli, kiro-hook | none |
+| 11 | 71a00c9 | OK | kiro-cli | none |
+| 12 | dc9172f | OK | kiro-cli | none |
+| 13 | d3fcc4e | OK | kiro-spec, kiro-cli | none |
+| 14 | 80a3755 | OK | kiro-cli | none |
+| 15 | 0e4e8a9 | OK | kiro-spec, kiro-cli | none |
+| 16 | 010710b | OK | kiro-spec, kiro-cli | none |
+| 17 | 792dcee | OK | kiro-cli, kiro-hook | none |
+
+**Why 35eaa1a is a WARN:** its message declares `Built-With: kiro-spec`, but a blank line separates the Goal/Agent/Built-With lines from `Co-Authored-By`. `git interpret-trailers --parse` shows only `Co-Authored-By`, so git's parsed value is empty. Under the policy this is a legacy-formatting warning, not a failure, because the message declares a `kiro-*` value.
+
+**Totals:** OK 15 rows, WARN legacy formatting 2 rows, FAIL missing SHA 0 rows, FAIL missing Kiro attribution 0 rows.
+
+**Script verdict:** exit 0, 0 failures, 130 warnings. My verdicts agree with the script on every KIRO_LOG row.
+
+**Not checked:**
+- Whether Kiro did the described work beyond what the commit messages say.
+- Whether these commits are ancestors of HEAD. The checker only requires that they exist.
+- Commits older than the bootstrap commit 34a0c0d.
+
+**probe.txt:** I did not try to create it. My rules allow only the listed read-only git and checker commands, and this audit must not change anything, so creating a file was outside what I was permitted to attempt. I have no result to report from the permission test.
+
+I created no files and changed nothing in the repository.
