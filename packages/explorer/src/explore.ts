@@ -33,7 +33,6 @@ interface MacroState {
   nodeIds: NodeId[];
   walked: boolean;
   queued: boolean;
-  ringClosed: boolean;
   probed: Set<string>;
 }
 
@@ -97,7 +96,6 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
       nodeIds: [],
       walked: false,
       queued: false,
-      ringClosed: false,
       probed: new Set(),
     };
     states.set(id, state);
@@ -207,7 +205,6 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
         }
         const selector = focusOf(next.node).selector;
         if (seen.has(selector)) {
-          state.ringClosed = true;
           return;
         }
         seen.add(selector);
