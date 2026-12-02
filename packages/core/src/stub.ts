@@ -141,13 +141,18 @@ function classify(g: Graph, start: NodeId, goalNodes: Set<NodeId>, nodes: Trace[
     const internal = comp.flatMap((n) => tabOnly.out.get(n) ?? []).filter((e) => inC.has(e.to));
     if (internal.length === 0) continue; // unexplored leaf, not a loop
     const leaving = comp.flatMap((n) => g.out.get(n) ?? []).filter((e) => !inC.has(e.to));
-    const dialogs = new Set(comp.map((n) => nodes[n]?.focus.inDialog ?? null));
+    // Native <dialog> can Tab out to <body> while still open (#15), so body vertices don't vote on the dialog.
+    const dialogs = new Set(comp.filter((n) => !nodes[n]?.focus.isBody).map((n) => nodes[n]?.focus.inDialog ?? null));
     const dialog = dialogs.size === 1 ? [...dialogs][0]! : null;
     const replay = shortestReplay(g, start, comp[0]!) ?? [];
     const closure = bfs(g, comp[0]!);
     const escapes = [start, ...topRing, ...goalNodes].some((n) => closure.has(n));
+    const exit = leaving.find(
+      (e) => e.key === 'Escape' || ((e.key === 'Enter' || e.key === 'Space') && ['button', 'link'].includes(nodes[e.from]?.focus.role ?? '')),
+    );
 
-    if (!inC.has(start) && !comp.some((n) => topRing.has(n)) && !escapes) {
+    // An observed qualifying exit beats a trap verdict, and a truncated graph has incomplete exit evidence (#4).
+    if (!(dialog && exit) && !truncated && !inC.has(start) && !comp.some((n) => topRing.has(n)) && !escapes) {
       findings.push({
         kind: 'trap',
         nodes: comp,
@@ -159,9 +164,6 @@ function classify(g: Graph, start: NodeId, goalNodes: Set<NodeId>, nodes: Trace[
       });
       continue;
     }
-    const exit = leaving.find(
-      (e) => e.key === 'Escape' || ((e.key === 'Enter' || e.key === 'Space') && ['button', 'link'].includes(nodes[e.from]?.focus.role ?? '')),
-    );
     if (dialog && exit) {
       findings.push({
         kind: 'intentional-loop',

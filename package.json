@@ -16,12 +16,13 @@
     "check:kiro": "node scripts/check-kiro.mjs",
     "check:schema": "node scripts/validate-traces.mjs",
     "verify:p0": "pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm check:contracts && pnpm check:kiro && pnpm check:schema",
-    "verify:p1": "pnpm verify:p0",
+    "verify:p1": "pnpm verify:p0 && pnpm test:e2e",
     "verify:p2": "pnpm verify:p1",
     "verify:p3": "pnpm verify:p2",
     "verify:p4": "pnpm verify:p3",
     "verify": "pnpm verify:p4",
-    "tabquest": "node packages/cli/dist/bin.js"
+    "tabquest": "node packages/cli/dist/bin.js",
+    "test:e2e": "pnpm -r --if-present test:e2e"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
