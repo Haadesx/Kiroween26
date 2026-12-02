@@ -15,8 +15,9 @@ seven stub scenarios survive as pinned fixtures in `packages/core/src/scenarios.
 `packages/core/src/expected.ts`, asserted by `packages/core/src/core.test.ts`.
 
 Two decisions sit around core rather than inside it. The explorer (`packages/explorer/src/explore.ts`)
-decides `truncated`, builds `goalNodes`, and post-filters two finding kinds (iframe-only traps and
-cross-document focus-lost); Requirement 14 and Requirement 15 record those boundaries. The canonical
+decides `truncated`, builds `goalNodes`, post-filters two finding kinds (iframe-only traps and
+cross-document focus-lost), and adds inconclusive `focus-lost` disclosures at iframe and shadow-root
+boundaries; Requirement 14 and Requirement 15 record those boundaries. The canonical
 trap definition is the GOAL.md trap Decision merged with #108 (recovery reachability).
 
 ## Glossary
@@ -159,8 +160,12 @@ an intentional loop, so that a good modal is never accused and the label is earn
    THEN the system SHALL report `intentional-loop` with `container` `d`.
 2. WHEN every qualifying exit lands on a node still inside `d`, or on `<body>` from which recovery is
    reachable only by re-entering the ring, THEN the system SHALL NOT report
-   `intentional-loop` for it. A blur is never named the exit ("names the real Escape exit when an
-   earlier activation only blurs back into the ring").
+   `intentional-loop` for it. A blur that can recover only by re-entering the ring is never named
+   the exit ("names the real Escape exit when an earlier activation only blurs back into the ring").
+   A blur to `<body>` is not disqualifying in itself: an `Escape` that lands on `<body>`, from which
+   a later `Tab` reaches a recovery position outside the ring without re-entering it, is the named
+   exit (Chromium `blur-modal` case of "keeps distinct body origins and escapes %s" in
+   `packages/explorer/src/explore.test.ts`).
 3. WHEN an `Enter`/`Space` toggle on a `button` inside the dialog only moves to another state of the
    same dialog, THEN the system SHALL NOT count it as an exit ("does not count a button toggle inside
    the same dialog as an exit").
@@ -342,9 +347,20 @@ that a limitation of the top-level recorder is not shown as a defect in the page
    explorer SHALL drop that finding, because the top-level recorder cannot tell two focus positions
    inside one iframe apart (`packages/explorer/src/explore.ts`, `explore`).
 2. WHEN a page contains an iframe, THEN the explorer SHALL keep the iframe focus observations in the
-   trace, and the trace SHALL contain no `trap` and no `focus-lost` finding for them. Covered by the
-   `iframe` case in `packages/explorer/src/explore.test.ts`.
-3. The system SHALL NOT claim to evaluate the contents of an iframe (Requirement 12.2); core itself
+   trace (including the `Tab` self-edge on the iframe), and the trace SHALL contain no `trap` for
+   them.
+3. WHEN a `Tab` or `Shift+Tab` leaves focus on the same element and that element is an iframe or a
+   shadow host (`focusBoundary` in `packages/explorer/src/explore.ts`, #109), THEN the explorer SHALL
+   stop that walk, set `truncated` to `true` (so core returns no `trap` and no `blocked`, and the CLI
+   exits `3` unless another finding blocks), and SHALL add one `focus-lost` finding on that node, with
+   `replay` the shortest path to it plus the crossing key, whose explanation begins "Exploration
+   stopped at an iframe boundary" or "Exploration stopped at a shadow-root boundary". This
+   `focus-lost` is a disclosure that the run is inconclusive, not a claim that focus was lost.
+   Covered by "stops at an iframe boundary without calling it a keyboard trap" and "reports
+   shadow-blur as inconclusive at the shadow-root boundary" in
+   `packages/explorer/src/explore.test.ts`. Retained iframe observations (14.2) do not replace these
+   boundary tests.
+4. The system SHALL NOT claim to evaluate the contents of an iframe (Requirement 12.2); core itself
    has no iframe logic and relies on the explorer for this boundary.
 
 ### Requirement 15: Core holds no mutable state and exposes one API object

@@ -69,7 +69,9 @@ indexes: that is how an inline goal (Haunted Settings' "Settings saved") becomes
 route to. The index must never be re-derived from a live page after the walk.
 
 After the queue drains (or a bound stops it) `explore` classifies with `core.classify`, then adjusts
-the result (`explore.ts`): it drops a `trap` whose nodes are all `iframe` focus positions, replaces
+the result (`explore.ts`): it drops a `trap` whose nodes are all `iframe` focus positions, adds an
+inconclusive `focus-lost` disclosure when a walk stopped at an iframe or shadow-root boundary
+(`focusBoundary`, #109; that walk also sets `truncated`), replaces
 core's `focus-lost` with only the same-document moves (`sameDocumentFocusLoss`), and folds one dialog
 ring that appears in several macro states into one finding (`dedupeDialogRings`, which also attaches
 the reverse-ring mismatch text). Finally `recordSteps` replays one representative path in a last fresh
@@ -273,8 +275,10 @@ core by `packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`; no
 level.
 
 **Property 12 — An iframe boundary never yields a trap.** For all traces: no `trap` finding consists
-only of `iframe` focus positions. Covered by `explore.test.ts` ("retains iframe focus observations
-without calling them a keyboard trap").
+only of `iframe` focus positions, and a walk that stops at an iframe or shadow-root boundary leaves
+`stats.truncated` true with one `focus-lost` disclosure on the boundary node. Covered by
+`explore.test.ts` ("stops at an iframe boundary without calling it a keyboard trap", "reports
+shadow-blur as inconclusive at the shadow-root boundary").
 
 **Property 13 — Focus loss needs a focused control and an unchanged document.** For all traces: every
 `focus-lost` node was reached by a same-document press from a non-body focus position; a navigation
@@ -327,8 +331,8 @@ because there is no start node to build a trace on. (Requirement 17.6.)
 - `ExplorationTimeout` (`reset.ts`) is a distinct type carrying the original cause. `explore` catches it
   during exploration and the representative replay and returns the trace with `truncated: true`; only a
   timeout while reading the initial state propagates. The CLI does not special-case it: any thrown error
-  becomes exit code 2 (`runCli` catch), and a truncated trace exits 0 or 1 by findings alone (a truncated
-  graph yields no `trap` or `blocked`, so it usually exits 0).
+  becomes exit code 2 (`runCli` catch). A truncated trace exits 1 if it still has a `trap` or
+  `blocked` finding and 3 (INCONCLUSIVE) otherwise, never 0 (`exitCodeFor`, #109).
 - Document swaps surface from `page.evaluate` as "Execution context was destroyed" / "Cannot find
   context with specified id" / "frame was detached". That one family is retried (≤ 4 attempts in total)
   after `waitForLoadState('domcontentloaded')`; every other error propagates unchanged.
@@ -397,6 +401,10 @@ Audited against `packages/explorer/src/**`, `packages/explorer/test/acceptance/*
   `<body>`; core's body-after-navigation `focus-lost` is replaced. New Requirement 11.5, Property 13.
 - **Truncation.** Added Requirement 11.2 and Property 11: truncation never yields `trap` or `blocked`.
   Also noted that a missed replay and any bound refusing new state both set `truncated`.
+- **Boundaries and exit 3 (#109, synced by Kiro in G-52 after review).** The explorer stops at an
+  iframe or shadow-root boundary, marks the run truncated and adds an inconclusive `focus-lost`
+  (Requirement 11.8, Property 12). The CLI exits 3 for a truncated run with no blocking finding
+  (Requirements 14.1-14.3, 14.7). The "exits by findings (0 or 1)" note above predates #109.
 - **Dialog ring folding.** Added Requirement 11.4 (`dedupeDialogRings`); the spec was silent.
 - **Representative steps.** Documented the real path order (completed, trap plus lap plus Escape, loop
   plus Escape, blocked) and the `t` field (Requirement 7.2/7.3).

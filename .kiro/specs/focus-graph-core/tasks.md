@@ -85,8 +85,8 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
 - [x] 10. Shipped work not in the original plan
   - [x] 10.1 Qualifying exits apply to every ring, not only dialog rings, in `packages/core/src/classify.ts`; covered by `packages/core/src/exits.test.ts` (fix for fragmented page rings reported as false traps)
     _Requirements: 4.2, 5.6_
-  - [x] 10.2 Explorer drops a `trap` whose nodes are all `iframe` and keeps iframe focus observations, in `packages/explorer/src/explore.ts`; covered by the `iframe` case in `packages/explorer/src/explore.test.ts`
-    _Requirements: 14.1, 14.2, 14.3_
+  - [x] 10.2 Explorer drops a `trap` whose nodes are all `iframe` and keeps iframe focus observations, in `packages/explorer/src/explore.ts`; at an iframe or shadow-root boundary it stops the walk, marks the run truncated and adds an inconclusive `focus-lost` (`focusBoundary`, #109); covered by "stops at an iframe boundary without calling it a keyboard trap" and "reports shadow-blur as inconclusive at the shadow-root boundary" in `packages/explorer/src/explore.test.ts`
+    _Requirements: 14.1, 14.2, 14.3, 14.4_
   - [x] 10.3 Explorer narrows core's `focus-lost` to same-document losses from a focused control and rewrites the replay (`sameDocumentFocusLoss`, `addEdge`); covered by the `variant-loop` and `same-document` cases in `packages/explorer/src/explore.test.ts`
     _Requirements: 8.4_
   - [x] 10.4 Explorer makes the goal flag part of a focus position's identity so an inline goal gets its own node and replay; covered by the `inline-goal` case in `packages/explorer/src/explore.test.ts`
@@ -112,7 +112,7 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
 - [x] 11. Recovery-reachability trap definition (G-20, #108, shipped by `hades-codex`; spec text synced by Kiro in G-52)
   - [x] 11.1 `classify.ts`: page-level Tab boundaries plus reachable goals are the recovery positions; `canRecover` is their reverse all-key closure; trap ⇔ not truncated ∧ the ring cannot recover. No `start`, first-Tab or initial-position exemption _(G-20)_
     _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
-  - [x] 11.2 `intentional-loop` only for a single-dialog ring whose qualifying exit reaches recovery without re-entering the ring (`recoversOutside`); a blur is never the named exit _(G-20)_
+  - [x] 11.2 `intentional-loop` only for a single-dialog ring whose qualifying exit reaches recovery without re-entering the ring (`recoversOutside`); a blur that can recover only by re-entering the ring is never the named exit, while an `Escape` to `<body>` whose later `Tab` recovers outside the ring is (Chromium `blur-modal` case) _(G-20)_
     _Requirements: 5.1, 5.2, 5.3, 5.5, 5.6_
   - [x] 11.3 `blocked` explanation states the tested-key scope, the reachable count and any arrow-key roles reached _(G-20)_
     _Requirements: 8.1_

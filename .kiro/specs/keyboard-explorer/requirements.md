@@ -83,7 +83,7 @@ every run, so that node IDs and findings are reproducible.
 
 1. WHEN `snapshotFocus` runs, THE Recorder SHALL return the focused element's selector, role,
    accessible name, tag, enclosing dialog name, rect, `visibleFocus` and `isBody` as a `FocusSnapshot`.
-2. THE Recorder SHALL choose a selector in this order: `#id`, `[data-testid="ΓÇª"]`, `role=ΓÇª[name="ΓÇª"]`
+2. THE Recorder SHALL choose a selector in this order: `#id`, `[data-testid="…"]`, `role=…[name="…"]`
    when exactly one element has that role and name, then an `nth-of-type` path from `body`, and SHALL
    keep a candidate only if it resolves back to exactly the focused element.
 3. WHEN the active element is the document body or document element, THE Recorder SHALL return the
@@ -144,7 +144,7 @@ its limits, so that a partial run is never shown as a verdict.
 2. WHEN the Tab ring is walked and `Shift+Tab` is in `task.keys`, THE Explorer SHALL walk `Shift+Tab`
    from the same entry focus in its own fresh context, record those presses as `Shift+Tab` edges and
    compare each landing with the node that the Tab ring predicts, and SHALL append
-   `Reverse-ring mismatch: ΓÇª` to the `explanation` of each `trap` or `intentional-loop` finding whose
+   `Reverse-ring mismatch: …` to the `explanation` of each `trap` or `intentional-loop` finding whose
    ring contains the mismatching node.
 3. WHEN probing `Enter`, `Space` or `Escape` from a focus position, THE Explorer SHALL open one fresh
    context per key, replay the known shortest key prefix, confirm the replay landed on the source node,
@@ -193,7 +193,7 @@ neither flaky nor slow.
 
 Implemented in `packages/explorer/src/recorder/index.ts` (`stabilize`, `retryOnDocumentSwap`,
 `MAX_DOCUMENT_SWAPS`). Covered by `packages/explorer/src/recorder/recorder.test.ts` ("recovers when
-the pressed key navigatesΓÇª", "still propagates failures that are not document swaps"). Review:
+the pressed key navigates…", "still propagates failures that are not document swaps"). Review:
 `packages/explorer/test/acceptance/run.mjs` polls the fixture server at 100 ms intervals with
 `setTimeout`; see Open questions in `design.md`.
 
@@ -258,7 +258,7 @@ golden traces can be committed.
 
 Implemented in `packages/explorer/src/writeTrace.ts` and `packages/explorer/src/explore.ts`
 (`recordSteps`, `representativePath`, the return statement). Covered by
-`packages/explorer/src/explore.test.ts` (`writeTrace` block, "is reproducible: 5 runsΓÇª", step-index and
+`packages/explorer/src/explore.test.ts` (`writeTrace` block, "is reproducible: 5 runs…", step-index and
 step-node assertions), `packages/explorer/test/acceptance/at4-determinism.test.ts` (5 runs for each of
 cursed-checkout, haunted-settings, cursed-checkout-fixed, asserting not truncated) and
 `.github/workflows/golden.yml` (`pnpm check:schema`, `check-traces.mjs`, `stable-trace.mjs`). No
@@ -303,8 +303,8 @@ fix the page or the task.
 
 Implemented in `packages/explorer/src/recorder/index.ts`, `packages/explorer/src/reset.ts`
 (`ExplorationTimeout`) and `packages/explorer/src/explore.ts` (`probeMacro`, initial-state guard).
-Covered by `packages/explorer/src/recorder/recorder.test.ts` ("still propagates failuresΓÇª") and
-`packages/explorer/src/explore.test.ts` ("returns a partial traceΓÇª"). Initial-state timeouts and
+Covered by `packages/explorer/src/recorder/recorder.test.ts` ("still propagates failures…") and
+`packages/explorer/src/explore.test.ts` ("returns a partial trace…"). Initial-state timeouts and
 non-timeout probe errors have no test.
 
 ### Requirement 10: Testability
@@ -364,13 +364,20 @@ trust each one.
    control's selector as a hint (`__tqBodyOrigin` in `recorder/page-runtime.ts`), and THE Explorer
    SHALL test the allowed `Tab` directions from newly reached navigation entries (`walkNavigation`)
    before treating missing navigation as evidence.
+8. WHEN a `Tab` or `Shift+Tab` leaves focus on the same element and that element is an iframe or a
+   shadow host (`focusBoundary`), THE Explorer SHALL stop that walk, set `stats.truncated` to true and
+   add one `focus-lost` finding on that node, with `replay` the shortest path to it plus the crossing
+   key, whose explanation begins "Exploration stopped at an iframe boundary" or "Exploration stopped
+   at a shadow-root boundary". The finding discloses an inconclusive run; it does not claim focus was
+   lost (#109, focus-graph-core Requirement 14.3).
 
 Implemented in `packages/explorer/src/explore.ts` (`dedupeDialogRings`, `sameDocumentFocusLoss`,
 the iframe filter in `rawFindings`, `addEdge`'s `sameDocumentEdges`). Covered by
 `packages/explorer/src/explore.test.ts` ("reports one trap with a complete replay when the same dialog
 opens over two page states", "reports one escapable loop and keeps same-page focus loss separate from
-navigation", "keeps focus loss when a same-document route change moves focus to the body", "retains
-iframe focus observations without calling them a keyboard trap") and, for truncation, in
+navigation", "keeps focus loss when a same-document route change moves focus to the body", "stops at
+an iframe boundary without calling it a keyboard trap", "reports shadow-blur as inconclusive at the
+shadow-root boundary") and, for truncation, in
 `packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`, and at explorer level by
 `test/acceptance/bounds.test.ts` (Requirement 17). The ambiguity rule (11.6) is covered by
 `explore.test.ts` ("marks untested routes through body inconclusive on %s").
@@ -395,8 +402,10 @@ shows, so that the demo is true.
    `stats.truncated` false.
 4. WHEN a named dialog ring has an `Escape`, or an `Enter`/`Space` on a button or link, that reaches
    page-level focus or the goal without re-entering the ring, THE Explorer SHALL report
-   `intentional-loop`, not `trap`. A qualifying exit that only blurs to `<body>` or leads to a dead
-   end does not qualify (focus-graph-core Requirements 4.4 and 5.2).
+   `intentional-loop`, not `trap`. A qualifying exit that blurs to `<body>` and can recover only by
+   re-entering the ring, or that leads to a dead end, does not qualify. An `Escape` that blurs to
+   `<body>`, from which a later `Tab` recovers outside the ring, does (Chromium `blur-modal`;
+   focus-graph-core Requirements 4.4 and 5.2).
 
 Implemented by `packages/explorer/src/explore.ts` with `packages/core/src/classify.ts`. Covered by
 `packages/explorer/test/acceptance/at1-cursed-trap.test.ts`, `at2-haunted-settings.test.ts`,
@@ -445,24 +454,27 @@ exit codes, so that a pipeline can gate on keyboard traps.
 
 1. WHEN `tabquest explore <task.json>` finishes, THE CLI SHALL print task, URL, stats and findings to
    standard error, print the trace JSON to standard output unless `--out` is given, otherwise write it
-   via `writeTrace` with parent directories created, and exit `0` or `1`.
-2. THE CLI SHALL exit `1` WHEN the findings contain a `trap` or `blocked` finding, `0` otherwise, and
-   `2` WHEN a usage error or a crash occurs.
+   via `writeTrace` with parent directories created, and exit by Requirement 14.2.
+2. THE CLI SHALL exit `1` WHEN the findings contain a `trap` or `blocked` finding, `3` WHEN they do
+   not and `stats.truncated` is true (printing "INCONCLUSIVE" to standard error), `0` otherwise, and
+   `2` WHEN a usage error or a crash occurs (`exitCodeFor` in `packages/cli/src/traces.ts`, #109).
 3. WHEN `tabquest replay <trace|dir>` runs, THE CLI SHALL re-explore each trace's task, print a diff of
    node set, edge set, findings and step order (ignoring `recordedAt`, `stats.ms`, `steps[].t`), and
-   exit `1` WHEN `--fail-on-diff` is set and any trace differs or any fresh run has a `trap` or
-   `blocked` finding, otherwise `0`.
+   exit `1` WHEN any fresh run has a `trap` or `blocked` finding or `--fail-on-diff` is set and any
+   trace differs, otherwise `3` WHEN any fresh run is truncated, otherwise `0`.
 4. WHEN `tabquest codegen <trace> --out <dir>` runs, THE CLI SHALL write `<dir>/<task-id>.spec.ts`, report
    test and comment counts on standard error, warn when the spec only holds a placeholder, and exit `0`.
 5. THE CLI SHALL take the base URL from `--base` (alias `--base-url`), else `TABQUEST_BASE_URL`, else
    `http://localhost:4173/`.
 6. THE CLI SHALL be the only package that writes to `process.stdout` and `process.stderr`
    (`packages/cli/src/bin.ts`).
-7. WHEN `explore` returns a truncated trace, THE CLI SHALL still exit by findings only; callers that need
-   a truncated gate use `stats.truncated` (`.github/workflows/action-dogfood.yml` `truncated-gate`).
+7. WHEN `explore` returns a truncated trace with a `trap` or `blocked` finding, THE CLI SHALL exit `1`,
+   not `3`; a truncated trace is never reported as clean (exit `0`).
 
 Implemented in `packages/cli/src/{cli,commands,traces,url,engine,bin}.ts`. Covered by
-`packages/cli/src/cli.test.ts` (exit codes 1, 0, 2, 2 on usage errors) and `packages/cli/src/url.test.ts`.
+`packages/cli/src/cli.test.ts` (exit codes 1, 0, 2, 2 on usage errors; "exits 3 and prints
+INCONCLUSIVE when the run was truncated with no blocking finding"; "exits 1, not 3, when a truncated
+run already found a trap") and `packages/cli/src/url.test.ts`.
 `replay`, `diff.ts` and `codegen` command output have no test in `packages/cli/src`.
 
 ### Requirement 15: Task files

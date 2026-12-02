@@ -279,7 +279,9 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
   `<body>` and rewrites the replay (new 8.4). This is the "needs a focused control" rule; it lives in
   the explorer, not core.
 - **Iframe boundary** (new Requirement 14). Core has no iframe logic. The explorer drops a trap whose
-  nodes are all `iframe` and the iframe test asserts no trap and no focus-lost. Requirement 12.2
+  nodes are all `iframe`. After #109 the explorer also stops a walk when `Tab`/`Shift+Tab` stays on
+  an iframe or shadow host, marks the run truncated and adds an inconclusive `focus-lost` disclosure
+  (14.3); the iframe test asserts no trap and that disclosure. Requirement 12.2
   cross-references it.
 - **SCC order.** Components come out in reverse topological order from sorted roots (3.4); the
   design's "partition invariant under shuffle" property for `scc` is not tested.
