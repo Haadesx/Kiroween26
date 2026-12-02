@@ -82,6 +82,10 @@ test('judge first 10s: the paused state still answers the keyboard', async ({ pa
 
 test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe clean in motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // The replay clock is what this test is about, so drive it with Playwright's fake clock instead
+  // of sleeping: paused from the first frame, it only moves when the test advances it.
+  await page.clock.install({ time: new Date('2026-12-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-01T00:00:01Z'));
   await gotoApp(page);
 
   // Tab order is unchanged by the autoplay: the skip link is still the first stop.
@@ -93,13 +97,29 @@ test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe cl
   await toggle.focus();
   await expect(toggle).toHaveText(/Pause/);
   const startedAt = await currentStepNumber(page);
-  await page.waitForTimeout(2200); // at least two ticks of the 900 ms clock
+  // Two ticks of the 900 ms step timer. Advance in 100 ms slices so no slice can fire more than
+  // one tick, and stop on the first slice where the cursor has moved two steps.
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(100);
+        return currentStepNumber(page);
+      },
+      { message: 'the cursor must advance two steps on two ticks of the replay clock', intervals: [20] },
+    )
+    .toBe(startedAt + 2);
   await expect(toggle).toBeFocused();
 
   // The scan happens while the replay is genuinely running, not after it has been stopped.
   await expect(toggle).toHaveText(/Pause/);
-  expect(await currentStepNumber(page), 'the cursor must have advanced before the scan').toBeGreaterThan(startedAt);
+  // axe-core does not finish its scan on a paused fake clock, so let time flow for the scan only.
+  // From here the replay needs at least two more 900 ms ticks to reach its last step and stop.
+  await page.clock.resume();
   const inMotion = await seriousViolations(page);
+  // Freeze the clock again so the pause below is pressed on a still page, and check the scan
+  // finished before the replay reached its last step.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  await expect(toggle, 'the replay must still be playing when the scan ends').toHaveText(/Pause/);
   expect(inMotion, `Serious/critical axe violations while the replay is in motion:\n${inMotion.join('\n')}`).toEqual(
     [],
   );
@@ -108,6 +128,17 @@ test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe cl
   await page.keyboard.press(' ');
   await expect(toggle).toHaveText(/Summon/);
   const frozen = await currentStepNumber(page);
-  await page.waitForTimeout(1500);
-  expect(await currentStepNumber(page)).toBe(frozen);
+  // Two full ticks' worth of replay time pass on the fake clock; a paused replay must ignore them.
+  await page.clock.runFor(1800);
+  // A tick that did fire would commit in React's next scheduler task (a MessageChannel message,
+  // which the fake clock does not control); queue one behind it so the read below sees it.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => done();
+        channel.port2.postMessage(null);
+      }),
+  );
+  expect(await currentStepNumber(page), 'a paused replay must not advance').toBe(frozen);
 });
