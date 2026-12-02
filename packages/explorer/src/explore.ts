@@ -338,6 +338,29 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return findings;
   }
 
+  function dedupeTraps(findings: Finding[]): Finding[] {
+    const output: Finding[] = [];
+    const byDialog = new Map<string, number>();
+    for (const finding of findings) {
+      if (finding.kind === 'trap' && finding.container !== null) {
+        const entries = finding.nodes.map((node) => nodes.get(node)!);
+        const urls = new Set(entries.map((entry) => macros.get(entry.macro)!.url));
+        if (urls.size === 1) {
+          const controls = entries.map(({ focus }) => JSON.stringify([focus.selector, focus.role, focus.name])).sort();
+          const key = JSON.stringify([[...urls][0], finding.container, controls]);
+          const index = byDialog.get(key);
+          if (index !== undefined) {
+            if (finding.replay.length < output[index]!.replay.length) output[index] = finding;
+            continue;
+          }
+          byDialog.set(key, output.length);
+        }
+      }
+      output.push(finding);
+    }
+    return output;
+  }
+
   function tabCycleFrom(start: NodeId): Key[] {
     const next = new Map<NodeId, NodeId>();
     for (const edge of edges) {
@@ -427,7 +450,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const findings = attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated));
+  const findings = dedupeTraps(attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated)));
   const steps = await recordSteps(findings);
 
   const stats = {
