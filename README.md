@@ -22,10 +22,14 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
 4. Switch to **Haunted Settings**. The same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap.
 5. Press **Try it yourself** to open the fixture in a new tab and walk into the trap with your own keyboard. axe still passes it.
-6. Press **Export test** to download the `@playwright/test` file generated for this trace, and open **Possess the wisp** to embed the same shop and watch your own keyboard trail build up in a live list.
+6. Press **Export test** to download the `@playwright/test` file generated for this trace.
 7. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
 
 The same walkthrough sits inside the app behind a "For judges: 60-second tour" disclosure, so the page guides itself.
+
+**Also in the submission build, not on the deployed site yet:** a **Possess the wisp** panel that embeds the same shop and
+renders your own keyboard trail live (Shift+Escape leaves it even from inside the trap), and one control in the cursed
+cart with no visible focus indicator.
 
 The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. Until CI has published a task's trace, that task says "Not recorded yet", and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
 
@@ -100,8 +104,6 @@ graph LR
 | Hollow Hunters Supply — Haunted Settings | `/haunted-settings/` | axe: 0 violations | `intentional-loop`: Escape closes and restores focus |
 
 All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web fonts.
-The cursed cart also carries one real checkbox with **no visible focus indicator** (`outline: none`), so the fixture
-exercises the one thing a recorder sees and axe never does: focus that lands somewhere invisible.
 
 ## How Kiro was used
 
@@ -122,7 +124,8 @@ We would rather say that than imply work Kiro did not do.
 
 ## What we have verified
 
-Against the three fixtures on this machine, driven by `tabquest explore`:
+Against the three fixtures on this machine, driven by `tabquest explore` (AT1–AT4 evidence is tracked in
+[#17](https://github.com/Haadesx/Kiroween26/issues/17)):
 
 | Task | Result |
 |---|---|
