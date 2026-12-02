@@ -159,6 +159,17 @@ preview.stderr.on('data', (chunk) => {
   process.stderr.write(chunk);
 });
 
+// The preview is detached, so Ctrl-C or a CI cancel must take its process group
+// with us; otherwise Vite keeps the port and the next run fails to bind.
+const shutdown = (code) => {
+  void (async () => {
+    await stopPreview(preview);
+    process.exit(code);
+  })();
+};
+process.once('SIGINT', () => shutdown(130));
+process.once('SIGTERM', () => shutdown(143));
+
 try {
   await waitForServer(preview, () => serverLog);
   console.log(`dogfood: ${BASE} is serving apps/web/dist`);
