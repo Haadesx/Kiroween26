@@ -44,7 +44,7 @@ jobs:
 ```
 
 - Replace `<ref>` with a tag or a commit SHA. Pin it; do not leave it on a moving branch.
-- `tasks` is one or more globs relative to the workspace, separated by spaces or newlines. `**` works. A glob that matches nothing fails the step. A path that does not exist also fails the step.
+- `tasks` is one or more globs relative to the workspace, separated by spaces or newlines. `**` works. The action expands every pattern at once with Bash `nullglob` and checks the combined result. A wildcard that matches nothing is silently dropped, so if one pattern matches and another matches nothing, the step still runs and can pass without the second pattern's tasks. The step fails for "no task files matched" only when the whole input matches zero files. A listed literal path (no wildcard) that does not exist is not dropped: it becomes an error row (exit 2) and fails the step. If every critical task file must be enforced, list each one as a literal path instead of a wildcard.
 - `base-url` is the URL each task's `startUrl` is resolved under.
 - `fail-on` is a comma-separated list of finding kinds that fail the step. Allowed kinds: `trap`, `blocked`, `intentional-loop`, `completed`, `focus-lost`. The default is `trap,blocked`. An unknown kind is an error, so a typo cannot turn the gate off.
 - Optional: `output-dir` (default `tabquest-results`) and `artifact-name` (default `tabquest-results`). If the workflow uses the action more than once, give each use its own `artifact-name` (and its own `output-dir`).
