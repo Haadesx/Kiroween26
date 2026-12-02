@@ -33,7 +33,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-04 · claude · hades-claude-orch · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts` → `types.ts` (sha 3348fc16), `schema/trace.v1.json`, `stub.ts` + `traces/sample/cursed.sample.trace.json`
 - [x] G-05 · claude · hades-claude-orch · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP) → `opencode debug agents` lists `tabquest-worker`
 - [~] G-06 · claude · hades-ds-wp8-ci · wp/wp8-ci · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
-- [~] G-07 · claude · hades-ds-wp0-docs · wp/wp0-docs · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol)
+- [x] G-07 · claude · hades-ds-wp0-docs · wp/wp0-docs · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol) → PR #35 (Codex APPROVE 2ce98ea), CONTRACT-VERBATIM guarded by `check:contracts`
 - [ ] G-08 · kiro · teammate · kiro/steering · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
 - [ ] G-09 · kiro · teammate · kiro/specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
 
@@ -72,6 +72,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 ## Decisions
 <!-- Claude appends: date · decision · why · who approved -->
 - 2026-12-02 · `hades-codex` (Codex) joins as senior engineer + independent reviewer; owns G-20 (moved from wp4-explorer), AT4 and G-23 (moved from claude lane); every PR into `dev` needs its review · user wants an independent reviewer and the hardest engine work off the DeepSeek tier · Hades
+- 2026-12-02 · Don't block on the Kiro lane: build the whole product now; the stub core (`packages/core/src/stub.ts`) stays a complete working fallback until Kiro's core lands (G-15/G-16). Non-Kiro agents still never write `.kiro/steering|specs|hooks|agents` (disqualification risk) · Hades
 - 2026-12-02 · Up to 10 concurrent DeepSeek workers (was 4), spawned in batches of 4; orchestrator delegates instead of implementing · speed · Hades
 - 2026-12-02 · `tasks/*.task.json` `startUrl` is a path (e.g. `/cursed-checkout/`) resolved against a base URL the CLI takes, so one task works locally, in CI and on Pages · avoids per-environment task files · hades-claude-orch
 - 2026-12-02 · `Trace.steps[].i` is 1-based (UI shows "Step i") · matches the demo script wording · hades-claude-orch
