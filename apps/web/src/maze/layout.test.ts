@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Edge, NodeId, Trace } from '@tabquest/core';
-import { findStartNode, layoutMaze, nodeAtStep, orderMacros, ringOrder, ROOM_PAD, trailNodes } from './layout';
+import { BADGE_H, findStartNode, layoutMaze, nodeAtStep, orderMacros, ringOrder, ROOM_PAD, trailNodes } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
@@ -172,7 +172,9 @@ describe('layout helpers', () => {
     const edges: Edge[] = [];
     for (let macro = 0; macro < 8; macro += 1) {
       const id = `m${macro}`;
-      macros[id] = { url: '/', openDialogs: [], expanded: [], focusableHash: id };
+      // Distinct URLs keep these eight macros as eight rooms; the grouping tests below cover the
+      // case where they share a screen.
+      macros[id] = { url: `/screen-${macro}/`, openDialogs: [], expanded: [], focusableHash: id };
       for (let index = 0; index < 3; index += 1) {
         nodes[`${id}#${index}`] = node(id, index, `Control ${macro}.${index}`);
         if (index > 0) edges.push({ from: `${id}#${index - 1}`, key: 'Tab', to: `${id}#${index}` });
@@ -193,8 +195,233 @@ describe('layout helpers', () => {
         expect(apart).toBe(true);
       }
     }
-    // The grid stays wide rather than tall so it fits a 1280×720 pane; the viewBox scales it down.
+    // Eight rooms stay a three-column grid; the pane scrolls vertically rather than shrinking the
+    // type, so a tall drawing is acceptable and only the column count has to stay sane.
+    expect(layout.rooms).toHaveLength(8);
     expect(layout.width).toBeLessThan(1700);
-    expect(layout.height).toBeLessThan(1200);
+    expect(layout.height).toBeLessThan(2400);
+  });
+});
+
+/** A trace shaped like a real recording: one screen, several macros (focusable-set changes). */
+function groupedTrace(options: {
+  url: string;
+  dialog: string | null;
+  variants: number;
+  nodesPerVariant: number;
+  stepsInVariant?: number[];
+}): Trace {
+  const { url, dialog, variants, nodesPerVariant, stepsInVariant = [0] } = options;
+  const nodes: Trace['nodes'] = {};
+  const macros: Trace['macros'] = {};
+  const edges: Edge[] = [];
+  const steps: Trace['steps'] = [];
+  for (let variant = 0; variant < variants; variant += 1) {
+    const macro = `v${variant}`;
+    macros[macro] = { url, openDialogs: dialog === null ? [] : [dialog], expanded: [], focusableHash: `${macro}-hash` };
+    for (let index = 0; index < nodesPerVariant; index += 1) {
+      const node = `${macro}#${index}`;
+      nodes[node] = {
+        macro,
+        focus: {
+          selector: `#${macro}-${index}`,
+          role: 'button',
+          name: `Control ${variant}.${index}`,
+          tag: 'button',
+          inDialog: dialog,
+          rect: null,
+          visibleFocus: true,
+          isBody: false,
+        },
+      };
+      if (index > 0) edges.push({ from: `${macro}#${index - 1}`, key: 'Tab', to: node });
+    }
+    edges.push({ from: `${macro}#${nodesPerVariant - 1}`, key: 'Tab', to: `${macro}#0` });
+  }
+  stepsInVariant.forEach((variant, order) => {
+    steps.push({ i: order + 1, key: 'Tab', node: `v${variant}#0`, t: order * 100 });
+  });
+  return makeTrace({ nodes, macros, edges, steps });
+}
+
+describe('scaling to real recorded traces', () => {
+  it('groups macros that share a URL and the same dialog into one room of variant rings', () => {
+    const trace = groupedTrace({ url: '/checkout/', dialog: 'Join the Coven', variants: 4, nodesPerVariant: 3 });
+    const layout = layoutMaze(trace);
+
+    expect(layout.rooms).toHaveLength(1);
+    const room = layout.rooms[0];
+    expect(room?.label).toBe('Join the Coven');
+    // One visited variant plus one filler is drawn; the other two are folded.
+    expect(room?.variants).toHaveLength(2);
+    expect(room?.hiddenVariants).toBe(2);
+    expect(room?.hiddenNodes).toBe(6);
+    expect(room?.variants[0]?.visited).toBe(true);
+    expect(room?.variants[1]?.visited).toBe(false);
+    expect(layout.foldedVariants).toBe(2);
+  });
+
+  it('keeps every replay step on a drawn tile even when the room has many variants', () => {
+    const trace = groupedTrace({
+      url: '/checkout/?fixed=1',
+      dialog: null,
+      variants: 8,
+      nodesPerVariant: 4,
+      stepsInVariant: [0, 2, 5, 7],
+    });
+    const layout = layoutMaze(trace);
+
+    expect(layout.rooms).toHaveLength(1);
+    expect(layout.rooms[0]?.variants).toHaveLength(4);
+    expect(layout.rooms[0]?.hiddenVariants).toBe(4);
+    for (const step of trace.steps) {
+      expect(layout.tiles.has(step.node), `step ${step.i} node ${step.node} must have a tile`).toBe(true);
+      expect(nodeAtStep(trace, step.i)).toBe(step.node);
+    }
+  });
+
+  it('is deterministic across renders for a grouped trace', () => {
+    const trace = groupedTrace({
+      url: '/checkout/',
+      dialog: 'Join the Coven',
+      variants: 5,
+      nodesPerVariant: 4,
+      stepsInVariant: [0, 3],
+    });
+    const first = layoutMaze(trace);
+    const second = layoutMaze(structuredClone(trace));
+
+    expect([...second.tiles.entries()]).toEqual([...first.tiles.entries()]);
+    expect(second.rooms.map((room) => room.macro)).toEqual(first.rooms.map((room) => room.macro));
+    expect(second.width).toBe(first.width);
+    expect(second.height).toBe(first.height);
+  });
+
+  it('folds identical findings in one room into a single counted marker', () => {
+    const trace = groupedTrace({
+      url: '/checkout/?fixed=1',
+      dialog: 'Join the Coven',
+      variants: 3,
+      nodesPerVariant: 3,
+      stepsInVariant: [0, 1],
+    });
+    const looped: Trace = {
+      ...trace,
+      findings: [0, 1, 2].map((index) => ({
+        kind: 'intentional-loop' as const,
+        nodes: [`v${index}#0`],
+        container: 'Join the Coven',
+        replay: [],
+        explanation: 'loop',
+      })),
+    };
+    const layout = layoutMaze(looped);
+    const markers = layout.markers.filter((marker) => marker.kind === 'intentional-loop');
+
+    // v0 and v1 are drawn so the ward can wrap a real ring; all three findings still count as one.
+    expect(markers).toHaveLength(1);
+    expect(markers[0]?.count).toBe(3);
+    expect(markers[0]?.label).toContain('×3');
+    expect(markers[0]?.title).toContain('3 warded loops');
+    expect(layout.summary).toContain('3 warded loops');
+  });
+
+  it('connects two variants of the same room when a key changes the focusable set', () => {
+    const trace = groupedTrace({
+      url: '/checkout/',
+      dialog: null,
+      variants: 2,
+      nodesPerVariant: 3,
+      stepsInVariant: [0, 1],
+    });
+    const withEnter: Trace = {
+      ...trace,
+      edges: [...trace.edges, { from: 'v0#0', key: 'Enter', to: 'v1#0' }],
+    };
+    const layout = layoutMaze(withEnter);
+    const room = layout.rooms[0];
+
+    expect(room?.variants).toHaveLength(2);
+    expect(layout.connectors).toHaveLength(1);
+    expect(layout.connectors[0]?.from).toBe('v0#0');
+    expect(layout.connectors[0]?.to).toBe('v1#0');
+    expect(layout.connectors[0]?.title).toContain('Enter');
+  });
+
+  it('keeps every badge and the folded row clear of the tiles in a multi-variant room', () => {
+    const trace = groupedTrace({
+      url: '/checkout/',
+      dialog: null,
+      variants: 4,
+      nodesPerVariant: 5,
+      stepsInVariant: [0, 1],
+    });
+    const looped: Trace = {
+      ...trace,
+      findings: [
+        {
+          kind: 'intentional-loop',
+          nodes: ['v0#0', 'v0#1'],
+          container: null,
+          replay: [],
+          explanation: 'loop',
+        },
+      ],
+    };
+    const layout = layoutMaze(looped);
+    const room = layout.rooms[0];
+    expect(room).toBeDefined();
+    if (room === undefined) return;
+
+    const tileBottom = Math.max(...room.tiles.map((tile) => tile.y + tile.h));
+    const markers = layout.markers.filter((marker) => marker.room === room.macro);
+    const foldedTop = room.y + room.h - ROOM_PAD - BADGE_H + 2;
+
+    for (const marker of markers) {
+      expect(marker.y, 'a badge must start below the last tile').toBeGreaterThanOrEqual(tileBottom);
+    }
+    expect(foldedTop).toBeGreaterThanOrEqual(tileBottom);
+    expect(room.y + room.h).toBeGreaterThan(foldedTop);
+  });
+
+  it('stays deterministic and fast: 100 nodes in under 50 ms', () => {
+    const nodes: Trace['nodes'] = {};
+    const macros: Trace['macros'] = {};
+    const edges: Edge[] = [];
+    for (let macro = 0; macro < 20; macro += 1) {
+      const id = `m${macro % 5}`;
+      macros[id] = {
+        url: `/screen-${macro % 3}/`,
+        openDialogs: macro % 2 === 0 ? ['Join the Coven'] : [],
+        expanded: [],
+        focusableHash: `${id}-${macro}`,
+      };
+      for (let index = 0; index < 5; index += 1) {
+        const node = `${id}-${macro}#${index}`;
+        nodes[node] = {
+          macro: `${id}-${macro}`,
+          focus: {
+            selector: `#${node}`,
+            role: 'button',
+            name: `Control ${macro}.${index}`,
+            tag: 'button',
+            inDialog: null,
+            rect: null,
+            visibleFocus: true,
+            isBody: false,
+          },
+        };
+        if (index > 0) edges.push({ from: `${id}-${macro}#${index - 1}`, key: 'Tab', to: node });
+      }
+    }
+    const trace = makeTrace({ nodes, macros, edges });
+    expect(Object.keys(trace.nodes)).toHaveLength(100);
+
+    const started = performance.now();
+    const layout = layoutMaze(trace);
+    const elapsed = performance.now() - started;
+
+    expect(layout.tiles.size).toBeGreaterThan(0);
+    expect(elapsed, `layoutMaze took ${elapsed.toFixed(1)} ms for 100 nodes`).toBeLessThan(50);
   });
 });
