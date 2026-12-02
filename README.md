@@ -137,8 +137,9 @@ We would rather say that than imply work Kiro did not do.
 
 A two-person team, each running several coding agents. Claude Code (Opus) acted as orchestrator, architect, integrator
 and final reviewer. OpenCode workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex
-acted as senior engineer and independent reviewer: it built the two-level explorer, the determinism work and the
-golden-trace CI. Every pull request into `dev` is meant to pass its review, but Codex was offline for part of the build
+acted as senior engineer and independent reviewer: it designed the two-level explorer and the determinism and
+acceptance criteria, and wrote the follow-up fixes. The explorer, the AT1–AT4 harness and the golden-trace CI were
+implemented by DeepSeek workers (`hades-ds-explorer-at` for the G-20/G-23 work) against that design. Every pull request into `dev` is meant to pass its review, but Codex was offline for part of the build
 window, so pull requests #38–#47 were merged under the documented exception in `GOAL.md` — ds-review PASS plus a green
 integrated `verify:p1`, labelled `codex-review-pending`, with Codex reviewing them after merge and its findings becoming
 fix items. The Kiro steering files and specs were authored by those agents in Kiro's own formats, as disclosed above.

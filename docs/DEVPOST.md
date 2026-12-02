@@ -31,9 +31,11 @@ position, builds a graph of where each key sends you, and classifies what it fin
 The web UI replays a recorded trace as a haunted maze of rooms and corridors: a will-o'-the-wisp marks the current focus,
 a trap is a blood-red room with a "No keyboard exit" sigil, an escapable loop is a purple ward, a blocked goal is a
 tombstone. Everything the maze shows is also a text trace ("Escape → focus stays on 'Email' textbox in dialog
-'Join the Coven'"), announced in a live region, with the same information available to a screen reader. The CLI exports
-any finding as a deterministic `@playwright/test` file, so the audit leaves behind a regression test instead of a
-screenshot.
+'Join the Coven'"), announced in a live region, with the same information available to a screen reader. The CLI turns
+a trace into a deterministic `@playwright/test` file: one executable test per dialog trap — asserting that Escape, or a focusable close control, must
+leave the modal and return focus to the opener — plus a goal test when the trace recorded a completed keyboard path.
+Findings the generator cannot express as a test (blocked, focus-lost, intentional loops) are carried as comments in the
+same file rather than silently dropped.
 
 ## How we built it
 
@@ -118,8 +120,10 @@ TypeScript, Node 22, pnpm, Vite, React 19, SVG, Playwright, Vitest, fast-check, 
 ## How this was made (tooling, stated plainly)
 
 A two-person team, each running several coding agents. Claude Code (Opus) orchestrated, integrated and reviewed; OpenCode
-workers on DeepSeek V4.1 Flash implemented most of the code from written briefs; Codex acted as senior engineer and
-independent reviewer and built the explorer, determinism and golden-trace CI. The Kiro steering files and specs in
+workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex acted as senior engineer and
+independent reviewer: it designed the two-level explorer and the determinism and acceptance criteria, and wrote the
+follow-up fixes; the explorer itself, the AT1–AT4 harness and the golden-trace pipeline were implemented by DeepSeek
+workers (`hades-ds-explorer-at` for the G-20/G-23 work) against that design. The Kiro steering files and specs in
 `.kiro/` were written by those agents in Kiro's formats, and the classifier core was implemented against those specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro itself; at the time of writing it has no rows, and
 the teammate's Kiro sessions are still pending — we would rather state that than claim credit Kiro has not earned. Every
