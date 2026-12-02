@@ -30,6 +30,34 @@ const IFRAME = `<!doctype html><html lang="en"><body>
   <p id="msg"></p>
 </body></html>`;
 
+const CLOSED_SHADOW = `<!doctype html><html lang="en"><body>
+  <x-closed></x-closed>
+  <button id="finish" onclick="document.getElementById('msg').textContent='Done'">Finish</button>
+  <p id="msg"></p>
+  <script>
+    customElements.define('x-closed', class extends HTMLElement {
+      connectedCallback() {
+        // A closed root is invisible from the page: host.shadowRoot stays null.
+        this.attachShadow({ mode: 'closed' }).innerHTML = '<button>Bold</button><button>Italic</button>';
+      }
+    });
+  </script>
+</body></html>`;
+
+const BRANCH = `<!doctype html><html lang="en"><body>
+  <a href="/frame.html">Frame branch</a>
+  <a href="/details.html">Details</a>
+</body></html>`;
+
+const FRAME = `<!doctype html><html lang="en"><body>
+  <iframe title="ad" srcdoc="<button>One</button><button>Two</button>"></iframe>
+</body></html>`;
+
+const DETAILS = `<!doctype html><html lang="en"><body>
+  <button id="save" onclick="document.getElementById('msg').textContent='Done'">Save</button>
+  <p id="msg"></p>
+</body></html>`;
+
 const LINK_EXIT = `<!doctype html><html lang="en"><body>
   <main>
     <button id="open">Open offer</button>
@@ -77,7 +105,21 @@ describe('explorer hardening', () => {
     server = createServer((request, response) => {
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       const path = (request.url ?? '/').split('?')[0];
-      response.end(path === '/shadow.html' ? SHADOW : path === '/iframe.html' ? IFRAME : LINK_EXIT);
+      const page =
+        path === '/shadow.html'
+          ? SHADOW
+          : path === '/iframe.html'
+            ? IFRAME
+            : path === '/shadow-closed.html'
+              ? CLOSED_SHADOW
+              : path === '/branch.html'
+                ? BRANCH
+                : path === '/frame.html'
+                  ? FRAME
+                  : path === '/details.html'
+                    ? DETAILS
+                    : LINK_EXIT;
+      response.end(page);
     });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -120,6 +162,35 @@ describe('explorer hardening', () => {
       expect(boundary?.explanation).toContain('iframe boundary');
       expect(boundary?.explanation).toContain('indeterminate');
       expect(['Tab', 'Shift+Tab']).toContain(boundary?.replay.at(-1));
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'detects a closed shadow-root boundary',
+    async () => {
+      const trace = await explore(browser, task('shadow-closed', `${baseUrl}/shadow-closed.html`));
+      expect(trace.stats.truncated).toBe(true);
+      expect(trace.findings.filter((finding) => finding.kind === 'trap')).toHaveLength(0);
+      expect(trace.findings.filter((finding) => finding.kind === 'blocked')).toHaveLength(0);
+      const boundary = trace.findings.find((finding) => finding.kind === 'focus-lost');
+      expect(boundary?.explanation).toContain('shadow-root boundary');
+      expect(boundary?.explanation).toContain('indeterminate');
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'keeps exploring a later ordinary branch after a boundary on an earlier one',
+    async () => {
+      // /frame.html is enqueued first and stops at its iframe; /details.html is a later macro and
+      // still has to be probed, because its Save button is the only keyboard-operable completion.
+      const trace = await explore(browser, task('branch-after-boundary', `${baseUrl}/branch.html`));
+      expect(trace.stats.truncated).toBe(true);
+      const completed = trace.findings.find((finding) => finding.kind === 'completed');
+      expect(completed).toBeDefined();
+      const node = completed!.nodes[0]!;
+      expect(trace.macros[trace.nodes[node]!.macro]!.url).toBe('/details.html');
     },
     TEST_TIMEOUT,
   );

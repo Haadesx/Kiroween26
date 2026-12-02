@@ -161,7 +161,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       if (active === null) return null;
       if (active.tagName.toLowerCase() === 'iframe') return 'iframe';
       const host = active as HTMLElement;
-      return host.shadowRoot === null || host.shadowRoot === undefined ? null : 'shadowRoot';
+      if (host.shadowRoot !== null && host.shadowRoot !== undefined) return 'shadowRoot';
+      // A closed shadow root is invisible from the page (`shadowRoot` stays null). A focusable
+      // custom element with no open root is the only signal left, so treat it as indeterminate.
+      return host.tagName.includes('-') ? 'shadowRoot' : null;
     });
   }
 
@@ -215,14 +218,15 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return index === undefined ? null : `${id}#${index}`;
   }
 
-  async function walkRing(state: MacroState, entry: NodeId): Promise<void> {
-    if (!allowed.has('Tab')) return;
-    if (outOfTime()) return;
+  async function walkRing(state: MacroState, entry: NodeId): Promise<boolean> {
+    if (!allowed.has('Tab')) return false;
+    if (outOfTime()) return false;
     const prefix = shortestTo(entry);
     if (prefix === null) {
       truncated = true;
-      return;
+      return false;
     }
+    let hitBoundary = false;
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
       let previous = await observe(page);
@@ -247,6 +251,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
             boundary = { node: next.node, kind: boundaryKind, key: 'Tab', replay: [...(shortestTo(current) ?? []), 'Tab'] };
           }
           truncated = true;
+          hitBoundary = true;
           return;
         }
         if (next.macro !== state.id) {
@@ -262,6 +267,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       // maxTabRing hit without a repeat: the ring was never fully observed.
       truncated = true;
     });
+    return hitBoundary;
   }
 
   async function walkReverse(state: MacroState, entry: NodeId): Promise<void> {
@@ -519,10 +525,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       const state = states.get(item.macro);
       if (!state || state.walked) continue;
       state.walked = true;
-      await walkRing(state, item.node);
-      // The recorder cannot see past an iframe/shadow boundary; further walks would only repeat it.
-      if (boundaryNow() !== null) continue;
-      if (!timedOut) await walkReverse(state, item.node);
+      const forwardBoundary = await walkRing(state, item.node);
+      // A boundary stops the reverse walk of THIS macro, but later macros must still be explored:
+      // a branch after the iframe can hold the only keyboard-operable completion.
+      if (!timedOut && !forwardBoundary) await walkReverse(state, item.node);
       if (!timedOut) await probeMacro(state);
     }
   } catch (error) {
