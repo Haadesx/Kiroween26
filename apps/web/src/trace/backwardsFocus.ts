@@ -42,11 +42,16 @@ function readingOrder(nodes: { nodeId: NodeId; rect: { x: number; y: number } }[
   }
   return placed.sort((a, b) => a.row - b.row || a.x - b.x || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
 }
+/** Negative when a is strictly before b in (row, x), positive when strictly after, 0 when coincident. */
+function compareSpot(a: PlacedNode, b: PlacedNode): number {
+  return a.row - b.row || a.x - b.x;
+}
+
 /**
  * Returns every step whose focus movement is against reading order for its key,
  * ordered by stepIndex ascending. Pure and deterministic.
  *
- * Reading order: the total order (row, x, nodeId) over the co-nodes; see readingOrder().
+ * Reading order: the total order (row, x, nodeId) over the co-nodes; see readingOrder(). NodeId is\n * used only for stable ordering (wrap endpoints). A hint needs the destination's (row, x) strictly\n * before (Tab) or strictly after (Shift+Tab) the source's.
  *
  * A step is skipped when any skip condition applies (see Requirement 2).
  */
@@ -112,6 +117,12 @@ export function backwardsFocusSteps(trace: Trace): BackwardsStep[] {
     const fromPos = position.get(fromNodeId);
     const toPos = position.get(toNodeId);
     if (fromPos === undefined || toPos === undefined) continue;
+    const fromPlace = ordered[fromPos];
+    const toPlace = ordered[toPos];
+    if (fromPlace === undefined || toPlace === undefined) continue;
+    // NodeId only breaks ties for a stable order (wrap endpoints). Movement is judged on (row, x)
+    // alone, so two nodes at the same spot never look like a jump.
+    const dest = compareSpot(toPlace, fromPlace);
     const lastPos = ordered.length - 1;
 
     if (ordered.length >= 2) {
@@ -122,7 +133,7 @@ export function backwardsFocusSteps(trace: Trace): BackwardsStep[] {
     }
     // 8. For 'Tab': flag if destination is before source in reading order.
     if (step.key === 'Tab') {
-      if (toPos < fromPos) {
+      if (dest < 0) {
         result.push({
           stepIndex: k,
           i: step.i,
@@ -138,7 +149,7 @@ export function backwardsFocusSteps(trace: Trace): BackwardsStep[] {
 
     // 9. For 'Shift+Tab': flag if destination is after source (moved forward in reading order).
     if (step.key === 'Shift+Tab') {
-      if (fromPos < toPos) {
+      if (dest > 0) {
         result.push({
           stepIndex: k,
           i: step.i,

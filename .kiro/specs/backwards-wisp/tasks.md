@@ -164,6 +164,9 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
 - `syntheticTrace` already defaults every step to `'Tab'` and every rect to `null`; the Task 2.1
   extension only needs to add per-step key overrides and optional rect values.
 - The `.backwardsArrow` CSS class is the single source of colour; no raw hex in the component.
+- [x] 11. Fix review finding from hades-codex: coincident positions are not movement
+  - [x] 11.1 In ackwardsFocus.ts, flag a step only when the destination's (row, x) is strictly before (Tab) or strictly after (Shift+Tab) the source's; keep NodeId only for stable ordering.
+  - [x] 11.2 Add the A/B coincident, C farther right unit test and Property 10 (coincident positions are never flagged, numRuns 200).
 
 ## Task Dependency Graph
 
@@ -185,7 +188,9 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     { "id": 12, "tasks": ["9.2"] },
     { "id": 13, "tasks": ["8.1", "8.2", "8.3"] },
     { "id": 14, "tasks": ["10.1"] },
-    { "id": 15, "tasks": ["10.2"] }
+    { "id": 15, "tasks": ["10.2"] },
+    { "id": 16, "tasks": ["11.1"] },
+    { "id": 17, "tasks": ["11.2"] }
   ]
 }
 ```

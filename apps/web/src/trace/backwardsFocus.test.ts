@@ -158,6 +158,14 @@ describe('backwardsFocusSteps', () => {
     expect(backwardsFocusSteps(trace).map((entry) => entry.i)).toEqual([2, 3]);
     expect(backwardsFocusSteps(reversed).map((entry) => entry.i)).toEqual([2, 3]);
   });
+  it('does not flag a step between two nodes at the same row and x, in either direction', () => {
+    // A and B coincide; C is farther right. NodeId breaks the tie for ordering only.
+    const focuses = [{ rect: box(100, 10) }, { rect: box(100, 10) }, { rect: box(300, 10) }];
+
+    expect(backwardsFocusSteps(syntheticTrace(focuses, [1, 0], ['Tab', 'Tab']))).toEqual([]);
+    expect(backwardsFocusSteps(syntheticTrace(focuses, [0, 1], ['Tab', 'Shift+Tab']))).toEqual([]);
+  });
+
   it('returns [] for an empty trace', () => {
     expect(backwardsFocusSteps(syntheticTrace([]))).toEqual([]);
   });
@@ -421,6 +429,35 @@ describe('backwardsFocusSteps record-order independence', () => {
         ({ focuses, visit, order, keys }) => {
           const trace = syntheticTrace(focuses, visit, keys.slice(0, visit.length));
           expect(flaggedSteps(withNodeOrder(trace, order))).toEqual(flaggedSteps(trace));
+        },
+      ),
+      RUNS,
+    );
+  });
+});
+
+describe('backwardsFocusSteps coincident positions', () => {
+  it('Property 10: a step between two nodes with identical row and x is never flagged', () => {
+    // Feature: backwards-wisp, Property 10: Coincident positions are not movement
+    fc.assert(
+      fc.property(
+        fc.record({
+          x: fc.integer({ min: 0, max: 600 }),
+          y: fc.integer({ min: 0, max: 600 }),
+          other: rectArb,
+          visit: fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 2, maxLength: 12 }),
+          keys: fc.array(fc.constantFrom<Key>('Tab', 'Shift+Tab'), { minLength: 12, maxLength: 12 }),
+        }),
+        ({ x, y, other, visit, keys }) => {
+          // Nodes 0 and 1 share a spot; node 2 sits anywhere (it may share the row or not).
+          const focuses = [{ rect: box(x, y) }, { rect: box(x, y) }, { rect: other }];
+          const trace = syntheticTrace(focuses, visit, keys.slice(0, visit.length));
+          const flaggedIndexes = new Set(backwardsFocusSteps(trace).map((entry) => entry.stepIndex));
+          visit.forEach((node, k) => {
+            const previous = visit[k - 1];
+            if (k === 0 || previous === undefined || node === 2 || previous === 2) return;
+            expect(flaggedIndexes.has(k), `step index ${k} between coincident nodes`).toBe(false);
+          });
         },
       ),
       RUNS,
