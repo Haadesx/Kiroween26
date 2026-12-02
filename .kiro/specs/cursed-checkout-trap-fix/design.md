@@ -155,7 +155,8 @@ it is owned by the browser, never mirrored in a variable.
 conventional manual preview port — the task's `startUrl` is a path, so any free port works (`--base
 http://localhost:<port>`), and the fixtures e2e suite uses 4273 by default (`E2E_FIXTURES_PORT` overrides it).
 On a busy machine 4173 is often taken: on 2026-12-02 another agent held it, so these numbers were taken with
-my own build on 4275. This is the same predicate that fails on the cursed URL, which is
+my own build on 4275. The team convention is now the 47xxx range for e2e and preview ports — pick a free
+47xxx port rather than the conventional one when several agents share the machine. This is the same predicate that fails on the cursed URL, which is
 what makes the pair a before/after rather than two unrelated pages.
 
 On the cursed URL the promo's ring is a `trap` under the canonical definition in `GOAL.md` → Decisions,
