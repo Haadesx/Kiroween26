@@ -1,5 +1,3 @@
-> **Agents and new contributors: read [`AGENTS.md`](AGENTS.md) first, then [`GOAL.md`](GOAL.md).**
-
 # TabQuest
 
 ![Animated screen recording of TabQuest replaying its Cursed Checkout trace: a glowing will-o'-wisp walks the maze corridors tile by tile, then stops in a blood-red room named "Join the Coven" that carries a carved circle-slash rune and the words "NO KEYBOARD EXIT".](docs/media/tabquest-hero.gif)
@@ -18,11 +16,26 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 [/fixtures/cursed-checkout/?fixed=1](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1),
 [/fixtures/haunted-settings/](https://haadesx.github.io/Kiroween26/fixtures/haunted-settings/).
 
+## Use it in your CI
+
+The repository root is also a composite GitHub Action: it explores your own task files against a preview URL with
+real keystrokes and fails the job on a trap or a blocked task. Inputs and the full guide are in
+[`docs/ACTION.md`](docs/ACTION.md).
+
+```yaml
+- uses: Haadesx/Kiroween26@<ref>
+  with:
+    tasks: 'a11y/*.task.json'
+    base-url: ${{ steps.deploy.outputs.url }}
+    fail-on: 'trap,blocked'
+    artifact-name: 'keyboard-audit'
+```
+
 ## What it does
 
 axe checks markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an
-intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero violations while a
-keyboard user cannot close the promo modal and cannot buy anything.
+intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero serious or critical violations
+and still trap a keyboard user in a promo modal they cannot close.
 
 TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus
 position, builds a graph of where each key sends you, and shows the exact step where the journey dies.
@@ -159,44 +172,53 @@ the earlier 180 s budget truncated on the runner ([#96](https://github.com/Haade
 
 - [`docs/PROVENANCE.md`](docs/PROVENANCE.md) — what the `Goal:` / `Agent:` / `Built-With:` commit trailers mean and
   how the checks keep them honest.
-- `docs/VERIFY_REPORT.md` — the consolidated end-to-end verification report (pending; this line becomes a link when it lands).
+- [`docs/VERIFY_REPORT.md`](docs/VERIFY_REPORT.md) — the consolidated end-to-end verification report: a fresh clone
+  of `dev` and AT1–AT9 PASS against the deployed site, with the commands and their output.
 - [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) — the canonical record of actions actually performed inside Kiro.
 
 ## How Kiro was used
 
-The repository carries Kiro artefacts at the root. What is on `dev` today:
+Kiro did real work here, not decoration. Every row below is a session in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md)
+(fifteen rows), with the commit it produced and, wherever the CLI recorded one, a session id — the trap walk and the
+Power activation rows carry none:
 
-- [`.kiro/steering/`](.kiro/steering) — five steering files: `product`, `tech`, `structure`, `a11y-ui`,
-  `explorer-determinism`.
-- [`.kiro/specs/`](.kiro/specs) — four requirements-first specs with EARS acceptance criteria and correctness
-  properties: [`focus-graph-core`](.kiro/specs/focus-graph-core),
-  [`keyboard-explorer`](.kiro/specs/keyboard-explorer), [`haunted-ui`](.kiro/specs/haunted-ui),
-  [`cursed-checkout-trap-fix`](.kiro/specs/cursed-checkout-trap-fix).
-- [`.kiro/hooks/`](.kiro/hooks) — four v1 hooks: `contracts` (refuses a frozen-contract edit), `core-tests`
-  (unit + property tests after core edits), `fixture-replay` (re-explores the golden traces after a fixture edit),
-  `web-a11y` (keyboard + axe suites after a web edit).
-- [`.kiro/agents/trap-hunter.json`](.kiro/agents/trap-hunter.json) — a `read`/`shell`/Playwright-MCP agent that
-  walks one page and reports where focus gets stuck.
-- [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) — the Playwright MCP server for Kiro sessions.
+- **Trap walk (G-14, `590ed99`, PR #69).** `kiro-cli` 3.8.1 drove the Playwright MCP through the deployed Cursed
+  Checkout with the keyboard and got stuck in "Join the Coven". Transcript and screenshot:
+  [`docs/kiro-evidence/`](docs/kiro-evidence).
+- **Backwards wisp (G-38, PR #75, merge `9734506`).** Spec authored in Kiro spec mode (`sess_1ba19cf4`, `35eaa1a`),
+  revised after review (`sess_45a99e6b`), then tasks 1–8 executed with eight fast-check properties
+  (`sess_a5481bbb`, `3c2f5e8`), two review fixes (`sess_9303dd11` `ec57033`, `sess_b1afc48e` `f43894a`) and the
+  golden-trace e2e follow-up (`sess_e95f2d67`, `71a00c9`).
+- **Reusable GitHub Action (G-48, PR #95, merge `1320a75`).** Spec plus tasks (`sess_7a8e786e`, `d3fcc4e`), a fix
+  from the first real runner (`sess_bbfe3fb1`, `80a3755`), review fixes (`sess_708e27ed`, `0e4e8a9`).
+- **Kiro Power (G-47, PR #84, merge `0cf8291`).** Built in `kiro-cli` (`sess_caae99e7`, `daa19f2`), installed and
+  activated on a keyboard-trap question ([`docs/kiro-evidence/g47-power-activation.md`](docs/kiro-evidence/g47-power-activation.md)),
+  skill corrected against the real source after review (`sess_e217d11f`, `dc9172f`).
+- **Trap-hunter run (G-39, PR #91).** The custom `trap-hunter` agent walked Haunted Settings through the Playwright
+  MCP (`sess_31aeabf6`, `01b9621`) and matched `tabquest explore` on the same page.
+- **Windows hook fix (G-39, PR #90).** Kiro rewrote the four hook matchers separator-agnostically and extended
+  `scripts/check-hooks.mjs` with POSIX and Windows path checks (`sess_2936a173`, `f48a941`).
 
-**What Kiro itself produced**, as opposed to what exists in Kiro's formats: one session, committed as
-`590ed99` (`Built-With: kiro-cli, kiro-mcp`). A `kiro-cli` 3.8.1 session drove the Playwright MCP through the
-deployed Cursed Checkout with the keyboard, got trapped in "Join the Coven", and left a transcript and screenshot in
-[`docs/kiro-evidence/`](docs/kiro-evidence). That is the only row in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md), and the
-log is deliberately that short: it lists what happened inside Kiro, and nothing else.
+**Who wrote the files in Kiro's formats.** Not all of them were Kiro's. The original steering files, the three early
+specs (`focus-graph-core`, `keyboard-explorer`, `haunted-ui`), the bugfix spec, the four hooks and the `trap-hunter`
+agent were written by `hades-ds-kiro-specs` and `hades-ds-kiro-extras` (`Built-With: deepseek`, PRs
+[#44](https://github.com/Haadesx/Kiroween26/pull/44) and [#63](https://github.com/Haadesx/Kiroween26/pull/63)) against
+the Kiro v1 reference; the graph/classifier core in `packages/core/src/**` was implemented by DeepSeek workers against
+`focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker too. The later artefacts —
+`backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite — were produced in Kiro sessions, and
+their commits say `kiro-spec`, `kiro-pbt`, `kiro-cli` or `kiro-hook`. Two `KIRO_LOG` rows (the trap walk and the Power
+activation) carry no session id because the CLI printed none. Every commit carries a `Built-With:` trailer naming the
+tool that actually ran, and [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of what happened inside Kiro.
 
-The steering files, specs, hooks and agent definition above are in **Kiro's own formats** but were written by our AI
-agent team (`hades-ds-kiro-specs` and `hades-ds-kiro-extras`, `Built-With: deepseek`, merged in
-[PR #44](https://github.com/Haadesx/Kiroween26/pull/44) and
-[PR #63](https://github.com/Haadesx/Kiroween26/pull/63)), validated against the Kiro v1 reference (the hook and
-agent manifests were checked field by field). Their commits say `deepseek` because that is what wrote them. The graph/classifier core in
-`packages/core/src/**` was likewise implemented by DeepSeek workers against the `focus-graph-core` spec, and the
-`?fixed=1` fixture behind the bugfix spec was implemented by a DeepSeek worker too. Every commit carries a
-`Built-With:` trailer naming the tool that actually ran.
-
-Two Kiro pieces are **in review on branches, not on `dev`**: the "backwards wisp" acceptance-criterion feature
-(G-38, `kiro-spec` / `kiro-pbt` commits on `kiro/backwards-wisp`) and the Kiro Power packaging of the trap-hunter
-(G-47, `kiro-cli` on `kiro/power`). They are listed here as in review until they merge.
+**Artefacts on `dev`:** five steering files in [`.kiro/steering/`](.kiro/steering); six requirements-first specs in
+[`.kiro/specs/`](.kiro/specs) — [`focus-graph-core`](.kiro/specs/focus-graph-core),
+[`keyboard-explorer`](.kiro/specs/keyboard-explorer), [`haunted-ui`](.kiro/specs/haunted-ui),
+[`cursed-checkout-trap-fix`](.kiro/specs/cursed-checkout-trap-fix), [`backwards-wisp`](.kiro/specs/backwards-wisp),
+[`github-action`](.kiro/specs/github-action); four v1 hooks in [`.kiro/hooks/`](.kiro/hooks);
+[`.kiro/agents/trap-hunter.json`](.kiro/agents/trap-hunter.json); [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json);
+and the Power in [`powers/tabquest-keyboard-audit/`](powers/tabquest-keyboard-audit). **Pending:** the on-screen
+red→green replay of the bugfix spec (issue [#99](https://github.com/Haadesx/Kiroween26/issues/99)); the video script
+says so rather than implying it.
 
 ## Honest limits
 
@@ -209,8 +231,16 @@ Two Kiro pieces are **in review on branches, not on `dev`**: the "backwards wisp
   `truncated` and no trap verdict is emitted from it.
 - **One task at a time.** You state a completion predicate (visible text, URL, or a focused control); TabQuest
   checks that one journey, not "accessibility".
-- **No iframes, no arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted
-  demo replays traces recorded by CI.
+- **No shadow DOM or iframe interiors.** The recorder reads `document.activeElement` on the top-level document, so
+  focus inside a shadow root collapses to its host and two positions inside the same iframe are indistinguishable. A
+  trap whose every node is an iframe is suppressed rather than reported (`packages/explorer/src/explore.ts`), so a page
+  that hides its journey in one is under-reported, not proven clean.
+- **No arrow-key widgets.** A journey that needs arrows (radio groups, tabs, menus) cannot be completed with
+  Tab/Shift+Tab/Enter/Space/Escape, so it is reported as `blocked`, which is honest but not the same as a real trap.
+- **Focus moved on a timer can be missed.** The recorder settles after the page's own paint, so focus that jumps on a
+  later `setTimeout`/animation is not attributed to the key that triggered it.
+- **No arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted demo replays
+  traces recorded by CI.
 - **The export is the generated spec, not a live generator in the browser.** The button downloads the spec that
   `tabquest codegen` produced at build time for the bundled trace; to generate one from a fresh run, use the CLI.
 
@@ -236,14 +266,16 @@ is copied from another project.
 
 ## Progress
 
-| Phase                                                           | Status      |
-| --------------------------------------------------------------- | ----------- |
-| P0 Bootstrap                                                    | ✅ done     |
-| P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done     |
-| P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done     |
-| P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | in progress |
-| P4 Submission (docs, video, Devpost)                            | in progress |
+| Phase                                                           | Status                                                                                                                     |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| P0 Bootstrap                                                    | ✅ done                                                                                                                    |
+| P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done                                                                                                                    |
+| P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done                                                                                                                    |
+| P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | in progress — only the on-screen Kiro red→green replay is pending ([#99](https://github.com/Haadesx/Kiroween26/issues/99)) |
+| P4 Submission (docs, video, Devpost)                            | in progress — video, blog and the Devpost form are human steps                                                             |
 
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+> **Agents and new contributors: read [`AGENTS.md`](AGENTS.md) first, then [`GOAL.md`](GOAL.md).**
