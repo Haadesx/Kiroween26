@@ -110,12 +110,22 @@ export async function codegenCommand(positionals: string[], values: Values, cont
 
   const trace = await readTrace(resolve(context.cwd, tracePath));
   const file = resolve(context.cwd, join(out, specFileName(trace.task.id)));
+  const spec = generateSpec(trace);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, generateSpec(trace), 'utf8');
+  await writeFile(file, spec, 'utf8');
   context.io.out(`wrote ${file}\n`);
-  if (!trace.findings.some((finding) => finding.kind === 'trap' || finding.kind === 'completed')) {
-    // Nothing to assert yet: warn here so nobody reads the placeholder spec as a generator bug.
-    context.io.err(`warning: ${trace.task.id} has no trap or completed finding, so the spec has no assertions\n`);
+
+  // Say what came out: a trace can legitimately assert nothing (only blocked findings, or traps with
+  // no dialog). The placeholder test keeps Playwright from reporting "No tests found", but the user
+  // still deserves to know, at generation time, that the spec only asserts a placeholder.
+  const total = (spec.match(/^test\(/gm) ?? []).length;
+  const placeholder = spec.includes('test("no testable finding in this trace"');
+  const tests = total - (placeholder ? 1 : 0);
+  const comments = (spec.match(/^\/\/ (?:trap with no dialog container|goal: )/gm) ?? []).length;
+  const suffix = placeholder ? ', placeholder only' : '';
+  context.io.err(`spec: ${tests} test(s), ${comments} finding(s) reported as comments${suffix}\n`);
+  if (tests === 0) {
+    context.io.err(`warning: ${trace.task.id} has nothing to assert — the spec only holds a placeholder\n`);
   }
   return 0;
 }
