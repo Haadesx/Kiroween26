@@ -1,0 +1,207 @@
+// G-20 checks: a real Playwright exploration of a tiny local trap page, plus the trace writer.
+// These run against the real wp2 recorder at ./recorder/index.js (no test double).
+import { once } from 'node:events';
+import { createServer, type Server } from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { chromium, type Browser } from 'playwright';
+import type { TaskSpec, Trace } from '@tabquest/core';
+import { explore } from './explore.js';
+import { writeTrace } from './writeTrace.js';
+
+function sampleTrace(): Trace {
+  return {
+    schema: 'tabquest.trace/v1',
+    task: {
+      id: 'tiny',
+      title: 'Tiny',
+      startUrl: 'http://127.0.0.1/',
+      goal: { type: 'textVisible', text: 'Done' },
+      keys: ['Tab'],
+      bounds: { maxMacroStates: 1, maxTabRing: 1, maxDepth: 1, timeoutMs: 1_000 },
+    },
+    recordedAt: new Date(0).toISOString(),
+    engine: 'playwright',
+    browser: 'chromium test',
+    nodes: {},
+    macros: {},
+    edges: [],
+    steps: [],
+    findings: [],
+    stats: { macroStates: 0, nodes: 0, presses: 0, ms: 0, truncated: false },
+  };
+}
+
+function taskFor(id: string, startUrl: string, title: string): TaskSpec {
+  return {
+    id,
+    title,
+    startUrl,
+    goal: { type: 'textVisible', text: 'Dialog closed' },
+    keys: ['Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape'],
+    bounds: { maxMacroStates: 10, maxTabRing: 20, maxDepth: 5, timeoutMs: 60_000 },
+  };
+}
+
+/** AT4 compares graph and behaviour, not run metadata (time, recordedAt, step timestamps). */
+function canonical(trace: Trace): string {
+  return JSON.stringify({
+    nodes: Object.keys(trace.nodes).sort(),
+    edges: trace.edges.map((edge) => `${edge.from}|${edge.key}|${edge.to}`).sort(),
+    findings: trace.findings
+      .map((finding) => `${finding.kind}|${[...finding.nodes].sort().join(',')}|${finding.container ?? ''}`)
+      .sort(),
+  });
+}
+
+const FIXTURE = `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Trap room</title></head>
+  <body>
+    <main>
+      <h1>Trap room</h1>
+      <button id="open" type="button">Open trap</button>
+      <button id="other" type="button">Other</button>
+    </main>
+    <dialog id="modal" aria-label="Trap dialog">
+      <button id="inside-a" type="button">Alpha</button>
+      <button id="inside-b" type="button">Beta</button>
+    </dialog>
+    <script>
+      var modal = document.getElementById('modal');
+      var ring = [document.getElementById('inside-a'), document.getElementById('inside-b')];
+      document.getElementById('open').addEventListener('click', function () {
+        modal.showModal();
+        ring[0].focus();
+      });
+      // The trap: Tab is wrapped by script and both Escape paths are swallowed.
+      modal.addEventListener('cancel', function (event) { event.preventDefault(); });
+      modal.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') { event.preventDefault(); return; }
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          var at = ring.indexOf(document.activeElement);
+          var step = event.shiftKey ? -1 : 1;
+          ring[(at + step + ring.length) % ring.length].focus();
+        }
+      });
+    </script>
+  </body>
+</html>`;
+
+const ONE_WAY_FIXTURE = `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>One-way room</title></head>
+  <body>
+    <main>
+      <h1>One-way room</h1>
+      <button id="open" type="button">Open one-way</button>
+      <button id="other" type="button">Other</button>
+    </main>
+    <div id="modal" role="dialog" aria-modal="true" aria-label="One-way dialog" hidden>
+      <button id="a" type="button">Alpha</button>
+      <button id="b" type="button">Beta</button>
+    </div>
+    <script>
+      var modal = document.getElementById('modal');
+      var ring = [document.getElementById('a'), document.getElementById('b')];
+      var open = false;
+      document.getElementById('open').addEventListener('click', function () {
+        open = true;
+        modal.hidden = false;
+        ring[0].focus();
+      });
+      // Tab only moves forwards; Shift+Tab is swallowed, so the reverse ring is not the mirror.
+      document.addEventListener('keydown', function (event) {
+        if (!open || event.key !== 'Tab') return;
+        event.preventDefault();
+        if (event.shiftKey) return;
+        var at = ring.indexOf(document.activeElement);
+        ring[(at + 1) % ring.length].focus();
+      });
+    </script>
+  </body>
+</html>`;
+
+describe('writeTrace', () => {
+  it('creates parent directories and writes JSON with a trailing newline', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'tabquest-explorer-'));
+    try {
+      const trace = sampleTrace();
+      const path = join(dir, 'nested', 'trace.json');
+      await writeTrace(trace, path);
+      const text = await readFile(path, 'utf8');
+      expect(text.endsWith('\n')).toBe(true);
+      expect(JSON.parse(text)).toEqual(trace);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('explore on a local trap fixture', () => {
+  let server: Server | undefined;
+  let browser: Browser | undefined;
+  let baseUrl = '';
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      if (request.url === '/favicon.ico') {
+        response.writeHead(204).end();
+        return;
+      }
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (address === null || typeof address === 'string') throw new Error('test server has no port');
+    baseUrl = `http://127.0.0.1:${address.port}/`;
+    browser = await chromium.launch();
+  }, 60_000);
+
+  afterAll(async () => {
+    if (browser) await browser.close();
+    if (server) {
+      const running = server;
+      await new Promise<void>((resolve, reject) => running.close((error) => (error ? reject(error) : resolve())));
+    }
+  });
+
+  it('observes the swallow-Escape dialog as a trap, with every edge backed by real nodes', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const trace = await explore(browser, taskFor('trap-room', baseUrl, 'Trap room: reach "Dialog closed"'));
+    expect(trace.stats.macroStates).toBeGreaterThanOrEqual(2);
+    expect(trace.stats.truncated).toBe(false);
+    const trap = trace.findings.find((finding) => finding.kind === 'trap');
+    expect(trap?.container).toBe('Trap dialog');
+    for (const edge of trace.edges) {
+      expect(trace.nodes[edge.from]).toBeDefined();
+      expect(trace.nodes[edge.to]).toBeDefined();
+    }
+    expect(trace.steps.length).toBeGreaterThan(0);
+    expect(trace.steps[0]?.i).toBe(1);
+    for (const step of trace.steps) expect(trace.nodes[step.node]).toBeDefined();
+  }, 120_000);
+
+  it('discloses a one-way Tab ring inside the existing trap finding', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const trace = await explore(browser, taskFor('one-way', `${baseUrl}one-way`, 'One-way dialog'));
+    expect(trace.stats.truncated).toBe(false);
+    const trap = trace.findings.find((finding) => finding.kind === 'trap');
+    expect(trap?.container).toBe('One-way dialog');
+    expect(trap?.explanation).toContain('Reverse-ring mismatch');
+  }, 120_000);
+
+  it('is reproducible: 5 runs give identical node, edge and finding sets', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const runs: string[] = [];
+    for (let run = 0; run < 5; run++) {
+      runs.push(canonical(await explore(browser, taskFor('trap-room', baseUrl, 'Trap room: reach "Dialog closed"'))));
+    }
+    expect(new Set(runs).size).toBe(1);
+  }, 300_000);
+});
