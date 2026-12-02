@@ -55,7 +55,9 @@ The hosted demo replays traces recorded by real Playwright in CI, not hand-writt
 - [`.github/workflows/golden.yml`](.github/workflows/golden.yml) records all three tasks against the fixtures on
   every push to `dev` and commits the result to [`traces/golden/`](traces/golden).
 - The app bundles those files, so no task says "Not recorded yet"; under the maze it prints where the recording
-  came from, e.g. _Recorded 2026-12-02 by real Playwright in CI (chromium); 5 key presses mapped._
+  came from. For the bundled Cursed Checkout golden that line reads exactly: _Recorded 2026-12-02 by real Playwright
+  in CI (chromium 159.0.8154.6); 784 key presses mapped._ — `784` is every press the explorer made, not the five in
+  the demo replay.
 - [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml) runs `scripts/smoke-deployed.mjs` against the live
   site after a deploy: app, all three fixtures, axe and the export download.
 
@@ -126,11 +128,11 @@ graph LR
 
 ## The three fixtures
 
-| Fixture                                  | URL                         | Static scan             | Journey (golden recording)                                                   |
-| ---------------------------------------- | --------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| Potions & Peril — Cursed Checkout        | `/cursed-checkout/`         | axe: 0 serious/critical | `trap` in "Join the Coven" (5 presses), plus one `blocked` for "Place order" |
-| Potions & Peril — fixed                  | `/cursed-checkout/?fixed=1` | axe: 0 serious/critical | `completed` in 7 keys; the promo dialog is an `intentional-loop`             |
-| Hollow Hunters Supply — Haunted Settings | `/haunted-settings/`        | axe: 0 serious/critical | `intentional-loop` for the native dialog, `completed` in 2 keys              |
+| Fixture                                  | URL                         | Static scan             | Journey (golden recording)                                                                                                                           |
+| ---------------------------------------- | --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Potions & Peril — Cursed Checkout        | `/cursed-checkout/`         | axe: 0 serious/critical | `trap` in "Join the Coven" — witnessed by a **2-key** replay (`Shift+Tab`, `Enter`); the bundled demo plays 5 — plus one `blocked` for "Place order" |
+| Potions & Peril — fixed                  | `/cursed-checkout/?fixed=1` | axe: 0 serious/critical | `completed` in 7 keys; the promo dialog is an `intentional-loop`                                                                                     |
+| Hollow Hunters Supply — Haunted Settings | `/haunted-settings/`        | axe: 0 serious/critical | `intentional-loop` for the native dialog, `completed` in 2 keys                                                                                      |
 
 All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web
 fonts. The cursed cart also carries one real checkbox, "Gift-wrap in cobwebs", with **no visible focus indicator**
@@ -145,8 +147,12 @@ draws such nodes as dashed "ghost" tiles whose title says _no visible focus indi
 | The fixed page completes            | golden trace `cursed-checkout-fixed.trace.json`: `completed` in 7 keys, ≈56 s, not truncated                                                 |
 | A correct dialog is not a trap      | golden trace `haunted-settings.trace.json`: `intentional-loop` + `completed` in 2 keys, ≈5 s                                                 |
 | The exported test is red then green | `tabquest codegen` spec fails on the cursed page and passes against `?fixed=1` (see [PR #52](https://github.com/Haadesx/Kiroween26/pull/52)) |
-| TabQuest passes its own audit       | the web e2e suite (keyboard, focus visibility, axe in both themes, reduced motion) runs in CI on every PR                                    |
+| Web accessibility checks            | the web e2e suite (keyboard, focus visibility, axe in both themes, reduced motion) runs in CI on every PR                                    |
 | The deployed site works             | `scripts/smoke-deployed.mjs` in [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml)                                                 |
+
+TabQuest auditing its own UI with the real explorer (G-31, [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml))
+exists and runs on every PR, but it is **red at the 90 s budget** while the page keeps growing, so it is not cited as
+evidence here until that is fixed and the run is green again.
 
 ## Verification and provenance
 
