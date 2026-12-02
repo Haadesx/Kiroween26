@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Trace } from '@tabquest/core';
 import { currentStepNumber, gotoApp, stepItems } from './helpers';
+
+/** The golden trace the app bundles for the fixed checkout (built from this same file). */
+function fixedGolden(): Trace {
+  const path = fileURLToPath(new URL('../../../traces/golden/cursed-checkout-fixed.trace.json', import.meta.url));
+  return JSON.parse(readFileSync(path, 'utf8')) as Trace;
+}
 
 /**
  * The judge's mobile pass over the maze (G-30):
@@ -159,22 +168,30 @@ test('mobile: tile labels are drawn in full instead of clipped', async ({ page }
   expect(meta.length, `the role line "${meta}" must fit a 132 px tile`).toBeLessThanOrEqual(22);
 });
 
-test('mobile: an 87-character name is drawn in full, not ellipsised', async ({ page }) => {
+test('mobile: the longest recorded name is drawn in full, not ellipsised', async ({ page }) => {
+  // Resolve the node from the trace the app bundles rather than pinning a name: the goldens are
+  // re-recorded and their labels change (this one did, twice). The confirmation page's <main> is
+  // the longest real accessible name in the bundle.
+  const trace = fixedGolden();
+  const confirmation = Object.entries(trace.nodes).find(([, node]) => node.focus.selector === '#confirmation');
+  expect(confirmation, 'the fixed golden trace records #confirmation').toBeDefined();
+  const [nodeId, node] = confirmation!;
+  const recorded = node.focus.name.replace(/\s+/g, ' ').trim();
+  expect(recorded.length, 'this test is pointless on a short name').toBeGreaterThan(3 * 17);
+
   await gotoApp(page);
-  // The fixed checkout's confirmation page carries the longest real accessible name in the bundle:
-  // "Order placed The coven has your order. A bat will be in touch before the next new moon."
   await page.locator('#task-select').selectOption('cursed-checkout-fixed');
   await expect(page.getByTestId('task-title')).toContainText('fixed', { timeout: 5000 });
 
   // The confirmation page is only reachable through the replay, so the graph must be shown for the
   // tile to be drawn at all.
   await page.getByTestId('maze-full-graph-toggle').click();
-  const tile = page.locator('[data-testid="maze-tile"][data-node="38b62b2c#2"]');
+  const tile = page.locator(`[data-testid="maze-tile"][data-node="${nodeId}"]`);
   await expect(tile).toHaveCount(1);
 
   const lines = await tile.locator('text').allTextContents();
   const name = lines.slice(0, -1).join(' '); // the last line is the role
-  expect(name).toBe('Order placed The coven has your order. A bat will be in touch before the next new moon.');
+  expect(name, 'the drawn lines must be the recorded name, not a truncation').toBe(recorded);
   expect(name).not.toContain('…');
 
   const tileBox = await tile.locator('rect').first().boundingBox();

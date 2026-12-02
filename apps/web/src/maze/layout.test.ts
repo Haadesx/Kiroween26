@@ -15,8 +15,11 @@ import {
 } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
+import fixedGoldenJson from '../../../../traces/golden/cursed-checkout-fixed.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
 const sample = sampleJson as unknown as Trace;
+/** The golden recording the app actually ships for the fixed checkout. */
+const fixedGolden = fixedGoldenJson as unknown as Trace;
 
 function makeTrace(overrides: Pick<Trace, 'nodes' | 'macros' | 'edges'> & Partial<Trace>): Trace {
   return {
@@ -539,25 +542,24 @@ describe('blocked findings repeat the recorded evidence (G-30)', () => {
 });
 
 describe('tile labels never cut a name off (G-30)', () => {
-  it('draws an 87-character accessible name in full and grows the tile instead', () => {
-    // The real name on the fixed checkout's confirmation page: the bundled trace has it.
-    const name = 'Order placed The coven has your order. A bat will be in touch before the next new moon';
-    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
-    const startNode = Object.keys(trace.nodes).find((id) => trace.nodes[id]?.focus.isBody !== true);
-    expect(startNode).toBeDefined();
-    const node = trace.nodes[startNode!]!;
-    node.focus.name = name;
-    node.focus.tag = 'main';
-    node.focus.role = null;
+  it('draws the longest recorded name in full and grows the tile instead', () => {
+    // Resolved from the freshly recorded golden rather than pinned: re-recording changed this
+    // label once already, and a test that hard-codes it fails for the wrong reason.
+    const confirmation = Object.entries(fixedGolden.nodes).find(
+      ([, entry]) => entry.focus.selector === '#confirmation',
+    );
+    expect(confirmation, 'the fixed golden trace records #confirmation').toBeDefined();
+    const [nodeId, entry] = confirmation!;
+    const recorded = entry.focus.name.replace(/\s+/g, ' ').trim();
 
-    const tile = layoutMaze(trace).tiles.get(startNode!);
+    const tile = layoutMaze(fixedGolden).tiles.get(nodeId);
 
-    expect(tile?.labelLines.join(' ')).toBe(name);
+    expect(tile?.labelLines.join(' ')).toBe(recorded);
     expect(tile?.labelLines.join(' ')).not.toContain('…');
     expect(tile?.h, 'the tile grows to hold every line').toBeGreaterThan(TILE_H);
   });
 
-  it('wraps a long name onto three lines with no ellipsis', () => {
+  it('wraps a long name with no ellipsis at all', () => {
     const lines = wrapLabel('Gift-wrap in cobwebs (+2 galleons)', 17, 3);
 
     expect(lines).toEqual(['Gift-wrap in', 'cobwebs (+2', 'galleons)']);
