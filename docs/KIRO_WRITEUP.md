@@ -1,0 +1,130 @@
+# How we used Kiro to build TabQuest
+
+> **Draft (G-41).** Every claim points to a file, a PR or a row in [`docs/KIRO_LOG.md`](KIRO_LOG.md). Lines marked **⏳ pending** are planned but not done yet, and we will delete any of them that doesn't happen. Provenance is honest by design. Each commit carries `Built-With:` naming the tool that actually wrote it. TabQuest was built by a two-person team. One person ran Kiro. The other ran Claude Code with OpenCode/DeepSeek workers and Codex as a reviewer. This document covers only the Kiro part.
+
+## TL;DR
+
+| Kiro feature | What we did with it | Evidence |
+|---|---|---|
+| **Spec-driven development** | Two features built end to end, spec → review → revision → tasks: `backwards-wisp` in TabQuest and the whole `tabquest-patrol` Crew app | `.kiro/specs/backwards-wisp/`, [tabquest-patrol `.kiro/specs/`](https://github.com/MuditxGarg/tabquest-patrol/tree/main/.kiro/specs/tabquest-patrol), PR #75 |
+| **Property-based testing** | 10 fast-check properties at 200 runs for the focus-order detector, plus 17 Hypothesis properties for the patrol core. PBT caught a real bug that example tests missed | `apps/web/src/trace/backwardsFocus.test.ts`, [`backend/tests/properties/`](https://github.com/MuditxGarg/tabquest-patrol/tree/main/backend/tests/properties) |
+| **MCP** | Kiro drove a real browser through the Playwright MCP, keyboard only, and got stuck in our cursed checkout | `docs/kiro-evidence/k2-mcp-transcript.md`, `k2-mcp-trap.png` |
+| **Custom agents** | `trap-hunter` walked Haunted Settings and cross-checked TabQuest's explorer | `.kiro/agents/trap-hunter.json`, `docs/kiro-evidence/g39-trap-hunter.md` |
+| **Agent hooks** | Running the hooks in real sessions showed they never fired on Windows. We diagnosed the cause and Kiro fixed it | `.kiro/hooks/`, `docs/kiro-evidence/g39-hooks-windows.md`, PR #90 |
+| **Powers** | We built and published our own power, `tabquest-keyboard-audit`, and verified it activates in a fresh folder | `powers/tabquest-keyboard-audit/`, `docs/kiro-evidence/g47-power-activation.md`, PR #84 |
+| **Steering** | Always-on and path-scoped steering for TabQuest; steering written by Kiro for the Crew app | `.kiro/steering/`, tabquest-patrol `.kiro/steering/` |
+| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: nightly keyboard-trap patrols with a haunted dashboard | https://github.com/MuditxGarg/tabquest-patrol |
+
+## 1. Kiro surfaces: IDE, CLI, Web, Crew
+
+- **Kiro CLI (V3) was the workhorse.**
+  - We ran headless sessions (`kiro-cli chat --v3 --no-interactive`) so each Kiro task was one scoped, reproducible command: `--mode spec` to write specs, normal mode to execute `tasks.md`.
+  - `--trust-tools` kept every run to the capabilities it needed (`@playwright` for MCP walks, `read,write` for specs, `read,write,shell` for implementation).
+  - Every session id is in `KIRO_LOG.md`.
+- **Model choice per job.**
+  - `auto` (1.0×) for specs and implementation.
+  - `claude-haiku-5.5` (0.06× credits) for routine runs such as hook probes and power activation checks.
+  - Across about 25 sessions we used a small fraction of our hackathon credits.
+- **Kiro Crew.** We built a Crew app (section 9) and used a real Crew 0.14.0 install, including its built-in apps, to settle design questions the docs didn't answer.
+- **Kiro IDE.** ⏳ pending: the on-camera bugfix spec → red → green with hooks (section 4).
+- **How they differed.**
+  - The CLI suits scripted, auditable, parallel sessions: we often had 2–3 Kiro sessions running in separate git worktrees.
+  - The IDE suits interactive moments, such as watching hooks fire.
+  - Crew is a different product altogether: a persistent agent platform that apps extend.
+
+## 2. Spec-driven development, and how it compared to vibe coding
+
+**`backwards-wisp`**, a new TabQuest feature that flags Tab presses where focus jumps visually backwards (a WCAG 2.4.3 *hint*):
+
+1. Kiro (`--mode spec`) wrote `requirements.md` (EARS), `design.md` (8 numbered correctness properties) and `tasks.md`.
+2. **Review caught a design bug before any code existed.** Every Tab ring wraps from its last element back to its first, so Join → Email in the "Join the Coven" dialog would have been flagged as "backwards", and so would every page wrap. Kiro revised the spec: wrap-around is never flagged, and the tile lookup changed after Kiro read the real `layout.ts`.
+3. Kiro executed tasks 1–8: a pure detector, step text, a maze sigil, a findings summary, and end-to-end tests for keyboard use, reduced motion and axe in both themes.
+4. Our independent reviewer (Codex) then found two more edge cases. In both, **Kiro updated the spec first and the code second**:
+   - The pairwise 8 px "same row" comparator wasn't transitive (A(20,0), B(10,5), C(0,10) gave B<A, C<B and A<C). The fix uses anchored rows and one total order, plus Property 9: record order never matters.
+   - Coincident positions read as movement. The fix requires a strictly earlier or later (row, x), plus Property 10.
+5. **Result on real traces.** We recorded 3 traces with TabQuest's explorer against the deployed fixtures:
+   - It gave 0 false flags on both dialog rings.
+   - It gave exactly one flag, a **true positive**: on the "fixed" checkout, Tab after closing the dialog jumps up to "Ship to" (issue #81).
+
+**`tabquest-patrol`** (section 9) went the same way: spec → our review against a real Crew install → a Kiro revision (in-gateway Python routes like the built-in apps, instead of a standalone MCP server) → tasks 1–17.
+
+**Compared with vibe coding.** The spec made the reviewer's job cheap: the wrap-around bug was found by reading a paragraph of `design.md`, not by debugging the maze. Every later fix arrived as a spec change, a new property and code together, so the spec never drifted from the implementation (`tasks.md` ends with tasks 10 and 11, both review fixes).
+
+## 3. Property-based testing
+
+- **TabQuest web** (`backwardsFocus.test.ts`, fast-check, 200 runs each):
+  - determinism;
+  - forward order is never flagged;
+  - null rects, `<body>`, macro-state changes and dialog changes are skipped;
+  - reversal flags every non-wrap step;
+  - translation invariance;
+  - record-order independence, including staggered rows;
+  - coincident positions are never flagged.
+- **PBT and counterexamples caught what examples missed:**
+  - The non-transitive comparator is a property-shaped bug, and Property 9 now pins it down.
+  - For the coincident-position fix, **we checked that the new example test and Property 10 both fail against the previous detector** and pass after the fix.
+- **TabQuest Patrol** (`backend/tests/properties/`, Hypothesis, ≥200 examples × 17 properties):
+  - **Hypothesis found a real collision.** Under the spec's finding identity (`container or ''`), a finding with container `""` and one with `null` collapsed into one, so a "new" trap could hide behind an old one in the nightly diff. Kiro changed the identity key to keep them distinct.
+
+## 4. Agent hooks
+
+- **The hooks** (`.kiro/hooks/`):
+  - core save → core unit and property tests;
+  - web save → a11y end-to-end tests;
+  - fixture save → golden replay;
+  - `types.ts` save → the frozen-contract check.
+- **Running them in real Kiro sessions on Windows taught us something the docs didn't say** (`docs/kiro-evidence/g39-hooks-windows.md`):
+  - A `PostFileSave` hook receives `{"file_path":"D:\\…\\packages\\core\\src\\scc.ts"}`, an **absolute, backslash path**, and `matcher` is an unanchored regex over it. Our matchers (`^packages/core/src/`) therefore **never fired on Windows**.
+  - We found this with throwaway probe hooks (one matcher per file, writing to a temp file).
+  - Kiro rewrote the matchers to be separator-agnostic and taught `scripts/check-hooks.mjs` to test each one against POSIX and Windows paths.
+- **Other lessons:**
+  - One invalid regex disables every hook in its file.
+  - Headless runs need `--trust-workspace` to load workspace hooks.
+  - In `--no-interactive` mode, a long command hook is cut off when the session exits.
+- ⏳ **pending:** Kiro IDE, the bugfix spec `cursed-checkout-trap-fix`, Kiro's patch, then the fixture hook replays and goes **red → green**, on video.
+
+## 5. Steering
+
+- **TabQuest** (`.kiro/steering/`):
+  - always-on `product.md`, `tech.md` and `structure.md`, which carry the guardrails ("never call a modal loop a trap if Escape exits", "bounded audit, not certification") and the frozen-contract rule;
+  - path-scoped `a11y-ui.md` (`apps/web/**`) and `explorer-determinism.md` (`packages/explorer/**`: real keystrokes only, no fixed sleeps).
+  - These files were drafted by a non-Kiro agent early on; `KIRO_LOG.md` lists only Kiro's own work.
+- **Where steering paid off.** Kiro's implementation followed `a11y-ui.md` even against our task text. Task 8.1 asked for the new summary to be reachable by Tab, and Kiro refused to add a `tabindex` to non-interactive text because steering forbids it. It verified reachability through DOM order and the heading role instead.
+- **TabQuest Patrol.** Kiro wrote the steering itself, and its "Windows is unverified until tested; say so" and "never fake exploration" rules show up throughout its README and code.
+
+## 6. MCP
+
+- **The walk.** Kiro, using the Playwright MCP from `.kiro/settings/mcp.json`, walked the **deployed** Cursed Checkout with real key presses: `Tab ×6`, `Enter`, then stuck. Tab cycled Email ↔ Join, Escape did nothing, and the × had no tab stop. On `?fixed=1`, Escape closed the dialog and Kiro **completed the order keyboard-only**.
+- **What it gave us.** An independent check of TabQuest's own explorer and a screenshot for the video. It wouldn't have been possible without a real browser, because synthetic key events don't move focus.
+- **Reuse.** The same MCP powers the `trap-hunter` agent (section 7) and ships inside our power (section 8).
+
+## 7. Custom agents
+
+- **The agent.** `trap-hunter` (`.kiro/agents/trap-hunter.json`) is a keyboard-only trap hunter: Playwright MCP tools only, one press at a time, a logged focus table, and a mandatory comparison with `tabquest explore`.
+- **The run.** In a real session it walked Haunted Settings and mapped the "Choose your familiar" ring (Familiar → Confirm → Cancel). Escape exited to "Change familiar", so it reported an **intentional loop, not a trap**, and it lined that up with the explorer's Escape edges.
+- **The Crew app.** It ships its own `patrol` agent, which calls the app's routes.
+
+## 8. Kiro powers: we built one
+
+- **What it is.** `powers/tabquest-keyboard-audit/` (Agent Plugins format, built by Kiro): `plugin.json` with 12 activation keywords, `mcp.json` (Playwright MCP), and three skills (`keyboard-trap-audit`, `keyboard-trap-fix`, `tabquest-cli`).
+- **Verified.** `kiro-cli powers install` succeeded. From an **unrelated empty folder**, a question about a promo-modal keyboard trap made Kiro activate the power and load the audit and fix skills, and the answer used TabQuest's trap versus intentional-loop rules.
+- **Why it matters.** This is how TabQuest's know-how reaches developers who never open our repo.
+
+## 9. Kiro Crew: the TabQuest Patrol app
+
+- **Repo:** https://github.com/MuditxGarg/tabquest-patrol (MIT).
+- **What it does.** A Crew app that patrols a watch-list of sites for keyboard traps every night. It contributes:
+  - in-gateway Python routes (`targets`, `run`, `report`, `codegen`, `state`) that run the real TabQuest CLI;
+  - a `patrol` agent and a `keyboard-trap-triage` skill;
+  - a nightly cron that ships paused and silent, so an idle install costs nothing;
+  - a **Patrol log** dashboard of haunted rooms (blood-red trap, warded circle, lantern, tombstone) with a text-equivalent table.
+- **Live run.** The real CLI went through the app's own routes against our deployed fixtures: trap / completed / completed. A second run on the same target diffs as "new / fixed".
+- **Tests.** 111 pytest passing (17 Hypothesis properties), and 22 UI tests.
+- ⏳ **pending:** installed and enabled inside the Crew desktop app, with a screenshot.
+
+## What we'd tell another team
+
+- **Review the spec, not the diff.** The cheapest bug we fixed never became code.
+- **Run your Kiro hooks in a real session on every OS you claim to support.** Ours were valid, well-documented, and never fired.
+- **Pair PBT with an "old code must fail" check.** A property that passes on the buggy version proves nothing.
+- **Keep an honest log.** `KIRO_LOG.md` plus commit trailers let anyone verify which tool did what.
