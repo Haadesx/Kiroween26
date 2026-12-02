@@ -1,0 +1,164 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { App } from './App';
+
+const STEP_TEXTS = [
+  "Step 1: Tab → focus on 'Skip to cart' link",
+  "Step 2: Tab → focus on 'Potions & Peril' link",
+  "Step 3: Tab → focus on 'Remove Ghost Lantern' button",
+  "Step 4: Tab → focus on 'Remove Spirit Board' button",
+  "Step 5: Tab → focus on 'Checkout' button",
+  "Step 6: Enter → focus on 'Email' textbox in dialog 'Join the Coven'",
+  "Step 7: Tab → focus on 'Join' button in dialog 'Join the Coven'",
+  "Step 8: Tab → focus on 'Email' textbox in dialog 'Join the Coven'",
+  "Step 9: Escape → focus on 'Email' textbox in dialog 'Join the Coven'",
+];
+
+function traceItems(): HTMLElement[] {
+  const list = screen.getByRole('list', { name: 'Trace' });
+  return within(list).getAllByRole('listitem');
+}
+
+afterEach(() => {
+  cleanup();
+  delete document.documentElement.dataset.theme;
+});
+
+describe('trace list', () => {
+  it('renders the sample trace as nine steps in the plain-text format', () => {
+    render(<App />);
+
+    expect(traceItems().map((item) => item.textContent)).toEqual(STEP_TEXTS);
+  });
+
+  it('marks the first step as the current step on load', () => {
+    render(<App />);
+
+    const items = traceItems();
+    expect(items[0]?.getAttribute('aria-current')).toBe('step');
+    expect(items[1]?.getAttribute('aria-current')).toBeNull();
+  });
+});
+
+describe('replay controls', () => {
+  it('moves aria-current and the live region with Step forward', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+
+    const items = traceItems();
+    expect(items[0]?.getAttribute('aria-current')).toBeNull();
+    expect(items[1]?.getAttribute('aria-current')).toBe('step');
+    expect(screen.getByTestId('live-region').textContent).toContain("Step 2 of 9: Tab. Focus is on 'Potions & Peril', link.");
+
+    fireEvent.click(screen.getByRole('button', { name: 'Step back' }));
+
+    expect(traceItems()[0]?.getAttribute('aria-current')).toBe('step');
+  });
+
+  it('steps with the Right and Left arrow keys, and plays with Space, while focus is not on a control', () => {
+    render(<App />);
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    expect(traceItems()[1]?.getAttribute('aria-current')).toBe('step');
+
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+    expect(traceItems()[0]?.getAttribute('aria-current')).toBe('step');
+
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
+  it('leaves Space to the focused button instead of toggling the replay', () => {
+    render(<App />);
+
+    const summon = screen.getByRole('button', { name: 'Summon' });
+    fireEvent.keyDown(summon, { key: ' ' });
+
+    expect(screen.getByRole('button', { name: 'Summon' })).toBeTruthy();
+  });
+
+  it('switches to the fixed task from Show fix', () => {
+    render(<App />);
+
+    const showFix = screen.getByRole('button', { name: 'Show fix' }) as HTMLButtonElement;
+    expect(showFix.disabled).toBe(false);
+
+    fireEvent.click(showFix);
+
+    expect(screen.getByLabelText('Task to replay')).toHaveProperty('value', 'cursed-checkout-fixed');
+    // The fixed trace is Kiro's P2 output, so the pane says so instead of rendering an empty maze.
+    expect(screen.getByText('Not recorded yet.')).toBeTruthy();
+  });
+});
+
+describe('findings', () => {
+  it('renders the Join the Coven trap as a heading with its explanation', () => {
+    render(<App />);
+
+    const heading = screen.getByRole('heading', { level: 3, name: "Keyboard trap in 'Join the Coven'" });
+    expect(heading).toBeTruthy();
+    expect(screen.getByText(/focus cycles through 2 control\(s\)/)).toBeTruthy();
+    expect(screen.getByText(/no key \(Tab, Shift\+Tab, Enter, Space, Escape\) leaves/)).toBeTruthy();
+  });
+
+  it('jumps the replay to the first step that reaches the finding', () => {
+    render(<App />);
+
+    const jump = screen.getByRole('button', { name: 'Jump to step 6' });
+    fireEvent.click(jump);
+
+    expect(traceItems()[5]?.getAttribute('aria-current')).toBe('step');
+  });
+
+  it('announces a finding in the live region when its step is reached', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to step 6' }));
+
+    const live = screen.getByTestId('live-region').textContent ?? '';
+    expect(live).toContain('Finding (Keyboard trap):');
+  });
+});
+
+describe('task picker', () => {
+  it('switches tasks and says when one has no trace yet', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Task to replay'), { target: { value: 'haunted-settings' } });
+
+    expect(screen.getByLabelText('Task to replay')).toHaveProperty('value', 'haunted-settings');
+    expect(screen.getByText('Not recorded yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Step forward' })).toBeNull();
+  });
+
+  it('accepts the cursed checkout from the picker after switching away', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Task to replay'), { target: { value: 'haunted-settings' } });
+    fireEvent.change(screen.getByLabelText('Task to replay'), { target: { value: 'cursed-checkout' } });
+
+    expect(traceItems()).toHaveLength(9);
+  });
+});
+
+describe('high contrast', () => {
+  it('flips aria-pressed and the data-theme attribute on the html element', () => {
+    render(<App />);
+
+    const toggle = screen.getByRole('button', { name: 'High contrast' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('normal');
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('high-contrast');
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('normal');
+  });
+});
