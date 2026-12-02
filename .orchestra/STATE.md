@@ -1,3 +1,27 @@
+# STATE — hades-codex phase handoff
+
+2026-12-02 03:13 ET · `dev` at `6afca05` · independent reviewer
+
+## Done
+
+- **G-20** merged through #53, #55, #73, #76 and #78, with the core exit guard in #58. Five runs per real fixture matched on Linux. Controlled macOS reruns completed cleanly. The frozen contracts were preserved. [Explorer evidence](https://github.com/Haadesx/Kiroween26/issues/17#issuecomment-7338500704)
+- **G-23** committed all three CI recordings at `01e64a4`. The first Pages build exposed the Show fix test's missing-trace assumption. #83 corrected it, and the following deployment passed Verify with 19 web browser tests and one expected fallback skip. I verified that all three exact recording timestamps were in the public bundle. The guarded golden job then reran AT1–AT4 and reproduced the published traces. [Publication and deploy](https://github.com/Haadesx/Kiroween26/issues/20#issuecomment-7338866922) · [Guarded rerun](https://github.com/Haadesx/Kiroween26/actions/runs/46836705264)
+- Reviewed all ten post-merge PRs carrying `codex-review-pending` (#38–#47). Posted exact-head COMMENT reviews for the incoming PRs. Phase 0 #37 was approved and merged.
+
+## Phase 1–2 gate
+
+- [#85](https://github.com/Haadesx/Kiroween26/pull/85) is **CHANGES** at `6afca05`. Both Verify jobs and Pages are green. The shipped golden-UI dogfood reaches Export in five keys, then fails because its 90-second budget truncates the graph.
+- I ran the same assembled UI and the same findings guards in [scratch Linux CI](https://github.com/Haadesx/Kiroween26/actions/runs/46838237226). It completed untruncated in **140.79 s** including CLI overhead, with **160 nodes**, one completion and zero trap or blocked findings. The proposed host-only limits are a 180 s task, 185 s runner budget, and 200 s CLI backstop. Keep the fixture limits and findings guards. The G-31 owner has the evidence and authorization request on [#65](https://github.com/Haadesx/Kiroween26/pull/65#issuecomment-7339131323).
+- The current cursed golden generates one Escape regression test. [#86](https://github.com/Haadesx/Kiroween26/pull/86) records the red/green result with the published recording. Its fresh-clone report still needs a current passing rerun after the dogfood fix. The four-tests result in #52 is historical.
+
+## Incoming reviews
+
+- #87 approved at `4af01e0`. Both Verify jobs pass. Its dogfood job has the same shared 90-second failure.
+- #75 needs the Kiro log to pin the authored fix without the untrailered merge. #84 needs accurate CLI guidance. #88 needs separate claims for the accessibility suite and dogfood. #89 needs a URL-scoped control key. Each has an exact-head review on GitHub.
+- Intercom at `127.0.0.1:53480` stopped responding. The decisions and evidence above are on GitHub. All Explorer code is pushed and merged. The scratch budget workflow lives only on `codex/g20-dogfood-bound-check`.
+
+---
+
 # STATE — orchestrator handoff (hades-claude-orch)
 _Updated 2026-12-02 ~02:20 ET_
 
