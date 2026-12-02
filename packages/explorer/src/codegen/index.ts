@@ -10,14 +10,7 @@ import type { Finding, Key, Predicate, TaskSpec, Trace } from '@tabquest/core';
 const DEFAULT_BASE_URL = 'http://localhost:4173/';
 
 /** Helpers are emitted only when a test needs them, in this fixed order. */
-const HELPER_ORDER = [
-  'replayKeys',
-  'byRole',
-  'focusInsideDialog',
-  'expectDialogLeft',
-  'tabToControl',
-  'isFocused',
-] as const;
+const HELPER_ORDER = ['replayKeys', 'byRole', 'focusInsideDialog', 'tabToControl', 'isFocused'] as const;
 
 type HelperName = (typeof HELPER_ORDER)[number];
 
@@ -39,11 +32,6 @@ function focusInsideDialog(page: Page): Promise<boolean> {
       .filter((dialog) => dialog.getClientRects().length > 0)
       .some((dialog) => dialog.contains(document.activeElement)),
   );
-}`,
-  expectDialogLeft: `/** The desired outcome for a trap: the dialog is gone and focus is out of it. */
-async function expectDialogLeft(page: Page, name?: string): Promise<void> {
-  await expect(page.getByRole('dialog', name === undefined ? {} : { name })).toBeHidden();
-  await expect.poll(() => focusInsideDialog(page)).toBe(false);
 }`,
   tabToControl: `/** Tab until the named control has focus — no mouse, no fixed sleeps. */
 async function tabToControl(page: Page, role: string, name: string, maxPresses: number): Promise<void> {
@@ -79,17 +67,23 @@ export function specFileName(taskId: string): string {
   return `${taskId.replace(/[^\w.-]+/g, '-')}.spec.ts`;
 }
 
-/** A finding is a keyboard-trap report worth a regression test. */
-function isTrap(finding: Finding): boolean {
-  return finding.kind === 'trap';
+/**
+ * A trap finding a dialog regression test can describe. Traps without a container are top-level
+ * focus cycles: there is no dialog to assert on, so they are reported in the file as a comment
+ * instead of becoming a test that could only fail on its own precondition.
+ */
+function isContainerTrap(finding: Finding): finding is Finding & { container: string } {
+  return finding.kind === 'trap' && finding.container !== null;
 }
 
 /**
  * A control inside the trapped container that closes it. The cursed fixture's close "×" is a
  * `<div>`, so it never shows up here and no close-control test is generated for that page.
  */
-function findCloseControl(finding: Finding, trace: Trace): { role: string; name: string } | null {
-  if (finding.container === null) return null;
+function findCloseControl(
+  finding: Finding & { container: string },
+  trace: Trace,
+): { role: string; name: string } | null {
   for (const nodeId of finding.nodes) {
     const node = trace.nodes[nodeId];
     if (node === undefined) continue;
@@ -102,22 +96,59 @@ function findCloseControl(finding: Finding, trace: Trace): { role: string; name:
   return null;
 }
 
+interface Entry {
+  /** Selector of the page-level control that has focus just before the dialog opens. */
+  opener: string;
+  /** Keys replayed before that control is activated. */
+  before: Key[];
+  /** The activating key and every key after it: the tail is never shortened. */
+  after: Key[];
+}
+
 /**
- * The page-level control that opened the trapped dialog, as a selector the trace recorded.
- * Deterministic: of the Enter/Space edges pointing into the container, the lowest NodeId wins.
+ * Where the finding's own replay enters the trapped dialog, and which control opened it.
+ *
+ * The trace is walked from a fresh-page focus (`<body>`) along `finding.replay`, so the opener is the
+ * control *this* trace used — not the lowest-numbered edge into the container, which picks the wrong
+ * button when two controls open the same dialog.
+ *
+ * Only the prefix is separated; `after` is the activating key **and everything that follows it**, so a
+ * trap that is only reached by pressing more keys inside the dialog is still reproduced. That is the
+ * whole point of asserting the opener: the split is an observation, not a shortcut.
+ *
+ * Returns null when no walk crosses from the page into the container (the replay and the edges
+ * disagree), and then the test replays the whole sequence and does not claim focus restoration.
  */
-function openerSelector(finding: Finding, trace: Trace): string | null {
-  const inside = new Set(finding.nodes);
-  const candidates: { from: string; selector: string }[] = [];
-  for (const edge of trace.edges) {
-    if (edge.key !== 'Enter' && edge.key !== 'Space') continue;
-    if (!inside.has(edge.to)) continue;
-    const opener = trace.nodes[edge.from];
-    if (opener === undefined || opener.focus.isBody || opener.focus.inDialog !== null) continue;
-    candidates.push({ from: edge.from, selector: opener.focus.selector });
+function replayEntry(finding: Finding & { container: string }, trace: Trace): Entry | null {
+  const container = finding.container;
+  const nodeIds = Object.keys(trace.nodes);
+  const inContainer = (id: string): boolean => trace.nodes[id]?.focus.inDialog === container;
+  const onPage = (id: string): boolean => trace.nodes[id]?.focus.inDialog === null;
+  // A replay always begins on a fresh page, so it always starts on <body>. Any other start would
+  // produce a prefix that does not replay from where the generated test actually begins.
+  // The initial macro is the one the recorded steps begin in: several body vertices can exist (one per
+  // macro that was reset to <body>), and using the wrong one yields a prefix that does not replay.
+  const firstStep = trace.steps[0];
+  const startMacro = firstStep === undefined ? undefined : trace.nodes[firstStep.node]?.macro;
+  const bodyStarts = nodeIds.filter((id) => {
+    const node = trace.nodes[id];
+    return node?.focus.isBody === true && (startMacro === undefined || node.macro === startMacro);
+  });
+  for (const start of bodyStarts) {
+    let current = start;
+    for (let index = 0; index < finding.replay.length; index += 1) {
+      const key = finding.replay[index]!;
+      const edge = trace.edges.find((candidate) => candidate.from === current && candidate.key === key);
+      if (edge === undefined) break;
+      const focus = trace.nodes[current]?.focus;
+      // The opener is a real page-level control that moves focus into the dialog.
+      if (focus !== undefined && !focus.isBody && onPage(current) && inContainer(edge.to)) {
+        return { opener: focus.selector, before: finding.replay.slice(0, index), after: finding.replay.slice(index) };
+      }
+      current = edge.to;
+    }
   }
-  candidates.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-  return candidates[0]?.selector ?? null;
+  return null;
 }
 
 /** The shortest completed replay, or null when the goal was never reached. */
@@ -197,6 +228,11 @@ function assertionLines(predicate: Predicate, helpers: Set<HelperName>, indent: 
 interface GeneratedTest {
   title: string;
   body: string[];
+  /**
+   * Playwright skip reason. Only the placeholder uses it: a generated file that cannot test anything
+   * must report "skipped", because a passing no-op would claim the page was checked.
+   */
+  skipped?: string;
 }
 
 /** A block that is only a comment: used when a trace cannot justify a goal test. */
@@ -214,34 +250,48 @@ function indentLines(lines: string[], indent: string): string[] {
 
 function renderBlock(block: Block): string {
   if (isComment(block)) return block.comment.map((line) => `// ${line}`).join('\n');
-  const call = `test(${js(block.title)}`;
-  return [`${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
+  // Only ask for the page fixture in tests that touch it, so the placeholder has no unused argument.
+  const params = block.body.some((line) => /\bpage\b/.test(line)) ? 'async ({ page })' : 'async ()';
+  const call = block.skipped === undefined ? `test(${js(block.title)}` : `test.skip(${js(block.title)}`;
+  const reason = block.skipped === undefined ? [] : [`// skipped: ${block.skipped}`];
+  return [...reason, `${call}, ${params} => {`, ...indentLines(block.body, '  '), '});'].join('\n');
 }
 
 /** The trap test: replay the finding's keys, then require a keyboard exit that un-focuses the dialog. */
-function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): GeneratedTest[] {
+function trapTests(finding: Finding & { container: string }, trace: Trace, helpers: Set<HelperName>): GeneratedTest[] {
   const container = finding.container;
-  const dialog =
-    container === null ? `page.getByRole('dialog')` : `page.getByRole('dialog', { name: ${quote(container)} })`;
-  const leftCall = container === null ? 'expectDialogLeft(page);' : `expectDialogLeft(page, ${quote(container)});`;
+  const dialog = `page.getByRole('dialog', { name: ${quote(container)} })`;
   helpers.add('replayKeys');
   helpers.add('focusInsideDialog');
-  helpers.add('expectDialogLeft');
 
+  const entry = replayEntry(finding, trace);
+  const dialogLocator = `const dialog = ${dialog};`;
   const open = [
     `await page.goto(TASK_URL);`,
-    `await replayKeys(page, ${keysLiteral(finding.replay)});`,
-    `await expect(${dialog}).toBeVisible();`,
+    ...(entry === null ? [] : [`await replayKeys(page, ${keysLiteral(entry.before)});`]),
+    // The docs promise the dialog returns focus to its opener; asserting it *before* the activating
+    // key also proves the test is standing on the control this trace actually used.
+    ...(entry === null ? [] : [`await expect(page.locator(${quote(entry.opener)})).toBeFocused();`]),
+    `await replayKeys(page, ${keysLiteral(entry === null ? finding.replay : entry.after)});`,
+    dialogLocator,
+    // The premise of the trap, observed rather than assumed: a fixed page may no longer leave this
+    // path inside the dialog, and then there is no trap to leave.
+    'const trapped = await focusInsideDialog(page);',
   ];
-  // The docs promise the close control restores focus to the opener; assert that too, because
-  // "focus left the dialog" is also true when focus is lost to <body>.
-  const opener = openerSelector(finding, trace);
-  const restoreFocus = opener === null ? [] : [`await expect(page.locator(${quote(opener)})).toBeFocused();`];
+  const left = [`await expect(dialog).toBeHidden();`, `await expect.poll(() => focusInsideDialog(page)).toBe(false);`];
+  const restoreFocus = entry === null ? [] : [`await expect(page.locator(${quote(entry.opener)})).toBeFocused();`];
 
   const tests: GeneratedTest[] = [
     {
-      title: `trap: dialog ${container === null ? '(unnamed)' : quote(container)} can be left with Escape`,
-      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`, ...restoreFocus],
+      title: `trap: dialog ${quote(container)} can be left with Escape`,
+      body: [
+        ...open,
+        `await page.keyboard.press('Escape');`,
+        ...left,
+        `if (trapped) {`,
+        ...indentLines(restoreFocus, '  '),
+        '}',
+      ],
     },
   ];
 
@@ -249,12 +299,13 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
   if (closeControl !== null) {
     helpers.add('tabToControl');
     tests.push({
-      title: `trap: dialog ${quote(container ?? '')} can be left with its close control`,
+      title: `trap: dialog ${quote(container)} can be left with its close control`,
       body: [
         ...open,
+        `if (!trapped) return; // this page no longer enters the dialog on this path: nothing to leave`,
         `await tabToControl(page, ${quote(closeControl.role)}, ${quote(closeControl.name)}, ${CLOSE_CONTROL_TAB_LIMIT});`,
         `await page.keyboard.press('Enter');`,
-        `await ${leftCall}`,
+        ...left,
         ...restoreFocus,
       ],
     });
@@ -305,12 +356,30 @@ export function generateSpec(trace: Trace): string {
   const helpers = new Set<HelperName>();
   const blocks: Block[] = [];
 
-  for (const finding of trace.findings.filter(isTrap)) {
+  for (const finding of trace.findings.filter(isContainerTrap)) {
     blocks.push(...trapTests(finding, trace, helpers));
+  }
+  const containerless = trace.findings.filter((finding) => finding.kind === 'trap' && finding.container === null);
+  if (containerless.length > 0) {
+    blocks.push({
+      comment: containerless.map(
+        (finding) => `trap with no dialog container, not exported: ${finding.explanation.replace(/\s+/g, ' ')}`,
+      ),
+    });
   }
 
   const replay = completedReplay(trace);
   blocks.push(goalTest(trace.task, replay, helpers));
+
+  // A trace with only blocked/focus-lost findings has nothing to assert. Say so in the file:
+  // an empty spec makes Playwright exit 1 with "No tests found", which reads like a generator bug.
+  if (!blocks.some((block) => !isComment(block))) {
+    blocks.push({
+      title: 'no testable finding in this trace',
+      body: ['// The trace reported no trap and no completed goal, so there is nothing to assert yet.'],
+      skipped: 'no trap or completed goal in the trace: nothing can be executed against this page yet',
+    });
+  }
 
   const orderedBlocks = uniqueTitles(blocks);
   const helperBlock = HELPER_ORDER.filter((name) => helpers.has(name)).map((name) => HELPERS[name]);
