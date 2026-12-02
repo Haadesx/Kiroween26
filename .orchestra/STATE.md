@@ -27,3 +27,10 @@ ds-review first pass → PR → `[hades-codex] APPROVE <head sha>` review commen
 
 ## Risks
 - 10/10 slots used; P2 items queue behind P1 merges.
+
+## Codex handoff · G-20, AT4, G-23
+
+- Explorer draft [#38](https://github.com/Haadesx/Kiroween26/pull/38), `codex/explorer` at `c747add`. DeepSeek implemented the explorer on `codex/g20-impl`; Codex integrated it, made pending browser operations observe the deadline, and verified the timeout regression. Herdr worker `hades-ds-codex-g20` finished and its pane closed. Resume ID `ses_dcae576e5ffeFYkwhhex1wql7b` if needed.
+- Node 22.22.1 typecheck and 29 tests passed with recorder `0f96b9f`. Five synthetic Chromium runs matched the node snapshots, edges, and full findings. The stalled-reset test failed on the old code and passed on the fix. ESLint and whitespace checks passed.
+- Fixture integration against `79376a9` hit the 90-second bound on all three tasks. The variants are reachable from each other via the fixture index and the checkout logo drops the fixed query. These concerns are recorded on #10. Re-run AT1–AT3 and five real-fixture AT4 passes once the fixture and recorder PRs land. G-23 remains queued behind the explorer and CLI integration.
+- Exact-head reviews posted on #35, #36 and Phase 0 #37. The Phase 0 frozen install and `pnpm verify:p0` passed from a fresh clone. #37 review asks for the phase checklist and teammate approval rule to match the repo instructions.
