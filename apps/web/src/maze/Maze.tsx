@@ -4,11 +4,13 @@ import {
   layoutMaze,
   nodeAtStep,
   trailNodes,
+  BADGE_H,
   ROOM_PAD,
   TILE_GAP,
   type ConnectorLayout,
   type MarkerLayout,
   type RoomLayout,
+  type RoomVariant,
   type TileLayout,
 } from './layout';
 import styles from './Maze.module.css';
@@ -49,7 +51,13 @@ function roomTitle(room: RoomLayout): string {
   const kind = room.dialog === null ? 'page' : `dialog "${room.dialog}"`;
   const ghosts = room.tiles.filter((tile) => tile.ghost).length;
   const ghostNote = ghosts === 0 ? '' : `, ${ghosts} with no visible focus indicator`;
-  return `Room "${room.label}" (${kind}): ${room.tiles.length} ${tiles}${ghostNote}.`;
+  const variants =
+    room.variants.length <= 1 ? '' : `, ${room.variants.length} variant${room.variants.length === 1 ? '' : 's'}`;
+  const folded =
+    room.hiddenVariants === 0
+      ? ''
+      : `, ${room.hiddenVariants} near-duplicate variant${room.hiddenVariants === 1 ? '' : 's'} folded`;
+  return `Room "${room.label}" (${kind}${variants}): ${room.tiles.length} ${tiles}${ghostNote}${folded}.`;
 }
 
 /** The Tab ring reads as a corridor: consecutive tiles are joined in the gap between rows. */
@@ -136,7 +144,13 @@ function MarkerIcon({ kind }: { kind: FindingKind }) {
 /** Shared halves for the badges and for the carved trap sigil. */
 function MarkerFrame({ marker, children }: { marker: MarkerLayout; children: ReactNode }) {
   return (
-    <g data-testid="finding-marker" data-kind={marker.kind} data-room={marker.room} data-label={marker.label}>
+    <g
+      data-testid="finding-marker"
+      data-kind={marker.kind}
+      data-room={marker.room}
+      data-label={marker.label}
+      data-count={marker.count}
+    >
       <title>{marker.title}</title>
       {children}
     </g>
@@ -266,7 +280,7 @@ function MarkerBadge({ marker }: { marker: MarkerLayout }) {
   );
 }
 
-/** Decorations that belong behind the tiles: the ward around the ring and the fog patch. */
+/** Decorations that belong behind the tiles of one variant: the ward and the fog patch. */
 function MarkerDecorUnder({ marker }: { marker: MarkerLayout }) {
   return (
     <g aria-hidden="true" data-testid="finding-decor" data-kind={marker.kind}>
@@ -281,7 +295,7 @@ function MarkerDecorUnder({ marker }: { marker: MarkerLayout }) {
           />
           {Array.from({ length: 10 }, (_, index) => {
             const angle = (index / 10) * Math.PI * 2;
-            const inner = 0.97;
+            const inner = 0.98;
             const outer = 1.05;
             return (
               <line
@@ -370,6 +384,7 @@ function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
     <g
       data-testid="maze-tile"
       data-node={tile.node}
+      data-macro={tile.macro}
       data-x={tile.x}
       data-y={tile.y}
       data-ghost={tile.ghost ? 'true' : 'false'}
@@ -411,6 +426,41 @@ function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
   );
 }
 
+function Variant({
+  variant,
+  showLabel,
+  markers,
+  current,
+}: {
+  variant: RoomVariant;
+  showLabel: boolean;
+  markers: MarkerLayout[];
+  current: TileLayout | undefined;
+}) {
+  return (
+    <g data-testid="maze-variant" data-macro={variant.macro} data-visited={variant.visited ? 'true' : 'false'}>
+      <title>{`${variant.label}${variant.visited ? '' : ', never replayed'}`}</title>
+      {showLabel ? (
+        <text x={variant.x} y={variant.y - 7} className={styles.variantLabel}>
+          {variant.label}
+          {variant.visited ? '' : ' · not replayed'}
+        </text>
+      ) : null}
+      {markers
+        .filter(
+          (marker) => marker.variant === variant.macro && (marker.ellipse !== undefined || marker.fog !== undefined),
+        )
+        .map((marker, index) => (
+          <MarkerDecorUnder key={`under-${marker.kind}-${index}`} marker={marker} />
+        ))}
+      <path d={corridorPath(variant.tiles)} className={styles.corridor} aria-hidden="true" />
+      {variant.tiles.map((tile) => (
+        <Tile key={tile.node} tile={tile} current={tile.node === current?.node} />
+      ))}
+    </g>
+  );
+}
+
 function Room({
   room,
   markers,
@@ -420,10 +470,18 @@ function Room({
   markers: MarkerLayout[];
   current: TileLayout | undefined;
 }) {
-  const tilesTop = room.y + ROOM_PAD + 38;
+  const firstVariant = room.variants[0];
+  const tilesTop = firstVariant?.y ?? room.y + ROOM_PAD;
   const tilesBottom = room.tiles.reduce((bottom, tile) => Math.max(bottom, tile.y + tile.h), tilesTop);
+  const foldedTop = room.y + room.h - ROOM_PAD - BADGE_H + 2;
   return (
-    <g data-testid="maze-room" data-room={room.macro} data-label={room.label}>
+    <g
+      data-testid="maze-room"
+      data-room={room.macro}
+      data-label={room.label}
+      data-variants={room.variants.length}
+      data-folded={room.hiddenVariants}
+    >
       <title>{roomTitle(room)}</title>
       <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={14} className={cx(styles.room, roomTint(room))} />
       <rect
@@ -482,27 +540,46 @@ function Room({
       </text>
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 33} className={styles.roomMeta}>
         {room.dialog === null ? 'page' : 'dialog'} · {room.tiles.length} {room.tiles.length === 1 ? 'tile' : 'tiles'}
+        {room.variants.length > 1 ? ` · ${room.variants.length} rings` : ''}
       </text>
-      {markers
-        .filter((marker) => marker.ellipse !== undefined || marker.fog !== undefined)
-        .map((marker, index) => (
-          <MarkerDecorUnder key={`under-${marker.kind}-${index}`} marker={marker} />
-        ))}
-      <path d={corridorPath(room.tiles)} className={styles.corridor} aria-hidden="true" />
       <Sconce x={room.x + room.w - ROOM_PAD - 6} y={room.y + ROOM_PAD + 10} />
-      {room.tiles.map((tile) => (
-        <Tile key={tile.node} tile={tile} current={tile.node === current?.node} />
+      {room.variants.map((variant) => (
+        <Variant
+          key={variant.macro}
+          variant={variant}
+          showLabel={room.variants.length > 1}
+          markers={markers}
+          current={current}
+        />
       ))}
-      {markers
-        .filter((marker) => marker.lanterns !== undefined || marker.escDoor !== undefined || marker.door !== undefined)
-        .map((marker, index) => (
-          <MarkerDecorOver key={`over-${marker.kind}-${index}`} marker={marker} />
-        ))}
       {room.closesRing ? (
         <g>
           <title>Tab from the last tile returns to the first: the ring closes.</title>
           <text x={room.x + room.w - ROOM_PAD} y={room.y + ROOM_PAD + 33} textAnchor="end" className={styles.ringEnd}>
             Tab ↺
+          </text>
+        </g>
+      ) : null}
+      {markers
+        .filter((marker) => marker.lanterns !== undefined || marker.escDoor !== undefined || marker.door !== undefined)
+        .map((marker, index) => (
+          <MarkerDecorOver key={`over-${marker.kind}-${index}`} marker={marker} />
+        ))}
+      {room.hiddenVariants > 0 ? (
+        <g data-testid="maze-folded" data-room={room.macro} data-count={room.hiddenVariants}>
+          <title>
+            {`${room.hiddenVariants} near-duplicate variant${room.hiddenVariants === 1 ? '' : 's'} of "${room.label}" folded: ${room.hiddenNodes} focus position${room.hiddenNodes === 1 ? '' : 's'} with no replay step. The trace list still has every step.`}
+          </title>
+          <rect
+            x={room.x + ROOM_PAD}
+            y={foldedTop}
+            width={room.w - ROOM_PAD * 2}
+            height={BADGE_H - 4}
+            rx={(BADGE_H - 4) / 2}
+            className={styles.foldedBadge}
+          />
+          <text x={room.x + ROOM_PAD + 16} y={foldedTop + 18} className={styles.foldedText}>
+            +{room.hiddenVariants} variants · {room.hiddenNodes} tiles folded
           </text>
         </g>
       ) : null}
@@ -537,8 +614,10 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
 
 /**
  * The haunted maze: one panelled room per macro state, one tile per focusable node, a will-o'-wisp
- * on the node focus stands on at `step`, and a tail for the last three presses. Every group carries
- * a `<title>`; the trace list next to it is the full text equivalent, and nothing here is focusable.
+ * on the node focus stands on at `step`, and a tail for the last three presses. Macros that share a
+ * dialog and URL are one room with variant rings, so a real 87-node trace stays readable; the viewport
+ * scrolls (and is focusable) rather than shrinking the type. Every group carries a `<title>`; the
+ * trace list next to it is the full text equivalent.
  */
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const layout = useMemo(() => layoutMaze(trace), [trace]);
@@ -557,75 +636,86 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     [layout, trace, step, currentNode],
   );
   const tail = trail.slice(-3);
+  const roomLabel = layout.rooms.length === 1 ? '1 room' : `${layout.rooms.length} rooms`;
 
   return (
-    <svg
-      className={styles.maze}
-      viewBox={`0 0 ${layout.width} ${layout.height}`}
-      preserveAspectRatio="xMidYMid meet"
-      role="img"
-      aria-labelledby="maze-title"
-      aria-describedby="trace-list"
-      data-testid="maze-svg"
-      data-step={step}
-      data-current-node={currentNode ?? ''}
+    <div
+      className={styles.viewport}
+      data-testid="maze-viewport"
+      tabIndex={0}
+      role="group"
+      aria-label={`Maze viewport, ${roomLabel}. The drawing is larger than the pane on small screens: scroll inside this region to see every room.`}
     >
-      <title id="maze-title">{layout.summary}</title>
+      <svg
+        className={styles.maze}
+        viewBox={`0 0 ${layout.width} ${layout.height}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-labelledby="maze-title"
+        aria-describedby="trace-list"
+        data-testid="maze-svg"
+        data-step={step}
+        data-current-node={currentNode ?? ''}
+        style={{ minWidth: layout.width }}
+      >
+        <title id="maze-title">{layout.summary}</title>
 
-      {layout.rooms.map((room) => (
-        <Room
-          key={room.macro}
-          room={room}
-          markers={layout.markers.filter((marker) => marker.room === room.macro)}
-          current={current}
-        />
-      ))}
-
-      <g data-testid="maze-connectors">
-        {layout.connectors.map((connector) => (
-          <Connector key={`${connector.from}->${connector.to}`} connector={connector} />
+        {layout.rooms.map((room) => (
+          <Room
+            key={room.macro}
+            room={room}
+            markers={layout.markers.filter((marker) => marker.room === room.macro)}
+            current={current}
+          />
         ))}
-      </g>
 
-      <g data-testid="maze-trail" aria-hidden="true">
-        {trail.map((tile, index) => (
-          <g key={`${tile.node}-${index}`}>
-            <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
-          </g>
-        ))}
-      </g>
-
-      <g data-testid="wisp-tail" aria-hidden="true">
-        {tail.map((tile, index) => {
-          const weight = (index + 1) / (tail.length + 1);
-          return (
-            <circle
-              key={`${tile.node}-tail-${index}`}
-              cx={tile.x + tile.w / 2}
-              cy={tile.y + tile.h / 2}
-              r={4 + weight * 6}
-              className={styles.wispTail}
-              style={{ opacity: 0.08 + weight * 0.14 }}
-            />
-          );
-        })}
-      </g>
-
-      {current === undefined ? null : (
-        <g
-          data-testid="wisp"
-          data-node={current.node}
-          data-animated={reducedMotion ? 'false' : 'true'}
-          className={styles.wisp}
-          transform={`translate(${current.x + current.w / 2} ${current.y + current.h / 2})`}
-          aria-hidden="true"
-        >
-          <circle r={40} className={styles.haloOuter} />
-          <circle r={26} className={styles.halo} />
-          <circle r={11} className={styles.core} />
-          <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
+        <g data-testid="maze-connectors">
+          {layout.connectors.map((connector) => (
+            <Connector key={`${connector.from}->${connector.to}`} connector={connector} />
+          ))}
         </g>
-      )}
-    </svg>
+
+        <g data-testid="maze-trail" aria-hidden="true">
+          {trail.map((tile, index) => (
+            <g key={`${tile.node}-${index}`}>
+              <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
+            </g>
+          ))}
+        </g>
+
+        <g data-testid="wisp-tail" aria-hidden="true">
+          {tail.map((tile, index) => {
+            const weight = (index + 1) / (tail.length + 1);
+            return (
+              <circle
+                key={`${tile.node}-tail-${index}`}
+                cx={tile.x + tile.w / 2}
+                cy={tile.y + tile.h / 2}
+                r={4 + weight * 6}
+                className={styles.wispTail}
+                style={{ opacity: 0.08 + weight * 0.14 }}
+              />
+            );
+          })}
+        </g>
+
+        {current === undefined ? null : (
+          <g
+            data-testid="wisp"
+            data-node={current.node}
+            data-macro={current.macro}
+            data-animated={reducedMotion ? 'false' : 'true'}
+            className={styles.wisp}
+            transform={`translate(${current.x + current.w / 2} ${current.y + current.h / 2})`}
+            aria-hidden="true"
+          >
+            <circle r={40} className={styles.haloOuter} />
+            <circle r={26} className={styles.halo} />
+            <circle r={11} className={styles.core} />
+            <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
+          </g>
+        )}
+      </svg>
+    </div>
   );
 }

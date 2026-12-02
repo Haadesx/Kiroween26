@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { Trace } from '@tabquest/core';
 import { Maze } from './Maze';
+import { layoutMaze } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
@@ -176,6 +177,137 @@ describe('invisible focus ghosts (G-35)', () => {
     expect(svg.querySelector('#maze-title')?.textContent).toContain('1 with no visible focus indicator');
     // The body node also has visibleFocus:false in the sample; it is not a ghost.
     expect(svg.querySelector('[data-node="5061ba0a#0"]')?.getAttribute('data-ghost')).toBe('false');
+  });
+});
+
+interface ScreenSpec {
+  url: string;
+  dialog: string | null;
+  variants: { macro: string; names: string[] }[];
+}
+
+/** A small trace shaped like a real recording: one screen, several focusable-set variants. */
+function syntheticTrace(screens: ScreenSpec[], stepNodes: string[]): Trace {
+  const nodes: Trace['nodes'] = {};
+  const macros: Trace['macros'] = {};
+  const edges: Trace['edges'] = [];
+  for (const screen of screens) {
+    for (const variant of screen.variants) {
+      macros[variant.macro] = {
+        url: screen.url,
+        openDialogs: screen.dialog === null ? [] : [screen.dialog],
+        expanded: [],
+        focusableHash: `${variant.macro}-hash`,
+      };
+      variant.names.forEach((name, index) => {
+        const node = `${variant.macro}#${index}`;
+        nodes[node] = {
+          macro: variant.macro,
+          focus: {
+            selector: `#${node}`,
+            role: 'button',
+            name,
+            tag: 'button',
+            inDialog: screen.dialog,
+            rect: null,
+            visibleFocus: true,
+            isBody: false,
+          },
+        };
+        if (index > 0) edges.push({ from: `${variant.macro}#${index - 1}`, key: 'Tab', to: node });
+      });
+      edges.push({ from: `${variant.macro}#${variant.names.length - 1}`, key: 'Tab', to: `${variant.macro}#0` });
+    }
+  }
+  return {
+    schema: 'tabquest.trace/v1',
+    task: {
+      id: 'synthetic',
+      title: 'Synthetic screens',
+      startUrl: '/',
+      goal: { type: 'textVisible', text: 'done' },
+      keys: ['Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape'],
+      bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+    },
+    recordedAt: '2026-12-02T00:00:00.000Z',
+    engine: 'playwright',
+    browser: 'test',
+    nodes,
+    macros,
+    edges,
+    steps: stepNodes.map((node, index) => ({ i: index + 1, key: 'Tab' as const, node, t: index * 100 })),
+    findings: [],
+    stats: {
+      macroStates: Object.keys(macros).length,
+      nodes: Object.keys(nodes).length,
+      presses: stepNodes.length,
+      ms: 0,
+      truncated: false,
+    },
+  };
+}
+
+describe('scaling to real traces', () => {
+  it('wraps the drawing in a focusable scroll viewport and never shrinks the type', () => {
+    const { svg } = renderMaze(0);
+    const viewport = screen.getByTestId('maze-viewport');
+    const layout = layoutMaze(sample);
+
+    expect(viewport.getAttribute('tabindex')).toBe('0');
+    expect(viewport.getAttribute('role')).toBe('group');
+    expect(viewport.getAttribute('aria-label')).toMatch(/scroll/i);
+    // width:100% with min-width = the viewBox width means the scale never drops below 1:1.
+    expect(svg.style.minWidth).toBe(`${layout.width}px`);
+  });
+
+  it('draws variant rings and folds near-duplicates behind a +N badge', () => {
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: 'Join the Coven',
+          variants: [
+            { macro: 'v0', names: ['Email', 'Join'] },
+            { macro: 'v1', names: ['Email', 'Join', 'Close'] },
+            { macro: 'v2', names: ['Email', 'Join', 'Close', 'Cancel'] },
+            { macro: 'v3', names: ['Email', 'Join', 'Close', 'Cancel', 'Back'] },
+          ],
+        },
+      ],
+      ['v0#0', 'v0#1'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const room = svg.querySelector('[data-testid="maze-room"]');
+
+    expect(room?.getAttribute('data-variants')).toBe('2');
+    expect(room?.getAttribute('data-folded')).toBe('2');
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(2);
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')[0]?.getAttribute('data-visited')).toBe('true');
+    expect(svg.querySelectorAll('[data-testid="maze-variant"]')[1]?.getAttribute('data-visited')).toBe('false');
+
+    const folded = svg.querySelector('[data-testid="maze-folded"]');
+    expect(folded?.textContent).toContain('+2 variants');
+    expect(folded?.querySelector('title')?.textContent).toContain('2 near-duplicate');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('2 near-duplicate variants folded');
+  });
+
+  it('keeps the wisp on the step node across rooms on a multi-screen trace', () => {
+    const trace = syntheticTrace(
+      [
+        { url: '/checkout/', dialog: null, variants: [{ macro: 'page', names: ['Logo', 'Checkout'] }] },
+        { url: '/checkout/', dialog: 'Join the Coven', variants: [{ macro: 'coven', names: ['Email', 'Join'] }] },
+      ],
+      ['page#0', 'page#1', 'coven#0', 'coven#1'],
+    );
+    render(<Maze trace={trace} step={3} reducedMotion />);
+    const wisp = screen.getByTestId('wisp');
+
+    expect(wisp.getAttribute('data-node')).toBe('coven#0');
+    expect(wisp.getAttribute('data-macro')).toBe('coven');
+    const room = screen.getByTestId('maze-svg').querySelector('[data-room="coven"]');
+    expect(room).toBeTruthy();
+    expect(room?.querySelector('[data-node="coven#0"]')).toBeTruthy();
   });
 });
 
