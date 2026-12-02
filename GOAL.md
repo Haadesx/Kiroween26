@@ -48,8 +48,8 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
 - [~] G-20 · codex · hades-codex · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
-- [ ] G-21 · deepseek · wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
-- [ ] G-22 · deepseek · wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces
+- [~] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
+- [~] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces
 - [ ] G-23 · codex · hades-codex · codex/golden-ci · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
 - [ ] G-24 · kiro · teammate · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
 
