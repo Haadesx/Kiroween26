@@ -136,6 +136,7 @@ export interface RingCase {
   start: NodeId;
   ring: NodeId[];
   dialog: string;
+  hasBody: boolean;
   goalNodes: Set<NodeId>;
 }
 
@@ -161,7 +162,7 @@ export const trapRingArb: fc.Arbitrary<RingCase> = fc
     ring.forEach((id, i) => {
       edges.push({ from: id, key: 'Tab', to: ring[(i + 1) % ring.length]! });
     });
-    return { nodes, edges, start: 'start', ring, dialog, goalNodes: new Set<NodeId>() };
+    return { nodes, edges, start: 'start', ring, dialog, hasBody: false, goalNodes: new Set<NodeId>() };
   });
 
 
@@ -199,5 +200,5 @@ export const escapableRingArb: fc.Arbitrary<RingCase> = fc
     });
     edges.push({ from: 'r0', key: 'Escape', to: 'exit' });
 
-    return { nodes, edges, start: 'start', ring, dialog, goalNodes: new Set<NodeId>() };
+    return { nodes, edges, start: 'start', ring, dialog, hasBody: includeBody, goalNodes: new Set<NodeId>() };
   });

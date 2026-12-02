@@ -230,6 +230,24 @@ describe('Property 3 — an escapable dialog ring is never a trap', () => {
       { numRuns: NUM_RUNS },
     );
   });
+
+  it(`Property 7 — a <body> vertex in the ring does not vote on inDialog (${NUM_RUNS} runs)`, () => {
+    fc.assert(
+      fc.property(
+        escapableRingArb.filter((ringCase) => ringCase.hasBody),
+        (ringCase) => {
+          const g = kiroCore.buildGraph(ringCase.nodes, ringCase.edges);
+          const findings = kiroCore.classify(g, ringCase.start, ringCase.goalNodes, ringCase.nodes, false);
+          expect(findings.map((finding) => finding.kind)).not.toContain('trap');
+          const loop = findings.find((finding) => finding.kind === 'intentional-loop');
+          expect(loop?.container).toBe(ringCase.dialog);
+          expect(loop?.nodes).toContain('ringBody');
+          expect(ringCase.nodes.ringBody?.focus.isBody).toBe(true);
+        },
+      ),
+      { numRuns: NUM_RUNS },
+    );
+  });
 });
 
 describe('Property 4 — every trap replay reproduces the ring', () => {
