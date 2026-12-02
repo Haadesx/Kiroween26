@@ -336,11 +336,22 @@ function MarkerDecorUnder({ marker }: { marker: MarkerLayout }) {
 function MarkerDecorOver({ marker }: { marker: MarkerLayout }) {
   return (
     <g aria-hidden="true" data-testid="finding-decor" data-kind={marker.kind}>
-      {marker.escDoor === undefined ? null : (
-        <g className={styles.escDoor}>
-          <rect x={marker.escDoor.x} y={marker.escDoor.y} width={marker.escDoor.w} height={marker.escDoor.h} rx={4} />
-          <text x={marker.escDoor.x + marker.escDoor.w / 2} y={marker.escDoor.y + 18} textAnchor="middle">
-            Esc
+      {marker.exitDoor === undefined ? null : (
+        <g className={styles.exitDoorGlyph}>
+          <rect
+            x={marker.exitDoor.x}
+            y={marker.exitDoor.y}
+            width={marker.exitDoor.w}
+            height={marker.exitDoor.h}
+            rx={4}
+          />
+          <text
+            x={marker.exitDoor.x + marker.exitDoor.w / 2}
+            y={marker.exitDoor.y + 19}
+            textAnchor="middle"
+            className={styles.exitDoorKey}
+          >
+            {marker.exitDoor.label}
           </text>
         </g>
       )}
@@ -561,7 +572,7 @@ function Room({
         </g>
       ) : null}
       {markers
-        .filter((marker) => marker.lanterns !== undefined || marker.escDoor !== undefined || marker.door !== undefined)
+        .filter((marker) => marker.lanterns !== undefined || marker.exitDoor !== undefined || marker.door !== undefined)
         .map((marker, index) => (
           <MarkerDecorOver key={`over-${marker.kind}-${index}`} marker={marker} />
         ))}

@@ -138,18 +138,22 @@ describe('finding markers', () => {
       'trap',
     ]);
     expect(svg.textContent).toContain('No keyboard exit');
-    expect(svg.textContent).toContain('Warded loop — Esc door');
+    // This synthetic loop has no edge leaving it, so the drawing must not promise a key.
+    expect(svg.textContent).toContain('Warded loop — keyboard exit');
+    const loopDecor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(loopDecor.map((group) => group.textContent).join(' ')).toContain('exit');
     expect(svg.textContent).toContain('Completed: lantern path to the exit');
     expect(svg.textContent).toContain('Focus lost: no visible focus');
     for (const marker of markers) {
       expect(marker.querySelector('title')?.textContent?.trim().length).toBeGreaterThan(0);
     }
 
-    // Decorations the text labels point at: a warded circle with an Esc door, lanterns and an exit
-    // door, a fog patch, and the trap's carved rune.
+    // Decorations the text labels point at: a warded circle with a key-labelled door (this loop
+    // proves no key, so the door stays neutral), lanterns and an exit door, a fog patch, and the
+    // trap's carved rune.
     const loop = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
     expect(loop.some((group) => group.querySelector('ellipse') !== null)).toBe(true);
-    expect(loop.map((group) => group.textContent).join(' ')).toContain('Esc');
+    expect(loop.map((group) => group.textContent).join(' ')).toContain('exit');
     const completed = svg.querySelector('[data-testid="finding-decor"][data-kind="completed"]');
     expect(completed?.querySelectorAll('circle').length).toBeGreaterThan(0);
     expect(completed?.querySelector('rect')).toBeTruthy();
@@ -246,6 +250,84 @@ function syntheticTrace(screens: ScreenSpec[], stepNodes: string[]): Trace {
     },
   };
 }
+
+/** A two-node dialog ring with one edge leaving it, to prove the ward names the real key. */
+function loopFixture(exitKey: 'Escape' | 'Enter' | 'Space' | null, exitRole: 'button' | 'textbox' = 'button'): Trace {
+  const trace = syntheticTrace(
+    [
+      { url: '/coven/', dialog: 'Join the Coven', variants: [{ macro: 'v0', names: ['Email', 'Join'] }] },
+      { url: '/coven/', dialog: null, variants: [{ macro: 'page', names: ['Logo'] }] },
+    ],
+    ['v0#0'],
+  );
+  const nodes = structuredClone(trace.nodes);
+  const email = nodes['v0#0'];
+  if (email !== undefined) email.focus.role = exitRole;
+  const edges = [...trace.edges];
+  if (exitKey !== null) edges.push({ from: 'v0#0', key: exitKey, to: 'page#0' });
+  return {
+    ...trace,
+    nodes,
+    edges,
+    findings: [
+      {
+        kind: 'intentional-loop',
+        nodes: ['v0#0', 'v0#1'],
+        container: 'Join the Coven',
+        replay: [],
+        explanation: 'loop',
+      },
+    ],
+  };
+}
+
+describe('warded loop exits', () => {
+  it('shows an Esc door when Escape is the edge that leaves', () => {
+    render(<Maze trace={loopFixture('Escape')} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — Esc door');
+    expect(marker?.querySelector('title')?.textContent).toContain('Escape leaves it');
+    const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(decor.map((group) => group.textContent).join(' ')).toContain('Esc');
+  });
+
+  it('shows the Enter glyph when Enter on a button is what leaves', () => {
+    render(<Maze trace={loopFixture('Enter', 'button')} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — Enter door');
+    expect(marker?.querySelector('title')?.textContent).toContain('Enter leaves it');
+    const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(decor.map((group) => group.textContent).join(' ')).toContain('⏎');
+  });
+
+  it('stays neutral when Enter on a textbox is not a real exit', () => {
+    render(<Maze trace={loopFixture('Enter', 'textbox')} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — keyboard exit');
+    expect(marker?.querySelector('title')?.textContent).toContain('shows a keyboard exit');
+  });
+
+  it('counts every proven exit instead of naming one', () => {
+    const trace = loopFixture('Escape');
+    const second = loopFixture('Space');
+    const both: Trace = {
+      ...trace,
+      edges: [...trace.edges, ...second.edges.filter((edge) => edge.key === 'Space')],
+    };
+    render(<Maze trace={both} step={1} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+
+    expect(marker?.getAttribute('data-label')).toBe('Warded loop — 2 exits');
+    expect(marker?.querySelector('title')?.textContent).toContain('Escape, Space');
+  });
+});
 
 describe('scaling to real traces', () => {
   it('wraps the drawing in a focusable scroll viewport and never shrinks the type', () => {

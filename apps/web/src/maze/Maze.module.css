@@ -400,19 +400,19 @@
   stroke-linecap: round;
 }
 
-.escDoor rect {
+.exitDoorGlyph rect {
   fill: var(--maze-loop-fill);
   stroke: var(--maze-loop);
   stroke-width: 2;
 }
 
-.escDoor text {
+.exitDoorKey {
   fill: var(--maze-ink);
   font-size: 11px;
   font-weight: 700;
 }
 
-:global([data-theme='high-contrast']) .escDoor rect {
+:global([data-theme='high-contrast']) .exitDoorGlyph rect {
   fill: #000000;
 }
 
