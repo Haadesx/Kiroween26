@@ -91,6 +91,15 @@ const FIXTURE = `<!doctype html>
   </body>
 </html>`;
 
+const INLINE_GOAL_FIXTURE = `<!doctype html>
+<button id="save" type="button">Save</button>
+<p role="status" id="status"></p>
+<script>
+  document.getElementById('save').addEventListener('click', () => {
+    document.getElementById('status').textContent = 'Settings saved';
+  });
+</script>`;
+
 const ONE_WAY_FIXTURE = `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>One-way room</title></head>
@@ -155,7 +164,8 @@ describe('explore on a local trap fixture', () => {
       }
       if (request.url === '/stall-on-reset' && ++stalledRouteVisits > 1) return;
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
+      if (request.url === '/inline-goal') response.end(INLINE_GOAL_FIXTURE);
+      else response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
     });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -187,6 +197,18 @@ describe('explore on a local trap fixture', () => {
     expect(trace.steps.length).toBeGreaterThan(0);
     expect(trace.steps[0]?.i).toBe(1);
     for (const step of trace.steps) expect(trace.nodes[step.node]).toBeDefined();
+  }, 120_000);
+
+  it('includes the activation that makes an inline goal true when focus stays put', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('inline-goal', `${baseUrl}inline-goal`, 'Save settings');
+    task.goal = { type: 'textVisible', text: 'Settings saved' };
+    task.keys = ['Tab', 'Enter'];
+
+    const trace = await explore(browser, task);
+    const completed = trace.findings.find((finding) => finding.kind === 'completed');
+    expect(completed?.replay).toEqual(['Tab', 'Enter']);
+    expect(trace.steps.map((step) => step.key)).toEqual(completed?.replay);
   }, 120_000);
 
   it('discloses a one-way Tab ring inside the existing trap finding', async () => {

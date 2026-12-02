@@ -27,9 +27,7 @@ type Steps = Trace['steps'];
 interface MacroState {
   id: MacroId;
   depth: number;
-  /** Focus selectors in NodeId index order; the index is stable within a macro. */
-  selectors: string[];
-  indexBySelector: Map<string, number>;
+  indexByFocus: Map<string, number>;
   nodeIds: NodeId[];
   walked: boolean;
   queued: boolean;
@@ -83,8 +81,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const state: MacroState = {
       id,
       depth,
-      selectors: [],
-      indexBySelector: new Map(),
+      indexByFocus: new Map(),
       nodeIds: [],
       walked: false,
       queued: false,
@@ -92,10 +89,6 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     };
     states.set(id, state);
     return state;
-  }
-
-  function focusOf(node: NodeId): NodeEntry['focus'] {
-    return nodes.get(node)!.focus;
   }
 
   function enqueue(item: Located): void {
@@ -126,6 +119,13 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     for (const key of keys) await press(page, key);
   }
 
+  async function observeFocus(page: Page, observedFocus?: NodeEntry['focus']) {
+    const focus = observedFocus ?? (await snapshotFocus(page));
+    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
+    // An inline update can satisfy the goal without moving focus or changing the DOM signature.
+    return { focus, goal, key: JSON.stringify([focus.selector, goal]) };
+  }
+
   /**
    * Read the page, register the macro and focus position, and evaluate the task goal.
    * Returns null when a bound (macro cap, node cap, depth, or caller) forbids new state; the
@@ -143,19 +143,17 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       truncated = true;
       return null;
     }
-    const focus = observedFocus ?? (await snapshotFocus(page));
-    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
+    const { focus, goal, key } = await observeFocus(page, observedFocus);
     if (!macros.has(id)) macros.set(id, signature);
     const state = ensureState(id, depth);
-    let index = state.indexBySelector.get(focus.selector);
+    let index = state.indexByFocus.get(key);
     if (index === undefined) {
-      if (state.selectors.length >= bounds.maxTabRing) {
+      if (state.indexByFocus.size >= bounds.maxTabRing) {
         truncated = true;
         return null;
       }
-      index = state.selectors.length;
-      state.selectors.push(focus.selector);
-      state.indexBySelector.set(focus.selector, index);
+      index = state.indexByFocus.size;
+      state.indexByFocus.set(key, index);
     }
     const node = `${id}#${index}`;
     if (!state.nodeIds.includes(node)) state.nodeIds.push(node);
@@ -169,8 +167,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const id = core.stateHash(await domSignature(page));
     const state = states.get(id);
     if (!state) return null;
-    const focus = observedFocus ?? (await snapshotFocus(page));
-    const index = state.indexBySelector.get(focus.selector);
+    const { key } = await observeFocus(page, observedFocus);
+    const index = state.indexByFocus.get(key);
     return index === undefined ? null : `${id}#${index}`;
   }
 
@@ -188,7 +186,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         truncated = true;
         return;
       }
-      const seen = new Set<string>([focusOf(entry).selector]);
+      const seen = new Set<NodeId>([entry]);
       let current = entry;
       for (let step = 0; step < bounds.maxTabRing; step++) {
         if (outOfTime()) return;
@@ -201,9 +199,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
           enqueue(next);
           return;
         }
-        const selector = focusOf(next.node).selector;
-        if (seen.has(selector)) return;
-        seen.add(selector);
+        if (seen.has(next.node)) return;
+        seen.add(next.node);
         current = next.node;
       }
       // maxTabRing hit without a repeat: the ring was never fully observed.
