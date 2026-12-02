@@ -92,7 +92,7 @@ const code = await (async () => {
     process.stderr.write(`acceptance: fixtures at ${base}\n`);
     const vitest = await run(
       pnpm,
-      ['exec', 'vitest', 'run', 'test/acceptance', '--passWithNoTests', '--no-file-parallelism'],
+      ['exec', 'vitest', 'run', 'test/acceptance', '--passWithNoTests', '--no-file-parallelism', '--reporter=verbose'],
       { cwd: explorerDir, env: { ...process.env, TABQUEST_BASE_URL: base } },
     );
     return vitest;
