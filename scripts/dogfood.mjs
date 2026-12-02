@@ -140,8 +140,12 @@ function cleanup() {
   if (cleanupPromise === undefined) {
     cleanupPromise = (async () => {
       // Remove the throwaway copy first, then stop the preview that was serving it.
-      if (scopeDir !== undefined) await rm(scopeDir, { recursive: true, force: true });
-      if (preview !== undefined) await stopPreview(preview);
+      // The finally guarantees the preview is stopped even if the copy removal throws.
+      try {
+        if (scopeDir !== undefined) await rm(scopeDir, { recursive: true, force: true });
+      } finally {
+        if (preview !== undefined) await stopPreview(preview);
+      }
     })();
   }
   return cleanupPromise;
@@ -157,6 +161,17 @@ process.once('SIGTERM', () => shutdown(143));
 // own server fails to bind; fail before assembling anything.
 if (await portAnswers(BASE)) {
   fail(`port ${PORT} is already serving; stop the stale preview before running the dogfood`);
+  process.exit();
+}
+
+// Clear the previous trace BEFORE allocating the scoped copy. If a directory sits
+// at the output path, rm(force) throws EISDIR; failing here leaves no copy to clean up.
+try {
+  await rm(resolve(ROOT, OUT), { force: true });
+} catch (error) {
+  fail(
+    `could not clear the previous trace at ${OUT}: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exit();
 }
 
@@ -193,7 +208,6 @@ try {
   process.exit();
 }
 
-await rm(resolve(ROOT, OUT), { force: true });
 let serverLog = '';
 preview = spawn(VITE, [
   'preview',
