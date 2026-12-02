@@ -1,5 +1,35 @@
 /* Page themes. Everything here is CSS-drawn: no images, icon fonts or web fonts. */
 
+/* G-35 "invisible ghosts": a focusable control with NO visible focus indicator.
+   outline/box-shadow are set to none on purpose. TabQuest reports it as a control whose
+   focus is invisible; axe has no rule for that, which is the point of the demo. */
+.gift-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+
+.gift-wrap__box {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.gift-wrap__box:focus,
+.gift-wrap__box:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.gift-wrap__label {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
 /* Potions & Peril — the cursed checkout. */
 .page--potions .site-header {
   background: linear-gradient(180deg, #1e1533, transparent);

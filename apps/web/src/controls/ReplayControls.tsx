@@ -67,8 +67,7 @@ export function ReplayControls({
         </a>
       </div>
       <p className="hint" id="show-fix-note">
-        Show fix switches to the Kiro-fixed Cursed Checkout trace, which becomes available once that trace is
-        recorded.
+        Show fix switches to the fixed Cursed Checkout trace, which becomes available once that trace is recorded.
       </p>
       <p className="hint">
         {hasTrace

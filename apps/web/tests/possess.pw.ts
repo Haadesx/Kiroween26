@@ -80,6 +80,18 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
   await page.keyboard.press('Tab');
   await expect(list.locator('li')).toHaveCount(2);
 
+  // Autorepeat must not count as a second press: a held key sends repeat: true. This synthetic
+  // event only exercises that guard — every navigation above and below is a real key press.
+  await page.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('[data-testid="possess-frame"]');
+    const doc = frame?.contentDocument;
+    if (!doc) throw new Error('the fixture iframe has no document');
+    (doc.activeElement ?? doc.body).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', repeat: true, bubbles: true }),
+    );
+  });
+  await expect(page.getByTestId('possess-armed')).toHaveCount(0);
+
   // Walk to Checkout inside the iframe with real Tab presses, then open the promo.
   for (let press = 0; press < 12; press += 1) {
     const onCheckout = await page.evaluate(() => {
@@ -104,12 +116,17 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
   await expect(list).toHaveAttribute('aria-live', 'polite');
   await expect(list.locator('li').last()).toContainText('in dialog "Join the Coven"');
 
-  // The demo's own chord, pressed from inside the trap. The panel listens in the capture phase on
-  // the iframe's document, so it runs before the fixture's handler and the visitor gets out.
-  await page.keyboard.press('Shift+Escape');
+  // The demo's own way out, pressed from inside the trap: the fixture swallows the first Escape
+  // (that is the bug on show) and the panel's capture listener takes the second.
+  await page.keyboard.press('Escape');
+  await expect(frame.locator('#promo-dialog')).toBeVisible();
+  await expect(page.getByTestId('possess-armed')).toHaveText('Press Escape once more to leave the demo.');
+
+  await page.keyboard.press('Escape');
   await expect(panel.locator('details')).not.toHaveAttribute('open', '');
   await expect(page.getByTestId('possess-frame')).toHaveCount(0);
   await expect(summary).toBeFocused();
   await expect(list.locator('li')).toHaveCount(0);
+  await expect(page.getByTestId('possess-armed')).toHaveCount(0);
   await expect(page.getByTestId('possess-status')).toHaveText('');
 });

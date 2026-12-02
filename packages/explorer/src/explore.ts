@@ -27,18 +27,23 @@ type Steps = Trace['steps'];
 interface MacroState {
   id: MacroId;
   depth: number;
-  /** Focus selectors in NodeId index order; the index is stable within a macro. */
-  selectors: string[];
-  indexBySelector: Map<string, number>;
+  selectors: Set<string>;
+  indexByFocus: Map<string, number>;
   nodeIds: NodeId[];
   walked: boolean;
   queued: boolean;
-  probed: Set<string>;
 }
 
 interface Located {
   macro: MacroId;
   node: NodeId;
+}
+
+interface Observation {
+  signature: DomSignature;
+  focus: NodeEntry['focus'];
+  goal: boolean;
+  key: string;
 }
 
 interface ReverseMismatch {
@@ -83,19 +88,14 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const state: MacroState = {
       id,
       depth,
-      selectors: [],
-      indexBySelector: new Map(),
+      selectors: new Set(),
+      indexByFocus: new Map(),
       nodeIds: [],
       walked: false,
       queued: false,
-      probed: new Set(),
     };
     states.set(id, state);
     return state;
-  }
-
-  function focusOf(node: NodeId): NodeEntry['focus'] {
-    return nodes.get(node)!.focus;
   }
 
   function enqueue(item: Located): void {
@@ -126,36 +126,37 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     for (const key of keys) await press(page, key);
   }
 
+  async function observe(page: Page, observedFocus?: NodeEntry['focus']): Promise<Observation> {
+    const signature = await domSignature(page);
+    const focus = observedFocus ?? (await snapshotFocus(page));
+    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
+    // An inline update can satisfy the goal without moving focus or changing the DOM signature.
+    return { signature, focus, goal, key: JSON.stringify([focus.selector, goal]) };
+  }
+
   /**
    * Read the page, register the macro and focus position, and evaluate the task goal.
    * Returns null when a bound (macro cap, node cap, depth, or caller) forbids new state; the
    * caller then discards the observation so no ghost node or edge enters the trace.
    */
-  async function locate(
-    page: Page,
-    depth: number,
-    canAddMacro: boolean,
-    observedFocus?: NodeEntry['focus'],
-  ): Promise<Located | null> {
-    const signature = await domSignature(page);
+  function locate(observation: Observation, depth: number, canAddMacro: boolean): Located | null {
+    const { signature, focus, goal, key } = observation;
     const id = core.stateHash(signature);
     if (!states.has(id) && (!canAddMacro || depth > bounds.maxDepth || macros.size >= bounds.maxMacroStates)) {
       truncated = true;
       return null;
     }
-    const focus = observedFocus ?? (await snapshotFocus(page));
-    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
     if (!macros.has(id)) macros.set(id, signature);
     const state = ensureState(id, depth);
-    let index = state.indexBySelector.get(focus.selector);
+    let index = state.indexByFocus.get(key);
     if (index === undefined) {
-      if (state.selectors.length >= bounds.maxTabRing) {
+      if (!state.selectors.has(focus.selector) && state.selectors.size >= bounds.maxTabRing) {
         truncated = true;
         return null;
       }
-      index = state.selectors.length;
-      state.selectors.push(focus.selector);
-      state.indexBySelector.set(focus.selector, index);
+      index = state.indexByFocus.size;
+      state.selectors.add(focus.selector);
+      state.indexByFocus.set(key, index);
     }
     const node = `${id}#${index}`;
     if (!state.nodeIds.includes(node)) state.nodeIds.push(node);
@@ -165,12 +166,11 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   /** Read-only lookup used to validate a replay; a miss means the graph is incomplete. */
-  async function existingNode(page: Page, observedFocus?: NodeEntry['focus']): Promise<NodeId | null> {
-    const id = core.stateHash(await domSignature(page));
+  function existingNode({ signature, key }: Observation): NodeId | null {
+    const id = core.stateHash(signature);
     const state = states.get(id);
     if (!state) return null;
-    const focus = observedFocus ?? (await snapshotFocus(page));
-    const index = state.indexBySelector.get(focus.selector);
+    const index = state.indexByFocus.get(key);
     return index === undefined ? null : `${id}#${index}`;
   }
 
@@ -184,16 +184,16 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     }
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
-      if ((await existingNode(page)) !== entry) {
+      if (existingNode(await observe(page)) !== entry) {
         truncated = true;
         return;
       }
-      const seen = new Set<string>([focusOf(entry).selector]);
+      const seen = new Set<NodeId>([entry]);
       let current = entry;
       for (let step = 0; step < bounds.maxTabRing; step++) {
         if (outOfTime()) return;
         const focus = await press(page, 'Tab');
-        const next = await locate(page, state.depth + 1, state.depth < bounds.maxDepth, focus);
+        const next = locate(await observe(page, focus), state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
         addEdge(current, 'Tab', next.node);
         if (next.macro !== state.id) {
@@ -201,9 +201,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
           enqueue(next);
           return;
         }
-        const selector = focusOf(next.node).selector;
-        if (seen.has(selector)) return;
-        seen.add(selector);
+        if (seen.has(next.node)) return;
+        seen.add(next.node);
         current = next.node;
       }
       // maxTabRing hit without a repeat: the ring was never fully observed.
@@ -229,7 +228,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     }
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
-      if ((await existingNode(page)) !== entry) {
+      if (existingNode(await observe(page)) !== entry) {
         truncated = true;
         return;
       }
@@ -239,7 +238,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         if (outOfTime()) return;
         const expected = incoming.get(current);
         const focus = await press(page, 'Shift+Tab');
-        const next = await locate(page, state.depth + 1, state.depth < bounds.maxDepth, focus);
+        const next = locate(await observe(page, focus), state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
         addEdge(current, 'Shift+Tab', next.node);
         if (expected !== undefined && next.node !== expected) {
@@ -257,44 +256,47 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     });
   }
 
-  async function probeKey(state: MacroState, source: NodeId, key: Key, canAddMacro: boolean): Promise<void> {
-    if (outOfTime()) return;
-    const prefix = shortestTo(source);
-    if (prefix === null) {
-      truncated = true;
-      return;
-    }
-    await withFreshPage(browser, task.startUrl, deadline, async (page) => {
+  async function probeKey(source: NodeId, prefix: Key[], key: Key): Promise<Observation | null> {
+    return withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
-      if ((await existingNode(page)) !== source) {
-        truncated = true;
-        return;
-      }
-      if (outOfTime()) return;
+      if (existingNode(await observe(page)) !== source) return null;
       const focus = await press(page, key);
-      const after = await locate(page, state.depth + 1, canAddMacro, focus);
-      if (after === null) return;
-      addEdge(source, key, after.node);
-      if (after.macro !== state.id) enqueue(after);
+      return observe(page, focus);
     });
   }
 
   async function probeMacro(state: MacroState): Promise<void> {
-    const probeKeys = task.keys.filter((key) => key === 'Enter' || key === 'Space' || key === 'Escape');
+    const probeKeys = [...allowed].filter((key) => key === 'Enter' || key === 'Space' || key === 'Escape');
     if (probeKeys.length === 0) return;
     const canAddMacro = state.depth < bounds.maxDepth;
-    // state.nodeIds can grow while probing (a key may move focus inside the same macro); the
-    // index loop picks those up too, and maxTabRing bounds the growth.
-    for (let index = 0; index < state.nodeIds.length; index++) {
-      const source = state.nodeIds[index]!;
-      for (const key of probeKeys) {
-        if (outOfTime()) return;
-        const marker = `${source}\u0000${key}`;
-        if (state.probed.has(marker)) continue;
-        state.probed.add(marker);
-        await probeKey(state, source, key, canAddMacro);
-        if (timedOut) return;
+    // A probe can discover another focus position in this macro. The array iterator visits it too.
+    for (const source of state.nodeIds) {
+      if (outOfTime()) return;
+      const prefix = shortestTo(source);
+      if (prefix === null) {
+        truncated = true;
+        continue;
       }
+      // Each key gets its own context. Apply observations in task order so completion order cannot
+      // affect node IDs, the macro queue or replay tie-breaking. Wait for every context to close.
+      const results = await Promise.allSettled(probeKeys.map((key) => probeKey(source, prefix, key)));
+      for (const [index, result] of results.entries()) {
+        if (result.status === 'rejected') {
+          if (!(result.reason instanceof ExplorationTimeout)) throw result.reason;
+          truncated = true;
+          timedOut = true;
+          continue;
+        }
+        if (result.value === null) {
+          truncated = true;
+          continue;
+        }
+        const after = locate(result.value, state.depth + 1, canAddMacro);
+        if (after === null) continue;
+        addEdge(source, probeKeys[index]!, after.node);
+        if (after.macro !== state.id) enqueue(after);
+      }
+      if (timedOut) return;
     }
   }
 
@@ -337,6 +339,29 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       }
     }
     return findings;
+  }
+
+  function dedupeTraps(findings: Finding[]): Finding[] {
+    const output: Finding[] = [];
+    const byDialog = new Map<string, number>();
+    for (const finding of findings) {
+      if (finding.kind === 'trap' && finding.container !== null) {
+        const entries = finding.nodes.map((node) => nodes.get(node)!);
+        const urls = new Set(entries.map((entry) => macros.get(entry.macro)!.url));
+        if (urls.size === 1) {
+          const controls = entries.map(({ focus }) => JSON.stringify([focus.selector, focus.role, focus.name])).sort();
+          const key = JSON.stringify([[...urls][0], finding.container, controls]);
+          const index = byDialog.get(key);
+          if (index !== undefined) {
+            if (finding.replay.length < output[index]!.replay.length) output[index] = finding;
+            continue;
+          }
+          byDialog.set(key, output.length);
+        }
+      }
+      output.push(finding);
+    }
+    return output;
   }
 
   function tabCycleFrom(start: NodeId): Key[] {
@@ -386,12 +411,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const steps: Steps = [];
     try {
       await withFreshPage(browser, task.startUrl, deadline, async (page) => {
-        if ((await existingNode(page)) !== startNode) return;
+        if (existingNode(await observe(page)) !== startNode) return;
         const startedAtStep = performance.now();
         for (let index = 0; index < path.length; index++) {
           const key = path[index]!;
           const focus = await press(page, key);
-          const node = await existingNode(page, focus);
+          const node = existingNode(await observe(page, focus));
           if (node === null) break;
           steps.push({ i: index + 1, key, node, t: performance.now() - startedAtStep });
         }
@@ -403,7 +428,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   // Initial state, before any key press (the goal predicate is evaluated here too).
-  const initial = await withFreshPage(browser, task.startUrl, deadline, (page) => locate(page, 0, true));
+  const initial = await withFreshPage(browser, task.startUrl, deadline, async (page) => locate(await observe(page), 0, true));
   if (initial === null) {
     throw new Error('TabQuest explorer: could not record the initial state within the given bounds.');
   }
@@ -428,7 +453,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const findings = attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated));
+  const findings = dedupeTraps(attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated)));
   const steps = await recordSteps(findings);
 
   const stats = {

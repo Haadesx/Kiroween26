@@ -36,19 +36,39 @@ export function PossessPanel(): ReactElement {
     summaryRef.current?.focus();
   }, []);
 
-  /** Shift+Escape is this demo's own way out. Registered in the capture phase on the iframe's
-   *  document, so it runs before the fixture's keydown handler (which is what traps Tab and
-   *  swallows Escape); `stopImmediatePropagation` keeps that handler from also running. */
-  const escapeFromFixture = useCallback(
+  // The demo's way out is two plain Escape presses: unreserved in Chrome (Shift+Escape is the
+  // browser's Task Manager shortcut on Windows/Linux, so a real visitor never delivers it), and it
+  // needs no timer — the first press stays armed for as long as nothing else takes focus.
+  const [armed, setArmed] = useState(false);
+  const armedRef = useRef(false);
+
+  const resetArmed = useCallback((): void => {
+    armedRef.current = false;
+    setArmed(false);
+  }, []);
+
+  /** Counts Escape presses in the capture phase, before the fixture's own handler swallows them.
+   *  Holding the key does not count twice: autorepeat is ignored. */
+  const escapePress = useCallback(
     (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || !event.shiftKey) {
+      if (event.key !== 'Escape' || event.repeat) {
+        return;
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      if (!armedRef.current) {
+        armedRef.current = true;
+        setArmed(true);
+        // The first press is left to the fixture: swallowing it is the bug on show.
         return;
       }
       event.preventDefault();
       event.stopImmediatePropagation();
+      resetArmed();
       leave();
     },
-    [leave],
+    [leave, resetArmed],
   );
 
   useEffect(() => {
@@ -63,31 +83,39 @@ export function PossessPanel(): ReactElement {
     let watched: Document | null = null;
     const attach = (): void => {
       watched?.removeEventListener('focusin', record);
-      watched?.removeEventListener('keydown', escapeFromFixture, true);
+      watched?.removeEventListener('keydown', escapePress, true);
       try {
         watched = frame.contentDocument;
       } catch {
         watched = null; // cross-origin: there is nothing we may read
       }
       watched?.addEventListener('focusin', record);
-      watched?.addEventListener('keydown', escapeFromFixture, true);
+      watched?.addEventListener('keydown', escapePress, true);
+    };
+
+    // Focus moving back out of the fixture disarms the first press: two presses must belong to the
+    // same visit, not be split across a trip to another control.
+    const onParentFocus = (): void => {
+      resetArmed();
     };
 
     attach(); // the document may already exist when the iframe mounts
     frame.addEventListener('load', attach);
-    // Also catch the chord when focus is on the button or the list rather than inside the frame.
-    document.addEventListener('keydown', escapeFromFixture, true);
+    document.addEventListener('keydown', escapePress, true);
+    document.addEventListener('focusin', onParentFocus);
     return () => {
       frame.removeEventListener('load', attach);
       watched?.removeEventListener('focusin', record);
-      watched?.removeEventListener('keydown', escapeFromFixture, true);
-      document.removeEventListener('keydown', escapeFromFixture, true);
+      watched?.removeEventListener('keydown', escapePress, true);
+      document.removeEventListener('keydown', escapePress, true);
+      document.removeEventListener('focusin', onParentFocus);
     };
-  }, [isOpen, record, escapeFromFixture]);
+  }, [isOpen, record, escapePress, resetArmed]);
 
   const toggled = (event: SyntheticEvent<HTMLDetailsElement>): void => {
     const open = event.currentTarget.open;
     setIsOpen(open);
+    resetArmed();
     if (open) {
       setPath(EMPTY_PATH);
     }
@@ -103,8 +131,9 @@ export function PossessPanel(): ReactElement {
       </p>
       <p className="possess__escape">
         This shop traps the keyboard on purpose, so the fixture&apos;s own Escape will not save you. Press{' '}
-        <kbd>Shift</kbd>+<kbd>Escape</kbd> at any time to leave the demo — that chord is ours, it is
-        listened for before the shop&apos;s handler and it works even with focus stuck inside the promo.
+        <kbd>Escape</kbd> <strong>twice</strong> to leave the demo: the shop swallows the first press — that
+        is the bug on show — and the second one is ours. It works with focus stuck inside the promo, holding
+        the key does not count as two presses, and there is no time limit between them.
       </p>
 
       <details className="possess__details" open={isOpen} onToggle={toggled}>
@@ -115,6 +144,12 @@ export function PossessPanel(): ReactElement {
           <button type="button" className="possess__leave" onClick={leave}>
             Leave the fixture
           </button>
+
+          {armed ? (
+            <p className="possess__armed" role="status" data-testid="possess-armed">
+              Press Escape once more to leave the demo.
+            </p>
+          ) : null}
 
           {isOpen ? (
             <iframe

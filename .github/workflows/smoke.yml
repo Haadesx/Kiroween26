@@ -1,0 +1,50 @@
+name: Deployed smoke
+
+# G-33: check the live Pages site after it deploys, not just the build that produced it.
+# workflow_run only fires once this file exists on the default branch; workflow_dispatch lets a
+# human re-run the smoke by hand (for example after a manual Pages deploy).
+on:
+  workflow_run:
+    workflows: ['Deploy to GitHub Pages']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployed-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Deployed smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A failed deploy already reports itself; only smoke a site that actually published.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Smoke the deployed site
+        run: node scripts/smoke-deployed.mjs
+        env:
+          # Repo variable DEPLOY_URL overrides; the script defaults to the Pages URL.
+          DEPLOY_URL: ${{ vars.DEPLOY_URL || 'https://haadesx.github.io/Kiroween26/' }}
