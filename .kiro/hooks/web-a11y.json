@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Web end-to-end on web source save",
+      "description": "TabQuest audits itself: the same keyboard-only and axe suites that judge the fixtures (AT6) run after every edit under apps/web/src, so the UI can never claim keyboard operability it no longer has.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])apps[\\\\/]web[\\\\/]src[\\\\/]",
+      "action": { "type": "command", "command": "pnpm -s --filter @tabquest/web test:e2e" },
+      "timeout": 300
+    }
+  ]
+}

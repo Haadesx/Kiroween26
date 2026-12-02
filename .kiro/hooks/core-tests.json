@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Core tests on core source save",
+      "description": "The classifier is the one part of TabQuest that can turn a correct modal into a false accusation. Run the core unit and property tests after every edit under packages/core/src so a broken trap/intentional-loop distinction never reaches a trace.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])packages[\\\\/]core[\\\\/]src[\\\\/]",
+      "action": { "type": "command", "command": "pnpm -s --filter @tabquest/core test" },
+      "timeout": 300
+    }
+  ]
+}

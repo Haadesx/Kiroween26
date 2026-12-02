@@ -2,7 +2,7 @@ import process from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
 
 // Dedicated e2e port: 4174 is the manual preview port and other agents may hold it.
-const PORT = 4274;
+const PORT = Number(process.env.E2E_WEB_PORT ?? 4274);
 const BASE_URL = `http://localhost:${PORT}`;
 
 // Accessibility suite for the TabQuest web UI (GOAL G-12). Chromium only: the
@@ -31,7 +31,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm build && pnpm exec vite preview --port ${PORT} --strictPort`,
+    command: `pnpm --filter @tabquest/fixtures build && pnpm build && pnpm exec vite preview --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

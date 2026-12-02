@@ -31,7 +31,7 @@ export const TASKS: readonly TaskOption[] = [
   {
     id: 'cursed-checkout-fixed',
     label: 'Cursed Checkout (fixed)',
-    blurb: 'The same shop after the Kiro fix: the close button is reachable and Escape works.',
+    blurb: 'The same shop after the fix: the close button is reachable and Escape works.',
     fixturePath: 'cursed-checkout/?fixed=1',
   },
   {
@@ -58,9 +58,19 @@ for (const [path, trace] of Object.entries(bundled)) {
   }
 }
 
+export type TraceSource = 'golden' | 'sample';
+
+export interface TraceEntry {
+  trace: Trace;
+  source: TraceSource;
+}
+
 /** Golden trace first, then a hand-written sample with the same task id, else null. */
-export function getTrace(taskId: TaskId): Trace | null {
-  return golden.get(taskId) ?? samples.find((trace) => trace.task.id === taskId) ?? null;
+export function getTrace(taskId: TaskId): TraceEntry | null {
+  const goldenTrace = golden.get(taskId);
+  if (goldenTrace !== undefined) return { trace: goldenTrace, source: 'golden' };
+  const sample = samples.find((trace) => trace.task.id === taskId);
+  return sample === undefined ? null : { trace: sample, source: 'sample' };
 }
 
 export function isTaskId(value: string): value is TaskId {

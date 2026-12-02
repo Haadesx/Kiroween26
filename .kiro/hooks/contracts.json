@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Contracts check on types.ts save",
+      "description": "packages/core/src/types.ts is frozen: the schema, the stub parity check and the trace contract all hash against it. Any edit has to come with both humans' approval and a matching spec update, and this hook refuses the silent version.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])packages[\\\\/]core[\\\\/]src[\\\\/]types\\.ts$",
+      "action": { "type": "command", "command": "pnpm -s check:contracts" },
+      "timeout": 120
+    }
+  ]
+}

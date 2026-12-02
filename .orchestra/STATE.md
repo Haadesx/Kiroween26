@@ -23,7 +23,12 @@ _Updated 2026-12-02 ~02:20 ET_
 - Reassigned idle workers: wp7-maze → G-30 polish (wp/wp10-polish), a11y-audit → G-31 dogfood (wp/wp11-dogfood), wp6-ui-shell → export download + judge tour (wp/wp6-p3), wp1-fixtures → G-42 docs + README draft (wp/wp9-docs).
 - Codex hooks-trust dialog on start: closed with Esc (hooks left untrusted); re-prompt after.
 
+## Teammate (MuditxGarg / mate-kiro) is active
+- Claimed G-14 (PR #69, real kiro-cli + Playwright MCP evidence; needs commit trailers), G-37 (separate repo), G-38 backwards-wisp (Kiro spec mode, maze/rect), G-39 (real Kiro session over #63's hooks/agent/bugfix spec), G-41 write-up. Merge #63 ASAP for G-39.
+
 ## Gotchas
+- Commit trailers: Goal/Agent/Built-With MUST be in the final paragraph together with Co-Authored-By (no blank line between); put any 'Approved:' or notes paragraph BEFORE them. 64 early orchestrator commits are unparseable (check-provenance warns); can't rewrite history.
+- E2E ports collide between agents: orchestrator verifies with `E2E_FIXTURES_PORT=47273 E2E_WEB_PORT=47274 pnpm verify:p1`.
 - `agentintercom inbox` returns max 100 and defaults to 20: use `--limit 100` (watch.sh does).
 - Playwright e2e: always start its own server (root test:e2e sets CI=1); other workers' preview servers sit on 4173/4174.
 - Kiro hook format: `.kiro/hooks/<name>.json`, `{"version":"v1","hooks":[{name,trigger:"PostFileSave",matcher(regex),action:{type:"command",command}}]}`.
