@@ -102,6 +102,24 @@ function findCloseControl(finding: Finding, trace: Trace): { role: string; name:
   return null;
 }
 
+/**
+ * The page-level control that opened the trapped dialog, as a selector the trace recorded.
+ * Deterministic: of the Enter/Space edges pointing into the container, the lowest NodeId wins.
+ */
+function openerSelector(finding: Finding, trace: Trace): string | null {
+  const inside = new Set(finding.nodes);
+  const candidates: { from: string; selector: string }[] = [];
+  for (const edge of trace.edges) {
+    if (edge.key !== 'Enter' && edge.key !== 'Space') continue;
+    if (!inside.has(edge.to)) continue;
+    const opener = trace.nodes[edge.from];
+    if (opener === undefined || opener.focus.isBody || opener.focus.inDialog !== null) continue;
+    candidates.push({ from: edge.from, selector: opener.focus.selector });
+  }
+  candidates.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  return candidates[0]?.selector ?? null;
+}
+
 /** The shortest completed replay, or null when the goal was never reached. */
 function completedReplay(trace: Trace): Key[] | null {
   let best: Key[] | null = null;
@@ -179,20 +197,25 @@ function assertionLines(predicate: Predicate, helpers: Set<HelperName>, indent: 
 interface GeneratedTest {
   title: string;
   body: string[];
-  /** The page cannot reach this goal yet, so a failure is the expected outcome. */
-  expectedFailure?: boolean;
-  /** Comment lines printed above the test, for the person reading the generated file. */
-  note?: string[];
 }
+
+/** A block that is only a comment: used when a trace cannot justify a goal test. */
+interface CommentBlock {
+  comment: string[];
+}
+
+type Block = GeneratedTest | CommentBlock;
+
+const isComment = (block: Block): block is CommentBlock => 'comment' in block;
 
 function indentLines(lines: string[], indent: string): string[] {
   return lines.map((line) => (line.length === 0 ? line : `${indent}${line}`));
 }
 
-function renderTest(testCase: GeneratedTest): string {
-  const call = testCase.expectedFailure ? `test.fail(${js(testCase.title)}` : `test(${js(testCase.title)}`;
-  const note = (testCase.note ?? []).map((line) => `// ${line}`);
-  return [...note, `${call}, async ({ page }) => {`, ...indentLines(testCase.body, '  '), '});'].join('\n');
+function renderBlock(block: Block): string {
+  if (isComment(block)) return block.comment.map((line) => `// ${line}`).join('\n');
+  const call = `test(${js(block.title)}`;
+  return [`${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
 }
 
 /** The trap test: replay the finding's keys, then require a keyboard exit that un-focuses the dialog. */
@@ -210,11 +233,15 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
     `await replayKeys(page, ${keysLiteral(finding.replay)});`,
     `await expect(${dialog}).toBeVisible();`,
   ];
+  // The docs promise the close control restores focus to the opener; assert that too, because
+  // "focus left the dialog" is also true when focus is lost to <body>.
+  const opener = openerSelector(finding, trace);
+  const restoreFocus = opener === null ? [] : [`await expect(page.locator(${quote(opener)})).toBeFocused();`];
 
   const tests: GeneratedTest[] = [
     {
       title: `trap: dialog ${container === null ? '(unnamed)' : quote(container)} can be left with Escape`,
-      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`],
+      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`, ...restoreFocus],
     },
   ];
 
@@ -228,58 +255,64 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
         `await tabToControl(page, ${quote(closeControl.role)}, ${quote(closeControl.name)}, ${CLOSE_CONTROL_TAB_LIMIT});`,
         `await page.keyboard.press('Enter');`,
         `await ${leftCall}`,
+        ...restoreFocus,
       ],
     });
   }
   return tests;
 }
 
-/** The goal test: reach the goal with the recorded keyboard path (or record that it is unreachable). */
-function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>): GeneratedTest {
-  const lines = [`await page.goto(TASK_URL);`];
-  if (replay !== null && replay.length > 0) {
-    helpers.add('replayKeys');
-    lines.push(`await replayKeys(page, ${keysLiteral(replay)});`);
+/**
+ * The goal test: replay the recorded keyboard path and assert the goal predicate.
+ *
+ * Only a `completed` finding justifies one. Without it there is no path to replay, so a goal test
+ * would either fail on every page (noise) or be marked `test.fail` (a false green on the broken page),
+ * so nothing is emitted except a comment pointing at the fixed trace. The trap test already carries
+ * the fail-on-cursed / pass-on-fixed polarity (decision: claude-orch, 2026-12-02).
+ */
+function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>): GeneratedTest | CommentBlock {
+  if (replay === null) {
+    return {
+      comment: [
+        `goal: ${predicateLabel(task.goal)} — not exported`,
+        'no keyboard path to the goal was recorded; regenerate from the fixed trace',
+        'a `completed` finding turns this into a goal test.',
+      ],
+    };
   }
-  lines.push(...assertionLines(task.goal, helpers, ''));
-  return {
-    title: `goal: ${predicateLabel(task.goal)}`,
-    body: lines,
-    ...(replay === null
-      ? {
-          expectedFailure: true,
-          note: [
-            'The trace found no keyboard path to this goal, so the goal is recorded as an expected',
-            'failure: red on this page and green as soon as a keyboard route to the goal exists.',
-            'Delete `.fail` once that route is in the trace.',
-          ],
-        }
-      : {}),
-  };
+  helpers.add('replayKeys');
+  const lines = [
+    `await page.goto(TASK_URL);`,
+    ...(replay.length > 0 ? [`await replayKeys(page, ${keysLiteral(replay)});`] : []),
+    ...assertionLines(task.goal, helpers, ''),
+  ];
+  return { title: `goal: ${predicateLabel(task.goal)}`, body: lines };
 }
 
-function uniqueTitles(tests: GeneratedTest[]): GeneratedTest[] {
+/** Two traps in the same dialog would otherwise produce identical titles. */
+function uniqueTitles(blocks: Block[]): Block[] {
   const seen = new Map<string, number>();
-  return tests.map((testCase) => {
-    const count = seen.get(testCase.title) ?? 0;
-    seen.set(testCase.title, count + 1);
-    return count === 0 ? testCase : { ...testCase, title: `${testCase.title} (${count + 1})` };
+  return blocks.map((block) => {
+    if (isComment(block)) return block;
+    const count = seen.get(block.title) ?? 0;
+    seen.set(block.title, count + 1);
+    return count === 0 ? block : { ...block, title: `${block.title} (${count + 1})` };
   });
 }
 
 /** Generate the full `@playwright/test` file for one trace. Pure and byte-stable. */
 export function generateSpec(trace: Trace): string {
   const helpers = new Set<HelperName>();
-  const tests: GeneratedTest[] = [];
+  const blocks: Block[] = [];
 
   for (const finding of trace.findings.filter(isTrap)) {
-    tests.push(...trapTests(finding, trace, helpers));
+    blocks.push(...trapTests(finding, trace, helpers));
   }
 
   const replay = completedReplay(trace);
-  tests.push(goalTest(trace.task, replay, helpers));
+  blocks.push(goalTest(trace.task, replay, helpers));
 
-  const orderedTests = uniqueTitles(tests);
+  const orderedBlocks = uniqueTitles(blocks);
   const helperBlock = HELPER_ORDER.filter((name) => helpers.has(name)).map((name) => HELPERS[name]);
   const typeImports: string[] = [];
   if (helpers.size > 0) typeImports.push('Page');
@@ -304,6 +337,6 @@ export function generateSpec(trace: Trace): string {
     `  ).toString();`,
   ];
 
-  const blocks = [header.join('\n'), taskUrl.join('\n'), ...helperBlock, ...orderedTests.map(renderTest)];
-  return `${blocks.join('\n\n')}\n`;
+  const output = [header.join('\n'), taskUrl.join('\n'), ...helperBlock, ...orderedBlocks.map(renderBlock)];
+  return `${output.join('\n\n')}\n`;
 }

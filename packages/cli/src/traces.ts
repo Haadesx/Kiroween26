@@ -64,7 +64,7 @@ export async function readTrace(path: string): Promise<Trace> {
     !Array.isArray(value.findings) ||
     !Array.isArray(value.steps)
   ) {
-    throw new UsageError(`${path} is not a ${'tabquest.trace/v1'} trace`);
+    throw new UsageError(`${path} is not a tabquest.trace/v1 trace`);
   }
   return value as unknown as Trace;
 }
