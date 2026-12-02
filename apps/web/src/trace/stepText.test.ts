@@ -102,7 +102,7 @@ describe('invisible focus in the step sentence', () => {
   });
 });
 
-describe('navigation steps that end on the page body', () => {
+describe('steps that end on the page body', () => {
   const bodyTrace = () =>
     syntheticTrace([
       { name: 'Place order', role: 'button' },
@@ -113,7 +113,7 @@ describe('navigation steps that end on the page body', () => {
     const trace = bodyTrace();
 
     expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).text).toBe(
-      'Step 2: Tab → the page changed; focus is on the page itself (no control focused) — now on /cursed-checkout/confirmation/',
+      'Step 2: Tab → focus is on the page itself (no control focused) — now on /cursed-checkout/confirmation/',
     );
   });
 
@@ -124,7 +124,7 @@ describe('navigation steps that end on the page body', () => {
     ]);
 
     expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).text).toBe(
-      'Step 2: Tab → the page changed; focus is on the page itself (no control focused)',
+      'Step 2: Tab → focus is on the page itself (no control focused)',
     );
   });
 
@@ -132,7 +132,7 @@ describe('navigation steps that end on the page body', () => {
     const trace = bodyTrace();
 
     expect(stepAnnouncement(trace, 2)).toBe(
-      'Step 2 of 2: Tab. The page changed; focus is on the page itself (no control focused), now on /cursed-checkout/confirmation/.',
+      'Step 2 of 2: Tab. Focus is on the page itself (no control focused), now on /cursed-checkout/confirmation/.',
     );
   });
 

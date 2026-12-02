@@ -33,9 +33,10 @@ function stepUrl(trace: Trace, step: Trace['steps'][number] | undefined): string
  * Two special cases are worded here rather than in the components:
  * - a control with no visible focus indicator gets the clause appended (the ghost glyph beside it
  *   is decoration; this clause is its text alternative, which is why the icon is aria-hidden);
- * - a step that ends on the page body is a navigation, not a control. "focus on '' body" is
- *   meaningless to a reader, so it says the page changed and names the new URL when the macro
- *   changed since the previous step.
+ * - a step that ends on the page body is not a control. "focus on '' body" is meaningless to a
+ *   reader, so it says focus is on the page itself; a body step is NOT proof that a navigation
+ *   happened (Tab can reach body, and focus can fall there when a control is removed), so the
+ *   new route is appended only when the recorded URLs actually differ.
  */
 export function describeStep(
   trace: Trace,
@@ -62,7 +63,7 @@ export function describeStep(
       isBody,
       url,
       text:
-        `Step ${step.i}: ${step.key} → the page changed; focus is on the page itself (no control focused)` +
+        `Step ${step.i}: ${step.key} → focus is on the page itself (no control focused)` +
         (moved ? ` — now on ${url}` : ''),
     };
   }
@@ -103,7 +104,7 @@ export function stepAnnouncement(trace: Trace, cursor: number): string {
     const previousUrl = stepUrl(trace, previous);
     const moved = description.url !== null && previousUrl !== null && description.url !== previousUrl;
     parts.push(
-      `Step ${description.i} of ${trace.steps.length}: ${step.key}. The page changed; focus is on the page itself (no control focused)` +
+      `Step ${description.i} of ${trace.steps.length}: ${step.key}. Focus is on the page itself (no control focused)` +
         (moved ? `, now on ${description.url}` : '') +
         '.',
     );

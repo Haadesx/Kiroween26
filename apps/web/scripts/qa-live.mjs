@@ -98,6 +98,11 @@ for (const vp of VIEWPORTS) {
   await page.keyboard.press('ArrowRight');
   const afterStep = await page.evaluate(() => document.querySelector('[aria-current="step"]')?.id ?? '');
 
+  // Capture the shell while the maze is still mounted: switching to a task without a trace
+  // would replace it with "No maze map yet", which is exactly the thing this screenshot is for.
+  facts.mazeVisibleAtCapture = await page.getByTestId('maze-svg').isVisible();
+  await page.screenshot({ path: resolve(outDir, `qa-${vp.name}.png`), fullPage: true });
+
   // Show fix: focus must not fall to the body.
   await page.getByRole('button', { name: 'Show fix' }).focus();
   await page.keyboard.press('Space');
@@ -116,8 +121,6 @@ for (const vp of VIEWPORTS) {
   const popup = await popupPromise;
   const popupUrl = popup === null ? 'no popup' : popup.url();
   await popup?.close();
-
-  await page.screenshot({ path: resolve(outDir, `qa-${vp.name}.png`), fullPage: true });
 
   console.log(
     JSON.stringify(
