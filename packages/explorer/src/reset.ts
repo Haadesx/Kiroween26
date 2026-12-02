@@ -39,7 +39,8 @@ export async function withFreshPage<T>(
   try {
     if (performance.now() >= deadline) throw new ExplorationTimeout(timeout);
     const page = await context.newPage();
-    await installRecorder(page);
+    // Exploration needs the pre-key blur origin, and never reads the focus log.
+    await installRecorder(page, false);
     await page.goto(url, { waitUntil: 'load', timeout: 0 });
     await stabilize(page);
     return await run(page);

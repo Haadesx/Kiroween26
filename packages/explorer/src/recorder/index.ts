@@ -19,9 +19,10 @@ const KEY_PRESS: Record<Key, string> = {
  * Calling it again is safe and simply restarts the log — which is what `page.setContent()` needs,
  * because replacing a document's content drops its listeners while keeping `window`.
  */
-export async function installRecorder(page: Page): Promise<void> {
-  await page.addInitScript<PageCommand>(pageRuntime, { kind: 'install' });
-  await page.evaluate<PageResult, PageCommand>(pageRuntime, { kind: 'install' });
+export async function installRecorder(page: Page, logFocus = true): Promise<void> {
+  const command = { kind: 'install', logFocus } as const;
+  await page.addInitScript<PageCommand>(pageRuntime, command);
+  await page.evaluate<PageResult, PageCommand>(pageRuntime, command);
 }
 
 /** Errors Playwright raises when the document under an `evaluate` is replaced by a navigation. */
