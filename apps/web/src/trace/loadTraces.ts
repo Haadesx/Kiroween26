@@ -46,8 +46,16 @@ const golden = new Map<string, Trace>();
 const samples: Trace[] = [];
 
 for (const [path, trace] of Object.entries(bundled)) {
-  if (path.includes('/golden/')) golden.set(trace.task.id, trace);
-  else samples.push(trace);
+  if (path.includes('/golden/')) {
+    if (golden.has(trace.task.id)) {
+      // Two goldens for one task would make the UI silently pick the alphabetically later file.
+      console.warn(`traces: duplicate golden for task '${trace.task.id}' at ${path}; keeping the first.`);
+      continue;
+    }
+    golden.set(trace.task.id, trace);
+  } else {
+    samples.push(trace);
+  }
 }
 
 /** Golden trace first, then a hand-written sample with the same task id, else null. */

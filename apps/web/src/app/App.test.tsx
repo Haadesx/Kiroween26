@@ -122,6 +122,17 @@ describe('findings', () => {
     const live = screen.getByTestId('live-region').textContent ?? '';
     expect(live).toContain('Finding (Keyboard trap):');
   });
+
+  it('announces that finding once, not again on the next step that visits it', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Jump to step 6' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
+
+    const live = screen.getByTestId('live-region').textContent ?? '';
+    expect(live).toContain('Step 7 of 9');
+    expect(live).not.toContain('Finding (');
+  });
 });
 
 describe('task picker', () => {

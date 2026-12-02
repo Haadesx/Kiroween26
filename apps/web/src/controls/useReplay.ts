@@ -26,8 +26,10 @@ export function toSpeed(value: string): Speed {
 
 /**
  * Replay clock shared by the controls, the trace list, the maze slot and the live region.
- * Steps advance on one timer per step (never an interval), and cueing a step pauses, so a
- * judge stepping by hand is never overtaken by the clock.
+ * `cursor` is a 1-based position in `trace.steps` (the recorder writes them dense and ordered,
+ * and each step's own `i` is what the UI displays). Steps advance on one timer per step — never
+ * an interval — and every way of cueing a step (arrows, Step forward/back, a finding's jump link)
+ * pauses playback, so a judge stepping by hand is never overtaken by the clock.
  */
 export function useReplay(trace: Trace | null): Replay {
   const count = trace?.steps.length ?? 0;
@@ -51,10 +53,12 @@ export function useReplay(trace: Trace | null): Replay {
   );
 
   const next = useCallback(() => {
+    setPlaying(false);
     setCursor((current) => (count > 0 ? Math.min(current + 1, count) : 1));
   }, [count]);
 
   const prev = useCallback(() => {
+    setPlaying(false);
     setCursor((current) => Math.max(current - 1, 1));
   }, []);
 

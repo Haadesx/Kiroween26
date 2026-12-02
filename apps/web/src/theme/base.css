@@ -163,9 +163,9 @@ main {
   padding: 1.25rem 1.5rem 2rem;
 }
 
-main:focus {
-  outline: none;
-}
+/* The skip link lands on <main tabindex="-1">, so the focus ring must stay: it is the only
+   confirmation a keyboard user gets that focus moved. [tabindex]:focus-visible above draws it,
+   and a mouse click on a tabindex="-1" element never matches :focus-visible. */
 
 main > section {
   margin-bottom: 1.75rem;

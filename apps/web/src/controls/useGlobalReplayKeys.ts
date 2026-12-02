@@ -38,6 +38,8 @@ export function useGlobalReplayKeys(keys: ReplayKeys): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      // Space belongs to an in-progress IME composition, not to the replay.
+      if (event.isComposing) return;
       if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
@@ -49,7 +51,7 @@ export function useGlobalReplayKeys(keys: ReplayKeys): void {
         latest.current.prev();
         return;
       }
-      if (event.key === ' ' || event.key === 'Spacebar') {
+      if (event.key === ' ') {
         event.preventDefault();
         latest.current.toggle();
       }
