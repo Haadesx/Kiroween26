@@ -8,8 +8,11 @@
 //
 // No paths: every file git tracks (plus untracked, not ignored). Exit 0 clean, 1 mojibake or invalid
 // UTF-8 found, 2 the checker crashed. `--fix` replaces each sequence with the character it encodes.
+// Detection is a heuristic: real cp437 text (box drawing such as U+251C U+2502) has the same shape and
+// `--fix` would rewrite it, so read the reported lines before running `--fix`. Symbolic links are
+// skipped, never read or written.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TextDecoder, TextEncoder } from 'node:util';
@@ -36,7 +39,7 @@ export function cp437Byte(ch) {
 export function garble(s) {
   let out = '';
   for (const byte of new TextEncoder().encode(s))
-    out += byte < 0x80 ? String.fromCharCode(byte) : CP437_HIGH[byte - 0x80];
+    out += byte < 0x80 ? String.fromCodePoint(byte) : CP437_HIGH[byte - 0x80];
   return out;
 }
 
@@ -48,6 +51,25 @@ function continuationCount(byte) {
   return 0;
 }
 
+/** The mojibake sequence starting at `text[i]`, or undefined. `strict` is a fatal UTF-8 decoder. */
+function sequenceAt(text, i, strict) {
+  const lead = cp437Byte(text[i]);
+  const need = lead === undefined ? 0 : continuationCount(lead);
+  if (need === 0 || i + need >= text.length) return undefined;
+  const bytes = [lead];
+  for (let k = 1; k <= need; k++) {
+    const byte = cp437Byte(text[i + k]);
+    if (byte === undefined || byte > 0xbf) return undefined;
+    bytes.push(byte);
+  }
+  try {
+    const repair = strict.decode(Uint8Array.from(bytes));
+    return { index: i, length: need + 1, sequence: text.slice(i, i + need + 1), repair };
+  } catch {
+    return undefined; // overlong, surrogate or above U+10FFFF: not text a console produced
+  }
+}
+
 /**
  * Every mojibake sequence in `text`, left to right, without overlap: a cp437 lead character followed
  * by the continuation characters its byte needs, whose bytes are valid UTF-8.
@@ -55,33 +77,17 @@ function continuationCount(byte) {
  */
 export function findMojibake(text) {
   const found = [];
-  const strict = new TextDecoder('utf-8', { fatal: true });
+  // ignoreBOM: each candidate is decoded alone, so EF BB BF must stay U+FEFF, not be eaten as a BOM.
+  const strict = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   let i = 0;
   while (i < text.length) {
-    const lead = cp437Byte(text[i]);
-    const need = lead === undefined ? 0 : continuationCount(lead);
-    if (need > 0 && i + need < text.length) {
-      const bytes = [lead];
-      for (let k = 1; k <= need; k++) {
-        const byte = cp437Byte(text[i + k]);
-        if (byte === undefined || byte < 0x80 || byte > 0xbf) break;
-        bytes.push(byte);
-      }
-      if (bytes.length === need + 1) {
-        let repair;
-        try {
-          repair = strict.decode(Uint8Array.from(bytes));
-        } catch {
-          repair = undefined; // overlong, surrogate or above U+10FFFF: not text a console produced
-        }
-        if (repair !== undefined) {
-          found.push({ index: i, length: need + 1, sequence: text.slice(i, i + need + 1), repair });
-          i += need + 1;
-          continue;
-        }
-      }
+    const hit = sequenceAt(text, i, strict);
+    if (hit === undefined) {
+      i += 1;
+    } else {
+      found.push(hit);
+      i += hit.length;
     }
-    i += 1;
   }
   return found;
 }
@@ -108,49 +114,83 @@ const codePoints = (s) =>
   [...s].map((c) => `U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`).join(' ');
 
 function listFiles(cwd) {
-  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+  // `git` from PATH, like every other repo script (check-provenance, check-kiro): this is a developer
+  // and CI tool that runs in the caller's own shell, with the same trust as the pnpm that started it.
+  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { // NOSONAR S4036
     cwd,
     encoding: 'utf8',
   });
   return out.split('\0').filter(Boolean);
 }
 
+/**
+ * The regular files among `paths`. A symbolic link is reported and dropped: reading or writing it
+ * follows the link, and git lists a tracked symlink as a path, so `--fix` could rewrite a file outside
+ * the repository (#141). Missing paths and other non-files (directories) are dropped silently.
+ */
+function regularFiles(paths, cwd, log) {
+  const files = [];
+  for (const path of paths) {
+    let stat;
+    try {
+      stat = lstatSync(resolve(cwd, path));
+    } catch {
+      continue; // listed by git but deleted on disk
+    }
+    if (stat.isSymbolicLink()) log(`${path}: symbolic link, skipped`);
+    else if (stat.isFile()) files.push(path);
+  }
+  return files;
+}
+
+/** Reads one file: `{ kind: 'binary' }`, `{ kind: 'invalid' }` or `{ kind: 'text', text }`. */
+function readText(file, strict) {
+  const bytes = readFileSync(file);
+  if (bytes.includes(0)) return { kind: 'binary' };
+  try {
+    return { kind: 'text', text: strict.decode(bytes) };
+  } catch {
+    return { kind: 'invalid' };
+  }
+}
+
+const CAUTION =
+  'encoding: inspect each line above before --fix. Detection is a heuristic: real text made of cp437 ' +
+  'characters (box drawing such as U+251C U+2502) looks the same and --fix would rewrite it (to U+00F3).';
+
 /** Runs the check; returns the exit code. Output goes to `log` (stdout) and `error` (stderr). */
 export function main(argv, { cwd = process.cwd(), log = console.log, error = console.error } = {}) {
   const fix = argv.includes('--fix');
   const paths = argv.filter((a) => a !== '--fix');
-  const files = (paths.length > 0 ? paths : listFiles(cwd)).filter((p) => existsSync(resolve(cwd, p)));
+  const files = regularFiles(paths.length > 0 ? paths : listFiles(cwd), cwd, log);
   const strict = new TextDecoder('utf-8', { fatal: true });
+  const report = fix ? log : error;
   let hits = 0;
   let hitFiles = 0;
   let invalid = 0;
   let scanned = 0;
   for (const path of files) {
-    const bytes = readFileSync(resolve(cwd, path));
-    if (bytes.includes(0)) continue; // binary
+    const read = readText(resolve(cwd, path), strict);
+    if (read.kind === 'binary') continue;
     scanned++;
-    let text;
-    try {
-      text = strict.decode(bytes);
-    } catch {
+    if (read.kind === 'invalid') {
       error(`${path}: not valid UTF-8`);
       invalid++;
       continue;
     }
-    const found = findMojibake(text);
+    const found = findMojibake(read.text);
     if (found.length === 0) continue;
     hits += found.length;
     hitFiles++;
     for (const hit of found) {
-      const { line, column } = lineColumn(text, hit.index);
-      (fix ? log : error)(
-        `${path}:${line}:${column}: ${codePoints(hit.sequence)} -> ${codePoints(hit.repair)} (${hit.repair})`,
-      );
+      const { line, column } = lineColumn(read.text, hit.index);
+      report(`${path}:${line}:${column}: ${codePoints(hit.sequence)} -> ${codePoints(hit.repair)} (${hit.repair})`);
     }
-    if (fix) writeFileSync(resolve(cwd, path), repairText(text), 'utf8');
+    if (fix) writeFileSync(resolve(cwd, path), repairText(read.text), 'utf8');
   }
   log(`encoding: ${hits} mojibake sequence(s) in ${hitFiles} file(s), ${scanned} file(s) scanned`);
   if (fix && hits > 0) log(`encoding: repaired ${hits} sequence(s)`);
+  if (!fix && hits > 0) error(CAUTION);
   if (invalid > 0) return 1;
   return hits > 0 && !fix ? 1 : 0;
 }

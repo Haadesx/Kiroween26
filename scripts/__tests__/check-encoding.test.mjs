@@ -3,7 +3,7 @@
 // with \u escapes so the file passes the check it tests.
 import { Buffer } from 'node:buffer';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import fc from 'fast-check';
@@ -23,7 +23,7 @@ const scalar = fc.oneof(
   codePoint(0x80, 0x7ff),
   fc.oneof(codePoint(0x800, 0xd7ff), codePoint(0xe000, 0xffff)),
   codePoint(0x10000, 0x10ffff),
-  fc.constantFrom(...CP437_HIGH, '\u2014', '\u203a', '\u00d7', '\u00b7', '\n'),
+  fc.constantFrom(...CP437_HIGH, '\u2014', '\u203a', '\u00d7', '\u00b7', '\ufeff', '\n'),
 );
 const text = fc.string({ unit: scalar, maxLength: 40 });
 /** Text that contains no cp437 character at all (ASCII is allowed). */
@@ -161,6 +161,19 @@ describe('encoding-guard examples', () => {
     expect(findMojibake(garble('\u{1F47B}'))[0].length).toBe(4);
   });
 
+  it('keeps an interior U+FEFF: EF BB BF is a character inside text, not a byte order mark', () => {
+    // hades-codex on #141: a per-candidate decoder without ignoreBOM turned this into 'xy'.
+    expect(repairText(garble('x\ufeffy'))).toBe('x\ufeffy');
+    expect(findMojibake(garble('\ufeff'))).toEqual([
+      { index: 0, length: 3, sequence: '\u2229\u2557\u2510', repair: '\ufeff' },
+    ]);
+  });
+
+  it('is a heuristic: real cp437 box drawing has the shape of mojibake (Requirement 3.4)', () => {
+    // U+251C U+2502 are bytes C3 B3, the UTF-8 for U+00F3. This is why the CLI prints a caution.
+    expect(repairText('\u251c\u2502')).toBe('\u00f3');
+  });
+
   it('leaves the characters this repo really uses alone', () => {
     const line = 'Rule: product.md \u203a Demo \u2014 480\u00d7400 \u00b7 caf\u00e9 \u03a3 \u2502 \u{1F47B}';
     expect(findMojibake(line)).toEqual([]);
@@ -199,7 +212,10 @@ describe('encoding-guard CLI', () => {
     const cwd = repo({ 'a.md': 'ok\nsize 480\u251c\u00f9400\n' });
     const { code, err, out } = capture([], cwd);
     expect(code).toBe(1);
-    expect(err).toEqual(['a.md:2:9: U+251C U+00F9 -> U+00D7 (\u00d7)']);
+    expect(err).toEqual([
+      'a.md:2:9: U+251C U+00F9 -> U+00D7 (\u00d7)',
+      expect.stringMatching(/^encoding: inspect each line above before --fix\. Detection is a heuristic/),
+    ]);
     expect(out.at(-1)).toBe('encoding: 1 mojibake sequence(s) in 1 file(s), 1 file(s) scanned');
   });
 
@@ -227,6 +243,32 @@ describe('encoding-guard CLI', () => {
     const one = capture(['bin.dat'], cwd);
     expect(one.code).toBe(0);
     expect(one.out).toEqual(['encoding: 0 mojibake sequence(s) in 0 file(s), 0 file(s) scanned']);
+  });
+
+  it('skips a tracked symlink and never writes through it, even with --fix (hades-codex on #141)', (ctx) => {
+    const outside = mkdtempSync(join(tmpdir(), 'tq-encoding-outside-'));
+    try {
+      const target = join(outside, 'sibling.md');
+      const garbled = 'outside \u251c\u00f9\n';
+      writeFileSync(target, garbled);
+      const cwd = repo({ 'a.md': 'clean\n' });
+      try {
+        symlinkSync(target, join(cwd, 'notes.md'), 'file');
+      } catch (err) {
+        if (err.code === 'EPERM') return ctx.skip(); // Windows without Developer Mode cannot create symlinks
+        throw err;
+      }
+      execFileSync('git', ['add', '-A'], { cwd });
+      expect(execFileSync('git', ['ls-files'], { cwd, encoding: 'utf8' })).toContain('notes.md');
+      for (const argv of [['--fix'], ['--fix', 'notes.md'], []]) {
+        const { code, out } = capture(argv, cwd);
+        expect(code).toBe(0);
+        expect(out).toContain('notes.md: symbolic link, skipped');
+        expect(readFileSync(target, 'utf8')).toBe(garbled);
+      }
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 
   it('exits 2 with a crash message outside a git repository', () => {
