@@ -1,7 +1,7 @@
 {
   "name": "trap-hunter",
   "description": "Keyboard-only trap hunter: walks one page with Tab, Shift+Tab, Enter, Space and Escape through the Playwright MCP, logs every focus position in order, and reports where focus gets stuck — then checks that report against TabQuest's own explorer. Reports evidence, never a certification.",
-  "tools": ["read", "shell"],
+  "tools": ["read", "shell", "@playwright"],
   "includeMcpJson": true,
   "resources": [
     "file://./.kiro/steering/product.md",

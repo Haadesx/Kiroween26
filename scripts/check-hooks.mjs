@@ -2,7 +2,8 @@
 // AND checks that the command each hook runs exists in this repo: a pnpm script at the root or in
 // a `--filter`ed workspace package, and for `tabquest` a real CLI command with real flags.
 // A hook pointing at a missing script is worse than no hook: it fires, does nothing useful, and
-// nobody notices until the demo.
+// nobody notices until the demo. Only `name`, `trigger` and `action` are required — `description`,
+// `matcher`, `timeout` and `enabled` are optional in the reference and are checked when present.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,11 @@ const TRIGGERS = new Set([
   'PostSpecExecution',
   'AgentStop',
 ]);
-const HOOK_KEYS = ['name', 'description', 'trigger', 'matcher', 'action', 'timeout'];
+// Only these three are required by the v1 shape; `description`, `matcher`, `timeout` and `enabled`
+// are optional in the reference, so a valid hook that omits them is not an error.
+const REQUIRED_HOOK_KEYS = ['name', 'trigger', 'action'];
+// Reference order, so the "unknown key" error lists fields the way the docs do.
+const HOOK_KEYS = ['name', 'description', 'trigger', 'matcher', 'action', 'timeout', 'enabled'];
 // Kiro's documented ceiling for a command action, in seconds.
 const MAX_TIMEOUT_SECONDS = 300;
 
@@ -173,7 +178,7 @@ function resolveCommand(where, command, packages, rootScripts) {
 function validateHook(where, hook, packages, rootScripts) {
   if (!isObject(hook)) return fail(where, 'must be an object');
 
-  for (const key of HOOK_KEYS) {
+  for (const key of REQUIRED_HOOK_KEYS) {
     if (!(key in hook)) fail(where, `missing required key "${key}"`);
   }
   for (const key of Object.keys(hook)) {
@@ -181,24 +186,34 @@ function validateHook(where, hook, packages, rootScripts) {
   }
 
   for (const key of ['name', 'description']) {
-    if (typeof hook[key] !== 'string' || hook[key].trim() === '') fail(where, `${key} must be a non-empty string`);
+    if (key in hook && (typeof hook[key] !== 'string' || hook[key].trim() === '')) {
+      fail(where, `${key} must be a non-empty string`);
+    }
   }
 
   if (!TRIGGERS.has(hook.trigger)) fail(where, `trigger ${JSON.stringify(hook.trigger)} is not a Kiro hook trigger`);
 
-  if (typeof hook.matcher !== 'string' || hook.matcher === '') {
-    fail(where, 'matcher must be a non-empty regular expression');
-  } else {
-    try {
-      new RegExp(hook.matcher);
-    } catch (error) {
-      fail(where, `matcher is not a valid regular expression: ${error.message}`);
+  // Optional: a hook with no matcher is scoped to the whole workspace, which is valid but noisy.
+  if ('matcher' in hook) {
+    if (typeof hook.matcher !== 'string' || hook.matcher === '') {
+      fail(where, 'matcher must be a non-empty regular expression');
+    } else {
+      try {
+        new RegExp(hook.matcher);
+      } catch (error) {
+        fail(where, `matcher is not a valid regular expression: ${error.message}`);
+      }
     }
   }
 
-  if (!Number.isInteger(hook.timeout) || hook.timeout < 1 || hook.timeout > MAX_TIMEOUT_SECONDS) {
-    fail(where, `timeout must be a whole number of seconds between 1 and ${MAX_TIMEOUT_SECONDS}`);
+  // Optional: Kiro applies its own default when it is absent.
+  if ('timeout' in hook) {
+    if (!Number.isInteger(hook.timeout) || hook.timeout < 1 || hook.timeout > MAX_TIMEOUT_SECONDS) {
+      fail(where, `timeout must be a whole number of seconds between 1 and ${MAX_TIMEOUT_SECONDS}`);
+    }
   }
+
+  if ('enabled' in hook && typeof hook.enabled !== 'boolean') fail(where, 'enabled must be true or false');
 
   if (!isObject(hook.action)) return fail(where, 'action must be an object');
   if (hook.action.type !== 'command') fail(where, 'action.type must be "command"');

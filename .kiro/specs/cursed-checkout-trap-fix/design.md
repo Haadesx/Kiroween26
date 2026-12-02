@@ -163,28 +163,33 @@ On the cursed URL the promo's ring is a `trap` under the canonical definition in
 ring, and it has no qualifying exit (Escape is swallowed, the close control is not a button or link) and no
 path to the goal.
 
-Status, first hand on `dev` `823f04a` (2026-12-02, my own fixtures build previewed on 4275):
-`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4275` produced `completed`
-in **7 key presses** with **no `trap` and no `blocked`** finding — 17 macro states, 80 nodes, 1701 presses,
-7 findings (5 `intentional-loop`, 1 `completed`, 1 `focus-lost`) — but it stopped on the 90 s bound
-(`stats.truncated: true`, 90009 ms). The "no trap" half of AT3 is therefore observed and the "not truncated"
-half is not, and a truncated run cannot prove the absence of a trap. AT3 stays open until the fixed task's
-bounds are raised or the task is narrowed. Three independent runs agree: `wp5-cli` (17 macro states, 83
-nodes, 1846 presses) and my earlier run on `ebcf270` (81 nodes, 1828 presses) each hit the same 90 s bound,
-so it is the page, not one machine. The node and press counts differ between them precisely because a run
-that stops on a clock bound cuts exploration at a different point each time — one more reason the AT4 golden
-trace has to be untruncated, not merely bounded. Note what the bound does and does not threaten: `completed`
-lands at 7 keys while the bound is only reached at 17 macro states, so the demo's keyboard path exists well
-before the clock runs out. The truncation makes the run incomplete, not the completion doubtful.
+Status: **passing**. `hades-codex` verified AT1–AT4 independently on Linux with the real built fixtures, the
+original task bounds and `node packages/cli/dist/bin.js explore … --base http://localhost:4173/`, combining
+the explorer changes (#53, #55) with the exit-only classifier (#58): AT3 fixed checkout = 17 macros, 87
+nodes, 2,146 presses, 49.37 s, **untruncated**, zero `trap`/`blocked`, and a seven-key replay reached the
+visible "Order placed" heading in a fresh browser (issue #17,
+`github.com/Haadesx/Kiroween26/actions/runs/46825509636`).
+
+My first-hand re-run on `dev` `98af410` (macOS, `pnpm build` then my own fixtures build previewed on 4173)
+agrees: 17 macro states, 95 nodes, 2,589 presses, 61.5 s, `stats.truncated: false`, zero `trap`, zero
+`blocked`, findings = 8 `intentional-loop` + 1 `completed` + 1 `focus-lost`; the completion replay is
+`Shift+Tab Enter Escape Tab Tab Tab Enter` (7 keys). The node and press counts are higher than the Linux
+numbers because G-35 added `#gift-wrap`, a focusable checkbox, to the cart after that evidence was recorded —
+same conclusion, one more tab stop.
+
+Earlier notes in this document claimed the fixed task truncated at 90 s. That was my error, and worth
+recording because it is easy to repeat: I ran the CLI against a **stale `packages/*/dist`** from before the
+explorer's probe-batching and trap-dedup work landed. A stale build explores the same page with the old
+engine, which is why it hit the clock and reported four duplicate dialog traps. `pnpm build` before
+`pnpm tabquest` is mandatory when reproducing; the task bounds never needed changing.
 
 **AT5 — the exported spec goes red then green.** `tabquest codegen <trace>.trace.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with
 `TABQUEST_TASK_URL=http://localhost:4173/cursed-checkout/` and it fails; run it with `…?fixed=1` and it
 passes. The same file, one environment variable — that is the red→green proof, and it is the reason the
-fixed branch keeps the cursed branch's ids and accessible names. Today the generated file carries one test
-per trap finding, so the four duplicate "Join the Coven" routes become four tests
-(`… Escape (2)(3)(4)`), each red on the cursed URL and green on `?fixed=1`; the red→green story holds either
-way and the count drops to one when `classify()` dedupes (tasks.md 6.4).
+fixed branch keeps the cursed branch's ids and accessible names. Because trap dedup now reports one
+witness per equivalent ring, the generated file carries a single "Join the Coven" test rather than one per
+route, which is what makes the red→green pair read as one bug and one fix.
 
 **Keyboard e2e.** `apps/fixtures/tests/cursed-fixed.e2e.ts:4-29` presses only Tab, Enter, Escape and Space:
 Checkout → dialog → Escape → focus back on Checkout → Tab to Place order → Space → "Order placed". No
@@ -214,13 +219,13 @@ the HTML and the module disagree, and the fixture should fail immediately.
 
 ## The red → green demo moment
 
-1. `tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173` → AT1 wants exactly one
-   `trap`, container "Join the Coven", plus the `blocked` on Place order. On `dev` `823f04a` the run takes
-   38 s, is not truncated (8 macro states, 32 nodes, 623 presses) and reports 5 findings: 4 `trap`, all of
-   them the same "Join the Coven" ring counted once per state, plus 1 `blocked`. The three page-level traps
-   that `ebcf270` reported are gone (`3414b16`), so only the deduplication is left before "exactly one trap"
-   is literally true — recorded here because the demo script depends on it. The dialog trap's own replay is
-   5 keys: Shift+Tab, Shift+Tab, Enter, Enter, Enter.
+1. `tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173` → one `trap`, container
+   "Join the Coven", plus the `blocked` on Place order. On `dev` `98af410` the run takes 22 s, is not
+   truncated (8 macro states, 36 nodes, 784 presses) and reports exactly 2 findings: one `trap` in the dialog
+   and one `blocked`. The Linux evidence in issue #17 matches it at 8 macros, 32 nodes, 620 presses, 16.75 s
+   with the trap replay `Shift+Tab → Enter` — the four extra nodes are G-35's `#gift-wrap` checkbox, added to
+   the cart after that run. Trap dedup reports one witness per equivalent ring, so the four dialog routes the
+   engine finds collapse to the single finding the demo shows.
 2. The maze UI replays the same trace; the wisp circles the promo's three controls and never leaves.
 3. `tabquest codegen` on that trace, run against the cursed URL → red.
 4. Same spec, `TABQUEST_TASK_URL=…?fixed=1` → green; the browser finishes on "Order placed", keyboard only.
@@ -229,9 +234,12 @@ the HTML and the module disagree, and the fixture should fail immediately.
 
 - `traces/golden/` does not exist until G-23 records it, so the hook currently has nothing to replay; the
   validator (`scripts/check-hooks.mjs`) warns about that instead of failing.
-- AT3 and AT5 depend on G-20/G-21 code that is not on `dev` yet. Until then the keyboard e2e is the
-  evidence, and this document should not be read as claiming the explorer already produced a trace for the
-  fixed task.
+- The numbers in this document were taken on two machines and one of them (mine) was wrong the first time:
+  running the CLI against a stale `packages/*/dist` reported four duplicate traps and a 90 s truncation that a
+  fresh `pnpm build` does not reproduce. Anyone re-checking these figures must build first, or they will
+  "confirm" a defect that is not there.
+- `traces/golden/` is G-23's deliverable, so the golden traces the demo replays are not in this spec's gift;
+  the CLI evidence above comes from live runs, not from a committed trace.
 - The fixed branch is not the "real" fix for the cursed page: it is a second profile. The cursed page stays
   broken on purpose (P3), because the product steering (`.kiro/steering/product.md`, "the Kiro fix turns red to
   green") and `bugfix.md` Requirement 11 both require the default page to keep failing.

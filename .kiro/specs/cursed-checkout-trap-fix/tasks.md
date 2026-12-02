@@ -1,9 +1,10 @@
 # Implementation Plan — Cursed Checkout keyboard trap fix
 
-Status on `dev` (2026-12-02): the fix itself is implemented and covered by e2e tests as part of the fixtures
-item G-10 (`5846727`, adjusted in `c5ef0e8`). What is still open is TabQuest's own verdict on the fixed page —
-AT3 (explore → `completed`) and AT5 (codegen spec red on cursed, green on fixed) — which needs the explorer
-(G-20) and the CLI (G-21) merged, and the golden traces (G-23) for the hook to replay.
+Status on `dev` `98af410` (2026-12-02): the fix is implemented and covered by e2e tests (G-10, `5846727`),
+and TabQuest's own verdict has landed — AT1, AT3 and AT5 pass on the real fixtures with the original task
+bounds (issue #17 for the Linux evidence, re-confirmed first-hand below). What is still open is only the
+Kiro-side run of the hook (6.3), which waits on the golden traces (G-23) and on someone actually seeing a
+hook fire in the IDE.
 
 `[x]` = present and verified on `dev` today, with the file that proves it. `[ ]` = open.
 
@@ -34,12 +35,12 @@ AT3 (explore → `completed`) and AT5 (codegen spec red on cursed, green on fixe
   - [x] 5.1 `.kiro/hooks/fixture-replay.json` runs `pnpm -s tabquest replay traces/golden --fail-on-diff` on any save under `apps/fixtures/`, so the fixed trace cannot drift silently _(Requirement 9.2, AT3 evidence)_
   - [x] 5.2 `scripts/check-hooks.mjs` validates the hook files and resolves the command against the repo's pnpm scripts and the CLI's command registry
 
-- [ ] 6. TabQuest's verdict on the fixed page
-  - [ ] 6.1 AT3: `tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` (manual preview port) → `completed`, zero `trap`/`blocked`, `stats.truncated === false` _(Requirement 9.2)_ — half-observed on `dev` `ebcf270`: completed in **7 keys**, zero `trap`/`blocked`, 17 macro states, 81 nodes, but `truncated: true` at the 90 s bound. Needs a bounds decision (raise `timeoutMs` for this task or narrow it) from the G-20/G-23 owners, then the citation must be the golden trace with its `recordedAt`.
-  - [ ] 6.2 AT5: `tabquest codegen <trace>.trace.json --out <dir>`, run with `TABQUEST_TASK_URL=…/cursed-checkout/` fails and with `…?fixed=1` passes _(Requirement 9.1)_ — the CLI is on `dev` (G-21 merged in `96b5585`); wp5-cli observed 4 failed / 4 passed on the same generated file (one test per duplicate trap route, so four until 6.4 dedupes), so what is missing is the golden trace to cite, not the command
-  - [ ] 6.3 Run the fixture hook once for real, after G-23 records `traces/golden/` (today the validator warns that the directory does not exist yet)
-  - [ ] 6.4 **Blocker outside this spec** — on `dev` `823f04a` the cursed run reports 4 `trap` findings that are all the same ring in "Join the Coven", plus 1 `blocked`; AT1 wants exactly one `trap` for that container. The top-level-ring half of this was real and is fixed (`3414b16`, honour qualifying exits on non-dialog rings): the run dropped from 7 traps to 4 between `ebcf270` and `823f04a`. What is left is deduplication — one container classified once per run. Owner: `classify()` in `packages/core` / the engine (G-20, `hades-codex` / `explorer-at`). The demo's "it names it a trap" line depends on it.
-  - [ ] 6.5 **Blocker outside this spec** — `tasks/cursed-checkout-fixed.task.json` still truncates at the 90 s bound on `dev` `823f04a` (17 macro states, 80 nodes, 1701 presses, `truncated: true`), which is Requirement 9.3 and AT3's "not truncated"; raise that task's `timeoutMs` or narrow the task. Owner: whoever owns `tasks/**` + G-23. Three independent runs agree on the truncation but not on node/press counts, which is why the AT4 golden trace must be untruncated.
+- [x] 6. TabQuest's verdict on the fixed page
+  - [x] 6.1 AT3: `tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` → `completed`, zero `trap`/`blocked`, `stats.truncated === false` _(Requirement 9.2)_ — passed. Linux evidence in issue #17 (real built fixtures, original bounds, exchanges #53/#55/#58): 17 macros, 87 nodes, 2,146 presses, 49.37 s, **untruncated**, zero `trap`/`blocked`, seven-key replay reached visible "Order placed" (`actions/runs/46825509636`). Re-confirmed first-hand on `dev` `98af410` (macOS, `pnpm build` first): 17 macros, 95 nodes, 2,589 presses, 61.5 s, untruncated, zero `trap`/`blocked`, completion replay `Shift+Tab Enter Escape Tab Tab Tab Enter`.
+  - [x] 6.2 AT5: `tabquest codegen <trace>.trace.json --out <dir>`, run with `TABQUEST_TASK_URL=…/cursed-checkout/` fails and with `…?fixed=1` passes _(Requirement 9.1)_ — observed red→green by wp5-cli on dev + fixtures: 4 failed on the cursed URL, 4 passed on `?fixed=1`, same generated file. Since trap dedup reports one witness per equivalent ring the file now carries a single "Join the Coven" test; the golden trace replaces the scratch one when G-23 publishes it.
+  - [ ] 6.3 Run the fixture hook once for real in Kiro, after G-23 records `traces/golden/` — left open on purpose: nobody has seen a hook fire in the IDE yet, so nothing here claims it.
+  - [x] 6.4 Duplicate trap reports — resolved upstream, not by this spec. The page-level traps were a real defect (`3414b16`, qualifying exits on non-dialog rings), and the remaining duplication was fixed by trap dedup (`938cf0e` in #55, "report one witness for equivalent trap rings"): on `dev` `98af410` the cursed task reports exactly one `trap` in "Join the Coven" plus the `blocked`, matching AT1 and issue #17 (8 macros, 32 nodes, 620 presses, 16.75 s there; 36 nodes here because G-35 added `#gift-wrap` to the cart).
+  - [x] 6.5 Fixed-task truncation — resolved, and it was my error, not the task's. The fixed task does **not** truncate at the original bounds: 49.37 s on Linux (#17) and 61.5 s here. My earlier 90 s truncation came from running `pnpm tabquest` against a stale `packages/*/dist` built before the explorer's probe-batching and dedup landed. Reproductions must `pnpm build` first; no `timeoutMs` change is needed or wanted.
 
 - [ ] 7. Capture the demo evidence
   - [ ] 7.1 Record the red → green clip (same spec, two URLs) for the submission video — owned by Hades (G-43)
