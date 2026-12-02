@@ -8,14 +8,14 @@ import { valueOf, type Values } from './args.js';
 import { diffTraces, formatDiff } from './diff.js';
 import type { Engine } from './engine.js';
 import { blockingFindings, collectTracePaths, exitCodeFor, readTask, readTrace, UsageError } from './traces.js';
-import { resolveTaskUrl } from './url.js';
+import { DEFAULT_BASE_URL, resolveTaskUrl } from './url.js';
 
 export interface CommandContext {
   engine: Engine;
   io: { out(text: string): void; err(text: string): void };
   cwd: string;
   env: Record<string, string | undefined>;
-  /** Absolute base URL resolved from `--base-url` / TABQUEST_BASE_URL / the default. */
+  /** Absolute base URL resolved from `--base` / TABQUEST_BASE_URL / the default. */
   baseUrl?: string;
 }
 
@@ -53,7 +53,7 @@ function printStats(trace: Trace, io: CommandContext['io']): void {
 export async function exploreCommand(positionals: string[], values: Values, context: CommandContext): Promise<number> {
   const [taskPath, ...extra] = positionals;
   if (taskPath === undefined || extra.length > 0) throw new UsageError('explore takes exactly one task file');
-  const baseUrl = context.baseUrl ?? '';
+  const baseUrl = context.baseUrl ?? DEFAULT_BASE_URL;
   const out = valueOf(values, '--out');
   const task = await readTask(resolve(context.cwd, taskPath));
 
@@ -79,7 +79,7 @@ export async function replayCommand(positionals: string[], values: Values, conte
   const [target, ...extra] = positionals;
   if (target === undefined || extra.length > 0)
     throw new UsageError('replay takes exactly one trace file or directory');
-  const baseUrl = context.baseUrl ?? '';
+  const baseUrl = context.baseUrl ?? DEFAULT_BASE_URL;
   const failOnDiff = values.get('--fail-on-diff') === true;
   const paths = await collectTracePaths(resolve(context.cwd, target));
 
