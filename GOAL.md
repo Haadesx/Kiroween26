@@ -32,10 +32,10 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-03 · claude · hades-claude-orch · dev · pnpm monorepo scaffold builds — `pnpm i && pnpm -r build` → `pnpm verify:p0` green (build, typecheck, lint, 4 tests)
 - [x] G-04 · claude · hades-claude-orch · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts` → `types.ts` (sha 3348fc16), `schema/trace.v1.json`, `stub.ts` + `traces/sample/cursed.sample.trace.json`
 - [x] G-05 · claude · hades-claude-orch · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP) → `opencode debug agents` lists `tabquest-worker`
-- [~] G-06 · claude · hades-ds-wp8-ci · wp/wp8-ci · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
+- [x] G-06 · claude · hades-ds-wp8-ci · wp/wp8-ci · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation → PR #36 (Codex APPROVE eb02404), merged cd340e0; CI green
 - [x] G-07 · claude · hades-ds-wp0-docs · wp/wp0-docs · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol) → PR #35 (Codex APPROVE 2ce98ea), CONTRACT-VERBATIM guarded by `check:contracts`
-- [ ] G-08 · kiro · teammate · kiro/steering · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
-- [ ] G-09 · kiro · teammate · kiro/specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
+- [~] G-08 · kiro · hades-ds-kiro-specs · wp/kiro-specs · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
+- [~] G-09 · kiro · hades-ds-kiro-specs · wp/kiro-specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
 
 ## P1 · Foundations (target Wed 13:00 ET) — tag `phase-1`
 - [~] G-10 · deepseek · hades-ds-wp1-fixtures (+ hades-ds-wp1t-fixture-tests) · wp/wp1-fixtures · Cursed Checkout + `?fixed=1` + Haunted Settings — axe clean; trap reproducible; fixed is keyboard-completable
