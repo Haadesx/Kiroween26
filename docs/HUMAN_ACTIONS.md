@@ -1,9 +1,9 @@
 # Morning handoff — the three things only Hades can do
 
-> Written against `dev` @ `98542ea` and checked against the **deployed** site. Every URL, key sequence, count and
-> command below was executed on that tree; the appendix lists what was run and what it printed. Two sources stay
-> canonical if this file drifts: [`docs/DEVPOST.md`](DEVPOST.md) for the form text and
-> [`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md) for the shot list.
+> Written against `dev` @ `c17d34a` and re-measured on the **deployed** site on 2026-12-02. Every URL, key sequence,
+> count and command below was executed on that tree or against Pages; the appendix lists what was run and what it
+> printed. Two sources stay canonical if this file drifts: [`docs/DEVPOST.md`](DEVPOST.md) for the form text and
+> [`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md) for the shot list and the voice-over.
 >
 > Order matters: **form text first** (it does not depend on the video), then **record and upload**, then **blog +
 > social**, then **press submit**. Total hands-on time is about 2 hours, mostly video.
@@ -23,16 +23,24 @@ ls traces/golden/                 # see "goldens" below
 ```
 
 - **Live site:** <https://haadesx.github.io/Kiroween26/> — the app, the judges tour, the Export test download and the
-  "Possess the wisp" panel are all deployed (checked today).
+  "Possess the wisp" panel are all deployed (checked today). AT1–AT9 **PASS** against the deployed site and a fresh
+  clone at `ad78a9c` ([`docs/VERIFY_REPORT.md`](VERIFY_REPORT.md)), and the self-audit (dogfood) is **green** on `dev`:
+  run [46870071882](https://github.com/Haadesx/Kiroween26/actions/runs/46870071882), one `completed`, zero
+  trap/blocked, 8 macro states, ≈159 s.
 - **Goldens are recorded:** `traces/golden/` now holds all three traces (Cursed Checkout 5 steps, fixed 7, Haunted
-  Settings 2; recorded by the *Golden traces* workflow, committed by the bot). The **deployed** app can lag a deploy behind
+  Settings 2; recorded by the _Golden traces_ workflow, committed by the bot). The **deployed** app can lag a deploy behind
   `dev`: if a task still says "Not recorded yet", run `gh workflow run deploy.yml --ref dev` and wait for Pages, then
   confirm each task shows a trace before recording Shots 3 and 4.
-- **Kiro evidence is real and recorded:** `docs/KIRO_LOG.md` has one row (a `kiro-cli` + Playwright MCP session that got
-  trapped in "Join the Coven", with transcript and screenshot in `docs/kiro-evidence/`). Nothing in these materials
-  claims more than that.
-- **Known gap to chase before submitting:** `docs/KIRO_WRITEUP.md` does not exist yet, so the site footer's
-  "Kiro write-up" link currently 404s. That is G-41, not yours to write — ask the orchestrator/teammate.
+- **Kiro evidence is real and recorded:** `docs/KIRO_LOG.md` has **fifteen rows**, each with a surface and a commit —
+  from the `kiro-cli` + Playwright MCP walk that got trapped in "Join the Coven" (`docs/kiro-evidence/`), through the
+  backwards-wisp spec and its property tests (#75), the Kiro Power (#84), the `trap-hunter` run (#91), the Windows hook
+  fix (#90) and the reusable Action (#95). Two of those rows (the Kiro 3.7/3.8 trap walk and the Power activation) carry
+  a surface and a commit but no session id — the CLI printed none for them — so do not invent one. Kiro pieces still
+  **pending**: the on-screen red→green replay of the bugfix spec (issue #99).
+- **Write-up in review:** `docs/KIRO_WRITEUP.md` is PR #92, still open, so the site footer's "Kiro write-up" link 404s
+  until it merges. Not yours to write — ask the orchestrator/teammate. If PR #100 lands first, the footer gains a link
+  to `docs/KIRO_LOG.md`; that is a different link and does not replace the write-up, which stays "in review" here
+  until #92 merges.
 
 ---
 
@@ -40,14 +48,14 @@ ls traces/golden/                 # see "goldens" below
 
 ### 1.1 Basics — copy these exactly
 
-| Field | Value |
-|---|---|
-| Project name | `TabQuest` |
-| Tagline (51 characters, limit is 60) | `Find where keyboard users get lost — before they do` |
-| Category / track | **Costume Contest** (Kiroween 2026) |
-| Repository URL | `https://github.com/Haadesx/Kiroween26` |
-| "Try it out" link | `https://haadesx.github.io/Kiroween26/` |
-| Video demo URL | `<paste the YouTube URL after step 2>` |
+| Field                                        | Value                                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Project name                                 | `TabQuest`                                                                                                                            |
+| Tagline (51 characters, limit is 60)         | `Find where keyboard users get lost — before they do`                                                                                 |
+| Category / track                             | **Costume Contest** (Kiroween 2026)                                                                                                   |
+| Repository URL                               | `https://github.com/Haadesx/Kiroween26`                                                                                               |
+| "Try it out" link                            | `https://haadesx.github.io/Kiroween26/`                                                                                               |
+| Video demo URL                               | `<paste the YouTube URL after step 2>`                                                                                                |
 | Built with (tags, type each and press enter) | `TypeScript`, `React`, `Playwright`, `Vite`, `Kiro`, `OpenCode`, `DeepSeek`, `Claude Code`, `Codex`, `GitHub Actions`, `GitHub Pages` |
 
 Optional extra "Try it out" links, if the form allows more than one:
@@ -68,7 +76,8 @@ after pasting.
 ```
 The tools we reached for check the wrong layer. axe reads the markup and tells you the page is fine; it never presses
 Tab. So we built the shop we were afraid of: a potion store with a "Join the Coven" promo that wraps Tab inside itself,
-swallows Escape and offers a mouse-only "x" to close. It passes axe with zero violations. A keyboard user cannot leave
+swallows Escape and offers a mouse-only "x" to close. It passes axe with zero serious or critical violations on load.
+A keyboard user cannot leave
 the modal, and if they somehow did, "Place order" is a div so they cannot buy anything either. That gap is the whole
 product: automation tests rules, not journeys.
 
@@ -99,14 +108,18 @@ a visitor can watch their own keyboard trail — "your path, not an audit" — b
 (press Escape twice; the second one is the demo's, not the shop's). The CLI generates Playwright tests for supported
 dialog traps and for completed goals; each trace retains every finding, so the report is complete even where the
 generator does not synthesise a test.
+
+The repository root is also a composite GitHub Action: point it at your own task files and a preview URL and it fails
+the pull request when the journey traps or blocks, uploading the trace and the generated Playwright test. It was built
+from a Kiro spec and dogfooded on our own fixtures (docs/ACTION.md).
 ```
 
 **How we built it**
 
 ```
 A pnpm monorepo in TypeScript, Node 22. apps/fixtures holds three static Vite pages: the cursed checkout, the same
-page with ?fixed=1, and a correctly built native dialog settings page — all three pass axe with zero violations, which
-is the point. packages/explorer holds the recorder, the two-level bounded explorer, the trace writer and the code
+page with ?fixed=1, and a correctly built native dialog settings page — all three pass axe with zero serious or critical
+violations on load, which is the point. packages/explorer holds the recorder, the two-level bounded explorer, the trace writer and the code
 generator. packages/core holds the graph and classifier core: state hashing, Tarjan SCCs, classification, predicates,
 shortest replay, with property-based tests at 200 fast-check runs per property. packages/cli is tabquest explore |
 replay | codegen. apps/web is React 19 + SVG: task picker, maze, nonvisual trace, replay controls, findings.
@@ -150,10 +163,11 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 **Accomplishments**
 
 ```
-The audit as measured on our own fixtures: the Cursed Checkout yields exactly one trap (container "Join the Coven"),
-reproduced by a two-key replay in about 20 seconds; the fixed page completes with the keyboard alone in seven keys in
-about a minute — 56 s on my Mac, 60.7–61.7 s on the Linux CI runners, always inside the 90 s bound — with an untruncated
-trace; Haunted Settings is an intentional loop plus a completion, never a trap.
+The audit as measured on the deployed fixtures on 2026-12-02: the Cursed Checkout yields exactly one trap (container
+"Join the Coven"), reproduced by a two-key replay, in 20.9 s; the fixed page completes with the keyboard alone in seven
+keys in 62.2 s — inside the 90 s bound, trace not truncated, and the promo dialog reported as an intentional loop;
+Haunted Settings is an intentional loop plus a completion in 6.1 s, never a trap. The same three runs replay
+identically on a local fixtures build in 89.1 s (`3 traces replayed · all identical`).
 
 A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
 properties that distinguish them. Three themed fixtures that pass axe and still trap, block or complete a real
@@ -179,9 +193,8 @@ run.
 
 ```
 Firefox and WebKit runs, since tab order and dialog focus differ at the edges. Traps in iframes and shadow DOM, both
-currently out of scope. A GitHub Action that audits a PR preview against a task file and comments with the trace.
-Richer predicates (element visibility, ARIA state) so a task can express more than text and URL. Recording a
-before/after pair per fix and treating the red-to-green transition as the regression signal.
+currently out of scope. Richer predicates (element visibility, ARIA state) so a task can express more than text and URL.
+Recording a before/after pair per fix and treating the red-to-green transition as the regression signal.
 ```
 
 ### 1.3 "How this was made" field (if the form has one)
@@ -191,12 +204,18 @@ A two-person team, each running several coding agents. Claude Code (Opus) orches
 OpenCode workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex acted as senior
 engineer and independent reviewer: it designed the two-level explorer and the determinism and acceptance criteria, and
 wrote the follow-up fixes; the explorer itself, the AT1-AT4 harness and the golden-trace pipeline were implemented by
-DeepSeek workers against that design. The Kiro steering files and specs in .kiro/ were written by those agents in
-Kiro's formats, and the classifier core was implemented against those specs. docs/KIRO_LOG.md is the canonical record
-of work done inside Kiro itself and lists only sessions that really happened - so far one: a kiro-cli + Playwright MCP
-session that walked the deployed checkout and got trapped, with its transcript and screenshot in docs/kiro-evidence/.
-We would rather say that than claim credit Kiro has not earned. Every commit names the tool that wrote it in its
-Built-With trailer.
+DeepSeek workers against that design. The original Kiro-format artefacts - the steering files, the first three specs,
+the bugfix spec, the four hooks and the trap-hunter agent - were written by those agents too, in Kiro's formats (PRs
+#44 and #63); the classifier core was implemented against those specs. The later ones - backwards-wisp, the GitHub
+Action, the Kiro Power manifest and the hook-matcher rewrite - were produced in Kiro sessions, and their commits say
+kiro-spec, kiro-pbt, kiro-cli or kiro-hook. docs/KIRO_LOG.md is the canonical record of work done inside Kiro itself
+and lists only sessions that really happened: fifteen rows with their commits, and a session id wherever the CLI
+recorded one (the trap walk and the Power activation rows have none) - from the kiro-cli + Playwright MCP walk that got
+trapped in the shop (transcript and screenshot in docs/kiro-evidence/), through the backwards-wisp spec and its eight
+property tests, the Kiro Power, the trap-hunter agent run and the Windows hook fix, to the reusable GitHub Action. One
+thing is still pending and is not claimed: the on-screen red-to-green replay of the bugfix spec (issue #99). We would
+rather say that than claim credit Kiro has not earned. Every commit names the tool that wrote it in its Built-With
+trailer.
 ```
 
 ### 1.4 Best Student Project fields
@@ -206,13 +225,13 @@ Devpost asks for each student separately. Fill in and keep the wording short.
 The rules for Best Student Project ask for all five of these **per member**; leaving one out can make the team
 ineligible even if the rows look filled in.
 
-| Field | Team member 1 | Team member 2 |
-|---|---|---|
-| Full name | `<name>` | `<name>` |
-| LinkedIn profile URL | `<linkedin.com/in/…>` | `<linkedin.com/in/…>` |
-| Student email | `<you@school.edu>` | `<you@school.edu>` |
-| Year **and** degree | `<e.g. 3rd year, BSc Computer Science>` | `<e.g. 3rd year, BSc Computer Science>` |
-| School / university | `<school>`, `<country>` | `<school>`, `<country>` |
+| Field                | Team member 1                           | Team member 2                           |
+| -------------------- | --------------------------------------- | --------------------------------------- |
+| Full name            | `<name>`                                | `<name>`                                |
+| LinkedIn profile URL | `<linkedin.com/in/…>`                   | `<linkedin.com/in/…>`                   |
+| Student email        | `<you@school.edu>`                      | `<you@school.edu>`                      |
+| Year **and** degree  | `<e.g. 3rd year, BSc Computer Science>` | `<e.g. 3rd year, BSc Computer Science>` |
+| School / university  | `<school>`, `<country>`                 | `<school>`, `<country>`                 |
 
 Use the school-issued address, not a personal one, and make sure the LinkedIn profile is public enough to open.
 
@@ -231,11 +250,12 @@ whole thing in one take if you can; cut only between shots.
 - macOS: **Cmd+Shift+5** → "Record Selected Portion" → set 1280×720 → microphone on → Record.
 - Browser at 100% zoom, bookmarks bar off, one tab only. Close Slack, mail and any other app that pops notifications.
 - Have the terminal in a separate window at a readable font size (16 pt+) for Shots 5 and 6.
-- **Pre-run the Shot 6 replay before you record** — it re-explores all three tasks and takes **84 s measured** (three
-  fresh explorations), far longer than the 23-second slot. Run
-  `node packages/cli/dist/bin.js replay traces/golden --base http://localhost:4731/` so the terminal shows only the trace
-  diff and the `3 traces replayed · all identical` line, without pnpm's `ELIFECYCLE` noise. Keep that window visible; do
-  not run it live in the shot.
+- **Pre-run the Shot 6 replay before you record** — it re-explores all three tasks and takes **89.1 s measured** (three
+  fresh explorations), far longer than the 8-second slot. Run
+  `node packages/cli/dist/bin.js replay traces/golden --base http://localhost:4731/` so the terminal shows only the
+  `3 traces replayed · all identical` line, without pnpm's `ELIFECYCLE` noise. Keep that window visible; do not run it
+  live in the shot. **Local base only:** the same command against the deployed fixtures reported **DIFFERENT** on
+  2026-12-02 (Pages macro hashes drift from the goldens), which would read as a regression on camera.
 - **Never kill a process you did not start.** Port 4173 can belong to another agent on this machine. Pick a free port
   and use the same one for the whole session (4731 below); `--strictPort` fails immediately if it is taken, in which case
   use 4732 and change every `4731` that follows:
@@ -248,67 +268,39 @@ whole thing in one take if you can; cut only between shots.
 
 ### 2.2 Shot list with exact keys and URLs
 
-The key counts are measured on the deployed site: six Tabs reach **Checkout** (skip link, logo, two Remove buttons,
-gift-wrap, Checkout).
+The shot list (nine shots, 2:45) and the verbatim voice-over are canonical in
+[`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md). What this file keeps is the part that has to be true on the day, measured
+on the deployed site on 2026-12-02:
 
-| # | Time | Screen / URL | What you do (exact keys) |
-|---|---|---|---|
-| 1 | 0:00–0:14 | `https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/` | Tab ×6 → on "Checkout" press Enter → the "Join the Coven" modal opens with focus on Email → Escape ×3 (nothing happens) |
-| 2 | 0:14–0:30 | same URL | Show the axe result for it (0 violations) as a screenshot/cutaway; back on the page hover the "×" (mouse only, do not click) |
-| 3 | 0:30–1:00 | `https://haadesx.github.io/Kiroween26/` | Task picker → **Cursed Checkout** → **Summon** (or Space) → let the wisp walk → cut to the trace list at the Escape step → findings panel "trap in dialog Join the Coven" |
-| 4 | 1:00–1:18 | same app | Picker → **Haunted Settings** (purple ward, intentional-loop) → **Try it yourself** → in the fixture, activate **Change familiar** (Enter) → **Escape** (focus returns to the button) |
-| 5 | 1:18–1:42 | `https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1` then terminal | Tab ×6 → Enter → Escape (focus back on Checkout) → Tab ×3 → Enter on "Place order" → "Order placed". Then terminal: `pnpm tabquest codegen traces/cursed.json --out tests/generated` → red run → same spec with `TABQUEST_TASK_URL='http://localhost:4731/cursed-checkout/?fixed=1'` → green |
-| 6 | 1:42–2:05 | terminal (pre-run) + the app | Show the finished output of `pnpm tabquest replay traces/golden --base http://localhost:4731/`: it ends with `3 traces replayed · all identical`. It takes ~85 s (measured 84 s), so it was run before recording. It exits **1** because the Cursed Checkout has a real trap — that is the verdict, not a mismatch (see 2.4). |
-| 7 | 2:05–2:22 | `https://haadesx.github.io/Kiroween26/` | Skip link → task picker → controls → trace list (the current step has aria-current) → toggle **High contrast**; point at the banner "Bounded keyboard audit — not a WCAG certification" |
-| 8 | 2:22–2:45 | app → address bar → repo → title card | Back to the app mid-replay, show the URL, cut to `https://github.com/Haadesx/Kiroween26` with the MIT licence visible, end on the title card |
+| Flow                           | Keys (deployed fixture)                                                                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursed Checkout, into the trap | **6 × Tab** → _Checkout_ → **Enter** (focus lands on _Email_ in "Join the Coven") → **Escape ×3** does nothing; the modal stays open                                                |
+| Cursed Checkout `?fixed=1`     | **6 × Tab** → _Checkout_ → **Enter** → **Escape** (focus returns to _Checkout_) → **3 × Tab** → _Place order_ → **Enter** → "Order placed"                                          |
+| Haunted Settings               | **6 × Tab** → _Change familiar_ → **Enter** (focus on the familiar select) → **Escape** (focus returns to the button); **7 × Tab** → _Save settings_ → **Enter** → "Settings saved" |
 
-### 2.3 What to say (verbatim, ~375 words ≈ 150 seconds)
+### 2.3 What to say
 
-**Shot 1:** "This is a checkout that passes axe with zero violations. Now watch what happens when you only have a
-keyboard."
+Verbatim in [`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md), nine shots, ~370 words ≈ 148 s. Do not ad-lib the claims; the
+narration notes at the bottom of that file list the words we never use.
 
-**Shot 2:** "axe checks markup. It cannot tell you that this promo modal wraps Tab inside itself, swallows Escape, and
-hides its only close button behind a mouse click. Static tools test rules. Nobody tests the journey."
+### 2.4 The trace facts you may say out loud (measured 2026-12-02, deployed fixtures)
 
-**Shot 3:** "TabQuest does. I pick a task — reach 'Order placed' — and press Summon. These are real keystrokes, recorded
-in a real browser. The will-o'-the-wisp is focus, walking room to room. One room turns blood-red: no keyboard exit. And
-the trace tells the story in text: the Escape step, where focus stays on the Email textbox inside the Join the Coven
-dialog."
-
-**Shot 4:** "Same tool, a modal built correctly. This is a native dialog with Escape wired up. The ward is purple, not
-red, because the loop has a door. TabQuest calls it an intentional loop, and never a trap. That distinction is the whole
-point."
-
-**Shot 5:** "Here's the fixed page. Escape closes the promo, focus returns to the checkout button, Place order is a real
-button, and the order completes with the keyboard alone. TabQuest exports the finding as a Playwright test. It's red
-against the broken page, and green against the fixed one. A bug report that can't rot."
-
-**Shot 6:** "Under the hood: every keystroke becomes an edge between focus states. Rings are computed with Tarjan's
-algorithm, and exits are judged separately, so a closed loop with a working Escape stays an intentional loop. It's
-bounded — forty states, ninety seconds — and deterministic: the same run, twice, produces the same graph."
-
-**Shot 7:** "Everything visual has a text equivalent: the trace list, the live region, the maze's descriptions, both
-themes. We ran TabQuest on TabQuest: no traps, no blocked paths. It's a bounded audit, not a WCAG certification, and it
-says so on the banner."
-
-**Shot 8:** "TabQuest turns keyboard navigation into a maze you can see, and tells you exactly where it traps people. The
-demo and the source are below. Built for Kiroween 2026. Find where keyboard users get lost — before they do."
-
-### 2.4 The trace facts you may say out loud (verified today)
-
-- Cursed Checkout: Shift+Tab → Checkout; Enter → "Email" inside "Join the Coven"; Tab → "Join"; Tab → "Email";
-  Escape → focus stays on "Email". The trap's replay is **2 keys** (Shift+Tab, Enter).
-- Fixed checkout: **7 keys** — Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter — reaches "Order placed".
-- Haunted Settings: Shift+Tab, Enter → "Settings saved"; the dialog is reported as an `intentional-loop`, never a trap.
-- `tabquest replay` exits **1** on the goldens even when every trace is identical, because the Cursed Checkout genuinely has
-  a trap and exit 1 means "there is a trap or blocked finding", not "something changed". Measured on this tree: 84 s,
-  final line `3 traces replayed · all identical`, exit 1. On camera, read that line, not the exit code. Running it through
-  `node packages/cli/dist/bin.js` instead of `pnpm tabquest` keeps pnpm's `ELIFECYCLE` line off the screen.
+- Cursed Checkout: `Shift+Tab → Checkout`; `Enter → "Email"` inside "Join the Coven"; `Tab → "Join"`; `Tab → "Email"`;
+  `Escape → focus stays on "Email"`. The trap's replay is **2 keys** (`Shift+Tab`, `Enter`). Explorer run:
+  8 macro states · 36 nodes · 784 presses · **20.9 s**, not truncated; findings: one `trap`, one `blocked`.
+- Fixed checkout: **7 keys** — `Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter` — reaches "Order placed".
+  Explorer run: 17 macro states · 95 nodes · 2,589 presses · **62.2 s**, not truncated; findings: `intentional-loop` +
+  `completed`.
+- Haunted Settings: `Shift+Tab, Enter` → "Settings saved"; the dialog is an `intentional-loop`, never a trap.
+  Explorer run: 2 macro states · 13 nodes · 162 presses · **6.1 s**.
+- `tabquest replay traces/golden --base http://localhost:4731/`: **89.1 s**, final line
+  `3 traces replayed · all identical`, exit **1** — exit 1 is the cursed fixture's trap, not a difference. Against the
+  **deployed** base the same command reports **DIFFERENT** (macro hashes drift from the goldens), so run it locally.
 
 ### 2.5 Upload
 
 1. YouTube → **Create → Upload video** → paste the file. Title: `TabQuest — find where keyboard users get lost
-   (Kiroween 2026)`. Description: one line + the live URL and repo URL.
+(Kiroween 2026)`. Description: one line + the live URL and repo URL.
 2. Visibility **Public** (not Unlisted — the rules want a public URL), not "made for kids".
 3. **No copyrighted audio.** Voice-over only, or music you can prove a licence for. This is a hackathon rule.
 4. Wait for HD processing, then copy the URL into the Devpost video field and tell the orchestrator so the README can
@@ -352,49 +344,48 @@ into the checklist.
 
 Each line names its GOAL item and how you know it is done.
 
-| # | Item | GOAL | Done when |
-|---|---|---|---|
-| 1 | Video recorded, under 3:00 (target 2:45), keyboard-only, no copyrighted audio | **G-43** | The YouTube URL is public and plays in an incognito window |
-| 2 | Blog published, states Kiroween 2026, carries `#KiroweenHackathon26` | **G-44** | The dev.to URL is public |
-| 3 | Social post published with `#KiroweenHackathon26` | **G-44** | The post URL exists and the hashtag is in it |
-| 4 | Devpost submitted: Costume Contest, name, tagline, story, tags, repo, live URL, video URL | **G-45** | Devpost shows "Submitted", not "Draft" |
-| 5 | Best Student Project fields filled for both members | **G-45** | Both member rows saved on the submission |
-| 6 | `docs/KIRO_WRITEUP.md` exists and the site footer link resolves | **G-41** | `curl -sI https://github.com/Haadesx/Kiroween26/blob/main/docs/KIRO_WRITEUP.md` returns 200 |
-| 7 | `dev → main` merged, tagged `v1.0-submission`, repo public, MIT visible in About | **G-46** | `git tag` shows `v1.0-submission`; the repo page shows "MIT license" |
-| 8 | README carries the live URL, the judge tour and the tooling disclosure | **G-40** | The repo's README shows them on `main` |
-| 9 | Live site smoke green after the final deploy | **G-33** | `node scripts/smoke-deployed.mjs` prints `20/20 checks passed` |
-| 10 | Devpost field "Try it out" opens the live app, not a 404 | **G-45** | Click it once from the submitted page |
+| #   | Item                                                                                      | GOAL     | Done when                                                                                                     |
+| --- | ----------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | Video recorded, under 3:00 (target 2:45), keyboard-only, no copyrighted audio             | **G-43** | The YouTube URL is public and plays in an incognito window                                                    |
+| 2   | Blog published, states Kiroween 2026, carries `#KiroweenHackathon26`                      | **G-44** | The dev.to URL is public                                                                                      |
+| 3   | Social post published with `#KiroweenHackathon26`                                         | **G-44** | The post URL exists and the hashtag is in it                                                                  |
+| 4   | Devpost submitted: Costume Contest, name, tagline, story, tags, repo, live URL, video URL | **G-45** | Devpost shows "Submitted", not "Draft"                                                                        |
+| 5   | Best Student Project fields filled for both members                                       | **G-45** | Both member rows saved on the submission                                                                      |
+| 6   | `docs/KIRO_WRITEUP.md` merged and the site footer link resolves                           | **G-41** | PR #92 merged and `curl -sI https://github.com/Haadesx/Kiroween26/blob/main/docs/KIRO_WRITEUP.md` returns 200 |
+| 7   | `dev → main` merged, tagged `v1.0-submission`, repo public, MIT visible in About          | **G-46** | `git tag` shows `v1.0-submission`; the repo page shows "MIT license"                                          |
+| 8   | README carries the live URL, the judge tour and the tooling disclosure                    | **G-40** | The repo's README shows them on `main`                                                                        |
+| 9   | Live site smoke green after the final deploy                                              | **G-33** | `node scripts/smoke-deployed.mjs` prints `20/20 checks passed`                                                |
+| 10  | Devpost field "Try it out" opens the live app, not a 404                                  | **G-45** | Click it once from the submitted page                                                                         |
+| 11  | Bonus Kiro Crew App public: `MuditxGarg/tabquest-patrol`                                  | **G-37** | <https://github.com/MuditxGarg/tabquest-patrol> returns 200 and the README explains it                        |
 
 ---
 
-## Appendix — what was verified today (dev @ `98542ea`, deployed site)
+## Appendix — what was verified today (`dev` @ `c17d34a`, deployed site, 2026-12-02)
 
 ```
-$ pnpm verify
-  packages/core 26 passed · apps/web 80 passed · packages/explorer 57 passed · packages/cli 27 passed
-  scripts 29 passed · contracts OK · .kiro tracked · schema ok
-  apps/fixtures test:e2e 11 passed · apps/web test:e2e 13 passed
-  provenance: 0 failure(s) · 1 kiro commit
+$ E2E_FIXTURES_PORT=47913 E2E_WEB_PORT=47914 pnpm verify
+  packages/core 26 passed · apps/web 148 passed · packages/explorer 58 passed · packages/cli 27 passed
+  scripts 29 passed · contracts OK (3348fc169138) · .kiro tracked (6 paths) · schema ok
+  apps/fixtures test:e2e 11 passed · apps/web test:e2e 22 passed
+  provenance: 374 commits, 15 KIRO_LOG rows, 0 failure(s), 125 warning(s), 13 kiro commit(s)
+  exit 0
 
 $ node scripts/smoke-deployed.mjs
-  20/20 checks passed   (app, 3 fixtures, axe on all four, export downloads a .spec.ts, no console errors)
+  20/20 checks passed   (live site; reproducible from docs/VERIFY_REPORT.md at ad78a9c)
 
-$ pnpm tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4730/ --out /tmp/cursed.json
-  exit 1 · findings: trap in dialog "Join the Coven" (replay Shift+Tab, Enter) + blocked · ≈20 s · not truncated
-
-$ pnpm tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4730/ --out /tmp/fixed.json
-  exit 0 · completed in 7 keys (Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter) · ≈56 s here (60.7–61.7 s on Linux CI) · not truncated
-
-$ pnpm tabquest explore tasks/haunted-settings.task.json --base http://localhost:4730/ --out /tmp/settings.json
-  exit 0 · intentional-loop + completed in 2 keys (Shift+Tab, Enter) · ≈5 s
+$ explore against https://haadesx.github.io/Kiroween26/fixtures/ (2026-12-02)
+  cursed:  8 macro states ·  36 nodes ·   784 presses · 20,927 ms · trap + blocked · 21.4 s wall
+  fixed:  17 macro states ·  95 nodes · 2,589 presses · 62,209 ms · intentional-loop + completed (7 keys) · 62.6 s wall
+  haunted: 2 macro states ·  13 nodes ·   162 presses ·  6,129 ms · intentional-loop + completed (2 keys) · 6.5 s wall
 
 $ node packages/cli/dist/bin.js replay traces/golden --base http://localhost:4731/
-  3 traces replayed · all identical
-  exit 1 in 84 s — exit 1 is the cursed fixture's trap, not a difference (see 2.4)
+  3 traces replayed · all identical · exit 1 (the cursed fixture's trap) · 89.1 s
+  The same command against the deployed base reported DIFFERENT: macro hashes drift from the goldens there.
 
-Deployed markup: possess panel 1 · judges tour 1 · #gift-wrap in the cursed cart 1
-Key counts on the deployed fixture: 6 × Tab → Checkout; after Enter, focus = Email; after Escape (fixed), focus = Checkout,
-then Tab ×3 → Ship to, Ship method, Place order
+Deployed key counts: 6 × Tab → Checkout; Enter → focus on Email; Escape ×3 does nothing.
+  Fixed: Escape returns focus to Checkout, then Tab ×3 → Ship to → Ship method → Place order, Enter → "Order placed".
+  Settings: 6 × Tab → Change familiar, Enter opens the dialog, Escape returns focus to the button; 7 × Tab → Save settings.
+Deployed markup: possess panel 1 · judges tour 1 · #gift-wrap in the cursed cart 1 · Export test enabled 1.
 ```
 
 Tagline length: 51 characters. Social post: 272 characters, starting with the required hashtag. Both checked by

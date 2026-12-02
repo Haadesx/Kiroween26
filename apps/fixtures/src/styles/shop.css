@@ -24,6 +24,14 @@
   box-shadow: none;
 }
 
+/* The fixed profile restores a visible focus ring on the control the cursed one leaves invisible. */
+.gift-wrap__box.fixed-focus:focus,
+.gift-wrap__box.fixed-focus:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 .gift-wrap__label {
   color: var(--ink-muted);
   font-size: 0.95rem;
