@@ -76,6 +76,9 @@ jobs:
           done
 
           pnpm check:schema
+          # The exact files that will be published must carry the AT1–AT3 verdicts, not just a
+          # passing schema: a later recording can differ from the one the acceptance suite checked.
+          node packages/explorer/test/acceptance/check-traces.mjs traces/fresh
 
       - name: Upload fresh traces
         uses: actions/upload-artifact@v4
