@@ -1,37 +1,39 @@
-name: Exact-head Linux acceptance runner smoke
-
+name: Dogfood cleanup on signals and failed setup
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  acceptance:
+  cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [signal, failed-setup]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 05b81434ef7d16045e4c8b9f86312dc5b9aa5747
+          ref: 30557413d92ae86822101da77af830937983b797
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter '@tabquest/cli...' build
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Exercise the unchanged Linux spawn path and stop the preview
+        if: matrix.scenario == 'signal'
+      - name: Run the PR cancellation regression
+        if: matrix.scenario == 'signal'
+        run: node scripts/check-dogfood-cleanup.mjs
+      - name: Fail after scope preparation by supplying a directory at the trace path
+        if: matrix.scenario == 'failed-setup'
         run: |
-          export TABQUEST_REAL_PNPM="$(command -v pnpm)"
-          wrapper_dir="$(mktemp -d)"
-          cat > "$wrapper_dir/pnpm" <<'SH'
-          #!/bin/sh
-          if [ "$1 $2 $3" = 'exec vitest run' ]; then
-            exec "$TABQUEST_REAL_PNPM" "$@" --testNamePattern 'fails against /cursed-checkout/|maxDepth: 1'
-          fi
-          exec "$TABQUEST_REAL_PNPM" "$@"
-          SH
-          chmod +x "$wrapper_dir/pnpm"
-          PATH="$wrapper_dir:$PATH" node packages/explorer/test/acceptance/run.mjs
-          if ps -eo args | grep -E '[v]ite preview --port [0-9]+'; then exit 1; fi
+          mkdir -p traces/dogfood/tabquest-ui.trace.json
+          code=0
+          node scripts/dogfood.mjs || code=$?
+          test "$code" -ne 0
+      - name: Check the unmodified deployment index and absence of scoped copies
+        run: |
+          node -e 'const fs = require("node:fs"); const scopedIndex = fs.readFileSync("apps/web/dist/index.html", "utf8").includes("data-dogfood-scope"); const scopedDirs = fs.readdirSync("apps/web").filter(n => n.startsWith(".dogfood-site-")); console.log({scopedIndex, scopedDirs}); process.exitCode = Number(scopedIndex || scopedDirs.length > 0);'
