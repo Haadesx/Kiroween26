@@ -262,3 +262,28 @@ stub scenarios are not the only cases we trust.
 4. The system SHALL keep the seven scenarios in `packages/core/src/stub.test.ts` passing after G-16
    as the real-world regression set; only their import moves from `stub.ts` to the real core object,
    never their assertions.
+
+### Requirement 14 - Independent property suite (AT8)
+
+**User Story:** As a judge reading the Kiro evidence, I want a property suite written separately from
+the implementation and its first tests, so that agreement between them is not a single author checking
+their own work.
+
+#### Acceptance Criteria
+
+1. WHEN `packages/core/src/kiro-properties.test.ts` runs, THEN each of its properties SHALL execute at
+   least 200 fast-check runs.
+2. WHEN `scc` is applied to the Tab/Shift+Tab subgraph of any generated graph, THEN the system SHALL
+   return exactly the components given by mutual reachability computed independently of `scc.ts`.
+3. WHEN a ring has an `Escape` edge, or an `Enter`/`Space` edge from a `button` or `link`, leaving it,
+   THEN the system SHALL NOT classify that ring as a `trap`.
+4. IF `truncated` is `true`, THEN the system SHALL NOT return a `trap` for any graph.
+5. WHEN `classify` returns a `trap`, THEN an independent walk of its `replay` from `start` SHALL end
+   inside the trap's nodes, and no qualifying exit and no path to `start`, a goal node or the top-level
+   ring SHALL exist from them.
+6. WHEN `shortestReplay` is called, THEN it SHALL return `null` if and only if the target is
+   unreachable, and otherwise a replay whose length equals the breadth-first distance.
+7. WHEN `stateHash` receives signatures that differ only in property insertion order, THEN it SHALL
+   return equal IDs; WHEN they differ in any one field, THEN it SHALL return different IDs.
+8. IF a property finds a counterexample, THEN the system SHALL record it as a bugfix requirement in
+   this spec before the fix, and the fix SHALL carry a regression test.

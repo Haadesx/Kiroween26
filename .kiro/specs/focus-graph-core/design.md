@@ -180,6 +180,41 @@ kind, container, sorted `nodes` and replay length, as the parity suite does). Ev
 in the graph or the `nodes` record. Ring findings precede `completed`/`blocked`, which precede
 `focus-lost`.
 
+**Property 11 - Rings are the Tab/Shift+Tab SCCs (Kiro-authored, AT8).** For all random digraphs
+whose edges carry any of the five `Key`s, restrict the edge set to `Tab` and `Shift+Tab`. Two nodes
+are in the same component of `scc` over that subgraph if and only if each reaches the other in that
+subgraph, with reachability computed by an independent per-node depth-first walk. Edges of
+`Enter`, `Space` and `Escape` never merge components.
+
+**Property 12 - A ring with any qualifying exit is never a trap (AT8).** For all dialog rings of 2-5
+controls (all in one `inDialog`, optionally with a `<body>` vertex) that have one qualifying exit -
+`Escape` from any ring node, or `Enter`/`Space` from a ring node whose role is `button` or `link` -
+leading either to the top-level ring or to a dead end: `classify` returns no `trap` containing a
+ring node, and returns an `intentional-loop` for the ring. Control: `Enter`/`Space` from a `textbox` into a dead end is not qualifying, so an
+otherwise exit-less ring stays a `trap`.
+
+**Property 13 - Truncation never yields a trap, even on trap-shaped graphs (AT8).** For all random
+graphs and all goal sets, and for all exit-less dialog rings, `classify(..., truncated = true)`
+contains no `trap`. The same graph with `truncated = false` is the control: the exit-less ring is a
+trap there.
+
+**Property 14 - Every reported trap is independently witnessed (AT8).** For all random graphs with
+unique `(from, key)` edges and all `trap` findings `f` (non-truncated): an independent walker that
+follows `f.replay` from `start` over the edges ends on a node in `f.nodes`; from `f.nodes` no
+`Escape` edge, and no `Enter`/`Space` edge out of a `button`/`link`, leaves the ring; no node
+reachable by any key from the ring is `start`, a goal node or in the page's top-level ring (the ring
+the first `Tab` from `start` lands in, found by brute-force mutual reachability); and every non-body
+node's `inDialog` equals `f.container` when `container` is not `null`. The generator must produce at
+least one trap overall, so the property cannot pass vacuously.
+
+**Property 15 - `shortestReplay` is minimal and exact (AT8).** For all random graphs and node pairs
+(including a node absent from the graph): `shortestReplay` is `null` exactly when an independent
+breadth-first search over the edge list cannot reach `to`; otherwise its length equals that search's
+distance, and replaying its keys over the edges from `from` ends at `to`. `from === to` gives `[]`.
+
+**Property 16 - `stateHash` ignores object key order and sees every field (AT8).** For all
+`DomSignature`s: building the same signature with its four properties inserted in any order gives the
+same `MacroId`; changing exactly one field to a different value gives a different `MacroId`.
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a

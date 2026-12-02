@@ -77,3 +77,17 @@ today and verified there; `[ ]` means it is still open. The seven scenarios in
     _Requirements: 12.1, 12.2, 12.3, 12.4_
   - [ ] 9.2 Review pass: every property is broken by at least one deliberate mutant (drop the `truncated` guard, drop the `<body>` filter, use all-key SCCs) before the PR _(G-15)_
     _Requirements: 13.2, 13.3_
+
+- [x] 10. Kiro-authored property suite (AT8) (G-49)
+  - [x] 10.1 Extend this spec: Requirement 14 and Properties 11-16, numbered after the existing ten _(G-49)_
+    _Requirements: 14.1-14.8_
+  - [x] 10.2 `packages/core/src/kiro-properties.test.ts`: SCC partition over the Tab/Shift+Tab subgraph vs independent mutual reachability (Property 11, 200 runs) _(G-49)_
+    _Requirements: 14.1, 14.2_
+  - [x] 10.3 Escapable ring with Escape or Enter/Space-on-button/link exit is never a trap (Property 12), truncation never yields a trap (Property 13), 200 runs each _(G-49)_
+    _Requirements: 14.1, 14.3, 14.4_
+  - [x] 10.4 Every reported trap is witnessed by an independent walker, non-vacuously (Property 14, 200 runs) _(G-49)_
+    _Requirements: 14.1, 14.5_
+  - [x] 10.5 `shortestReplay` minimal vs independent BFS, `null` iff unreachable (Property 15); `stateHash` key-order invariance and field sensitivity (Property 16), 200 runs each _(G-49)_
+    _Requirements: 14.1, 14.6, 14.7_
+  - [x] 10.6 `pnpm --filter @tabquest/core test` green; any counterexample recorded as a bugfix requirement first (none found if this line stays unchanged) _(G-49)_
+    _Requirements: 14.8_
