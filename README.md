@@ -11,8 +11,8 @@ A Kiroween 2026 entry (Costume Contest). Static scanners such as axe and Lightho
 ## Progress
 | Phase | Status |
 |---|---|
-| P0 Bootstrap | in progress |
-| P1 Foundations | — |
+| P0 Bootstrap | ✅ done (G-08/G-09 moved to P1) |
+| P1 Foundations | in progress |
 | P2 Engine | — |
 | P3 Haunt + Harden | — |
 | P4 Submission | — |

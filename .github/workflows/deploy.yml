@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   build:
+    # Manual dispatch can target any ref; only dev may publish to the shared Pages URL.
+    if: github.ref == 'refs/heads/dev'
     name: Build static site
     runs-on: ubuntu-latest
     timeout-minutes: 20
