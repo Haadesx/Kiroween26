@@ -36,7 +36,13 @@ function run(command, args, options = {}) {
 
 function runWithTimeout(command, args, timeoutMs) {
   return new Promise((resolvePromise) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: 'inherit' });
+    // Reduced motion is a supported product state and stops the startup autoplay from
+    // mutating the replay between a probe's replay and observation.
+    const child = spawn(command, args, {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, TABQUEST_REDUCED_MOTION: 'reduce' },
+    });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
