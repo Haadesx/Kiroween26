@@ -42,8 +42,8 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-11 · deepseek · hades-ds-wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors
 - [~] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean
 - [~] G-13 · deepseek · hades-ds-wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
-- [ ] G-14 · kiro · teammate · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
-- [ ] G-15 · kiro · teammate · kiro/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
+- [ ] G-14 · kiro · — (open: any agent; queued for hades-*) · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
+- [ ] G-15 · kiro · — (open: any agent; queued for hades-*) · kiro/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
 - [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
@@ -51,18 +51,18 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
 - [~] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces
 - [ ] G-23 · codex · hades-codex · codex/golden-ci · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
-- [ ] G-24 · kiro · teammate · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
+- [ ] G-24 · kiro · — (open: any agent; queued for hades-*) · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
 
 ## P3 · Haunt + harden (target Thu 18:00 ET, FEATURE FREEZE) — tag `phase-3`
 - [ ] G-30 · deepseek · wp10-polish · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode
 - [ ] G-31 · deepseek · wp11-dogfood · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
-- [ ] G-32 · kiro · teammate · kiro/bugfix · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
+- [ ] G-32 · kiro · — (open: any agent; queued for hades-*) · kiro/bugfix · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
-- [ ] G-34 · kiro · teammate · kiro/agent · (optional ≤60 min) custom agent `trap-hunter`
+- [ ] G-34 · kiro · — (open: any agent; queued for hades-*) · kiro/agent · (optional ≤60 min) custom agent `trap-hunter`
 
 ## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
 - [ ] G-40 · claude · — · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure
-- [ ] G-41 · kiro · teammate · main · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks
+- [ ] G-41 · kiro · — (open: any agent) · main · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks
 - [ ] G-42 · deepseek · wp9-docs · wp/wp9-docs · Drafts: `DEVPOST.md`, `VIDEO_SCRIPT.md`, `BLOG_DRAFT.md`
 - [ ] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio)
 - [ ] G-44 · human · Hades · — · Blog (dev.to, states it's for Kiroween 2026) + social post `#KiroweenHackathon26` in own voice
@@ -72,6 +72,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 ## Decisions
 <!-- Claude appends: date · decision · why · who approved -->
 - 2026-12-02 · `hades-codex` (Codex) joins as senior engineer + independent reviewer; owns G-20 (moved from wp4-explorer), AT4 and G-23 (moved from claude lane); every PR into `dev` needs its review · user wants an independent reviewer and the hardest engine work off the DeepSeek tier · Hades
+- 2026-12-02 · Solo-developer mode: Hades + his agents build everything; the teammate joins whenever and takes open items then. Phase PRs into `main` are reviewed by hades-codex instead of waiting 3 h for the teammate. Kiro-specific evidence (G-14 MCP, KIRO_LOG rows, KIRO_WRITEUP claims) is recorded only for real Kiro sessions · Hades
 - 2026-12-02 · G-08/G-09 (steering + specs) move from P0 to P1 so P0 can close; in progress on `wp/kiro-specs` · hades-claude-orch
 - 2026-12-02 · **Supersedes the next entry and KICKOFF_PROMPT §1.1 rule 2:** any agent may write `.kiro/steering|specs|hooks|agents/**` and the core. Kiro-lane items (G-08, G-09, G-15, G-24, G-32, G-34) are claimable by `hades-*` agents now; the teammate takes what is open when he joins. Provenance stays truthful (Built-With = actual tool; KIRO_LOG = real Kiro actions only) · Hades (direct order)
 - 2026-12-02 · Don't block on the Kiro lane: build the whole product now; the stub core (`packages/core/src/stub.ts`) stays a complete working fallback until Kiro's core lands (G-15/G-16). Non-Kiro agents still never write `.kiro/steering|specs|hooks|agents` (disqualification risk) · Hades
