@@ -59,9 +59,10 @@ export function classify(
           ['button', 'link'].includes(nodes[e.from]?.focus.role ?? '')),
     );
 
-    // An observed qualifying exit beats a trap verdict, and a truncated graph has incomplete exit
-    // evidence, so neither may produce a trap (#4).
-    if (!(dialog && exit) && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
+    // A qualifying exit is proof the ring can be left, whatever the container. Checking it only
+    // for dialog rings turned fragmented page rings into false traps; truncation is also never
+    // proof of no exit (#4).
+    if (!exit && !truncated && !inComponent.has(start) && !component.some((n) => topRing.has(n)) && !escapes) {
       findings.push({
         kind: 'trap',
         nodes: component,

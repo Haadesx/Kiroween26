@@ -24,6 +24,7 @@ _Updated 2026-12-02 ~02:20 ET_
 - Codex hooks-trust dialog on start: closed with Esc (hooks left untrusted); re-prompt after.
 
 ## Gotchas
+- E2E ports collide between agents: orchestrator verifies with `E2E_FIXTURES_PORT=47273 E2E_WEB_PORT=47274 pnpm verify:p1`.
 - `agentintercom inbox` returns max 100 and defaults to 20: use `--limit 100` (watch.sh does).
 - Playwright e2e: always start its own server (root test:e2e sets CI=1); other workers' preview servers sit on 4173/4174.
 - Kiro hook format: `.kiro/hooks/<name>.json`, `{"version":"v1","hooks":[{name,trigger:"PostFileSave",matcher(regex),action:{type:"command",command}}]}`.
