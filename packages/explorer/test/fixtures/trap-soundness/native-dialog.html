@@ -1,0 +1,12 @@
+<!doctype html><title>native</title>
+<main>
+  <button id="open">Open offer</button
+  ><button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<dialog id="d" aria-label="Offer">
+  <form method="dialog"><input aria-label="Email" /><button>Close</button></form>
+</dialog>
+<script>
+  document.getElementById('open').onclick = () => document.getElementById('d').showModal();
+</script>

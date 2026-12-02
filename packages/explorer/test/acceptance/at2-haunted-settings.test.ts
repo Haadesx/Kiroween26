@@ -26,6 +26,7 @@ describe('AT2 — Haunted Settings', () => {
       const task = navigable(await readTask('haunted-settings'));
       const trace = await explore(browser, task);
 
+      expect(trace.stats.truncated).toBe(false);
       expect(trace.findings.filter((finding) => finding.kind === 'trap')).toHaveLength(0);
       const loops = trace.findings.filter((finding) => finding.kind === 'intentional-loop');
       expect(loops.length).toBeGreaterThanOrEqual(1);

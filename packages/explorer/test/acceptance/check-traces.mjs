@@ -39,17 +39,19 @@ if (cursed !== null) {
   const found = traps(cursed);
   check(cursed.stats.truncated === false, 'cursed-checkout: stats.truncated is true');
   check(found.length === 1, `cursed-checkout: expected exactly 1 trap, got ${found.length}`);
+  check(cursed.findings.filter((finding) => finding.kind === 'blocked').length === 1, 'cursed-checkout: expected one blocked finding');
   check(found[0]?.container === 'Join the Coven', `cursed-checkout: trap container is ${JSON.stringify(found[0]?.container)}`);
   check((found[0]?.replay.length ?? Number.POSITIVE_INFINITY) <= 15, 'cursed-checkout: trap replay is longer than 15 keys');
   check(cursed.stats.ms <= 90_000, `cursed-checkout: took ${Math.round(cursed.stats.ms)} ms (limit 90000)`);
 }
 
-// AT2 — Haunted Settings: an intentional loop and no trap.
+// AT2 — Haunted Settings: an intentional loop and a completion, with no trap.
 const haunted = read('haunted-settings');
 if (haunted !== null) {
   check(haunted.stats.truncated === false, 'haunted-settings: stats.truncated is true');
   check(!has(haunted, 'trap'), 'haunted-settings: reported a trap');
   check(has(haunted, 'intentional-loop'), 'haunted-settings: no intentional-loop finding');
+  check(has(haunted, 'completed'), 'haunted-settings: no completed finding');
 }
 
 // AT3 — Cursed Checkout (?fixed=1): completed, no trap, no blocked.

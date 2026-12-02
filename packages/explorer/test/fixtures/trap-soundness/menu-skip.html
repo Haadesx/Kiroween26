@@ -1,0 +1,35 @@
+<!doctype html><title>menu</title>
+<a href="#main">Skip to content</a>
+<nav>
+  <button id="mb" aria-expanded="false" aria-controls="menu">Account</button>
+  <ul id="menu" hidden>
+    <li><a href="#profile">Profile</a></li>
+    <li><a href="#orders">Orders</a></li>
+  </ul>
+</nav>
+<main id="main" tabindex="-1">
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const mb = document.getElementById('mb'),
+    menu = document.getElementById('menu');
+  const set = (o) => {
+    mb.setAttribute('aria-expanded', String(o));
+    menu.hidden = !o;
+  };
+  mb.onclick = () => {
+    const o = mb.getAttribute('aria-expanded') !== 'true';
+    set(o);
+    if (o) menu.querySelector('a').focus();
+  };
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      set(false);
+      mb.focus();
+    }
+  });
+  menu.addEventListener('focusout', (e) => {
+    if (!menu.contains(e.relatedTarget) && e.relatedTarget !== mb) set(false);
+  });
+</script>

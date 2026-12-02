@@ -5,6 +5,8 @@ fileMatchPattern: 'packages/explorer/**'
 
 # TabQuest explorer — determinism steering
 
+<!-- v2: revised by Kiro (G-50, #112). -->
+
 Applies to `packages/explorer/**`. The explorer is evidence: an edge exists only if a real key press
 produced it. Two runs of the same task on the same build must produce the same nodes, edges and
 findings (AT4), or every downstream claim is unfounded.
@@ -19,7 +21,8 @@ findings (AT4), or every downstream claim is unfounded.
 - A probe that needs a new DOM state opens a **fresh `BrowserContext`** (the reset helper in
   `reset.ts`, G-20 — `withFreshPage` on `codex/explorer`), replays the known shortest key prefix to
   the source node, **verifies the replay landed**, and only then presses the probe key. A replay that
-  misses marks `stats.truncated = true` instead of inventing an edge.
+  misses marks `stats.truncated = true` instead of inventing an edge. Check the helper's real name
+  in `reset.ts` before citing it.
 - Fixed context options (1280×720, DPR 1, `en-US`, UTC) keep focus rectangles and geometry identical
   between runs.
 
@@ -37,8 +40,13 @@ findings (AT4), or every downstream claim is unfounded.
 
 - Respect `maxMacroStates`, `maxTabRing`, `maxDepth` (macro-to-macro hops; ring presses inside a
   macro do not count) and `timeoutMs`. Hitting any bound sets `stats.truncated = true`.
-- A truncated trace never asserts `trap` (issue #4). Incomplete exit evidence is not proof of no
-  exit.
+- A truncated trace never asserts `trap` (issue #4), and it is never reported as clean either:
+  it is **inconclusive**. Incomplete evidence proves neither a trap nor its absence. The CLI exits 3
+  for a truncated run with no trap or blocked finding (#109, landed), and the Action maps exit 3 to
+  a failure (#110, landed). A truncated run that has a trap exits 1.
+- Exit code 0 does not prove success. Callers must still read `stats.truncated`.
+- Golden traces under `traces/golden` come only from the CI `record-golden` job; never write one
+  from here.
 - Exploration is BFS over unseen macro states, so the discovered set is a function of the page plus
   the bounds — not of scheduling order.
 
