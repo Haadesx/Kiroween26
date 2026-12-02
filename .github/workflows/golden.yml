@@ -1,0 +1,99 @@
+name: Golden traces
+
+# Record the three demo tasks against the real fixtures and commit the traces the web app bundles.
+# Only a change to the fixtures, the explorer, the core or the task files can change a trace, so
+# those are the paths that trigger a run. A commit that only touches traces/golden/** cannot
+# retrigger this workflow.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - apps/fixtures/**
+      - packages/explorer/**
+      - packages/core/**
+      - tasks/**
+  workflow_dispatch:
+
+concurrency:
+  group: golden-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  record-golden:
+    name: Record golden traces
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: |
+          pnpm --filter @tabquest/core build
+          pnpm --filter @tabquest/explorer build
+          pnpm --filter @tabquest/cli build
+          pnpm --filter @tabquest/fixtures build
+
+      # Serve and explore in one step so the preview process lives for the whole recording.
+      - name: Record traces
+        run: |
+          pnpm --filter @tabquest/fixtures preview > /tmp/fixtures.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 120); do
+            if curl -fsS -o /dev/null http://localhost:4173/; then break; fi
+            sleep 0.5
+          done
+          curl -fsS -o /dev/null http://localhost:4173/ || { cat /tmp/fixtures.log; exit 1; }
+
+          mkdir -p traces/.fresh
+          for task in cursed-checkout cursed-checkout-fixed haunted-settings; do
+            node scripts/explore-task.mjs "tasks/$task.task.json" \
+              --base-url http://localhost:4173/ \
+              --out "traces/.fresh/$task.trace.json"
+          done
+
+          pnpm check:schema
+
+      - name: Upload fresh traces
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-traces
+          path: traces/.fresh/*.trace.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit changed goldens
+        run: |
+          if node packages/explorer/test/acceptance/stable-trace.mjs traces/.fresh traces/golden; then
+            echo "goldens unchanged — nothing to commit"
+            exit 0
+          fi
+          mkdir -p traces/golden
+          cp traces/.fresh/*.trace.json traces/golden/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add traces/golden
+          git commit -m "chore(golden): record traces [skip ci]" -m "Goal: G-23
+          Agent: github-actions
+          Built-With: claude"
+          git push origin HEAD:dev
