@@ -131,8 +131,9 @@ any field, or hold the same `openDialogs`/`expanded` names in a different order,
 
 **Property 2 — SCC is mutual reachability.** For all random directed graphs `G` and all nodes `u`,
 `v`: `u` and `v` are in the same component of `scc(G)` if and only if `v` is reachable from `u` and
-`u` is reachable from `v` by brute-force BFS. Every node of `G` appears in exactly one component, and
-the returned list is invariant under a shuffled edge order.
+`u` is reachable from `v` by brute-force BFS. Every node of `G` appears in exactly one component, each
+component is sorted, and the *partition* (not the component order, which follows Tarjan's discovery
+order) is invariant under a shuffled edge order.
 
 **Property 3 — An escapable loop is never a trap.** For all graphs where a ring's non-`<body>` nodes
 share one `inDialog` value and the graph has an `Escape` edge (or an `Enter`/`Space` edge out of a
@@ -171,7 +172,9 @@ returned key sequence is a real path, its length equals the brute-force BFS dist
 identical arrays, and shuffling the edge input order does not change the length.
 
 **Property 10 — Findings are deterministic and well-formed.** For all graphs: two calls with the same
-arguments produce equal `Finding[]` (deep equality, order included); every finding has
+arguments produce equal `Finding[]` (deep equality, order included), and a shuffled edge array
+produces the same verdicts up to finding order and the choice among equally short replays (compare
+kind, container, sorted `nodes` and replay length, as the parity suite does). Every finding has
 `kind ∈ FindingKind`, a non-empty `explanation` that mentions no colour, and `nodes` that all exist
 in the graph or the `nodes` record. Ring findings precede `completed`/`blocked`, which precede
 `focus-lost`.

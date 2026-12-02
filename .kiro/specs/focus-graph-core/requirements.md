@@ -88,21 +88,26 @@ fail, so that I can trust the red room.
 
 #### Acceptance Criteria
 
-1. WHEN a reachable ring has a `Tab`/`Shift+Tab` edge inside it, no edge of any key leaving it, is
-   not the top-level ring, cannot reach the top-level ring or a goal node, and the trace is not
-   truncated, THEN the system SHALL report a `trap` whose `nodes` are that component's node IDs.
-2. WHEN the trace's `stats.truncated` is true, THEN the system SHALL NOT report any `trap`, because
+1. WHEN a reachable ring has a `Tab`/`Shift+Tab` edge inside it, carries no qualifying exit, is
+   not the top-level ring, cannot reach the top-level ring or a goal node through any key, and the
+   trace is not truncated, THEN the system SHALL report a `trap` whose `nodes` are that component's
+   node IDs.
+2. A press that moves focus without being a route out of the ring is not an exit: `Enter` on a
+   textbox that lands in a dead end, or any key that leaves and never comes back, SHALL NOT count
+   as a qualifying exit. `Escape` always qualifies, and so does `Enter`/`Space` on a `button` or
+   `link` — the keys a user can be expected to try.
+3. WHEN the trace's `stats.truncated` is true, THEN the system SHALL NOT report any `trap`, because
    missing exit evidence is not proof of no exit (issue #4).
-3. WHEN a ring is the top-level ring, or a path from it reaches the top-level ring, THEN the system
+4. WHEN a ring is the top-level ring, or a path from it reaches the top-level ring, THEN the system
    SHALL NOT report a `trap` for it.
-4. WHEN the ring contains `start`, THEN the system SHALL NOT report a `trap` for it.
-5. WHEN a `trap` is reported, THEN the system SHALL set `container` to the accessible name of the
+5. WHEN the ring contains `start`, THEN the system SHALL NOT report a `trap` for it.
+6. WHEN a `trap` is reported, THEN the system SHALL set `container` to the accessible name of the
    enclosing dialog when every non-`<body>` node in the component shares one `inDialog` value, and
    `null` otherwise.
-6. WHEN a `trap` is reported, THEN the system SHALL set `replay` to the shortest key sequence from
+7. WHEN a `trap` is reported, THEN the system SHALL set `replay` to the shortest key sequence from
    `start` to a node of the component, and pressing those keys on the live page SHALL reproduce the
    ring (Requirement 13, property 4).
-7. The system SHALL compare rings against the top-level ring node-by-node, never by assuming a
+8. The system SHALL compare rings against the top-level ring node-by-node, never by assuming a
    dialog's node IDs are a subset of the page's, because node IDs embed their macro ID.
 
 ### Requirement 5 — An escapable modal loop is never a trap
@@ -166,7 +171,7 @@ focus fell to the body, so that I know which bug to fix first.
 #### Acceptance Criteria
 
 1. WHEN no reachable node satisfies the goal and the trace is not truncated and no `completed`
-   finding exists, THEN the system SHALL report one `blocked` finding that names the nearest node
+   finding exists, THEN the system SHALL report one `blocked` finding that reports the start node
    and why (for example, the target is not keyboard-focusable).
 2. WHEN focus lands on `<body>` after a change of macro state, THEN the system SHALL report
    `focus-lost` naming the node and a replay to reach it.
@@ -200,8 +205,9 @@ finding both replay cheaply and deterministically.
 
 1. WHEN a path exists from `from` to `to`, THEN the system SHALL return the fewest-key sequence of
    keys that walks it.
-2. WHEN several shortest paths exist, THEN the system SHALL return the one found first in
-   deterministic breadth-first order over sorted adjacency, so repeated calls agree.
+2. WHEN several shortest paths exist, THEN the system SHALL return the one breadth-first search
+   finds first, walking each node's adjacency in input order, so repeated calls on the same graph
+   return the same keys.
 3. WHEN no path exists, THEN the system SHALL return `null` rather than an empty array, because an
    empty array means "already there".
 4. WHEN `from` equals `to`, THEN the system SHALL return an empty array.
@@ -250,5 +256,6 @@ stub scenarios are not the only cases we trust.
    reachability; an escapable loop is never a `trap`; a truncated graph never yields a `trap`; an
    observed qualifying exit beats a `trap`; a `<body>` node does not change a ring's dialog; every
    `trap`'s `replay` reproduces it; `completed.replay` is shortest; bounds and `truncated` agree.
-4. The system SHALL keep `packages/core/src/stub.test.ts` passing unchanged after G-16, as the
-   real-world regression set.
+4. The system SHALL keep the seven scenarios in `packages/core/src/stub.test.ts` passing after G-16
+   as the real-world regression set; only their import moves from `stub.ts` to the real core object,
+   never their assertions.
