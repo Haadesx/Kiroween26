@@ -266,6 +266,8 @@ export function replaceTable(document, table) {
 
 // ---------------------------------------------------------------- CLI plumbing
 
+// log and show calls pass --no-show-signature: a log.showSignature setting would otherwise run the
+// configured signature verifier on signed commits and mix its output into the parsed fields.
 function git(args, cwd) {
   return execFileSync('git', args, { cwd, encoding: 'utf8' });
 }
@@ -283,7 +285,7 @@ function readCommits(cwd) {
   const range = hasCommit(BOOTSTRAP_COMMIT, cwd) ? `${BOOTSTRAP_COMMIT}..HEAD` : 'HEAD';
   const trailers = TRAILER_KEYS.map((key) => `%(trailers:key=${key},valueonly,separator=%x2C)`).join(FIELD);
   const format = `%H${FIELD}%s${FIELD}${trailers}${FIELD}%B${RECORD}`;
-  return { commits: parseGitLog(git(['log', range, `--format=${format}`], cwd)), range };
+  return { commits: parseGitLog(git(['log', '--no-show-signature', range, `--format=${format}`], cwd)), range };
 }
 
 function readRowCommits(rows, cwd) {
@@ -294,7 +296,7 @@ function readRowCommits(rows, cwd) {
         continue; // absent from the map means "does not exist"
       }
       const parsed = parseGitLog(
-        git(['show', '-s', `--format=%H${FIELD}%s${FIELD}%(trailers:key=Goal,valueonly,separator=%x2C)${FIELD}%(trailers:key=Agent,valueonly,separator=%x2C)${FIELD}%(trailers:key=Built-With,valueonly,separator=%x2C)${FIELD}%B${RECORD}`, sha], cwd),
+        git(['show', '-s', '--no-show-signature', `--format=%H${FIELD}%s${FIELD}%(trailers:key=Goal,valueonly,separator=%x2C)${FIELD}%(trailers:key=Agent,valueonly,separator=%x2C)${FIELD}%(trailers:key=Built-With,valueonly,separator=%x2C)${FIELD}%B${RECORD}`, sha], cwd),
       );
       map.set(sha, { builtWith: parsed[0]?.builtWith ?? [] });
     }
