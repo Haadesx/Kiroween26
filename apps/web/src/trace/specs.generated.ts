@@ -52,6 +52,7 @@ test("trap: dialog 'Join the Coven' can be left with Escape", async ({ page }) =
   await expect(page.locator('#checkout')).toBeFocused();
   await replayKeys(page, ['Enter']);
   const dialog = page.getByRole('dialog', { name: 'Join the Coven' });
+  await expect(dialog).toBeVisible();
   const trapped = await focusInside(dialog);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

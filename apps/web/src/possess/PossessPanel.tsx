@@ -7,17 +7,51 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactElement, type SyntheticEvent } from 'react';
 
+import { getTask, type TaskId } from '../trace/loadTraces';
+
 import { describeStop, snapshotOf } from './describe';
 import { addStop, EMPTY_PATH, type PathState } from './pathReducer';
 import './possess.css';
 
-const FIXTURE_URL = `${import.meta.env.BASE_URL}fixtures/cursed-checkout/`;
+/**
+ * Per task: the fixture this panel loads, and what the visitor should expect from its own Escape.
+ * The cursed shop swallows the key on purpose; the fixed shop and the settings dialog hand focus
+ * back, so "this shop traps the keyboard" is only true for one of the three.
+ */
+const POSSESSED: Record<TaskId, { fixturePath: string; escapeNote: string }> = {
+  'cursed-checkout': {
+    fixturePath: 'cursed-checkout/',
+    escapeNote:
+      "This shop traps the keyboard on purpose, so the fixture's own Escape will not save you. Press Escape twice to leave the demo: the shop swallows the first press — that is the bug on show — and the second one is ours. It works with focus stuck inside the promo, holding the key does not count as two presses, and there is no time limit between them.",
+  },
+  'cursed-checkout-fixed': {
+    fixturePath: 'cursed-checkout/?fixed=1',
+    escapeNote:
+      'This is the fixed shop: Escape closes the promo and hands focus back, so the promo never holds you. Press Escape twice to leave the demo — the first press goes to the shop, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'haunted-settings': {
+    fixturePath: 'haunted-settings/',
+    escapeNote:
+      'This is a native dialog: Escape closes it and returns focus to whatever opened it, so the page never holds you. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+};
 
-export function PossessPanel(): ReactElement {
+export function PossessPanel({ taskId = 'cursed-checkout' }: { taskId?: TaskId }): ReactElement {
+  const task = getTask(taskId);
+  const possessed = POSSESSED[taskId];
+  const fixtureUrl = `${import.meta.env.BASE_URL}fixtures/${possessed.fixturePath}`;
   const [isOpen, setIsOpen] = useState(false);
   const [path, setPath] = useState<PathState>(EMPTY_PATH);
   const summaryRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+
+  // Switching tasks swaps the embedded fixture and the copy, so the trail captured in the previous
+  // shop must not survive it: a path or a "stuck in …" status from another page would be a lie.
+  useEffect(() => {
+    setPath(EMPTY_PATH);
+    setArmed(false);
+    armedRef.current = false;
+  }, [taskId]);
 
   const record = useCallback((event: FocusEvent) => {
     const target = event.target as Element | null;
@@ -125,16 +159,11 @@ export function PossessPanel(): ReactElement {
     <section className="possess" data-testid="possess-panel" aria-labelledby="possess-heading">
       <h2 id="possess-heading">Possess the wisp</h2>
       <p className="possess__note">
-        <strong>Your path, not an audit.</strong> The findings above come from a recorded trace. This is a
-        live, same-origin copy of the Cursed Checkout: press Tab, Enter, Space and Escape yourself and
-        watch your own trail. Nothing here is synthesised — the panel only listens for focus moving.
+        <strong>Your path, not an audit.</strong> The findings above come from a recorded trace. This is a live,
+        same-origin copy of {task.label}: press Tab, Enter, Space and Escape yourself and watch your own trail. Nothing
+        here is synthesised — the panel only listens for focus moving.
       </p>
-      <p className="possess__escape">
-        This shop traps the keyboard on purpose, so the fixture&apos;s own Escape will not save you. Press{' '}
-        <kbd>Escape</kbd> <strong>twice</strong> to leave the demo: the shop swallows the first press — that
-        is the bug on show — and the second one is ours. It works with focus stuck inside the promo, holding
-        the key does not count as two presses, and there is no time limit between them.
-      </p>
+      <p className="possess__escape">{possessed.escapeNote}</p>
 
       <details className="possess__details" open={isOpen} onToggle={toggled}>
         <summary ref={summaryRef}>Possess the wisp</summary>
@@ -156,8 +185,8 @@ export function PossessPanel(): ReactElement {
               ref={frameRef}
               className="possess__frame"
               data-testid="possess-frame"
-              title="Cursed Checkout fixture — press Tab to walk it with your own keyboard"
-              src={FIXTURE_URL}
+              title={`${task.label} fixture — press Tab to walk it with your own keyboard`}
+              src={fixtureUrl}
             />
           ) : null}
 

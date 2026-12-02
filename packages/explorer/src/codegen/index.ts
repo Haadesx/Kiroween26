@@ -289,6 +289,11 @@ function trapTests(finding: Finding & { container: string }, trace: Trace, helpe
     ...(entry === null ? [] : [`await expect(page.locator(${quote(entry.opener)})).toBeFocused();`]),
     `await replayKeys(page, ${keysLiteral(entry === null ? finding.replay : entry.after)});`,
     dialogLocator,
+    // The test is only meaningful if the replay actually opened the dialog. Without this the whole
+    // test passes on a page whose opener does nothing: `toBeHidden()` is true for a locator that
+    // never matched anything, so a broken page would satisfy the desired outcome by never showing
+    // the dialog at all. Asserting the premise turns that into a failure.
+    'await expect(dialog).toBeVisible();',
     // The premise of the trap, observed rather than assumed: a fixed page may no longer leave this
     // path inside the dialog, and then there is no trap to leave.
     // Both the premise and the postcondition are scoped to THIS dialog: a fixed nested dialog

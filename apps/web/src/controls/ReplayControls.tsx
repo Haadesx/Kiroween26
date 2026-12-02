@@ -66,9 +66,6 @@ export function ReplayControls({
           <span className="visually-hidden"> (opens the {fixtureLabel} fixture in a new tab)</span>
         </a>
       </div>
-      <p className="hint" id="show-fix-note">
-        Show fix switches to the fixed Cursed Checkout trace, which becomes available once that trace is recorded.
-      </p>
       <p className="hint">
         {hasTrace
           ? `Step ${replay.cursor} of ${lastStep}. Space plays or pauses, and the Left and Right arrow keys step back and forward, while focus is not on a control.`
