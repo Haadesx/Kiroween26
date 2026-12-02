@@ -31,11 +31,14 @@ position, builds a graph of where each key sends you, and classifies what it fin
 The web UI replays a recorded trace as a haunted maze of rooms and corridors: a will-o'-the-wisp marks the current focus,
 a trap is a blood-red room with a "No keyboard exit" sigil, an escapable loop is a purple ward, a blocked goal is a
 tombstone. Everything the maze shows is also a text trace ("Escape → focus stays on 'Email' textbox in dialog
-'Join the Coven'"), announced in a live region, with the same information available to a screen reader. The CLI turns
-a trace into a deterministic `@playwright/test` file: one executable test per dialog trap — asserting that Escape, or a focusable close control, must
-leave the modal and return focus to the opener — plus a goal test when the trace recorded a completed keyboard path.
-Findings the generator cannot express as a test (blocked, focus-lost, intentional loops) are carried as comments in the
-same file rather than silently dropped.
+'Join the Coven'"), announced in a live region, with the same information available to a screen reader.
+
+The page also ships the demo furniture: a "For judges: 60-second tour" disclosure, an **Export test** button that
+downloads the Playwright spec generated for the bundled trace, and a **Possess the wisp** panel that embeds the shop in
+an iframe so a visitor can watch their own keyboard trail — "your path, not an audit" — build up live. The CLI generates
+Playwright tests for supported dialog traps (the Escape route, and the close-control route when the trace found one)
+and for completed goals. Each trace retains the full findings, so the report is complete even where the generator does
+not synthesise a test.
 
 ## How we built it
 
@@ -86,6 +89,10 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 
 ## Accomplishments
 
+- The audit as measured on our own fixtures: the Cursed Checkout yields **exactly one trap** (container "Join the
+  Coven"), reproduced by a two-key replay in about 17 seconds; the fixed page **completes with the keyboard alone** in
+  seven keys in about 50 seconds with an untruncated trace; Haunted Settings is an **intentional loop plus a
+  completion**, never a trap.
 - A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
   properties that distinguish them.
 - Three themed fixtures that pass axe and still trap, block or complete a real journey.

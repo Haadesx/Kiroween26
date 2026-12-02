@@ -107,9 +107,9 @@ If that is not true on the day, the video simply omits it. The rest of the scrip
 5. **Captions** on, and keep on-screen text ≥ 18 px so it survives 1080p video compression.
 6. **Audio:** voice-over only, or music we have a licence for. No copyrighted tracks — hackathon rule.
 7. **Runtime check:** total under 3:00, ideally 2:45; trim Shot 6 first if long.
-8. **Red-to-green shot (Shot 5) needs the trap-collapse fix**: regenerate the spec from a fresh cursed trace and
-   confirm the fixed-page run is green before recording it. If it is still red, cut the second half of Shot 5 and
-   keep only "the spec is red on the broken page".
+8. **Red-to-green shot (Shot 5):** regenerate the spec from a fresh cursed trace and confirm the fixed-page run is
+   green before recording it. The trap collapse is in, so a correct trace now yields exactly one trap test; if the
+   fixed run is ever red again, cut the second half of Shot 5 and keep only "the spec is red on the broken page".
 
 ## Narration notes
 

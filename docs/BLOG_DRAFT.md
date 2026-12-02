@@ -24,10 +24,14 @@ It records every focus position, builds a graph of where each key sends you, and
 - **completed** — with the shortest key replay that gets there;
 - **focus-lost** — focus falling back to `<body>` after the page changes.
 
+On our fixtures the audit reports exactly one trap in the checkout, a keyboard-only completion on the fixed page in
+seven keys, and an intentional loop — never a trap — in the settings dialog.
+
 The UI replays a trace as a haunted maze: rooms are DOM states, corridors are Tab moves, the will-o'-the-wisp is the
 current focus, a trap is a blood-red room, an escapable loop is a purple ward. Next to it is the same information as
 text — "Escape → focus stays on 'Email' textbox in dialog 'Join the Coven'" — announced in a live region, so the
-audit is usable by the people it is meant to protect.
+audit is usable by the people it is meant to protect. The page can also download the finding as a Playwright test, and
+a "possess the wisp" panel embeds the shop so you can watch your own keyboard trail build up inside it.
 
 ## The part that turned out to be hard
 

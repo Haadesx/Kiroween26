@@ -22,7 +22,10 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
 4. Switch to **Haunted Settings**. The same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap.
 5. Press **Try it yourself** to open the fixture in a new tab and walk into the trap with your own keyboard. axe still passes it.
-6. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
+6. Press **Export test** to download the `@playwright/test` file generated for this trace, and open **Possess the wisp** to embed the same shop and watch your own keyboard trail build up in a live list.
+7. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
+
+The same walkthrough sits inside the app behind a "For judges: 60-second tour" disclosure, so the page guides itself.
 
 The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. Until CI has published a task's trace, that task says "Not recorded yet", and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
 
@@ -84,8 +87,9 @@ graph LR
    unreachable and the graph is complete; `completed` carries the shortest key replay; `focus-lost` flags focus falling
    back to `<body>` after a state change. A truncated trace never yields a trap verdict.
 4. **Show and export.** The web UI draws the graph as rooms and corridors and renders the same information as an ordered
-   trace list with a live region. `tabquest codegen` writes a `@playwright/test` spec that asserts the *desired*
-   behaviour, so it is red on the broken page and green on the fixed one.
+   trace list with a live region. `tabquest codegen` writes a `@playwright/test` file for the supported cases: a test
+   that a dialog trap must be leaveable with Escape (and, when the trace found one, via a focusable close control), and
+   a goal test when the trace recorded a completed path. The trace itself keeps every finding.
 
 ## The three fixtures
 
@@ -96,6 +100,8 @@ graph LR
 | Hollow Hunters Supply — Haunted Settings | `/haunted-settings/` | axe: 0 violations | `intentional-loop`: Escape closes and restores focus |
 
 All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web fonts.
+The cursed cart also carries one real checkbox with **no visible focus indicator** (`outline: none`), so the fixture
+exercises the one thing a recorder sees and axe never does: focus that lands somewhere invisible.
 
 ## How Kiro was used
 
@@ -114,6 +120,18 @@ actually wrote it (`Built-With:` trailer). [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md
 performed inside Kiro itself, and at the time of writing it has no rows: the teammate's Kiro sessions are still pending.
 We would rather say that than imply work Kiro did not do.
 
+## What we have verified
+
+Against the three fixtures on this machine, driven by `tabquest explore`:
+
+| Task | Result |
+|---|---|
+| Cursed Checkout | exit 1: **exactly one `trap`**, container `"Join the Coven"`, reproduced by a two-key replay (`Shift+Tab`, `Enter`) in **17.5 s**, not truncated — plus one `blocked` for the unreachable "Place order". |
+| Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **50.3 s**, not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
+| Haunted Settings | exit 0: **`intentional-loop`** for the native dialog plus **`completed`** in two keys, 4.8 s. No traps. |
+
+The exported test is red on the cursed page and green on the fixed one; the demonstration is in [#52](https://github.com/Haadesx/Kiroween26/pull/52). `pnpm verify` runs the unit suites, both Playwright suites and the contract/schema checks, and `scripts/smoke-deployed.mjs` checks the live site — app, three fixtures, axe and the export download — after every deploy.
+
 ## Honest limits
 
 - **Not a WCAG certification.** A bounded, keyboard-only, behavioural audit of one task. It says nothing about screen
@@ -130,8 +148,9 @@ We would rather say that than imply work Kiro did not do.
 - **The hosted demo is exactly as fresh as the last CI recording.** Tasks without a recorded trace say "Not recorded
   yet" rather than showing a fabricated map, and the sample trace that ships in `traces/sample/` is hand-written demo
   data, labelled as such in the UI.
-- **Export is the CLI, not (yet) the button.** `tabquest codegen` writes the test file today; the in-page "Export test"
-  button is still disabled with a note saying so.
+- **The export is the generated spec, not a live generator in the browser.** The in-page "Export test" button downloads
+  the spec that `tabquest codegen` produced at build time for the bundled trace; to generate one from a fresh run, use
+  the CLI.
 
 ## Tooling disclosure
 
