@@ -29,10 +29,16 @@ Where no test covers a criterion, the requirement says so.
   context to find the resulting macro state.
 - **truncated**: a bound stopped the exploration, or a replay missed its source node, so the trace is
   knowingly incomplete (`stats.truncated`).
-- **trap** (canonical, GOAL.md Decision 2026-12-02): a Tab/Shift+Tab ring of a graph that is not
-  truncated, that is not the page's top-level ring, that has no qualifying exit (`Escape`, or `Enter`
-  or `Space` on a button or link) and from which no path reaches the start, the top-level ring or a
-  goal. The classifier is `core.classify`; the explorer only feeds it.
+- **trap** (canonical, GOAL.md trap Decision merged with #108): a reachable Tab/Shift+Tab ring with an
+  observed cycle through at least one control, in an untruncated audit, from which no path of tested
+  keys reaches the goal or an observed page-level Tab boundary. A page-level boundary is Tab or
+  Shift+Tab from an out-of-modal control onto `<body>`, on any page or SPA view. The first Tab, a
+  return to the initial focus and a bare `<body>` landing give no exemption. A qualifying exit
+  (`Escape`, or `Enter`/`Space` on a button or link) does not exempt a ring; it only makes a named
+  modal ring an `intentional-loop` when it reaches page-level focus or the goal without re-entering
+  the ring. Native non-modal dialogs define no modal scope. The classifier is `core.classify`; the
+  explorer only feeds it, and decides when ambiguous `<body>` evidence makes the run inconclusive
+  (Requirement 11.6).
 - **same-document move**: a key press after which `performance.timeOrigin` is unchanged, so the
   document was not replaced.
 - **Explorer**: `packages/explorer`. **Recorder**: `packages/explorer/src/recorder/**`.
@@ -347,6 +353,17 @@ trust each one.
    same-document move from a focused control (source `isBody` false, target `isBody` true, different
    macro), and its replay SHALL be the shortest path to the moving node plus the moving key; WHEN no
    such edge exists, THE Explorer SHALL emit no `focus-lost` finding.
+6. IF a `trap` from core can reach a `<body>` vertex that has two or more observed incoming `Enter`,
+   `Space` or `Escape` edges (from distinct routes, self-edges excluded), and for at least one of
+   those edges an allowed `Tab` direction was not tested after it, THEN THE Explorer SHALL classify
+   again with `truncated: true` (so no `trap` and no `blocked` is reported) and SHALL add a
+   `focus-lost` finding on that `<body>` vertex whose explanation begins "Exploration is
+   inconclusive". Ordinary `Tab`/`Shift+Tab` arrivals on `<body>` SHALL NOT count toward this
+   ambiguity (`unresolvedBodyReachableFromTrap`, GOAL.md trap Decision, #108).
+7. WHEN `Enter`, `Space` or `Escape` leaves focus on `<body>`, THE Recorder SHALL keep the preceding
+   control's selector as a hint (`__tqBodyOrigin` in `recorder/page-runtime.ts`), and THE Explorer
+   SHALL test the allowed `Tab` directions from newly reached navigation entries (`walkNavigation`)
+   before treating missing navigation as evidence.
 
 Implemented in `packages/explorer/src/explore.ts` (`dedupeDialogRings`, `sameDocumentFocusLoss`,
 the iframe filter in `rawFindings`, `addEdge`'s `sameDocumentEdges`). Covered by
@@ -354,8 +371,9 @@ the iframe filter in `rawFindings`, `addEdge`'s `sameDocumentEdges`). Covered by
 opens over two page states", "reports one escapable loop and keeps same-page focus loss separate from
 navigation", "keeps focus loss when a same-document route change moves focus to the body", "retains
 iframe focus observations without calling them a keyboard trap") and, for truncation, in
-`packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`. `packages/explorer` has no test
-that a truncated exploration yields no `trap`.
+`packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`, and at explorer level by
+`test/acceptance/bounds.test.ts` (Requirement 17). The ambiguity rule (11.6) is covered by
+`explore.test.ts` ("marks untested routes through body inconclusive on %s").
 
 ### Requirement 12: The classifications the acceptance tests pin
 
@@ -366,15 +384,19 @@ shows, so that the demo is true.
 
 1. WHEN the Explorer runs `tasks/cursed-checkout.task.json`, THE trace SHALL contain exactly one `trap`
    whose container is "Join the Coven", a replay of at most 15 keys, `stats.truncated` false,
-   `stats.ms` at most 90 000, and at most one `blocked` finding.
-2. WHEN the Explorer runs `tasks/haunted-settings.task.json`, THE trace SHALL contain no `trap`, at
+   `stats.ms` at most 90 000, and exactly one `blocked` finding whose explanation names the tested keys and
+   the reachable focus positions.
+2. WHEN the Explorer runs `tasks/haunted-settings.task.json`, THE trace SHALL have `stats.truncated`
+   false, contain no `trap`, at
    least one `intentional-loop` in "Choose your familiar", and a `completed` replay that reveals
    "Settings saved" in a fresh context.
 3. WHEN the Explorer runs `tasks/cursed-checkout-fixed.task.json`, THE trace SHALL contain no `trap`, no
    `blocked`, a non-empty `completed` replay that reveals "Order placed" in a fresh context, and
    `stats.truncated` false.
-4. WHEN a ring is a dialog loop that `Escape` or an `Enter`/`Space` on a button or link leaves, THE
-   Explorer SHALL report `intentional-loop`, not `trap`.
+4. WHEN a named dialog ring has an `Escape`, or an `Enter`/`Space` on a button or link, that reaches
+   page-level focus or the goal without re-entering the ring, THE Explorer SHALL report
+   `intentional-loop`, not `trap`. A qualifying exit that only blurs to `<body>` or leads to a dead
+   end does not qualify (focus-graph-core Requirements 4.4 and 5.2).
 
 Implemented by `packages/explorer/src/explore.ts` with `packages/core/src/classify.ts`. Covered by
 `packages/explorer/test/acceptance/at1-cursed-trap.test.ts`, `at2-haunted-settings.test.ts`,

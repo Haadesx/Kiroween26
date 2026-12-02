@@ -168,3 +168,9 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 10.5, 16.4_
   - [x] 14.7 Review fixes on c7a5300 (`hades-codex`): AT5 red only when each Escape test's result is `failed` with one error on the generated `toBeHidden` postcondition line (JSON report `location`), no other failure; `maxDepth` check rewritten as a 0-1 BFS over focus node ids from the initial node, min per macro over reachable nodes _(G-56)_
     _Requirements: 16.2, 17.3; Properties 14, 16_
+
+- [x] 15. Recovery-reachability support in the explorer (G-20, #108, shipped by `hades-codex`; spec text synced by Kiro in G-52)
+  - [x] 15.1 `unresolvedBodyReachableFromTrap`: several Escape/Enter/Space routes onto one `<body>` vertex with an untested allowed Tab direction make the run inconclusive (re-classify as truncated, add an "Exploration is inconclusive" `focus-lost`) _(G-20)_
+    _Requirements: 11.6_
+  - [x] 15.2 Body-landing hint in the recorder (`__tqBodyOrigin`) and Tab tests from newly reached navigation entries in `walkNavigation`; fixtures under `test/fixtures/trap-soundness/`, cases in `explore.test.ts` _(G-20)_
+    _Requirements: 11.7_

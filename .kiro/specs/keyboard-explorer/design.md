@@ -369,8 +369,11 @@ Audited against `packages/explorer/src/**`, `packages/explorer/test/acceptance/*
 `packages/cli/src/**`, `tasks/*.task.json`, `packages/core/src/classify.ts` and `GOAL.md` Decisions
 (G-52, issue #114, branch `kiro/spec-sync`). No code was changed.
 
-- **Trap wording.** Added the canonical definition (qualifying exit, not top-level ring, not
-  truncated, no path to start/top ring/goal) to the glossary. The old spec only spoke of "no exit".
+- **Trap wording.** Added the canonical definition to the glossary. The old spec only spoke of "no
+  exit". After #108 merged (second pass), the glossary states the recovery-reachability Decision and
+  Requirement 11.6-11.7 add the explorer's ambiguity rule and the body-landing hint. The first pass
+  described "qualifying exit, not top-level ring, no path to start/top ring/goal", which #108
+  retired.
 - **Ring walk uses fresh contexts.** The design said the ring walk used no new context. `walkRing` and
   `walkReverse` each call `withFreshPage`, replay the prefix and verify it landed. Fixed design and
   Requirement 4.1/4.2.
@@ -425,11 +428,10 @@ Audited against `packages/explorer/src/**`, `packages/explorer/test/acceptance/*
    order, which is deterministic for a given DOM but not sorted. Intended?
 3. A reverse-ring mismatch in a ring that is neither `trap` nor `intentional-loop` is not reported
    anywhere (`attachReverseMismatches` skips other kinds). Is the silent drop intended?
-4. `core.classify` words a trap's explanation as "no key (Tab, Shift+Tab, Enter, Space, Escape)
-   leaves", which is looser than the canonical decision (no *qualifying* exit). That is the core lane's
-   text; flagging it, not changing it.
-5. AT5 (generated spec fails on the cursed page, passes on `?fixed=1`) is recorded in GOAL.md G-21 but
-   no test under `packages/explorer` or `packages/cli` asserts it. Where does it run?
+4. Resolved by #108: `core.classify` now explains a trap as "The tested keys offer no route to
+   page-level focus or the goal", which matches the recovery-reachability Decision.
+5. Resolved by #127: `test/acceptance/at5-codegen-polarity.test.ts` asserts AT5 (Requirement 16,
+   Property 14).
 6. `writeTrace` does not validate before writing, so a truncated or malformed trace could be written.
    The earlier spec required "never write a trace that fails schema validation". Should that be code or
    remain a CI gate?

@@ -41,11 +41,11 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 3.5, 13.1, 13.3_
 
 - [x] 5. `classify` — trap, intentional-loop, truncation (G-15)
-  - [x] 5.1 Reachability from `start`, Tab-only ring computation, and the top-level ring as the ring of the first `Tab` target from `start`, in `packages/core/src/classify.ts` _(G-15)_
+  - [x] 5.1 Reachability from `start`, Tab-only ring computation, and the top-level ring as the ring of the first `Tab` target from `start`, in `packages/core/src/classify.ts` (#108 removed the top-level ring; see 11.1) _(G-15)_
     _Requirements: 4.1, 4.3, 4.4, 4.7_
-  - [x] 5.2 Trap verdict: internal Tab edge, no qualifying exit among leaving edges, ring ∌ start, no shared node with the top ring, closure misses start/top ring/goals, not truncated; `container` from the shared non-`<body>` `inDialog` _(G-15)_
+  - [x] 5.2 (Superseded by 11.1 after #108.) Trap verdict: internal Tab edge, no qualifying exit among leaving edges, ring ∌ start, no shared node with the top ring, closure misses start/top ring/goals, not truncated; `container` from the shared non-`<body>` `inDialog` _(G-15)_
     _Requirements: 4.1, 4.2, 4.5, 4.6, 4.9_
-  - [x] 5.3 `intentional-loop`: single dialog name plus a qualifying exit (`Escape`, or `Enter`/`Space` on a `button`/`link`), including to a dead-end macro; explanation names key and source control _(G-15)_
+  - [x] 5.3 (Superseded by 11.2 after #108.) `intentional-loop`: single dialog name plus a qualifying exit (`Escape`, or `Enter`/`Space` on a `button`/`link`), including to a dead-end macro; explanation names key and source control _(G-15)_
     _Requirements: 5.1, 5.2, 5.3, 5.5, 5.6, 5.7_
   - [x] 5.4 `<body>` abstains from the `inDialog` vote (#15), keeping a native dialog ring intentional _(G-15)_
     _Requirements: 5.4_
@@ -108,3 +108,15 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
   ]
 }
 ```
+
+- [x] 11. Recovery-reachability trap definition (G-20, #108, shipped by `hades-codex`; spec text synced by Kiro in G-52)
+  - [x] 11.1 `classify.ts`: page-level Tab boundaries plus reachable goals are the recovery positions; `canRecover` is their reverse all-key closure; trap ⇔ not truncated ∧ the ring cannot recover. No `start`, first-Tab or initial-position exemption _(G-20)_
+    _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
+  - [x] 11.2 `intentional-loop` only for a single-dialog ring whose qualifying exit reaches recovery without re-entering the ring (`recoversOutside`); a blur is never the named exit _(G-20)_
+    _Requirements: 5.1, 5.2, 5.3, 5.5, 5.6_
+  - [x] 11.3 `blocked` explanation states the tested-key scope, the reachable count and any arrow-key roles reached _(G-20)_
+    _Requirements: 8.1_
+  - [x] 11.4 `packages/core/src/trap-soundness.test.ts` pins the adversarial examples; `expected.ts` now records the dead-end Escape scenario as a `trap` _(G-20)_
+    _Requirements: 4.3, 4.4, 5.2, 5.3, 13.4_
+  - [x] 11.5 Explorer re-classifies as truncated and reports an inconclusive `focus-lost` when several Escape/Enter/Space routes reach one `<body>` vertex with untested Tab directions (`unresolvedBodyReachableFromTrap`) _(G-20)_
+    _Requirements: 4.9; keyboard-explorer 11.6_

@@ -17,16 +17,20 @@ seven stub scenarios survive as pinned fixtures in `packages/core/src/scenarios.
 Two decisions sit around core rather than inside it. The explorer (`packages/explorer/src/explore.ts`)
 decides `truncated`, builds `goalNodes`, and post-filters two finding kinds (iframe-only traps and
 cross-document focus-lost); Requirement 14 and Requirement 15 record those boundaries. The canonical
-trap definition is the GOAL.md Decision of 2026-12-02.
+trap definition is the GOAL.md trap Decision merged with #108 (recovery reachability).
 
 ## Glossary
 
 - **ring** — a strongly connected component of the graph restricted to `Tab`/`Shift+Tab` edges: the
   set of focus positions a keyboard user cycles through.
-- **top-level ring** — the ring the first `Tab` press from `start` lands in. `start` is often
-  `<body>`, so it is not itself part of the ring it opens.
+- **recovery position** — a goal node reachable from `start`, or an observed page-level Tab boundary.
+- **page-level Tab boundary** — a `<body>` vertex reached by `Tab` or `Shift+Tab` from a reachable
+  control that is not `<body>` and is outside every dialog (`inDialog` `null`). It is positive
+  evidence of ordinary page navigation on that view. A bare `<body>` landing after a blur, or at
+  startup, is not.
 - **qualifying exit** — an `Escape` edge, or an `Enter`/`Space` edge whose source is a `button` or
-  `link` focus snapshot, leading out of a ring.
+  `link` focus snapshot, leading out of a ring. Since #108 it only labels an `intentional-loop`; it
+  never exempts a ring from being a `trap`.
 - **truncated** — the explorer stopped at a bound (`maxMacroStates`, `maxTabRing`, `maxDepth`,
   `timeoutMs`), so the graph is known to be incomplete.
 
@@ -92,66 +96,83 @@ back to the opener cannot merge a modal with the page and hide the loop.
 
 ### Requirement 4: A trap verdict needs complete evidence
 
-**User Story:** As a keyboard user, I want TabQuest to name a trap only when it has seen every exit
-fail, so that I can trust the red room.
+**User Story:** As a keyboard user, I want TabQuest to name a trap only when no tested key gets me
+back to the page or to my goal, so that I can trust the red room.
+
+These criteria implement the GOAL.md trap Decision merged with #108 (71cc5a9), which supersedes the
+earlier "no qualifying exit" Decision. A trap is decided by **recovery reachability**. A qualifying
+exit no longer exempts a ring; it only labels an `intentional-loop` (Requirement 5).
 
 #### Acceptance Criteria
 
-1. WHEN a ring reachable from `start` has a `Tab`/`Shift+Tab` edge inside it, has no qualifying exit
-   among its edges that leave the ring, does not contain `start`, shares no node with the top-level
-   ring, cannot reach `start`, a top-level ring node or a goal node through edges of any key, and the
-   trace is not truncated, THEN the system SHALL report a `trap` whose `nodes` are that component's
-   sorted node IDs. A trap is "no qualifying exit", never "no edge of any key leaves".
-   Covered by `packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts` (Property 4).
-2. A press that moves focus without being a route out of the ring is not an exit: `Enter` on a
-   textbox that lands in a dead end, or any key that leaves and never comes back, SHALL NOT count
-   as a qualifying exit. `Escape` always qualifies, and so does `Enter`/`Space` on a `button` or
-   `link` — the keys a user can be expected to try.
-3. WHEN the trace's `stats.truncated` is true, THEN the system SHALL NOT report any `trap`, because
+1. WHEN a ring reachable from `start` has a `Tab`/`Shift+Tab` edge inside it and at least one
+   non-`<body>` node, no path of edges of any key from it reaches a recovery position, and the trace
+   is not truncated, THEN the system SHALL report a `trap` whose `nodes` are that component's sorted
+   node IDs. Covered by `packages/core/src/trap-soundness.test.ts`, `core.test.ts` and `pbt.test.ts`.
+2. The system SHALL treat as recovery positions exactly: (a) a goal node reachable from `start`, and
+   (b) an observed page-level Tab boundary, which is a `<body>` vertex reached by a `Tab` or `Shift+Tab` edge from
+   a node reachable from `start` whose snapshot is not `<body>` and has `inDialog` `null`. A boundary
+   observed on a later page or SPA view counts the same as one on the first page.
+3. The system SHALL NOT exempt a ring because it contains `start`, because the first `Tab` from
+   `start` lands in it, because a path returns to the initial focus position, or because a key lands
+   on a `<body>` vertex that is not a page-level boundary. Covered by `trap-soundness.test.ts`
+   ("does not exempt a ring containing the initial focus", "does not exempt a page banner just
+   because first Tab enters it", "does not count a return to an initial control whose only path
+   leads back into the ring", "does not count Escape to body with the dialog still open as an
+   exit").
+4. WHEN a ring's only way out is a qualifying exit into a dead end, or into a `<body>` vertex whose
+   routes lead only back into the ring, THEN the system SHALL still report a `trap`. WHEN any route of
+   any key, qualifying or not, reaches a recovery position, THEN the system SHALL NOT report a `trap`
+   for that ring ("accepts a multi-key route to an ordinary page even when its first edge is not a
+   qualifying exit").
+5. WHEN the trace's `stats.truncated` is true, THEN the system SHALL NOT report any `trap`, because
    missing exit evidence is not proof of no exit (issue #4).
-4. WHEN a ring shares a node with the top-level ring, or a path of any key from it reaches `start`,
-   the top-level ring or a goal node, THEN the system SHALL NOT report a `trap` for it.
-5. WHEN the ring contains `start`, THEN the system SHALL NOT report a `trap` for it.
 6. WHEN a `trap` is reported, THEN the system SHALL set `container` to the accessible name of the
    enclosing dialog when every non-`<body>` node in the component shares one `inDialog` value, and
    `null` otherwise (a ring of page controls, or a ring mixing two dialog names, has `container`
    `null`).
 7. WHEN a `trap` is reported, THEN the system SHALL set `replay` to the shortest key sequence from
-   `start` to the first node (in sorted order) of the component, an entry path and not a full lap,
-   and pressing those keys on the live page SHALL land in the ring (Requirement 13, property 4).
-8. The system SHALL compare rings against the top-level ring node-by-node, never by assuming a
-   dialog's node IDs are a subset of the page's, because node IDs embed their macro ID.
-9. WHEN a `trap` is reported, THEN the system SHALL set `explanation` to a sentence naming the
-   dialog (when there is one), the number of controls in the ring and the control names.
-   Covered by `packages/core/src/classify.ts` and `packages/core/src/core.test.ts`.
+   `start` to the first node (in sorted order) of the component. This is an entry path, not a full
+   lap, and is `[]` when that node is `start`. Pressing those keys on the live page SHALL land in the
+   ring (Requirement 13, property 4).
+8. WHEN a `trap` is reported, THEN the system SHALL set `explanation` to a sentence naming the
+   dialog (when there is one), the number of controls in the ring and the control names, ending
+   "The tested keys offer no route to page-level focus or the goal." (`classify.ts`).
+9. Ambiguous body landings are the explorer's decision, not `classify`'s. WHEN a would-be trap can
+   reach a `<body>` vertex that has two or more observed incoming `Enter`, `Space` or `Escape`
+   routes, and the allowed `Tab` directions were not tested after every such route, THEN the
+   explorer SHALL re-classify with `truncated` true and report the run as inconclusive
+   (keyboard-explorer Requirement 11.6). Ordinary `Tab`/`Shift+Tab` arrivals on `<body>` do not
+   count toward this ambiguity.
 
-### Requirement 5: An escapable modal loop is never a trap
+### Requirement 5: An escapable modal loop is labelled, not accused
 
-**User Story:** As a reviewer, I want the classifier to honour real exits, so that a correctly built
-modal is never accused.
+**User Story:** As a reviewer, I want a correctly built modal that cycles focus on purpose to be named
+an intentional loop, so that a good modal is never accused and the label is earned.
 
 #### Acceptance Criteria
 
-1. WHEN every non-`<body>` node of a ring shares one `inDialog` value and some edge leaves the ring
-   through `Escape`, THEN the system SHALL report `intentional-loop`, never `trap`.
-2. WHEN every non-`<body>` node of a ring shares one `inDialog` value and some edge leaves the ring
-   through `Enter` or `Space` from a `button` or `link` snapshot, THEN the system SHALL report
-   `intentional-loop`, never `trap`.
-3. WHEN such an exit has been observed, even into a dead-end macro that never returns to the page
-   ring, THEN the system SHALL still report `intentional-loop` and SHALL NOT report `trap`
-   (issue #4). Covered by `packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`
-   (Regressions #4 and #15).
+1. WHEN a ring is not a `trap`, every non-`<body>` node of it shares one `inDialog` value `d`, and an
+   edge leaves the ring by a qualifying exit (`Escape` from any node, or `Enter`/`Space` from a
+   `button` or `link` snapshot) to a node whose `inDialog` is not `d` (a `<body>` landing included), from which a path that never re-enters
+   the ring reaches a page-level Tab boundary or a goal node that is neither `<body>` nor inside `d`,
+   THEN the system SHALL report `intentional-loop` with `container` `d`.
+2. WHEN every qualifying exit lands on a node still inside `d`, or on `<body>` from which recovery is
+   reachable only by re-entering the ring, THEN the system SHALL NOT report
+   `intentional-loop` for it. A blur is never named the exit ("names the real Escape exit when an
+   earlier activation only blurs back into the ring").
+3. WHEN an `Enter`/`Space` toggle on a `button` inside the dialog only moves to another state of the
+   same dialog, THEN the system SHALL NOT count it as an exit ("does not count a button toggle inside
+   the same dialog as an exit").
 4. WHEN a ring contains `<body>` snapshots while a native `<dialog>` is open, THEN the system SHALL
-   ignore those `<body>` nodes when deciding the ring's dialog name, so the ring stays
-   `intentional-loop` (issue #15).
+   ignore those `<body>` nodes when deciding the ring's dialog name (issue #15). Native non-modal
+   dialogs do not define a modal scope.
 5. WHEN an `intentional-loop` is reported, THEN the system SHALL name the key and the source control
-   that leaves in its `explanation`.
-6. WHEN a ring has a qualifying exit but no single dialog name (a page ring, or a ring whose
-   non-`<body>` nodes disagree on `inDialog`), THEN the system SHALL report neither `trap` nor
-   `intentional-loop` for it, because a qualifying exit proves the ring can be left whatever the
-   container. Covered by `packages/core/src/exits.test.ts`.
-7. WHEN a ring has no qualifying exit but can reach `start`, the top-level ring or a goal through
-   some other route, THEN the system SHALL report neither `trap` nor `intentional-loop` for it.
+   of the exit in its `explanation`.
+6. WHEN a ring can reach a recovery position but has no single dialog name (a page ring, or a ring
+   whose non-`<body>` nodes disagree on `inDialog`), or has no qualifying exit that meets 5.1, THEN
+   the system SHALL report neither `trap` nor `intentional-loop` for it. Covered by
+   `packages/core/src/exits.test.ts`.
 
 ### Requirement 6: Bounds are respected and reported
 
@@ -202,8 +223,11 @@ focus fell to the body, so that I know which bug to fix first.
 
 1. WHEN no `goalNodes` member is reachable from `start` and the trace is not truncated, THEN the
    system SHALL report one `blocked` finding with `nodes` `[start]`, `container` `null`, an empty
-   `replay`, and an `explanation` stating how many focus positions were reachable and that the
-   target is likely not keyboard-focusable. Covered by `packages/core/src/pbt.test.ts` (Property 8).
+   `replay`, and an `explanation` stating the tested-key scope and how many focus positions were
+   reachable, plus a note that arrow keys may be needed when a reached control has role `radio`,
+   `tab`, `menuitem`, `menuitemradio`, `menuitemcheckbox` or `option` (GOAL.md trap Decision,
+   #108). Covered by `packages/core/src/pbt.test.ts` (Property 8) and `trap-soundness.test.ts`
+   ("describes the tested scope for a reached %s widget").
 2. WHEN a reachable `<body>` node has an incoming edge whose source is in a different macro state,
    THEN the system SHALL report one `focus-lost` finding listing all such nodes, with `replay` the
    shortest path to the first of them in sorted order.
@@ -293,15 +317,19 @@ stub scenarios are not the only cases we trust.
 2. WHEN a property fails, THEN fast-check SHALL report its seed and shrunk counter-example in the CI
    log (fast-check default behaviour; no custom reporter is configured).
 3. The system SHALL cover, at minimum: hash determinism and order sensitivity; SCC equals mutual
-   reachability; an escapable loop is never a `trap`; a truncated graph never yields a `trap` or
-   `blocked`; an observed qualifying exit beats a `trap`; a `<body>` node does not change a ring's
+   reachability; an escapable dialog ring whose exit reaches page-level focus is an `intentional-loop`,
+   never a `trap`; a truncated graph never yields a `trap` or `blocked`; a ring that reaches a
+   page-level Tab boundary by `Escape`/`Enter`/`Space` is never a `trap`; a `<body>` node does not change a ring's
    dialog; every `trap`'s `replay` lands in its ring; `completed.replay` is shortest;
    `shortestReplay` equals BFS distance; findings are deterministic under edge shuffling. These live
-   in `packages/core/src/pbt.test.ts` and `packages/core/src/exits.test.ts`.
+   in `packages/core/src/pbt.test.ts` and `packages/core/src/exits.test.ts`; the trap-soundness
+   examples live in `packages/core/src/trap-soundness.test.ts`.
 4. The system SHALL keep the seven stub scenarios passing as the regression set; they are now pinned
    as `packages/core/src/scenarios.ts` inputs and `packages/core/src/expected.ts` outputs, asserted
    field by field in `packages/core/src/core.test.ts`. The stub file and `stub.test.ts` no longer
-   exist.
+   exist. Graph, SCC and replay baselines stay pinned; the verdicts and explanations follow the
+   current trap definition (#108 changed the dead-end Escape scenario to a `trap` and reworded the
+   `trap`, `intentional-loop` and `blocked` explanations).
 
 ### Requirement 14: Iframe boundaries never yield a trap
 

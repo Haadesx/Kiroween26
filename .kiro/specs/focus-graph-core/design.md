@@ -59,16 +59,18 @@ Order of work inside `classify`, which the requirements pin:
 1. reachability from `start` (BFS over all keys);
 2. rings = SCC over `Tab`/`Shift+Tab` only — using all keys would merge a dialog with its opener
    through the `Escape` edge and destroy the very loop AT2 must identify;
-3. the top-level ring = the ring containing the target of the first `Tab` edge from `start` (falls
-   back to `start` when `start` has no `Tab` edge);
-4. per reachable ring (skipped when it has no internal Tab edge): compute leaving edges of all keys,
-   the dialog name (`<body>` vertices abstain, #15), the qualifying exit among the leaving edges,
-   and the closure check from the ring's first sorted node against `start`/top ring/goal;
-5. trap ⇐ no qualifying exit ∧ not truncated ∧ ring ∌ start ∧ ring shares no node with the top-level
-   ring ∧ closure misses start/top ring/goal. The exit test applies to every ring, dialog or not;
-6. `intentional-loop` ⇐ the ring was not a trap ∧ a single dialog name ∧ a qualifying exit exists;
-   a ring with an exit and no dialog name yields no finding;
-7. `completed` (shortest goal replay, goals sorted so ties break by node ID) or, only when not
+3. page-level Tab boundaries = `<body>` vertices reached by `Tab`/`Shift+Tab` from a reachable
+   control that is not `<body>` and has `inDialog` `null`; recovery positions = those boundaries plus
+   the reachable goal nodes. `canRecover` is the reverse all-key closure of the recovery positions
+   (GOAL.md trap Decision, #108);
+4. per reachable ring (skipped when it has no internal Tab edge or holds only `<body>` vertices):
+   the dialog name (`<body>` vertices abstain, #15) and `escapes = canRecover.has(ring[0])`;
+5. trap ⇔ not truncated ∧ ¬escapes. There is no exemption for `start`, the first `Tab`, the initial
+   ring or a qualifying exit;
+6. `intentional-loop` ⇔ escapes ∧ a single dialog name `d` ∧ a qualifying exit (`Escape`, or
+   `Enter`/`Space` from a `button`/`link`) to a node with `inDialog ≠ d` that is in `canRecover` and,
+   without re-entering the ring, reaches a boundary or a non-`<body>` goal outside `d`
+   (`recoversOutside`). Any other recoverable ring yields no finding;7. `completed` (shortest goal replay, goals sorted so ties break by node ID) or, only when not
    truncated, `blocked`;
 8. `focus-lost` for reachable `<body>` nodes entered from another macro; the explorer narrows it to
    same-document losses from a focused control (Requirement 8.4).
@@ -146,10 +148,11 @@ any field, or hold the same `openDialogs`/`expanded` names in a different order,
 each component is sorted. (The shuffled-edge partition invariance in the original text is not tested
 for `scc` alone; edge-shuffle independence is tested at `classify` level, Property 10.)
 
-**Property 3 — An escapable loop is never a trap.** For all graphs where a ring's non-`<body>` nodes
-share one `inDialog` value and the graph has an `Escape` edge (or an `Enter`/`Space` edge out of a
-`button`/`link`) leaving that ring: `classify` never returns a `trap` for those nodes, and it returns
-`intentional-loop` whenever the goal is unsatisfied.
+**Property 3 — An escapable dialog ring is an intentional loop, never a trap.** For all dialog rings
+whose non-`<body>` nodes share one `inDialog` value, with an `Escape` edge from a ring node to an
+out-of-modal control whose `Tab` reaches `<body>` (a page-level boundary): `classify` never returns
+a `trap` for those nodes, and it returns `intentional-loop` with that dialog as `container`
+(`escapableRingArb`, `pbt.test.ts`).
 
 **Property 4 — Every trap's replay reaches the ring.** For all graphs and all `trap` findings `f`:
 pressing `f.replay` from `start` on the graph lands on a node of `f.nodes`. In the implementation the
@@ -161,14 +164,16 @@ that the length is minimal.
 true then the result contains no `trap` and no `blocked` finding; `intentional-loop`, `completed`
 (when a goal is reachable) and `focus-lost` may still appear. This is issue #4's first regression.
 
-**Property 6 — An observed qualifying exit beats a trap.** For all graphs where a ring has a
-qualifying exit to any macro — including a dead-end macro from which neither the top-level ring nor
-the goal is reachable — `classify` contains no `trap` for that ring, dialog ring or page ring. Tested
-by the #4 regression in `pbt.test.ts` and by the generated page-ring property in `exits.test.ts`.
+**Property 6 — A route to page-level focus beats a trap.** For all page rings of 1-3 controls with an
+`Escape`, `Enter` or `Space` edge to a control whose `Tab` returns to the page, so that a page-level
+Tab boundary is reachable: `classify` contains no `trap` for that ring (`exits.test.ts`). Before #108
+this property said any observed qualifying exit beats a trap, even into a dead end. That rule is
+retired: a qualifying exit into a dead end is now a `trap` (Requirement 4.4,
+`trap-soundness.test.ts`), and #108 removed the #4 dead-end regression from `pbt.test.ts`.
 
 **Property 7 — `<body>` does not vote on `inDialog`.** For all graphs where a ring's non-`<body>`
 nodes share `inDialog = d` and `<body>` nodes sit in the same ring: the `intentional-loop` finding's
-`container` is `d`, and the ring is never a `trap` when a qualifying exit exists. This is issue #15's
+`container` is `d`, and the ring is never a `trap` when its exit reaches page-level focus. This is issue #15's
 regression, taken from the real Chromium observation in that issue.
 
 **Property 8 — Completion is a shortest path.** For all graphs and reachable goal sets: if any goal
@@ -210,7 +215,7 @@ construction of the templates in `classify.ts` but no test asserts them.
    `scenarios.ts`/`expected.ts` field by field (hash, graph nodes, adjacency, SCCs, findings,
    replays, evaluation): trap with container "Join the Coven" and replay `['Tab','Enter']`;
    escapable dialog → `intentional-loop`; truncated → no `trap`; observed `Escape` to a dead-end
-   macro → `intentional-loop`; native dialog ring through `<body>` → `intentional-loop` with
+   focus → `trap` (it was `intentional-loop` before #108); native dialog ring through `<body>` → `intentional-loop` with
    container "Familiar"; `completed` replay `['Tab','Enter','Tab']`; `stateHash` deterministic plus
    `all`/`textVisible`/`urlMatches`.
 2. **Properties 1–5, 7–10** in `packages/core/src/pbt.test.ts` and the page-ring exit property in
@@ -239,14 +244,25 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
   `core.ts` exports `kiroCore`, `index.ts` exports `core = kiroCore`, `stub.ts` is gone and the seven
   scenarios live in `scenarios.ts`/`expected.ts`, asserted by `core.test.ts`. Module table and
   Testing Strategy rewritten; Requirement 13.4 corrected.
-- **Trap definition.** Requirement 4.1 now states "no qualifying exit" (not "no edge of any key"),
+- **Trap definition (first pass, superseded by the next bullet).** Requirement 4.1 then stated "no qualifying exit" (not "no edge of any key"),
   and the precise code conditions: ring shares no node with the top-level ring (the old text said
   "is not the top-level ring"), closure must miss `start`, top ring and goals, and the exit test
   looks only at edges leaving the ring.
+- **Trap definition after #108 (second pass, 2026-12-02).** #108 (71cc5a9) merged the recovery
+  reachability Decision into `GOAL.md` and `classify.ts`. Requirements 4 and 5 and design steps 3-6
+  are rewritten to it. A ring is a `trap` when no all-key path reaches a reachable goal or an observed
+  page-level Tab boundary. The top-level ring and the `start`, first-Tab and initial-position
+  exemptions are gone (4.3). A qualifying exit no longer exempts a ring and only labels an
+  `intentional-loop` when its route reaches recovery without re-entering the ring (5.1, 5.2).
+  Properties 3, 6 and 7 are restated, and Property 6's dead-end clause is retired because #108
+  removed that regression. The explorer's ambiguity rule (inconclusive when several
+  Escape/Enter/Space routes reach one `<body>` vertex with untested Tab directions) is cross-referenced
+  as 4.9. The independent property suite in #115 asserts the same definition (its Properties 12 and
+  14).
 - **Exits apply to every ring.** Design steps 4–6 and new Requirement 5.6 record that a page ring
   with a qualifying exit is neither a trap nor an `intentional-loop`; only a ring with one dialog
   name and an exit becomes `intentional-loop` (`exits.test.ts`). The old text implied dialog-only.
-- **No-exit but reachable ring** (new 5.7): neither finding.
+- **No-exit but reachable ring** (first pass 5.7, merged into 5.6 after #108): neither finding.
 - **Truncation.** Requirement 6.2 says no `trap` and no `blocked` when truncated; the old 6.3
   "describe in plain language" is replaced by "emit no `blocked`" because core emits no such text.
   `truncated` is set by the explorer, including when a probe replay misses its source.
@@ -288,5 +304,5 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
    it is unconfirmed which job asserts them.
 6. Requirement 10.2 (BFS-first tie-break and repeated-call determinism for `shortestReplay`) is
    true by construction but untested.
-7. A ring with a qualifying exit but no dialog name yields no finding at all. Is that intended for
+7. A recoverable ring with a qualifying exit but no dialog name yields no finding at all (5.6). Is that intended for
    the nonvisual trace, or should such rings surface as `intentional-loop` with `container: null`?
