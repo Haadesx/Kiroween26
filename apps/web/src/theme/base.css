@@ -159,6 +159,11 @@ a:focus-visible,
   font-size: 0.9rem;
 }
 
+.prefs {
+  margin: 0.75rem 0 0;
+  max-width: none;
+}
+
 main {
   padding: 1.25rem 1.5rem 2rem;
 }

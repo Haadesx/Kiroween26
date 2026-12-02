@@ -3,10 +3,9 @@ import type { TaskOption } from '../trace/loadTraces';
 import { toSpeed, type Replay } from './useReplay';
 
 interface ReplayControlsProps {
-  trace: Trace;
+  /** Null when the task has no bundled trace: the row stays mounted, its replay actions disabled. */
+  trace: Trace | null;
   replay: Replay;
-  highContrast: boolean;
-  onToggleHighContrast: () => void;
   /** The fixed twin of the current task, or null when no such task exists. */
   fixedTask: TaskOption | null;
   onShowFix: () => void;
@@ -18,29 +17,32 @@ interface ReplayControlsProps {
  * Every control is a native button, select or link, so Space/Enter/arrow semantics come from
  * the platform. The replay's own Space and arrow shortcuts are suppressed while focus is on
  * one of these (see useGlobalReplayKeys) rather than by disabling the shortcuts globally.
+ *
+ * The row is always mounted, even with no trace: unmounting it would make the layout jump and
+ * would take away the only way back from "Show fix" when the fixed trace is not bundled yet.
+ * Only the replay actions are disabled, and the hint says why.
  */
 export function ReplayControls({
   trace,
   replay,
-  highContrast,
-  onToggleHighContrast,
   fixedTask,
   onShowFix,
   fixtureHref,
   fixtureLabel,
 }: ReplayControlsProps) {
-  const lastStep = trace.steps.length;
+  const lastStep = trace?.steps.length ?? 0;
+  const hasTrace = trace !== null;
 
   return (
     <div className="replay-controls">
       <div className="control-row">
-        <button type="button" className="primary" onClick={replay.toggle}>
+        <button type="button" className="primary" onClick={replay.toggle} disabled={!hasTrace}>
           {replay.playing ? 'Pause' : 'Summon'}
         </button>
-        <button type="button" onClick={replay.prev}>
+        <button type="button" onClick={replay.prev} disabled={!hasTrace}>
           Step back
         </button>
-        <button type="button" onClick={replay.next}>
+        <button type="button" onClick={replay.next} disabled={!hasTrace}>
           Step forward
         </button>
         <span className="speed">
@@ -49,6 +51,7 @@ export function ReplayControls({
             id="speed"
             value={String(replay.speed)}
             onChange={(event) => replay.setSpeed(toSpeed(event.target.value))}
+            disabled={!hasTrace}
           >
             <option value="0.5">0.5×</option>
             <option value="1">1×</option>
@@ -62,17 +65,15 @@ export function ReplayControls({
           Try it yourself
           <span className="visually-hidden"> (opens the {fixtureLabel} fixture in a new tab)</span>
         </a>
-        <button type="button" aria-pressed={highContrast} onClick={onToggleHighContrast}>
-          High contrast
-        </button>
       </div>
       <p className="hint" id="show-fix-note">
         Show fix switches to the Kiro-fixed Cursed Checkout trace, which becomes available once that trace is
         recorded.
       </p>
       <p className="hint">
-        Step {replay.cursor} of {lastStep}. Space plays or pauses, and the Left and Right arrow keys step back and
-        forward, while focus is not on a control.
+        {hasTrace
+          ? `Step ${replay.cursor} of ${lastStep}. Space plays or pauses, and the Left and Right arrow keys step back and forward, while focus is not on a control.`
+          : 'No trace is recorded for this task yet, so the replay controls are disabled. Try it yourself opens the fixture, and the task picker switches traces.'}
       </p>
     </div>
   );

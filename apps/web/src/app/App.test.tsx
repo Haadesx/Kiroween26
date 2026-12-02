@@ -92,6 +92,9 @@ describe('replay controls', () => {
     expect(screen.getByTestId('fix-panel')).toBeTruthy();
     // The fixed trace is Kiro's P2 output, so the pane says so instead of rendering an empty maze.
     expect(screen.getByText('Not recorded yet.')).toBeTruthy();
+    // Controls stay mounted and disable themselves: unmounting would strand the keyboard user.
+    expect((screen.getByRole('button', { name: 'Step forward' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Summon' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -144,7 +147,9 @@ describe('task picker', () => {
     expect(screen.getByLabelText('Task')).toHaveProperty('value', 'haunted-settings');
     expect(screen.getByTestId('task-title').textContent).toBe('Haunted Settings');
     expect(screen.getByText('Not recorded yet.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Step forward' })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Step forward' }) as HTMLButtonElement).disabled).toBe(true);
+    // The reading preference must not disappear with the replay controls.
+    expect(screen.getByRole('button', { name: 'High contrast' })).toBeTruthy();
   });
 
   it('accepts the cursed checkout from the picker after switching away', () => {

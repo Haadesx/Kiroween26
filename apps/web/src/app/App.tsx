@@ -41,6 +41,13 @@ export function App() {
         <h1 className="logo">TabQuest</h1>
         <p className="tagline">Find where keyboard users get lost — before they do</p>
         <p className="banner">Bounded keyboard audit — not a WCAG certification</p>
+        {/* A reading preference, not a replay control: it stays reachable whatever task is
+            selected, including tasks whose trace is not bundled yet. */}
+        <p className="prefs">
+          <button type="button" aria-pressed={highContrast} onClick={toggleHighContrast}>
+            High contrast
+          </button>
+        </p>
       </header>
 
       <main id="main" tabIndex={-1}>
@@ -75,20 +82,14 @@ export function App() {
 
         <section className="replay" aria-labelledby="replay-heading">
           <h2 id="replay-heading">Replay</h2>
-          {trace ? (
-            <ReplayControls
-              trace={trace}
-              replay={replay}
-              highContrast={highContrast}
-              onToggleHighContrast={toggleHighContrast}
-              fixedTask={fixedTask}
-              onShowFix={() => fixedTask && setTaskId(fixedTask.id)}
-              fixtureHref={`${FIXTURES_URL}${task.fixturePath}`}
-              fixtureLabel={task.label}
-            />
-          ) : (
-            <p className="hint">Replay controls unlock when this task has a recorded trace.</p>
-          )}
+          <ReplayControls
+            trace={trace}
+            replay={replay}
+            fixedTask={fixedTask}
+            onShowFix={() => fixedTask && setTaskId(fixedTask.id)}
+            fixtureHref={`${FIXTURES_URL}${task.fixturePath}`}
+            fixtureLabel={task.label}
+          />
           <p className="visually-hidden" role="status" aria-live="polite" data-testid="live-region">
             {announcement}
           </p>
