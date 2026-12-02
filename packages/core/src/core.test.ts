@@ -80,9 +80,12 @@ describe('core', () => {
     const trace = JSON.parse(
       readFileSync(new URL('../../../traces/sample/cursed.sample.trace.json', import.meta.url), 'utf8'),
     ) as Trace;
-    // The explorer records the first focus position of the first macro; the sample never satisfies
-    // its goal, so goalNodes is empty and the recorded blocked verdict is part of the fixture.
-    const start = `${Object.keys(trace.macros)[0]!}#0`;
+    // The explorer records the first focus position of the start macro; macro insertion order in a
+    // serialized trace is not guaranteed to start there, so use the first recorded step's macro.
+    // The sample never satisfies its goal, so goalNodes stays empty and the recorded blocked
+    // verdict is part of the fixture.
+    const firstStep = trace.steps[0];
+    const start = `${firstStep ? firstStep.node.split('#')[0]! : Object.keys(trace.macros)[0]!}#0`;
     expect(trace.nodes[start]).toBeDefined();
     const graph = c.buildGraph(trace.nodes, trace.edges);
     expect(c.classify(graph, start, new Set(), trace.nodes, trace.stats.truncated)).toEqual(trace.findings);

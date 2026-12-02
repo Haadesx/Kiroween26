@@ -278,3 +278,37 @@ export const stackedDialogRingsArb: fc.Arbitrary<StackedDialogCase> = fc
     return { nodes, edges, start: 'start', container, rings };
   });
 
+// Same stacked dialog, but every ring has an observed Escape exit: equivalent rings must collapse to
+// one intentional-loop, not one per macro state.
+export const stackedLoopRingsArb: fc.Arbitrary<StackedDialogCase> = fc
+  .tuple(fc.constantFrom('A', 'B', 'C'), fc.integer({ min: 2, max: 5 }))
+  .map(([container, count]) => {
+    const nodes: Trace['nodes'] = {
+      start: { macro: 'P', focus: bodyFocus },
+      p: { macro: 'P', focus: focus('Skip to cart', null, 'link') },
+      exit: { macro: 'X', focus: bodyFocus },
+    };
+    const edges: Edge[] = [
+      { from: 'start', key: 'Tab', to: 'p' },
+      { from: 'p', key: 'Tab', to: 'start' },
+    ];
+    const rings: NodeId[][] = [];
+    for (let i = 0; i < count; i++) {
+      const first = `d${i}a`;
+      const second = `d${i}b`;
+      nodes[first] = { macro: `D${i}`, focus: focus('Email', container, 'textbox') };
+      nodes[second] = { macro: `D${i}`, focus: focus('Join', container, 'button') };
+      rings.push([first, second]);
+      edges.push(
+        { from: 'p', key: 'Enter', to: first },
+        { from: first, key: 'Tab', to: second },
+        { from: second, key: 'Tab', to: first },
+        { from: first, key: 'Shift+Tab', to: second },
+        { from: second, key: 'Shift+Tab', to: first },
+        { from: first, key: 'Escape', to: 'exit' },
+      );
+    }
+    return { nodes, edges, start: 'start', container, rings };
+  });
+
+

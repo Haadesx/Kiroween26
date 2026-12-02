@@ -10,6 +10,7 @@ import {
   pageRingWithExitArb,
   randomGraphArb,
   stackedDialogRingsArb,
+  stackedLoopRingsArb,
   trapRingArb,
 } from './test-arbitraries.js';
 import type { DomSignature, Edge, Finding, FocusSnapshot, Graph, Key, NodeId, Trace } from './types.js';
@@ -282,6 +283,26 @@ describe('One trap per dialog container', () => {
         expect(stacked.rings.map((ring) => ring.join('\u0000'))).toContain(traps[0]!.nodes.join('\u0000'));
         expect(traps[0]!.replay).toEqual(['Tab', 'Enter']);
         expect(kiroCore.shortestReplay(g, stacked.start, traps[0]!.nodes[0]!)).toEqual(traps[0]!.replay);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+});
+
+describe('One intentional-loop per dialog container', () => {
+  it(`collapses macro-state rings sharing a container (${NUM_RUNS} runs)`, () => {
+    fc.assert(
+      fc.property(stackedLoopRingsArb, (stacked) => {
+        const g = kiroCore.buildGraph(stacked.nodes, stacked.edges);
+        const findings = kiroCore.classify(g, stacked.start, new Set(), stacked.nodes, false);
+        const loops = findings.filter((finding) => finding.kind === 'intentional-loop');
+
+        expect(loops).toHaveLength(1);
+        expect(loops[0]!.container).toBe(stacked.container);
+        expect(stacked.rings.map((ring) => ring.join('\u0000'))).toContain(loops[0]!.nodes.join('\u0000'));
+        expect(loops[0]!.replay).toEqual(['Tab', 'Enter']);
+        expect(kiroCore.shortestReplay(g, stacked.start, loops[0]!.nodes[0]!)).toEqual(loops[0]!.replay);
+        expect(findings.filter((finding) => finding.kind === 'trap')).toEqual([]);
       }),
       { numRuns: NUM_RUNS },
     );
