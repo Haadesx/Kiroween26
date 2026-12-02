@@ -14,6 +14,7 @@ import {
   summonPause,
   tabStop,
   tryItYourself,
+  withBackwardsStep,
   type FocusStop,
 } from './helpers';
 
@@ -175,4 +176,50 @@ test('findings use <h3> headings and their Jump to step links move the current s
   await expect
     .poll(async () => (await page.locator('[aria-current="step"]').innerText()))
     .toContain(`Step ${stepNumber}`);
+});
+
+test('backwards-wisp: the arrow, the summary and the step text appear, and add no tab stops', async ({ page }) => {
+  await withBackwardsStep(page);
+  await gotoApp(page);
+
+  // Node 5061ba0a#3 is the destination of the flagged step; its tile carries the arrow's title.
+  const tile = page.locator('[data-testid="maze-tile"][data-node="5061ba0a#3"]');
+  await expect(tile.locator('title', { hasText: 'Focus jumped backwards' })).toHaveCount(1);
+
+  // The same fact as text in the trace list (the nonvisual twin of the arrow).
+  await expect(page.locator('#step-3')).toContainText('focus jumped backwards');
+
+  const panel = await findings(page);
+  const summary = panel.locator('[data-testid="backwards-focus-summary"]');
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText('1 step where focus jumped backwards');
+  await expect(summary).toContainText('hint');
+  await expect(summary.getByRole('heading', { name: 'Focus order hints' })).toBeVisible();
+
+  // Reachable in tab order: from the last finding's link, Tab moves on past the summary (it is
+  // plain text, so it is read in order rather than being a tab stop) and focus is not trapped.
+  const lastJump = panel.getByRole('link', { name: /jump to step/i }).last();
+  await lastJump.focus();
+  await expect(lastJump).toBeFocused();
+  const before = await page.evaluate(() => document.activeElement?.compareDocumentPosition(
+    document.querySelector('[data-testid="backwards-focus-summary"]') as Node,
+  ));
+  // 4 = DOCUMENT_POSITION_FOLLOWING: the summary comes after the last finding link in DOM order.
+  expect((before ?? 0) & 4).toBe(4);
+  await page.keyboard.press('Tab');
+  await expect(lastJump).not.toBeFocused();
+
+  // Nothing this feature adds takes a positive tabindex, or any tabindex at all.
+  const tabindexed = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        '[data-testid="backwards-focus-summary"] [tabindex], [data-testid="backwards-focus-summary"][tabindex], [data-node="5061ba0a#3"] [tabindex]',
+      ),
+    ).map((el) => el.getAttribute('tabindex')),
+  );
+  expect(tabindexed).toEqual([]);
+  const positive = await page.evaluate(
+    () => Array.from(document.querySelectorAll('[tabindex]')).filter((el) => Number(el.getAttribute('tabindex')) > 0).length,
+  );
+  expect(positive).toBe(0);
 });

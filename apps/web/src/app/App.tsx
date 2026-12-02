@@ -13,6 +13,7 @@ import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '.
 import { provenanceLine } from '../trace/provenance';
 import { StepList } from '../trace/StepList';
 import { stepAnnouncement } from '../trace/stepText';
+import { tourFacts } from '../trace/tourFacts';
 import { usePrefersReducedMotion } from '../trace/usePrefersReducedMotion';
 
 const REPO_URL = 'https://github.com/Haadesx/Kiroween26';
@@ -117,6 +118,7 @@ export function App() {
           repoUrl={REPO_URL}
           fixturesUrl={FIXTURES_URL}
           fixedTraceBundled={getTrace('cursed-checkout-fixed') !== null}
+          trap={tourFacts(getTrace('cursed-checkout')?.trace ?? null)}
         />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
