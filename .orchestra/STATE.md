@@ -18,6 +18,11 @@ _Updated 2026-12-02 ~02:20 ET_
 | a11y-audit, wp7-maze | idle, available for P3 (dogfood/polish) |
 | ds-review | first-pass review |
 
+## Overnight plan (Hades asleep; product must be done by morning)
+- hades-codex respawned via Herdr (codex harness, pane wT, worktree Kiroween26-wt/hades-codex, branch codex/review; sandbox workspace-write + network). Owns AT1–AT4 root cause with explorer-at + core, post-merge reviews, gate reviews.
+- Reassigned idle workers: wp7-maze → G-30 polish (wp/wp10-polish), a11y-audit → G-31 dogfood (wp/wp11-dogfood), wp6-ui-shell → export download + judge tour (wp/wp6-p3), wp1-fixtures → G-42 docs + README draft (wp/wp9-docs).
+- Codex hooks-trust dialog on start: closed with Esc (hooks left untrusted); re-prompt after.
+
 ## Gotchas
 - `agentintercom inbox` returns max 100 and defaults to 20: use `--limit 100` (watch.sh does).
 - Playwright e2e: always start its own server (root test:e2e sets CI=1); other workers' preview servers sit on 4173/4174.
