@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportTest } from './ExportTest';
 import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
+import { JudgeHeadline } from './JudgeHeadline';
 import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
 import { PossessPanel } from '../possess';
@@ -9,6 +10,7 @@ import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
 import { useReplay } from '../controls/useReplay';
+import { recordedOutcome } from '../trace/judgeOutcome';
 import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '../trace/loadTraces';
 import { provenanceLine } from '../trace/provenance';
 import { StepList } from '../trace/StepList';
@@ -40,6 +42,10 @@ export function App() {
 
   const controls = {
     ...replay,
+    play: () => {
+      clearNotice();
+      replay.play();
+    },
     toggle: () => {
       clearNotice();
       replay.toggle();
@@ -64,6 +70,24 @@ export function App() {
   const fixedTask = getFixedTask(taskId);
   const stepText = trace ? stepAnnouncement(trace, replay.cursor) : '';
   const announcement = notice || stepText;
+
+  // The verdict strip above the controls, read from the two bundled recordings rather than written
+  // by hand: the cursed trace decides "can't place an order" and the keys it takes to get stuck,
+  // the fixed trace decides the green "Task completed in N keys".
+  const cursedOutcome = useMemo(() => recordedOutcome(getTrace('cursed-checkout')?.trace ?? null), []);
+  const fixedOutcome = useMemo(() => recordedOutcome(getTrace('cursed-checkout-fixed')?.trace ?? null), []);
+  const showingFixed = taskId === 'cursed-checkout-fixed';
+
+  // Play the cursed recording once, unprompted, so the first ten seconds show the wisp landing in
+  // the red room. Motion is decoration here, not information, so reduced motion skips it and the
+  // page simply loads on step 1.
+  const autoplayed = useRef(false);
+  useEffect(() => {
+    if (autoplayed.current || reducedMotion) return;
+    if (taskId !== 'cursed-checkout' || trace === null) return;
+    autoplayed.current = true;
+    controls.play();
+  }, [reducedMotion, taskId, trace, controls]);
 
   // With no trace for the current task every replay control is disabled, which leaves the task
   // select as the only way out — a dead end for a keyboard user with no arrow-key model (the
@@ -155,6 +179,7 @@ export function App() {
         </section>
 
         <section className="replay" aria-labelledby="replay-heading">
+          <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
           <h2 id="replay-heading">Replay</h2>
           <ReplayControls
             trace={trace}
@@ -209,7 +234,7 @@ export function App() {
 
         <Findings trace={trace} onJumpToStep={controls.goToStep} />
 
-        <PossessPanel />
+        <PossessPanel taskId={taskId} />
 
         <ExportTest taskId={taskId} hasTrace={trace !== null} source={traceEntry?.source ?? null} />
 
@@ -222,7 +247,7 @@ export function App() {
             <a href={REPO_URL}>Source on GitHub</a>
           </li>
           <li>
-            <a href={`${REPO_URL}/blob/main/docs/KIRO_WRITEUP.md`}>Kiro write-up</a>
+            <a href={`${REPO_URL}/blob/main/docs/KIRO_LOG.md`}>Kiro log</a>
           </li>
           <li>
             <a href={FIXTURES_URL}>Fixtures</a>
