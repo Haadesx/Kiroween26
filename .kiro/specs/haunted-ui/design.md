@@ -146,7 +146,7 @@ same text, same `aria-current`), and no transition/animation is declared on the 
 
 **Property 7 — Keyboard-only completeness (AT6).** Enumerated over the built page: every control is
 reached in Tab order without a mouse, every one activates with Enter or Space, no element has a
-positive `tabIndex`, the skip link reaches the maze, and Space/←/→ drive the replay from the document
+positive `tabIndex`, the skip link reaches the main content, and Space/←/→ drive the replay from the document
 body while Space on a focused button still activates that button.
 
 **Property 8 — axe is clean.** Enumerated: axe-core reports zero serious/critical violations in the

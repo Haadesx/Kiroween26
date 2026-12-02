@@ -22,7 +22,9 @@ cannot buy anything.
 ## The four-step flow
 
 1. **Define task** — a completion predicate (`Predicate` in `packages/core/src/types.ts`), never a
-   rule list. "Reach *Order placed*" is an `all` of `textVisible` and `urlMatches`.
+   rule list. Today the three files in `tasks/` are bare `textVisible` predicates — "Order placed"
+   for both checkouts, "Settings saved" for Haunted Settings; a `urlMatches` clause is the obvious
+   addition once the confirmation path is recorded.
 2. **Explore** — real Playwright keystrokes only: Tab, Shift+Tab, Enter, Space, Escape. Every focus
    position those keys actually reach becomes a node.
 3. **Map the maze** — classify each reachable loop and dead end as `trap`, `blocked`,

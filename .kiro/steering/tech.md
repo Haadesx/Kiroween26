@@ -49,9 +49,9 @@ graph library, no animation library: the maze is hand-written SVG and the theme 
 | `pnpm install --frozen-lockfile` | install; CI uses this, so keep `pnpm-lock.yaml` in sync |
 | `pnpm build` `pnpm typecheck` `pnpm lint` `pnpm test` | recursive, package by package |
 | `pnpm verify` | the phase gate: build, typecheck, lint, test, contracts, kiro, schema (+ e2e from P1) |
-| `pnpm check:contracts` | `types.ts` matches `.orchestra/contracts.sha` and the JSON schema |
+| `pnpm check:contracts` | `types.ts` still hashes to `.orchestra/contracts.sha`, and the copy in `docs/KIRO_BRIEF.md` is byte-identical |
 | `pnpm check:kiro` | `.kiro` is tracked, never gitignored |
-| `pnpm check:schema` | every trace under `traces/` validates against `packages/core/schema/trace.v1.json` |
+| `pnpm check:schema` | every trace under `traces/` validates against `packages/core/schema/trace.v1.json` (ajv) |
 
 ## Errors and output
 

@@ -5,9 +5,10 @@ fileMatchPattern: 'apps/web/**'
 
 # TabQuest web — accessibility steering
 
-Applies to `apps/web/**`. The web app is both the product and proof of it: it must pass TabQuest's
-own audit (`pnpm tabquest explore tasks/web-dogfood.task.json --base <preview url>` → zero `trap`
-and zero `blocked` findings).
+Applies to `apps/web/**`. The web app is both the product and proof of it: it must pass TabQuest's own
+audit — zero `trap` and zero `blocked` findings. That dogfood run lands in P3 (G-31,
+`wp11-dogfood`) with its own task file; until the CLI has `explore`, this sentence is the
+requirement, not a command anyone can run yet.
 
 ## The bar
 
@@ -19,8 +20,8 @@ and zero `blocked` findings).
   finding.
 - Keyboard-first: every control is a native `<button>`, `<a href>`, `<select>`, `<input>` or
   `<dialog>` — no `div` with `onClick`, no `tabIndex={0}` on a non-interactive element. Logical
-  tab order, a skip link to the maze, visible focus (`:focus-visible` with a painted outline or
-  box-shadow that survives both themes).
+  tab order, a skip link to the main content, visible focus (`:focus-visible` with a painted outline
+  or box-shadow that survives both themes).
 - `prefers-reduced-motion: reduce` turns the wisp into a static highlight and disables the corridor
   animation; the trace list and findings must still update. Honour it in CSS and skip the timed
   transitions in JS — never make reduced motion mean "no replay".

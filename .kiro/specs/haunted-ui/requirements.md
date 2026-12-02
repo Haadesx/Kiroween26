@@ -152,7 +152,7 @@ credible.
 1. WHEN the page renders in either theme, THEN text contrast SHALL be at least 4.5:1 and large text
    and UI boundaries at least 3:1.
 2. WHEN the page is operated keyboard-only, THEN every control SHALL be reachable in logical order,
-   a skip link SHALL jump to the maze, and no element SHALL carry a positive `tabIndex`.
+   a skip link SHALL jump to the main content, and no element SHALL carry a positive `tabIndex`.
 3. WHEN axe-core runs on the page in both themes, THEN zero serious or critical violations SHALL be
    reported.
 4. WHEN TabQuest explores the built page with the task "reach Export test and activate it", THEN zero

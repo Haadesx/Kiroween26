@@ -16,10 +16,10 @@ findings (AT4), or every downstream claim is unfounded.
 - Never synthesise a `KeyboardEvent`/`dispatchEvent` from `page.evaluate`. Synthetic events are
   untrusted, browsers move no focus for them, and the trace would describe a page nobody can use.
 - Never call `element.focus()` to reach a node. Focus arrives by pressing keys from a fresh page.
-- A probe that needs a new DOM state opens a **fresh `BrowserContext`** (`withFreshPage` in
-  `reset.ts`), replays the known shortest key prefix to the source node, **verifies the replay
-  landed**, and only then presses the probe key. A replay that misses marks `stats.truncated = true`
-  instead of inventing an edge.
+- A probe that needs a new DOM state opens a **fresh `BrowserContext`** (the reset helper in
+  `reset.ts`, G-20 — `withFreshPage` on `codex/explorer`), replays the known shortest key prefix to
+  the source node, **verifies the replay landed**, and only then presses the probe key. A replay that
+  misses marks `stats.truncated = true` instead of inventing an edge.
 - Fixed context options (1280×720, DPR 1, `en-US`, UTC) keep focus rectangles and geometry identical
   between runs.
 

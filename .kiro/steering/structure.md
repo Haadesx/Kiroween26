@@ -67,5 +67,6 @@ Agent: <agent-id>
 Built-With: deepseek | claude | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli
 ```
 
-`Built-With` names the tool that really wrote the change. `docs/KIRO_LOG.md` gets a row only for
-work a real Kiro surface did.
+`Built-With` names the tool that really wrote the change, and takes a comma-separated list when one
+commit genuinely uses several Kiro surfaces (e.g. `kiro-spec,kiro-pbt`). `docs/KIRO_LOG.md` gets a
+row only for work a real Kiro surface did — one row per surface named in the trailer.
