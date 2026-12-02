@@ -4236,7 +4236,7 @@
         "Shift+Tab",
         "Enter"
       ],
-      "explanation": "Focus loops inside dialog 'Join the Coven', but Escape on 'Email' textbox gives a route to page-level focus or the goal."
+      "explanation": "Focus loops inside dialog 'Join the Coven', but Escape on 'Email' textbox gives a route to page-level focus or the goal — a focus loop isn't a trap if you can leave."
     },
     {
       "kind": "completed",
