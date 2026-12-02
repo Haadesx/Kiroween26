@@ -5,10 +5,13 @@ fileMatchPattern: 'apps/web/**'
 
 # TabQuest web — accessibility steering
 
+<!-- v2: revised by Kiro (G-50, #112). -->
+
 Applies to `apps/web/**`. The web app is both the product and proof of it: it must pass TabQuest's own
-audit — zero `trap` and zero `blocked` findings. That dogfood run lands in P3 (G-31,
-`wp11-dogfood`) with its own task file; until the CLI has `explore`, this sentence is the
-requirement, not a command anyone can run yet.
+audit with zero `trap` and zero `blocked` findings. That run is the `dogfood.yml` workflow (G-31).
+Run `tabquest explore` on the dogfood task locally before claiming it. A truncated dogfood trace is
+inconclusive, not a pass. The e2e suite (`apps/web/tests/*.pw.ts`, axe in both themes) enforces the
+bar below; see `testing.md`.
 
 ## The bar
 

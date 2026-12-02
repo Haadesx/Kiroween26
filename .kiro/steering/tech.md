@@ -2,6 +2,8 @@
 inclusion: always
 ---
 
+<!-- v2: revised by Kiro (G-50, #112). -->
+
 # TabQuest — tech steering
 
 ## Runtime and workspace
@@ -34,13 +36,12 @@ graph library, no animation library: the maze is hand-written SVG and the theme 
 
 ## Tests
 
-- Unit tests are Vitest, colocated `*.test.ts` beside the source. Property tests are fast-check with
-  `numRuns: 200` or more and a generator whose seed reproduces the failing case.
-- Browser tests are Playwright, Chromium only, and assert real focus behaviour. Synchronise on state
-  (`expect(locator).toBeFocused()`, `waitFor`, an exported promise) — never `waitForTimeout`, never a
-  fixed sleep, in tests or in `packages/explorer`.
-- No `test.skip`, `describe.skip`, `it.todo` or empty bodies. A test that cannot pass yet does not
-  merge.
+- Unit tests are Vitest, colocated `*.test.ts`. Browser tests are Playwright, Chromium only
+  (`apps/web/tests/*.pw.ts`). `scripts/**` tests use `node:test` or Vitest (`pnpm exec vitest run
+  --dir scripts`). Details, and the rules on property tests, regressions, sleeps and golden traces,
+  are in `testing.md`.
+- No `waitForTimeout` or fixed sleep in tests or in `packages/explorer`.
+- No `test.skip`, `describe.skip`, `it.todo` or empty bodies.
 
 ## Commands
 
@@ -52,9 +53,18 @@ graph library, no animation library: the maze is hand-written SVG and the theme 
 | `pnpm check:contracts` | `types.ts` still hashes to `.orchestra/contracts.sha`, and the copy in `docs/KIRO_BRIEF.md` is byte-identical |
 | `pnpm check:kiro` | `.kiro` is tracked, never gitignored |
 | `pnpm check:schema` | every trace under `traces/` validates against `packages/core/schema/trace.v1.json` (ajv) |
+| `node scripts/check-hooks.mjs` | every `.kiro/hooks/*.json` is valid, its command resolves, its matcher accepts POSIX and Windows absolute paths |
+| `node scripts/check-provenance.mjs` | KIRO_LOG rows and `Built-With: kiro-*` commit trailers agree (needs full history, skips on a shallow clone) |
+
+Check `package.json` for which of these `pnpm verify` runs; do not assume.
 
 ## Errors and output
 
 - Throw an `Error` with a sentence a human can act on; never swallow a failure to keep a green run.
-- Nothing writes to `process.stdout` from a library. Only `packages/cli/src/bin.ts` prints, and it
-  sets exit code 0 (no traps/blocked), 1 (traps or blocked findings) or 2 (error).
+- Nothing writes to `process.stdout` from a library. Only `packages/cli/src/bin.ts` prints. Exit
+  codes of `tabquest explore`: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash, 3
+  inconclusive (truncated run; the Action's `summarize.mjs` relies on this).
+- **A truncated trace (`stats.truncated`) is INCONCLUSIVE.** Never describe it as clean, "no trap"
+  or passing, in code, UI, docs or a commit message. Exit 0 from `explore` does not prove the
+  audit succeeded: read `stats.truncated` and the findings.
+- Never fake output: not a hook run, a test result, a trace, nor a Kiro contribution.

@@ -2,6 +2,8 @@
 inclusion: always
 ---
 
+<!-- v2: revised by Kiro (G-50, #112). -->
+
 # TabQuest — product steering
 
 Read `docs/KIRO_BRIEF.md` for the long form. This file is the part every change is measured against.
@@ -22,9 +24,8 @@ cannot buy anything.
 ## The four-step flow
 
 1. **Define task** — a completion predicate (`Predicate` in `packages/core/src/types.ts`), never a
-   rule list. Today the three files in `tasks/` are bare `textVisible` predicates — "Order placed"
-   for both checkouts, "Settings saved" for Haunted Settings; a `urlMatches` clause is the obvious
-   addition once the confirmation path is recorded.
+   rule list. Task files in `tasks/` are the examples; read them rather than trusting a copy here.
+   Consumers write their own and run them through the CLI or the GitHub Action.
 2. **Explore** — real Playwright keystrokes only: Tab, Shift+Tab, Enter, Space, Escape. Every focus
    position those keys actually reach becomes a node.
 3. **Map the maze** — classify each reachable loop and dead end as `trap`, `blocked`,
@@ -64,5 +65,8 @@ green and the checkout finishes keyboard-only.
 - A finding is evidence, not an accusation: "Haunted: no keyboard exit", "a focus loop isn't a trap
   if you can leave".
 - Never promise certification, a full audit, or coverage of a site TabQuest was not pointed at.
+- A run that stopped at a bound is **inconclusive**: say "stopped at a bound, no verdict", never
+  "clean" or "no trap found". The GitHub Action fails on it for that reason.
+- The same bounded-audit disclaimer ships in the Action summary and the Kiro Power; keep it.
 - Every number in the UI ("Step 9", "5 presses", "40 states") comes from the trace, never from a
   hard-coded string.
