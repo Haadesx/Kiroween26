@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { test, type Locator, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /** The possess panel embeds the built fixture, so the suite needs `apps/fixtures/dist` on disk. */
 const FIXTURES_DIST = fileURLToPath(new URL('../../fixtures/dist', import.meta.url));
@@ -63,14 +63,4 @@ export async function seriousViolations(page: Page, { legacyMode = false } = {})
         `${violation.id} [${violation.impact}] ${violation.help} :: ` +
         violation.nodes.map((node) => node.target.join(' ')).join(' | '),
     );
-}
-
-/** Skip the current test with a readable reason when a feature is absent from this base. */
-export async function skipUnlessPresent(locator: Locator, reason: string): Promise<void> {
-  if ((await locator.count()) === 0) test.skip(true, reason);
-}
-
-/** Skip the current test when the control exists but is still disabled on this base. */
-export async function skipIfDisabled(locator: Locator, reason: string): Promise<void> {
-  if (await locator.isDisabled()) test.skip(true, reason);
 }
