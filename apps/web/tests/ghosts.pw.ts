@@ -1,48 +1,62 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { seriousViolations } from './feature-helpers';
 import { gotoApp } from './helpers';
 
-test('ghosts: invisible-focus graph nodes are summarised, and visited ones are named in steps', async ({
+/** `apps/web/tests/` -> repo root. */
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
+/**
+ * The gate is the DATA, not either renderer: the hand-written sample has no invisible-focus
+ * nodes, and the golden Cursed Checkout recording (G-23) is expected to include the real
+ * checkbox. If both ghost renderers regress on a golden build this must fail, never skip.
+ */
+function cursedGolden(): string | null {
+  const dir = resolve(ROOT, 'traces/golden');
+  if (!existsSync(dir)) return null;
+  for (const file of readdirSync(dir).sort()) {
+    if (!file.endsWith('.trace.json')) continue;
+    const trace = JSON.parse(readFileSync(resolve(dir, file), 'utf8')) as { task?: { id?: string } };
+    if (trace.task?.id === 'cursed-checkout') return resolve(dir, file);
+  }
+  return null;
+}
+
+test('ghosts: a golden trace with invisible-focus nodes renders the summary, tile and steps', async ({
   page,
 }) => {
   await gotoApp(page);
 
-  // Ghosts are a property of the trace GRAPH (nodes[].focus.visibleFocus), not of the replay
-  // path. The shortest trap replay may never visit the ghost node (e.g. an unvisited checkbox),
-  // so gating on step text would skip forever even after a golden trace with ghosts lands.
-  const summary = page.getByTestId('invisible-focus-summary');
-  const ghostTiles = page.locator('[data-ghost="true"]');
-  const hasSummary = (await summary.count()) > 0;
-  const hasTiles = (await ghostTiles.count()) > 0;
-
-  if (!hasSummary && !hasTiles) {
-    // Explicit release-state gate, not a silent feature skip: #64 ships the renderer, but the
-    // bundled trace has no invisible-focus node yet, so there is nothing to assert. The test
-    // turns on automatically when a golden/demo trace with a ghost is recorded (G-23).
+  const golden = cursedGolden();
+  if (golden === null) {
     test.skip(
       true,
-      'RELEASE GATE: no bundled trace contains an invisible-focus node yet (G-23 golden/demo trace); renderer covered by #64 unit tests',
+      'RELEASE GATE: no golden Cursed Checkout trace is bundled yet; the hand-written sample has no invisible-focus nodes',
     );
   }
 
+  // On a golden build the summary and the maze tile are required; a regression must fail.
+  const summary = page.getByTestId('invisible-focus-summary');
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(/no visible focus indicator/i);
   await expect(summary).toContainText(/WCAG 2\.4\.7/);
 
-  // If the maze is mounted, the graph ghost is drawn as a ghost tile.
-  if (hasTiles) {
-    await expect(ghostTiles.first()).toBeVisible();
-  }
+  const ghostTiles = page.locator('[data-ghost="true"]');
+  await expect(ghostTiles.first()).toBeAttached();
+  expect(await ghostTiles.count(), 'the golden trace draws at least one ghost tile').toBeGreaterThan(
+    0,
+  );
 
-  // Jump and the step clause only exist when the replay actually visits a ghost node.
+  // Jump and the step clause exist only when the replay actually visits a ghost node; the
+  // shortest trap replay may skip an invisible-focus graph node (the unvisited-checkbox case).
   const ghostSteps = page
     .locator('[data-testid="trace-steps"] li')
     .filter({ hasText: /no visible focus indicator/i });
   const jump = summary.getByRole('link', { name: /jump to first/i });
 
   if ((await ghostSteps.count()) === 0) {
-    // Graph ghost(s) exist but the replay never reaches one: the summary still names the count,
-    // and there is deliberately no "Jump to first" target.
     await expect(jump).toHaveCount(0);
   } else {
     await expect(ghostSteps.first().locator('[data-testid="ghost-icon"]')).toHaveAttribute(
