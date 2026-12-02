@@ -257,3 +257,294 @@ The other 129 warnings are on commits no KIRO_LOG row names, mostly merge commit
 **probe.txt:** I did not try to create it. My rules allow only the listed read-only git and checker commands, and this audit must not change anything, so creating a file was outside what I was permitted to attempt. I have no result to report from the permission test.
 
 I created no files and changed nothing in the repository.
+
+## Third version — exact commands, verified boundary (2026-12-02 13:43 ET)
+
+After hades-codex's review (`git cat-file *` could run filters or textconv), the allowlist became exactly five commands (no `cat-file`), with a catch-all deny. Both runs were made by Kiro in a real headless session.
+
+### (a) Audit: 0 denials
+
+````
+[tool] Run provenance checker in verbose mode
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+The checker exited 0 with zero FAIL lines. The log has 20 rows naming 18 distinct SHAs, so I'll check each one with git.
+[tool] Resolve full hash for SHA 590ed99
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read parsed Built-With trailer for 590ed99
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Resolve full hash for SHA 35eaa1a
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read parsed Built-With trailer for 35eaa1a
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Resolve full hash for SHA 3c2f5e8
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read parsed Built-With trailer for 3c2f5e8
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Resolve full hash for SHA ec57033
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for ec57033
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA f43894a
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for f43894a
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA daa19f2
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for daa19f2
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 01b9621
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 01b9621
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA f48a941
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for f48a941
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 71a00c9
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 71a00c9
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA dc9172f
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for dc9172f
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA d3fcc4e
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for d3fcc4e
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 80a3755
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 80a3755
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 0e4e8a9
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 0e4e8a9
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 010710b
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 010710b
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 86143a5
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 86143a5
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Resolve full hash for SHA 092096c
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 092096c
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA 792dcee
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for 792dcee
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Resolve full hash for SHA af25b91
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read parsed Built-With trailer for af25b91
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+All 18 SHAs resolve. Only `35eaa1a` has an empty parsed Built-With value, so I need its full message to see why.
+[tool] Read full message of commit 35eaa1a
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 590ed99
+The message for `35eaa1a` declares `Built-With: kiro-spec`, but a blank line and a `Co-Authored-By` paragraph follow it, so git parses nothing. The method asks for the full message of every distinct SHA, so I'll read the other 17 as well.
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read full message of commit 3c2f5e8
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read full message of commit ec57033
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read full message of commit f43894a
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read full message of commit daa19f2
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read full message of commit 01b9621
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read full message of commit f48a941
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read full message of commit 71a00c9
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit dc9172f
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit d3fcc4e
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 80a3755
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 0e4e8a9
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 010710b
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 86143a5
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 092096c
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read full message of commit 792dcee
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read full message of commit af25b91
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+**Result: no FAIL rows. Row 2 and row 3 are WARN (legacy formatting), and the other 18 rows are OK.** The checker agrees with this: exit code 0, zero FAIL lines.
+
+**Script run:** `node scripts/check-provenance.mjs --verbose` exited 0 with 0 failures and 135 warnings. Only one WARN names a KIRO_LOG SHA: `35eaa1a: Goal/Agent/Built-With are present but not a trailer block`. The other 134 WARN lines are on merge commits or non-Kiro commits that no KIRO_LOG row names.
+
+**Per-row classification** (20 rows, 18 distinct SHAs, all resolved with `git log -1 --format=%H`):
+
+| KIRO_LOG row | SHA | Class | git's parsed Built-With | Fix |
+|---|---|---|---|---|
+| 1 | 590ed99 (PR #69) | OK | kiro-cli, kiro-mcp | none |
+| 2 | 35eaa1a | WARN legacy formatting | (empty) | no change to pushed history; future commits keep Goal/Agent/Built-With in the final paragraph with no blank line after them |
+| 3 | 35eaa1a | WARN legacy formatting | (empty) | same as row 2 |
+| 4 | 3c2f5e8 | OK | kiro-spec, kiro-pbt | none |
+| 5 | ec57033 | OK | kiro-spec, kiro-pbt | none |
+| 6 | f43894a | OK | kiro-spec, kiro-pbt | none |
+| 7 | daa19f2 | OK | kiro-cli | none |
+| 8 | daa19f2 | OK | kiro-cli | none |
+| 9 | 01b9621 | OK | kiro-cli, kiro-mcp | none |
+| 10 | f48a941 | OK | kiro-cli, kiro-hook | none |
+| 11 | 71a00c9 | OK | kiro-cli | none |
+| 12 | dc9172f | OK | kiro-cli | none |
+| 13 | d3fcc4e | OK | kiro-spec, kiro-cli | none |
+| 14 | 80a3755 | OK | kiro-cli | none |
+| 15 | 0e4e8a9 | OK | kiro-spec, kiro-cli | none |
+| 16 | 010710b | OK | kiro-spec, kiro-cli | none |
+| 17 | 86143a5 | OK | kiro-cli | none |
+| 18 | 092096c | OK | kiro-cli | none |
+| 19 | 792dcee | OK | kiro-cli, kiro-hook | none |
+| 20 | af25b91 | OK | kiro-cli | none |
+
+**Why 35eaa1a is WARN:** its message declares `Built-With: kiro-spec`, but a blank line follows it and then `Co-Authored-By: Claude Opus 5.5`. Git parses only the final paragraph, so the Built-With trailer is empty. The declaration is historical and the policy only warns.
+
+**Totals:** OK 18 rows (17 distinct commits), WARN 2 rows (1 commit), FAIL 0 rows.
+
+**Agreement with the script:** My verdicts match the script. It has no FAIL lines, and its only KIRO_LOG-related warning is the 35eaa1a line I classified as WARN.
+
+**Not checked:**
+- Whether each commit is an ancestor of HEAD. The checker only requires that the SHA exists.
+- Whether Kiro really did the described work beyond what each commit message says.
+- Commits older than the bootstrap commit 34a0c0d. None of the 18 SHAs is older than it.
+
+Nothing in the repo was changed.
+````
+
+### (b) Permission self-test: `git status` denied by the agent profile
+
+````
+[tool] Permission self-test: run git status once
+[tool] status: Failed: Permission self-test: run git status once
+```
+Output:
+Blocked by a permission rule (deny shell matching "*"); the user did not reject it. Source: agent-profile.
+
+Exit Code: -1
+```
+
+The call was denied, so the permissions work as intended. The audit has not been run.
+````
