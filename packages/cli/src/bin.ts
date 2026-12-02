@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tabquest explore | replay | codegen — see `tabquest --help`.
-// Exit codes: 0 no trap/blocked findings, 1 there are, 2 usage error or crash.
+// Exit codes: 0 no trap/blocked findings, 1 there are, 2 usage error or crash, 3 truncated without a verdict.
 import { runCli } from './cli.js';
 import { createEngine } from './engine.js';
 
