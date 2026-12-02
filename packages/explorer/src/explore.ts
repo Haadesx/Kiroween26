@@ -491,9 +491,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) =>
-    finding.kind === 'focus-lost' ? sameDocumentFocusLoss(finding, graph) : [finding],
-  );
+  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) => {
+    if (finding.kind === 'focus-lost') return sameDocumentFocusLoss(finding, graph);
+    // The top-level recorder cannot distinguish any two focus positions inside the same iframe.
+    if (finding.kind === 'trap' && finding.nodes.every((node) => table[node]?.focus.tag === 'iframe')) return [];
+    return [finding];
+  });
   const findings = dedupeDialogRings(rawFindings);
   const steps = await recordSteps(findings);
 

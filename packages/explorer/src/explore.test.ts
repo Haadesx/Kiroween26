@@ -115,6 +115,13 @@ const INLINE_GOAL_FIXTURE = `<!doctype html>
   });
 </script>`;
 
+const IFRAME_FIXTURE = `<!doctype html>
+<details><summary>Open preview</summary>
+  <iframe title="Embedded preview" srcdoc="<button>First</button><button>Second</button><button>Third</button>"></iframe>
+</details>
+<button onclick="document.getElementById('status').textContent = 'Settings saved'">Save</button>
+<p id="status" role="status"></p>`;
+
 const ONE_WAY_FIXTURE = `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>One-way room</title></head>
@@ -180,6 +187,7 @@ describe('explore on a local trap fixture', () => {
       if (request.url === '/stall-on-reset' && ++stalledRouteVisits > 1) return;
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       if (request.url === '/inline-goal') response.end(INLINE_GOAL_FIXTURE);
+      else if (request.url === '/iframe') response.end(IFRAME_FIXTURE);
       else if (request.url === '/variant-trap') response.end(VARIANT_TRAP_FIXTURE);
       else if (request.url === '/variant-loop') response.end(VARIANT_LOOP_FIXTURE);
       else if (request.url === '/arrival') response.end('<!doctype html><h1>Arrived</h1>');
@@ -259,6 +267,20 @@ describe('explore on a local trap fixture', () => {
     const lost = trace.findings.find((finding) => finding.kind === 'focus-lost');
     expect(lost?.replay).toEqual(['Tab', 'Enter']);
     expect(lost?.nodes.map((node) => trace.macros[trace.nodes[node]!.macro]!.url)).toEqual(['/arrival']);
+  }, 120_000);
+
+  it('retains iframe focus observations without calling them a keyboard trap', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('iframe', `${baseUrl}iframe`, 'Save settings alongside a preview');
+    task.goal = { type: 'textVisible', text: 'Settings saved' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    const hasFrameSelfEdge = trace.edges.some(
+      (edge) => edge.key === 'Tab' && edge.to === edge.from && trace.nodes[edge.from]?.focus.tag === 'iframe',
+    );
+    expect(hasFrameSelfEdge).toBe(true);
+    expect(trace.findings.map(({ kind }) => kind)).toContain('completed');
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
   }, 120_000);
 
   it('records an inline goal at the focus position limit without adding a focus position', async () => {
