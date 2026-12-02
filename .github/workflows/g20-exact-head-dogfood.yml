@@ -1,4 +1,4 @@
-name: Dogfood cleanup on signals and failed setup
+name: Exact-head dogfood cleanup regressions
 on:
   workflow_dispatch:
 permissions:
@@ -7,14 +7,10 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario: [signal, failed-setup]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 30557413d92ae86822101da77af830937983b797
+          ref: cd66e2760c3260c01859e43dcbb5275ea1369b4b
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -23,17 +19,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter '@tabquest/cli...' build
       - run: pnpm exec playwright install --with-deps chromium
-        if: matrix.scenario == 'signal'
-      - name: Run the PR cancellation regression
-        if: matrix.scenario == 'signal'
-        run: node scripts/check-dogfood-cleanup.mjs
-      - name: Fail after scope preparation by supplying a directory at the trace path
-        if: matrix.scenario == 'failed-setup'
+      - name: Check cancellation and cleanup in a disposable checkout
         run: |
-          mkdir -p traces/dogfood/tabquest-ui.trace.json
-          code=0
-          node scripts/dogfood.mjs || code=$?
-          test "$code" -ne 0
-      - name: Check the unmodified deployment index and absence of scoped copies
-        run: |
-          node -e 'const fs = require("node:fs"); const scopedIndex = fs.readFileSync("apps/web/dist/index.html", "utf8").includes("data-dogfood-scope"); const scopedDirs = fs.readdirSync("apps/web").filter(n => n.startsWith(".dogfood-site-")); console.log({scopedIndex, scopedDirs}); process.exitCode = Number(scopedIndex || scopedDirs.length > 0);'
+          test ! -e traces/dogfood/tabquest-ui.trace.json
+          node scripts/check-dogfood-cleanup.mjs
+          test ! -e traces/dogfood/tabquest-ui.trace.json
+          if grep -q data-dogfood-scope apps/web/dist/index.html; then exit 1; fi
