@@ -86,6 +86,11 @@ export function pageRuntime(cmd: PageCommand): PageResult {
       return multi ? 'listbox' : 'combobox';
     }
     if (tag === 'dialog') return 'dialog';
+    if (tag === 'section') {
+      // Only a named <section> maps to region; an anonymous one has no role.
+      const named = el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby') || el.hasAttribute('title');
+      return named ? 'region' : null;
+    }
     if (tag === 'form') return 'form';
     if (tag === 'img') return el.getAttribute('alt') === '' ? 'presentation' : 'img';
     if (tag === 'ul' || tag === 'ol') return 'list';

@@ -286,6 +286,27 @@ describe('selector fallbacks', () => {
   );
 });
 
+describe('role', () => {
+  it(
+    'maps a named section to region and leaves an anonymous one without a role',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <section id="products" tabindex="0" aria-label="Products"><button id="buy">Buy</button></section>
+      <section id="unnamed" tabindex="0">Loose text</section>
+    </body></html>`);
+
+      const snapshots = await tabs(page, 3);
+      expect(snapshots.map((s) => `${s.selector}:${String(s.role)}`)).toEqual([
+        '#products:region',
+        '#buy:button',
+        '#unnamed:null',
+      ]);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
 describe('domSignature', () => {
   it(
     'changes when a dialog opens',
