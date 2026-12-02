@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --port 4174 --strictPort",
     "typecheck": "tsc --noEmit",
+    "gen:specs": "node scripts/gen-specs.mjs",
+    "prebuild": "pnpm gen:specs",
     "test": "vitest run --passWithNoTests --dir src",
     "test:e2e": "playwright test tests --pass-with-no-tests"
   },
