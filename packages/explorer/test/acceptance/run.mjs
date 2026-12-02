@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* global fetch, setTimeout */
-// Build the fixtures, serve them on a free port, run the AT1–AT4 suite against that server, then
-// stop the server. CI and `pnpm --filter @tabquest/explorer test:acceptance` both call this.
-import { spawn } from 'node:child_process';
+// Build the fixtures, serve them on a free port, run the AT1–AT5 + bounds suite against that server,
+// then stop the server. CI and `pnpm --filter @tabquest/explorer test:acceptance` both call this.
+import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,11 +11,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 const explorerDir = resolve(here, '../..');
 const root = resolve(here, '../../../..');
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+// Node refuses to spawn a .cmd file without a shell on Windows (spawn EINVAL, #128). Every command
+// and argument below is a fixed constant or a number we picked, never user input, so going through
+// the shell opens no injection path. Keep it that way.
+const shell = process.platform === 'win32';
 
 /** Run a command to completion and resolve with its exit code. */
 function run(command, args, options = {}) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { stdio: 'inherit', ...options });
+    const child = spawn(command, args, { stdio: 'inherit', shell, ...options });
     child.on('error', reject);
     child.on('exit', (code, signal) => {
       if (signal !== null) reject(new Error(`${command} stopped by ${signal}`));
@@ -59,7 +63,9 @@ async function waitForServer(url, preview) {
 function stop(preview) {
   if (preview.exitCode !== null) return;
   try {
-    if (process.platform === 'win32') preview.kill('SIGTERM');
+    // With a shell, preview.kill() would end only cmd.exe and leave pnpm and vite serving the
+    // port, so on Windows take down the whole tree by pid.
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(preview.pid), '/T', '/F']);
     else process.kill(-preview.pid, 'SIGTERM');
   } catch {
     preview.kill('SIGTERM');
@@ -84,7 +90,7 @@ const code = await (async () => {
         // --bypass-lock: another preview of the same fixtures may be running on another port (a
         // developer's own server); this run owns only the free port it just picked.
         ['--filter', '@tabquest/fixtures', 'exec', 'vite', 'preview', '--port', String(port), '--strictPort', '--bypass-lock'],
-        { cwd: root, detached: process.platform !== 'win32', stdio: ['ignore', 'ignore', 'pipe'] },
+        { cwd: root, detached: process.platform !== 'win32', stdio: ['ignore', 'ignore', 'pipe'], shell },
       );
       preview.stderrText = () => stderr;
       preview.stderr.on('data', (chunk) => {
