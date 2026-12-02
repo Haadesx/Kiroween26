@@ -66,7 +66,7 @@ describe('generateSpec', () => {
     // The assertions must be "the dialog is gone and focus left it", never "focus is still inside".
     expect(spec).toContain(`await page.keyboard.press('Escape');`);
     expect(spec).toContain('await expect(dialog).toBeHidden();');
-    expect(spec).toContain('await expect.poll(() => focusInsideDialog(page)).toBe(false);');
+    expect(spec).toContain('await expect.poll(() => focusInside(dialog)).toBe(false);');
   });
 
   it('reports a trap with no dialog container as a comment instead of a broken test', async () => {
@@ -206,6 +206,12 @@ describe('generateSpec', () => {
     // The whole replay is still replayed, split at the transition into the inner dialog.
     expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter', 'Tab']);`);
     expect(spec).toContain(`await replayKeys(page, ['Enter']);`);
+
+    // Scoped to the trapped dialog: closing it returns focus to the parent dialog, which must not
+    // be reported as "focus is still inside a dialog" (Codex review on #66).
+    expect(spec).toContain('const trapped = await focusInside(dialog);');
+    expect(spec).toContain('await expect.poll(() => focusInside(dialog)).toBe(false);');
+    expect(spec).not.toContain('focusInsideDialog(page)');
   });
 
   it('picks the opener the finding replay actually used, not the lowest-id inbound edge', async () => {
