@@ -20,7 +20,7 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 1. Open the live URL. The banner states the scope: a bounded keyboard audit, not a WCAG certification.
 2. Pick **Cursed Checkout** in the task picker, then press **Summon** (or Space).
 3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
-4. Switch to **Haunted Settings**. Once its trace is published, the same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap. Until then the panel says "Not recorded yet" — see the note below.
+4. Switch to **Haunted Settings**. The same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap.
 5. Press **Try it yourself** to open the fixture in a new tab and walk into the trap with your own keyboard. axe still passes it.
 6. Press **Export test** to download the `@playwright/test` file generated for this trace.
 7. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
@@ -31,7 +31,7 @@ The page also hosts **Possess the wisp**: a live, same-origin copy of the Cursed
 keyboard trail beside it — "your path, not an audit". It is the one place where you can be trapped on purpose; press
 **Escape twice** to leave, and the second press is handled by the demo rather than by the shop.
 
-The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. Until CI has published a task's trace, that task says "Not recorded yet", and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
+The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. All three tasks have goldens in `traces/golden/`, committed by CI; a checkout without them says "Not recorded yet" for that task, and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
 
 ## Local quickstart
 
@@ -121,19 +121,21 @@ TabQuest was built for Kiroween, and the repository carries the Kiro artefacts a
 **Provenance, stated plainly.** The specs and steering files were written by our AI agent team *in Kiro's formats*,
 against them the graph/classifier core is implemented in `packages/core/src/**`, and every commit says which tool
 actually wrote it (`Built-With:` trailer). [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of actions
-performed inside Kiro itself, and at the time of writing it has no rows: the teammate's Kiro sessions are still pending.
-We would rather say that than imply work Kiro did not do.
+performed inside Kiro itself, and it only lists sessions that really happened. So far that is one: a `kiro-cli` +
+Playwright MCP session that walked the deployed Cursed Checkout, got trapped in "Join the Coven", and left its
+transcript and screenshot in [`docs/kiro-evidence/`](docs/kiro-evidence). We would rather say that than imply work Kiro
+did not do.
 
 ## What we have verified
 
-Against the three fixtures on this machine, driven by `tabquest explore` (AT1–AT4 evidence is tracked in
+Against the three fixtures, driven by `tabquest explore` (wall-clock times vary by machine; AT1–AT4 evidence is tracked in
 [#17](https://github.com/Haadesx/Kiroween26/issues/17)):
 
 | Task | Result |
 |---|---|
-| Cursed Checkout | exit 1: **exactly one `trap`**, container `"Join the Coven"`, reproduced by a two-key replay (`Shift+Tab`, `Enter`) in **17.5 s**, not truncated — plus one `blocked` for the unreachable "Place order". |
-| Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **50.3 s**, not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
-| Haunted Settings | exit 0: **`intentional-loop`** for the native dialog plus **`completed`** in two keys, 4.8 s. No traps. |
+| Cursed Checkout | exit 1: **exactly one `trap`**, container `"Join the Coven"`, reproduced by a two-key replay (`Shift+Tab`, `Enter`) in **≈20 s**, not truncated — plus one `blocked` for the unreachable "Place order". |
+| Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **≈1 min** (56 s on the author's Mac, 60.7–61.7 s on the Linux CI runners), not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
+| Haunted Settings | exit 0: **`intentional-loop`** for the native dialog plus **`completed`** in two keys, ≈5 s. No traps. |
 
 The exported test is red on the cursed page and green on the fixed one; the demonstration is in [#52](https://github.com/Haadesx/Kiroween26/pull/52). `pnpm verify` runs the unit suites, both Playwright suites and the contract/schema checks. `scripts/smoke-deployed.mjs`
 checks the live site — app, all three fixtures, axe and the export download — and `.github/workflows/smoke.yml` runs it

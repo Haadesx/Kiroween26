@@ -92,8 +92,8 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 ## Accomplishments
 
 - The audit as measured on our own fixtures: the Cursed Checkout yields **exactly one trap** (container "Join the
-  Coven"), reproduced by a two-key replay in about 17 seconds; the fixed page **completes with the keyboard alone** in
-  seven keys in about 50 seconds with an untruncated trace; Haunted Settings is an **intentional loop plus a
+  Coven"), reproduced by a two-key replay in about 20 seconds; the fixed page **completes with the keyboard alone** in
+  seven keys in about a minute (56 s on a Mac, 60.7–61.7 s on the Linux CI runners) with an untruncated trace; Haunted Settings is an **intentional loop plus a
   completion**, never a trap.
 - A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
   properties that distinguish them.
@@ -134,6 +134,7 @@ independent reviewer: it designed the two-level explorer and the determinism and
 follow-up fixes; the explorer itself, the AT1–AT4 harness and the golden-trace pipeline were implemented by DeepSeek
 workers (`hades-ds-explorer-at` for the G-20/G-23 work) against that design. The Kiro steering files and specs in
 `.kiro/` were written by those agents in Kiro's formats, and the classifier core was implemented against those specs.
-`docs/KIRO_LOG.md` is the canonical record of work done inside Kiro itself; at the time of writing it has no rows, and
-the teammate's Kiro sessions are still pending — we would rather state that than claim credit Kiro has not earned. Every
-commit names the tool that wrote it in its `Built-With:` trailer.
+`docs/KIRO_LOG.md` is the canonical record of work done inside Kiro itself, and it lists only sessions that really
+happened — so far one: a `kiro-cli` + Playwright MCP session that walked the deployed checkout and got trapped, with its
+transcript and screenshot in `docs/kiro-evidence/`. We would rather say that than claim credit Kiro has not earned.
+Every commit names the tool that wrote it in its `Built-With:` trailer.

@@ -65,6 +65,26 @@ state-changing key we replay a deterministic prefix in a fresh context and recor
 We deliberately do not explore arbitrary URLs from the hosted site: the demo is static and replays traces recorded by
 real Playwright runs in CI. Faking live exploration in the browser would look identical and be a lie.
 
+## What Kiro had to do with it
+
+Kiroween is where this started, and Kiro's artefacts are part of how the thing got built. The repository carries five
+steering files and three requirements-first specs — `focus-graph-core`, `keyboard-explorer`, `haunted-ui` — with EARS
+acceptance criteria and correctness properties, in `.kiro/`, in Kiro's own layout. They were written by our agents in
+Kiro's formats, and the classifier core was then implemented against them, which is why its awkward rules ("a truncated
+trace is never a trap", "a body vertex inside a modal ring does not vote") read like acceptance criteria rather than
+folklore.
+
+The moment I enjoyed most was pointing a Kiro CLI session with the Playwright MCP at the deployed shop and asking it to
+complete checkout with the keyboard. It got stuck in the same modal a human does — Escape swallowed, Tab wrapped, the
+close control unfocusable — and its transcript and screenshot now sit in `docs/kiro-evidence/` next to the code. The
+tool that produced the spec also hit the bug the spec was written about, and that is a better demo than any screenshot
+I could have staged.
+
+One honesty note, because it matters for a hackathon judged on tool use: `docs/KIRO_LOG.md` lists only sessions that
+really happened, and every commit names the tool that wrote it in a `Built-With:` trailer. Kiro's steering format and
+spec layout are all over this repo; one real Kiro session has its evidence committed. We would rather under-claim Kiro
+than over-claim it.
+
 ## What we learned
 
 Static accessibility tooling is necessary and insufficient. The failures that hurt most are behavioural and
@@ -101,6 +121,6 @@ _Tags: #KiroweenHackathon26 #a11y #accessibility #testing #playwright #typescrip
 
 ## Social post (≤ 280 characters)
 
-> A checkout can pass axe with zero violations and still trap a keyboard user. We built TabQuest for
-> #KiroweenHackathon26: real keystrokes, a haunted focus maze, and a trap-vs-intentional-loop verdict with an exported
-> Playwright test. https://haadesx.github.io/Kiroween26/
+> #KiroweenHackathon26 My favourite thing about Kiro is spec-first thinking: writing requirements before code changed
+> how I brief my agents. TabQuest turns keyboard-only navigation into a haunted maze and flags the traps axe cannot see.
+> https://haadesx.github.io/Kiroween26/
