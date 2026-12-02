@@ -237,7 +237,8 @@ the HTML and the module disagree, and the fixture should fail immediately.
   validator (`scripts/check-hooks.mjs`) warns about that instead of failing — and only `name`, `trigger` and
   `action` are required by the hook schema; `description`, `matcher`, `timeout`, `enabled` and `confirm` are
   optional and validated when present (`confirm` as the documented
-  `{ question, options: [{ id, label, run }] }`), so a minimal valid hook is not rejected.
+  `{ question, options: [{ id, label, run }] }`), the `Stop` and `AgentStop` trigger spellings are both
+  accepted, and a minimal valid hook is not rejected.
 - The numbers in this document were taken on two machines and one of them (mine) was wrong the first time:
   running the CLI against a stale `packages/*/dist` reported four duplicate traps and a 90 s truncation that a
   fresh `pnpm build` does not reproduce. Anyone re-checking these figures must build first, or they will

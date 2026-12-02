@@ -12,7 +12,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HOOK_DIR = '.kiro/hooks';
 const CLI_SOURCE = 'packages/cli/src/cli.ts';
 
-// Documented triggers. A typo here means the hook silently never fires.
+// Documented triggers. A typo here means the hook silently never fires; a missing name rejects a valid
+// hook. Both `Stop` and `AgentStop` are accepted because the reference uses both spellings — the
+// confirmation-prompt example in https://kiro.dev/docs/hooks/#confirmation-prompts is a `Stop` hook.
 const TRIGGERS = new Set([
   'PostFileSave',
   'FileCreate',
@@ -24,6 +26,7 @@ const TRIGGERS = new Set([
   'PostTaskExecution',
   'PreSpecExecution',
   'PostSpecExecution',
+  'Stop',
   'AgentStop',
 ]);
 // Only these three are required by the v1 shape; `description`, `matcher`, `timeout`, `enabled` and
