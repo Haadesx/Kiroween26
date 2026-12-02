@@ -53,19 +53,18 @@ The harness builds the fixtures, serves them on a free port, runs Vitest, and st
 - AT3: `completed` in 7 keys, zero `trap`/`blocked`, not truncated, and the replay reaches "Order placed" in a fresh context.
 - AT4: five runs per task give identical node, edge and finding sets; each run must be untruncated before it is compared.
 
-## AT5 · the exported spec is red on cursed, green on fixed — PASS
+## AT5 · the exported spec is red on cursed, green on fixed — PASS (published golden trace)
 
-Command (from the same clone):
+Command (from the same clone, which includes the CI goldens):
 
 ```sh
-node packages/cli/dist/bin.js explore tasks/cursed-checkout.task.json \
-  --base http://localhost:54017/ --out .tmp-at5b/cursed.json
-node packages/cli/dist/bin.js codegen .tmp-at5b/cursed.json --out .tmp-at5b/gen
-TABQUEST_BASE_URL=http://localhost:54017/ \
-  pnpm exec playwright test .tmp-at5b/gen/cursed-checkout.spec.ts --reporter=list
-TABQUEST_BASE_URL=http://localhost:54017/ \
-  TABQUEST_TASK_URL='http://localhost:54017/cursed-checkout/?fixed=1' \
-  pnpm exec playwright test .tmp-at5b/gen/cursed-checkout.spec.ts --reporter=list
+node packages/cli/dist/bin.js codegen traces/golden/cursed-checkout.trace.json --out .tmp-at5g
+# 1 generated test: "trap: dialog 'Join the Coven' can be left with Escape"
+TABQUEST_BASE_URL=http://localhost:47915/ \
+  pnpm exec playwright test .tmp-at5g/cursed-checkout.spec.ts --reporter=list
+TABQUEST_BASE_URL=http://localhost:47915/ \
+  TABQUEST_TASK_URL='http://localhost:47915/cursed-checkout/?fixed=1' \
+  pnpm exec playwright test .tmp-at5g/cursed-checkout.spec.ts --reporter=list
 ```
 
 ```
@@ -73,14 +72,18 @@ cursed-exit=1
   ✘ 1 … trap: dialog 'Join the Coven' can be left with Escape (5.2s)
     Error: expect(locator).toBeHidden() failed
     > 43 |   await expect(dialog).toBeHidden();
+  1 failed
 
 fixed-exit=0
-  ✓ 1 … trap: dialog 'Join the Coven' can be left with Escape (373ms)
+  ✓ 1 … trap: dialog 'Join the Coven' can be left with Escape (217ms)
   1 passed
 ```
 
-The generated spec asserts the desired behaviour, so it fails against the cursed page and passes once
-`?fixed=1` is used.
+The published golden's findings produce **1 generated test** (the trap). The historical 4-test run
+quoted in #52 predates the golden trace; a fresh explore of the same task also produces this 1-test
+spec (verified separately: 19.0 s, 8 macros / 36 nodes / 784 presses, exactly one trap and one
+blocked). The generated test asserts the desired behaviour, so it fails against the cursed page and
+passes once `?fixed=1` is used.
 
 ## AT6 · UI keyboard-only, axe, reduced motion, live region — 18/19 web e2e, 11/11 fixtures e2e; 1 stale test
 
@@ -120,8 +123,9 @@ EXIT=0
 ```
 
 The dogfood run finds the UI completable by keyboard with **zero trap/blocked** findings. The 86 s
-run is inside the task's 90 s budget but close to it; the merged version should be re-measured on the
-Linux runner.
+run is inside the task's 90 s budget but close to it. **Dev's dogfood CI is currently red**: the run
+truncates at the 90 s bound once the golden traces are bundled. `a11y-audit` is fixing the task budget
+on `wp/dogfood-budget`; re-run the dogfood from `dev` after that merges.
 
 ## AT7 · deployed smoke — PASS
 
@@ -182,7 +186,8 @@ product bug, and the fix is in flight on `wp/a11y-showfix`.
   green. Re-run after `wp/a11y-showfix` merges.
 - `scripts/dogfood.mjs` is not on `dev` at this SHA (G-31 is still on `wp/wp11-dogfood`, no PR yet), so
   the dev clone cannot run it. The result above is from that branch at `44476a8`; re-run it from `dev`
-  once G-31 merges.
+  once G-31 merges. Separately, dev's dogfood CI is currently red: the run truncates at the 90 s bound
+  once the golden traces are bundled (`wp/dogfood-budget` is raising the task budget).
 - Timings are from a warm macOS machine; the Linux CI runner is the place to confirm the explorer's
   90 s budget and the golden job's 30-minute cap.
 - The local Node is v26.13.0; CI and the README target Node 22+. Nothing in the suite depends on a
