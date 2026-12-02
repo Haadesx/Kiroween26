@@ -58,7 +58,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-31 · deepseek · hades-ds-wp11-dogfood (pane a11y-audit) · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
 - [~] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
 - [~] G-35 · deepseek · hades-ds-wp6-ui-shell (trace+findings), maze part queued for wp10-polish · wp/wp6-ghosts · Invisible ghosts: nodes with `visibleFocus:false` shown faded in the maze + trace text + findings count (issue #50) — no contract change
-- [ ] G-36 · deepseek · queued (next free slot) · — · 'Possess the wisp': visitor's own real keyboard path over an embedded same-origin fixture, drawn live on the maze, labelled 'your path' not an audit (issue #49)
+- [~] G-36 · deepseek · hades-ds-wp1-fixtures · wp/wp-possess · 'Possess the wisp': visitor's own real keyboard path over an embedded same-origin fixture, drawn live on the maze, labelled 'your path' not an audit (issue #49)
 - [ ] G-37 · kiro · mate-kiro (teammate) · separate repo · Bonus: Kiro Crew App 'TabQuest Patrol' (issue #51)
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
 - [~] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter`
