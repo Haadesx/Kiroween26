@@ -99,3 +99,10 @@ export async function focusLog(page: Page): Promise<string[]> {
   if (result.kind !== 'log') throw new Error(`recorder: focusLog got '${result.kind}'`);
   return result.log;
 }
+
+/** Read the explorer's state inputs together, in the same document. */
+export async function explorationState(page: Page): Promise<Extract<PageResult, { kind: 'state' }>> {
+  const result = await page.evaluate<PageResult, PageCommand>(pageRuntime, { kind: 'state' });
+  if (result.kind !== 'state') throw new Error(`recorder: explorationState got '${result.kind}'`);
+  return result;
+}

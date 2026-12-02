@@ -183,6 +183,14 @@ const trapRegressionFiles = [
   'menu-skip.html',
   'dialog-to-page2.html',
   'page2.html',
+  'blur-start.html',
+  'blur-modal.html',
+  'showmodal-close.html',
+  'anchor-exit.html',
+  'spa-push.html',
+  'double-trap.html',
+  'double-trap2.html',
+  'escape-reveal.html',
   'trap.js',
 ];
 
@@ -308,6 +316,42 @@ describe('explore on a local trap fixture', () => {
     expect(trace.stats.truncated).toBe(false);
     expect(trace.findings.map(({ kind }) => kind)).toEqual(['blocked']);
     expect(trace.findings[0]?.explanation).toMatch(/arrow keys may be needed for the radio/i);
+  }, 120_000);
+
+  it.each(['blur-start', 'blur-modal'])('keeps distinct body origins and escapes %s', async (id) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(id, `${baseUrl}trap-regression/${id}.html`, id);
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
+    const blurDestinations = new Set(trace.edges
+      .filter(({ from, key, to }) => key === 'Escape' && !trace.nodes[from]?.focus.isBody && trace.nodes[to]?.focus.isBody)
+      .map(({ to }) => to));
+    expect(blurDestinations.size).toBe(2);
+    expect(trace.edges.some(({ from, key, to }) =>
+      blurDestinations.has(from) && key === 'Tab' && trace.nodes[to]?.focus.name === 'Buy',
+    )).toBe(true);
+    expect(trace.findings).toContainEqual(expect.objectContaining({ kind: 'completed' }));
+    if (id === 'blur-modal') {
+      expect(trace.findings).toContainEqual(expect.objectContaining({ kind: 'intentional-loop', container: 'Offer' }));
+    }
+  }, 120_000);
+
+  it.each([
+    ['showmodal-close', 'completed', 0],
+    ['anchor-exit', 'completed', 0],
+    ['spa-push', 'completed', 0],
+    ['double-trap', 'blocked', 2],
+    ['escape-reveal', 'completed', 1],
+  ] as const)('preserves the expected verdict on %s', async (id, expected, traps) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(id, `${baseUrl}trap-regression/${id}.html`, id);
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    expect(trace.findings.map(({ kind }) => kind)).toContain(expected);
+    expect(trace.findings.filter(({ kind }) => kind === 'trap')).toHaveLength(traps);
   }, 120_000);
 
   it.each([

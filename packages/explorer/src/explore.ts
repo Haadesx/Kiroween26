@@ -1,7 +1,7 @@
 // G-20 · two-level bounded keyboard explorer. Codex lane; no other agent writes this file.
 //
-// Level 1 (per macro state = DOM signature): walk Tab and Shift+Tab from the entry focus and
-// any subsequently discovered focus position where a direction hasn't been tested yet.
+// Level 1 (per macro state = DOM signature): walk Tab and Shift+Tab at entry and from new
+// positions reached by activation or Escape. A blur may retain the last control as a Tab origin.
 // Level 2: for every allowed Enter/Space/Escape probe, open a fresh BrowserContext, replay the
 // shortest path we already know to that node, validate that the replay lands on it, press the
 // key and enqueue unseen macro states in breadth-first order.
@@ -17,7 +17,7 @@
 import type { Browser, Page } from 'playwright';
 import { core } from '@tabquest/core';
 import type { DomSignature, Edge, Finding, Graph, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
-import { domSignature, pressKey, snapshotFocus, visibleText } from './recorder/index.js';
+import { explorationState, pressKey, snapshotFocus } from './recorder/index.js';
 import { ExplorationTimeout, withFreshPage } from './reset.js';
 
 type NodeEntry = Trace['nodes'][NodeId];
@@ -26,7 +26,7 @@ type Steps = Trace['steps'];
 interface MacroState {
   id: MacroId;
   depth: number;
-  selectors: Set<string>;
+  focusPositions: Set<string>;
   indexByFocus: Map<string, number>;
   nodeIds: NodeId[];
   probed: Set<NodeId>;
@@ -43,6 +43,7 @@ interface Observation {
   focus: NodeEntry['focus'];
   goal: boolean;
   key: string;
+  position: string;
   timeOrigin: number;
 }
 
@@ -60,6 +61,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   const edges: Edge[] = [];
   const edgesByKey = new Map<string, Edge>();
   const navigation = new Map<NodeId, Set<Key>>();
+  const queuedNavigation = new Set<NodeId>();
   const sameDocumentEdges = new Set<Edge>();
   const states = new Map<MacroId, MacroState>();
   const goalNodes = new Set<NodeId>();
@@ -89,7 +91,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const state: MacroState = {
       id,
       depth,
-      selectors: new Set(),
+      focusPositions: new Set(),
       indexByFocus: new Map(),
       nodeIds: [],
       probed: new Set(),
@@ -101,7 +103,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   function enqueue(item: Located): void {
     const state = states.get(item.macro);
-    if (!state || state.queued || state.probed.has(item.node)) return;
+    if (!state) return;
+    if (state.queued) {
+      if (!goalNodes.has(item.node)) queuedNavigation.add(item.node);
+      return;
+    }
+    if (state.probed.has(item.node)) return;
     state.queued = true;
     queue.push(item);
   }
@@ -141,13 +148,14 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   async function observe(page: Page, observedFocus?: NodeEntry['focus']): Promise<Observation> {
-    const signature = await domSignature(page);
     const focus = observedFocus ?? (await snapshotFocus(page));
     // The time origin distinguishes document navigations without entering the trace or node identity.
-    const [text, timeOrigin] = await Promise.all([visibleText(page), page.evaluate(() => performance.timeOrigin)]);
+    const { signature, text, timeOrigin, bodyOrigin } = await explorationState(page);
     const goal = core.evaluate(task.goal, { url: page.url(), visibleText: text, focus });
     // An inline update can satisfy the goal without moving focus or changing the DOM signature.
-    return { signature, focus, goal, key: JSON.stringify([focus.selector, goal]), timeOrigin };
+    const origin = focus.isBody ? bodyOrigin : null;
+    const position = JSON.stringify([focus.selector, origin]);
+    return { signature, focus, goal, position, key: JSON.stringify([focus.selector, origin, goal]), timeOrigin };
   }
 
   /**
@@ -156,7 +164,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
    * caller then discards the observation so no ghost node or edge enters the trace.
    */
   function locate(observation: Observation, depth: number, canAddMacro: boolean): Located | null {
-    const { signature, focus, goal, key } = observation;
+    const { signature, focus, goal, key, position } = observation;
     const id = core.stateHash(signature);
     if (!states.has(id) && (!canAddMacro || depth > bounds.maxDepth || macros.size >= bounds.maxMacroStates)) {
       truncated = true;
@@ -166,12 +174,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const state = ensureState(id, depth);
     let index = state.indexByFocus.get(key);
     if (index === undefined) {
-      if (!state.selectors.has(focus.selector) && state.selectors.size >= bounds.maxTabRing) {
+      if (!state.focusPositions.has(position) && state.focusPositions.size >= bounds.maxTabRing) {
         truncated = true;
         return null;
       }
       index = state.indexByFocus.size;
-      state.selectors.add(focus.selector);
+      state.focusPositions.add(position);
       state.indexByFocus.set(key, index);
     }
     const node = `${id}#${index}`;
@@ -289,17 +297,21 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     });
   }
 
+  async function walkNavigation(state: MacroState, entry: NodeId): Promise<void> {
+    await walkRing(state, entry);
+    if (!timedOut) await walkReverse(state, entry);
+  }
+
   async function probeMacro(state: MacroState): Promise<void> {
     const probeKeys = [...allowed].filter((key) => key === 'Enter' || key === 'Space' || key === 'Escape');
     const canAddMacro = state.depth < bounds.maxDepth;
     // A probe can discover another focus position in this macro. The array iterator visits it too.
     for (const source of state.nodeIds) {
       if (outOfTime()) return;
+      if (queuedNavigation.delete(source)) await walkNavigation(state, source);
+      if (timedOut) return;
       if (state.probed.has(source)) continue;
       state.probed.add(source);
-      await walkRing(state, source);
-      await walkReverse(state, source);
-      if (timedOut) return;
       if (probeKeys.length === 0) continue;
       const prefix = shortestTo(source);
       if (prefix === null) {
@@ -309,6 +321,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       // Each key gets its own context. Apply observations in task order so completion order cannot
       // affect node IDs, the macro queue or replay tie-breaking. Wait for every context to close.
       const results = await Promise.allSettled(probeKeys.map((key) => probeKey(source, prefix, key)));
+      const newEntries = new Set<NodeId>();
       for (const [index, result] of results.entries()) {
         if (result.status === 'rejected') {
           if (!(result.reason instanceof ExplorationTimeout)) throw result.reason;
@@ -323,9 +336,15 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         const after = locate(result.value.observation, state.depth + 1, canAddMacro);
         if (after === null) continue;
         addEdge(source, probeKeys[index]!, after.node, result.value.sameDocument);
-        if (after.macro !== state.id) enqueue(after);
+        if (after.macro !== state.id) {
+          enqueue(after);
+        } else if (!result.value.observation.goal && after.node !== source) {
+          const target = result.value.observation.focus;
+          if (target.isBody || nodes.get(source)?.focus.selector !== target.selector) newEntries.add(after.node);
+        }
       }
       if (timedOut) return;
+      for (const entry of newEntries) await walkNavigation(state, entry);
     }
   }
 
@@ -476,8 +495,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       const state = states.get(item.macro);
       if (!state) continue;
       state.queued = false;
-      await walkRing(state, item.node);
-      if (!timedOut) await walkReverse(state, item.node);
+      await walkNavigation(state, item.node);
       if (!timedOut) await probeMacro(state);
     }
   } catch (error) {
@@ -486,8 +504,6 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   const table = nodeTable();
-  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-  const macroTable = Object.fromEntries([...macros.entries()].sort(([a], [b]) => compare(a, b)));
   const graph = core.buildGraph(table, edges);
   const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) => {
     if (finding.kind === 'focus-lost') return sameDocumentFocusLoss(finding, graph);
@@ -505,6 +521,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     ms: performance.now() - startedAt,
     truncated,
   };
+  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
   return {
     schema: 'tabquest.trace/v1',
@@ -513,7 +530,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     engine: 'playwright',
     browser: `${browser.browserType().name()} ${browser.version()}`,
     nodes: Object.fromEntries([...nodes.entries()].sort(([a], [b]) => compare(a, b))),
-    macros: macroTable,
+    macros: Object.fromEntries([...macros.entries()].sort(([a], [b]) => compare(a, b))),
     edges: [...edges].sort((a, b) => compare(a.from, b.from) || compare(a.key, b.key) || compare(a.to, b.to)),
     steps,
     findings,

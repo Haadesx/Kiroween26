@@ -1,13 +1,14 @@
 import type { DomSignature, FocusSnapshot } from '@tabquest/core';
 
 export type PageCommand =
-  { kind: 'install' } | { kind: 'snapshot' } | { kind: 'signature' } | { kind: 'text' } | { kind: 'log' };
+  { kind: 'install' } | { kind: 'snapshot' } | { kind: 'signature' } | { kind: 'text' } | { kind: 'log' } | { kind: 'state' };
 
 export type PageResult =
   | { kind: 'install' }
   | { kind: 'snapshot'; focus: FocusSnapshot }
   | { kind: 'signature'; signature: DomSignature }
   | { kind: 'text'; text: string }
+  | { kind: 'state'; signature: DomSignature; text: string; timeOrigin: number; bodyOrigin: string | null }
   | { kind: 'log'; log: string[] };
 
 /**
@@ -17,6 +18,7 @@ export type PageResult =
 interface FocusLogWindow {
   __tq?: string[];
   __tqUnbind?: () => void;
+  __tqBodyOrigin?: string | null;
 }
 
 /** role+name index for one snapshot/signature, built on first use and then reused. */
@@ -335,16 +337,46 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     win.__tqUnbind?.();
     const store: string[] = [];
     win.__tq = store;
+    win.__tqBodyOrigin = null;
+    let lastFocused: Element | null = null;
+    let lastSelector = '';
     const onFocusIn = (event: FocusEvent): void => {
-      if (event.target instanceof Element) store.push(selectorFor(event.target));
+      if (!(event.target instanceof Element)) return;
+      lastFocused = event.target;
+      lastSelector = selectorFor(event.target);
+      store.push(lastSelector);
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!event.isTrusted) return;
+      const active = document.activeElement;
+      if (active === null || active === document.body || active === document.documentElement) return;
+      // A regular Tab boundary has no saved origin. Activation or Escape can blur a control,
+      // in which case Chromium resumes sequential navigation from that control.
+      if (event.key === 'Tab') win.__tqBodyOrigin = null;
+      else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+        win.__tqBodyOrigin = active === lastFocused ? lastSelector : selectorFor(active);
+      }
     };
     document.addEventListener('focusin', onFocusIn, true);
-    win.__tqUnbind = () => document.removeEventListener('focusin', onFocusIn, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    win.__tqUnbind = () => {
+      document.removeEventListener('focusin', onFocusIn, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
     return { kind: 'install' };
   }
   if (cmd.kind === 'snapshot') return { kind: 'snapshot', focus: snapshot() };
   if (cmd.kind === 'signature') return { kind: 'signature', signature: signature() };
   if (cmd.kind === 'text') return { kind: 'text', text: document.body ? document.body.innerText : '' };
+  if (cmd.kind === 'state') {
+    return {
+      kind: 'state',
+      signature: signature(),
+      text: document.body ? document.body.innerText : '',
+      timeOrigin: performance.timeOrigin,
+      bodyOrigin: (window as unknown as FocusLogWindow).__tqBodyOrigin ?? null,
+    };
+  }
   const log = (window as unknown as FocusLogWindow).__tq;
   return { kind: 'log', log: log ? [...log] : [] };
 }
