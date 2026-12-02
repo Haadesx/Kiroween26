@@ -1,7 +1,12 @@
 import type { DomSignature, FocusSnapshot } from '@tabquest/core';
 
 export type PageCommand =
-  { kind: 'install' } | { kind: 'snapshot' } | { kind: 'signature' } | { kind: 'text' } | { kind: 'log' } | { kind: 'state' };
+  | { kind: 'install'; logFocus: boolean }
+  | { kind: 'snapshot' }
+  | { kind: 'signature' }
+  | { kind: 'text' }
+  | { kind: 'log' }
+  | { kind: 'state' };
 
 export type PageResult =
   | { kind: 'install' }
@@ -357,7 +362,7 @@ export function pageRuntime(cmd: PageCommand): PageResult {
         win.__tqBodyOrigin = active === lastFocused ? lastSelector : selectorFor(active);
       }
     };
-    document.addEventListener('focusin', onFocusIn, true);
+    if (cmd.logFocus) document.addEventListener('focusin', onFocusIn, true);
     window.addEventListener('keydown', onKeyDown, true);
     win.__tqUnbind = () => {
       document.removeEventListener('focusin', onFocusIn, true);

@@ -22,7 +22,7 @@ import { ExplorationTimeout, withFreshPage } from './reset.js';
 
 type NodeEntry = Trace['nodes'][NodeId];
 type Steps = Trace['steps'];
-const MAX_PROBE_CONTEXTS = 8;
+const MAX_PROBE_CONTEXTS = 4;
 
 interface MacroState {
   id: MacroId;
