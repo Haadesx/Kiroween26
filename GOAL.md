@@ -47,23 +47,23 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green → #43 merged; index.ts exports the production core, stub removed, stub behaviour pinned as fixtures
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
-- [~] G-20 · codex · hades-codex (acceptance stand-in: hades-ds-explorer-at, wp/explorer-at) · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4 → #38 #53 #55 + core #58 merged; Codex integrated real-fixture run passed AT1–AT4
+- [x] G-20 · codex · hades-codex (acceptance stand-in: hades-ds-explorer-at, wp/explorer-at) · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4 → #38 #53 #55 + core #58 merged; Codex integrated real-fixture run passed AT1–AT4 → #38 #53 #55 #73 #76 #78 merged; CI golden run passed AT1–AT4 on real fixtures
 - [x] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5 → #47 + #52 merged (Codex APPROVE 2b5d3f3); AT5: cursed spec 4 failed, ?fixed=1 4 passed
 - [x] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces → #46 merged; maze renders sample trace, 20 tests (codex-review-pending)
-- [~] G-23 · codex · hades-ds-explorer-at (stand-in for hades-codex) · wp/explorer-at · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
-- [~] G-24 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
+- [x] G-23 · codex · hades-ds-explorer-at (stand-in for hades-codex) · wp/explorer-at · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs) → #68 + #80 merged; golden traces recorded by CI and committed (01e64a4); bundled by the web app
+- [x] G-24 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check → #63 merged: 4 hooks in .kiro/hooks/*.json (Kiro v1), validated by scripts/check-hooks.mjs
 
 ## P3 · Haunt + harden (target Thu 18:00 ET, FEATURE FREEZE) — tag `phase-3`
 - [x] G-30 · deepseek · hades-ds-wp10-polish (pane wp7-maze) · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode → #56 + #59 merged (Codex APPROVE ee2bef5); screenshots in docs/screenshots/
 - [~] G-31 · deepseek · hades-ds-wp11-dogfood (pane a11y-audit) · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
-- [~] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
+- [x] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded → #63 merged: .kiro/specs/cursed-checkout-trap-fix/{bugfix,design,tasks}.md
 - [x] G-35 · deepseek · hades-ds-wp6-ui-shell (trace+findings), maze part queued for wp10-polish · wp/wp6-ghosts · Invisible ghosts: nodes with `visibleFocus:false` shown faded in the maze + trace text + findings count (issue #50) — no contract change → #59 (maze ghosts), #60 (fixture), #64 (trace + findings) merged
 - [x] G-36 · deepseek · hades-ds-wp1-fixtures · wp/wp-possess · 'Possess the wisp': visitor's own real keyboard path over an embedded same-origin fixture, drawn live on the maze, labelled 'your path' not an audit (issue #49) → #61 merged (Codex APPROVE 906609c)
 - [~] G-37 · kiro · mate-kiro · separate repo · Bonus: Kiro Crew App 'TabQuest Patrol' (issue #51)
 - [~] G-38 · kiro · mate-kiro · kiro/backwards-wisp · New feature built end-to-end in Kiro spec mode: 'backwards wisp' — flag Tab steps where focus jumps visually backwards (WCAG 2.4.3 hint, from recorded `rect`s; UI-only, no contract change) — spec + tasks executed by Kiro + PBT
 - [~] G-39 · kiro · mate-kiro · kiro/live-run · Exercise wp/kiro-extras artifacts in a real Kiro session: hooks fire on save, `trap-hunter` agent run, Kiro executes `cursed-checkout-trap-fix` tasks; screen-record red→green; KIRO_LOG rows from real sessions only
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
-- [~] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter`
+- [x] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter` → #63 merged: .kiro/agents/trap-hunter.json
 
 ## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
 - [~] G-40 · claude · hades-claude-orch (draft by hades-ds-wp9-docs) · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure
