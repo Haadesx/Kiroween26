@@ -77,6 +77,17 @@ describe('trap verdicts use reachability', () => {
     expect(findings.map(({ kind }) => kind)).not.toContain('intentional-loop');
   });
 
+  it('does not report an intentional exit when blurring to body leaves an already visible goal unchanged', () => {
+    const nodes = { ...opening, ...offerRing, blurred: { macro: 'offer', focus: body } };
+    const findings = run(
+      nodes,
+      [...pageRing, openOffer, ...cycle, { from: 'email', key: 'Escape', to: 'blurred' }, tab('blurred', 'email')],
+      'start',
+      ['email', 'tips', 'blurred'],
+    );
+    expect(findings.map(({ kind }) => kind)).toEqual(['completed']);
+  });
+
   it('does not exempt a ring containing the initial focus', () => {
     expect(run(offerRing, cycle, 'email')).toContainEqual(
       expect.objectContaining({ kind: 'trap', container: 'Offer', replay: [] }),
