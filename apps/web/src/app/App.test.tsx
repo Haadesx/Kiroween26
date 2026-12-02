@@ -216,6 +216,8 @@ describe('export test', () => {
     fireEvent.click(button);
 
     expect(downloaded).toEqual(['cursed-checkout.spec.ts']);
+    // A download changes nothing in the DOM, so the status line is what a dogfood goal can see.
+    expect(screen.getByTestId('export-status').textContent).toBe('Exported cursed-checkout.spec.ts.');
     const blob = createObjectURL.mock.calls[0]?.[0];
     expect(blob).toBeInstanceOf(Blob);
     expect(blob?.type).toContain('typescript');
