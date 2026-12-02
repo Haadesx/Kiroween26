@@ -12,13 +12,25 @@ export interface SyntheticFocus {
   visibleFocus?: boolean;
   isBody?: boolean;
   inDialog?: string | null;
+  /** Macro (DOM state) name, so a test can model a navigation into a different URL. */
+  macro?: string;
+  /** URL recorded for that macro. */
+  url?: string;
 }
 
 export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Trace {
   const nodes: Trace['nodes'] = {};
+  const macros: Trace['macros'] = {};
   focuses.forEach((focus, index) => {
+    const macro = focus.macro ?? 'synthetic';
+    macros[macro] ??= {
+      url: focus.url ?? '/cursed-checkout/',
+      openDialogs: [],
+      expanded: [],
+      focusableHash: 'deadbeef',
+    };
     nodes[`synthetic#${index}`] = {
-      macro: 'synthetic',
+      macro,
       focus: {
         selector: `#node-${index}`,
         role: focus.role === undefined ? 'button' : focus.role,
@@ -57,7 +69,7 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Tra
     engine: 'playwright',
     browser: 'synthetic',
     nodes,
-    macros: { synthetic: { url: '/cursed-checkout/', openDialogs: [], expanded: [], focusableHash: 'deadbeef' } },
+    macros,
     edges: [],
     steps,
     findings: [],
