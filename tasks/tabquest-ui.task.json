@@ -1,15 +1,16 @@
 {
   "id": "tabquest-ui",
-  "title": "TabQuest UI: reach the Export test control",
+  "title": "TabQuest UI: reach and activate the Export test control",
   "startUrl": "/",
   "goal": {
-    "type": "focused",
-    "role": "button",
-    "name": "Export test"
+    "type": "textVisible",
+    "text": "Exported cursed-checkout.spec.ts."
   },
   "keys": [
     "Tab",
-    "Shift+Tab"
+    "Shift+Tab",
+    "Space",
+    "Escape"
   ],
   "bounds": {
     "maxMacroStates": 40,
