@@ -1,0 +1,13 @@
+<!doctype html><title>onload</title>
+<script src="trap.js"></script>
+<main>
+  <button id="buy" onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<div id="m" role="dialog" aria-modal="true" aria-label="Newsletter">
+  <input aria-label="Email" /><button>Subscribe</button><span>×</span>
+</div>
+<script>
+  wrapTab(document.getElementById('m'));
+  document.querySelector('#m input').focus();
+</script>

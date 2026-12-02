@@ -8,4 +8,4 @@ import { shortestReplay } from './replayPlan.js';
 
 // Plain object, no class, no module state, no cache: core is a pure function of its inputs.
 // `index.ts` points at this in G-16; the name keeps the spec's wording.
-export const kiroCore: CoreApi = { stateHash, buildGraph, scc, classify, evaluate, shortestReplay };
+export const kiroCore = { stateHash, buildGraph, scc, classify, evaluate, shortestReplay } satisfies CoreApi;

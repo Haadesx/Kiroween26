@@ -11,8 +11,7 @@ export interface ScenarioExpectation {
   evaluation: boolean;
 }
 
-// Captured from the stub core before its removal in G-16. The production core must reproduce every
-// field for the same input; this is the fixture that outlives stub.ts.
+// Captured from the stub core before its removal in G-16. Graph and replay baselines remain pinned; verdicts reflect the current trap definition.
 export const expectedScenarios: ScenarioExpectation[] =
 [
   {
@@ -93,7 +92,7 @@ export const expectedScenarios: ScenarioExpectation[] =
           "Tab",
           "Enter"
         ],
-        "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves."
+        "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button). The tested keys offer no route to page-level focus or the goal."
       },
       {
         "kind": "blocked",
@@ -102,7 +101,7 @@ export const expectedScenarios: ScenarioExpectation[] =
         ],
         "container": null,
         "replay": [],
-        "explanation": "The goal was never reached in 4 reachable focus positions; the target is likely not keyboard-focusable."
+        "explanation": "The goal was never reached with the tested keys (4 reachable focus positions)."
       }
     ],
     "replay": [
@@ -224,7 +223,7 @@ export const expectedScenarios: ScenarioExpectation[] =
         ],
         "container": null,
         "replay": [],
-        "explanation": "The goal was never reached in 4 reachable focus positions; the target is likely not keyboard-focusable."
+        "explanation": "The goal was never reached with the tested keys (4 reachable focus positions)."
       }
     ],
     "replay": [
@@ -353,7 +352,7 @@ export const expectedScenarios: ScenarioExpectation[] =
     "evaluation": true
   },
   {
-    "scenario": "observed Escape to a dead-end macro is intentional",
+    "scenario": "observed Escape to a dead-end focus does not prove recovery",
     "hash": "9a0aa216",
     "graphNodes": [
       "a",
@@ -429,7 +428,7 @@ export const expectedScenarios: ScenarioExpectation[] =
     ],
     "findings": [
       {
-        "kind": "intentional-loop",
+        "kind": "trap",
         "nodes": [
           "d1",
           "d2"
@@ -439,7 +438,7 @@ export const expectedScenarios: ScenarioExpectation[] =
           "Tab",
           "Enter"
         ],
-        "explanation": "Focus loops inside dialog 'Coven', but Escape on 'Email' textbox leaves it — a focus loop isn't a trap if you can leave."
+        "explanation": "Keyboard trap in dialog 'Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button). The tested keys offer no route to page-level focus or the goal."
       },
       {
         "kind": "blocked",
@@ -448,7 +447,7 @@ export const expectedScenarios: ScenarioExpectation[] =
         ],
         "container": null,
         "replay": [],
-        "explanation": "The goal was never reached in 5 reachable focus positions; the target is likely not keyboard-focusable."
+        "explanation": "The goal was never reached with the tested keys (5 reachable focus positions)."
       }
     ],
     "replay": [
@@ -598,7 +597,7 @@ export const expectedScenarios: ScenarioExpectation[] =
         ],
         "container": null,
         "replay": [],
-        "explanation": "The goal was never reached in 5 reachable focus positions; the target is likely not keyboard-focusable."
+        "explanation": "The goal was never reached with the tested keys (5 reachable focus positions)."
       }
     ],
     "replay": [

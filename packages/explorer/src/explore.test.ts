@@ -164,6 +164,19 @@ const ONE_WAY_FIXTURE = `<!doctype html>
   </body>
 </html>`;
 
+const trapRegressionFiles = [
+  'shop.html',
+  'terms.html',
+  'spa-view.html',
+  'link-exit.html',
+  'toggle-trap.html',
+  'blur-escape.html',
+  'onload-modal.html',
+  'banner-first.html',
+  'radio.html',
+  'trap.js',
+];
+
 describe('writeTrace', () => {
   it('creates parent directories and writes JSON with a trailing newline', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tabquest-explorer-'));
@@ -187,9 +200,20 @@ describe('explore on a local trap fixture', () => {
   let stalledRouteVisits = 0;
 
   beforeAll(async () => {
+    const regressionFiles = new Map<string, Buffer>(await Promise.all(trapRegressionFiles.map(async (file) => [
+      `/trap-regression/${file}`,
+      await readFile(new URL(`../test/fixtures/trap-soundness/${file}`, import.meta.url)),
+    ] as const)));
     server = createServer((request, response) => {
       if (request.url === '/favicon.ico') {
         response.writeHead(204).end();
+        return;
+      }
+      const path = request.url?.split('?')[0] ?? '';
+      const fixture = regressionFiles.get(path);
+      if (fixture) {
+        const type = path.endsWith('.js') ? 'text/javascript' : 'text/html';
+        response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(fixture);
         return;
       }
       if (request.url === '/stall-on-reset' && ++stalledRouteVisits > 1) return;
@@ -220,6 +244,62 @@ describe('explore on a local trap fixture', () => {
       await new Promise<void>((resolve, reject) => running.close((error) => (error ? reject(error) : resolve())));
     }
   });
+
+  it.each([
+    ['shop', '/trap-regression/terms.html'],
+    ['spa-view', '/trap-regression/spa-view.html'],
+  ])('does not trap the ordinary page-level ring reached from %s', async (page, destination) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(page, `${baseUrl}trap-regression/${page}.html`, page);
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    expect(trace.findings.map(({ kind }) => kind)).toContain('completed');
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
+    const viewedPage = Object.entries(trace.macros).find(([id, macro]) =>
+      macro.url === destination &&
+      Object.values(trace.nodes).some(({ macro: nodeMacro, focus }) => nodeMacro === id && focus.name === 'Print'),
+    );
+    expect(viewedPage).toBeDefined();
+    expect(viewedPage?.[1].openDialogs).toEqual([]);
+  }, 120_000);
+
+  it.each([
+    ['toggle-trap', 'Offer'],
+    ['blur-escape', 'Offer'],
+    ['onload-modal', 'Newsletter'],
+    ['banner-first', null],
+  ])('finds the real trap in %s', async (page, container) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(page, `${baseUrl}trap-regression/${page}.html`, page);
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    const traps = trace.findings.filter(({ kind }) => kind === 'trap');
+    expect(traps).toEqual([expect.objectContaining({ container })]);
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('intentional-loop');
+    if (page === 'onload-modal') expect(traps[0]?.replay).toEqual([]);
+  }, 120_000);
+
+  it('keeps a link to a different page state as an intentional dialog exit', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('link-exit', `${baseUrl}trap-regression/link-exit.html`, 'Offer with a link to leave');
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
+    expect(trace.findings).toContainEqual(expect.objectContaining({ kind: 'intentional-loop', container: 'Offer' }));
+  }, 120_000);
+
+  it('reports the arrow-key limit when the goal depends on a radio group', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('radio', `${baseUrl}trap-regression/radio.html`, 'Choose express shipping');
+    task.goal = { type: 'textVisible', text: 'Express chosen' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    expect(trace.findings.map(({ kind }) => kind)).toEqual(['blocked']);
+    expect(trace.findings[0]?.explanation).toMatch(/arrow keys may be needed for the radio/i);
+  }, 120_000);
 
   it('observes the swallow-Escape dialog as a trap, with every edge backed by real nodes', async () => {
     if (!browser) throw new Error('browser did not start');

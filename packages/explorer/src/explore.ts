@@ -476,8 +476,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   const table = nodeTable();
+  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  const macroTable = Object.fromEntries([...macros.entries()].sort(([a], [b]) => compare(a, b)));
   const graph = core.buildGraph(table, edges);
-  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) => {
+  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated, macroTable).flatMap((finding) => {
     if (finding.kind === 'focus-lost') return sameDocumentFocusLoss(finding, graph);
     // The top-level recorder cannot distinguish any two focus positions inside the same iframe.
     if (finding.kind === 'trap' && finding.nodes.every((node) => table[node]?.focus.tag === 'iframe')) return [];
@@ -494,7 +496,6 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     truncated,
   };
 
-  const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   return {
     schema: 'tabquest.trace/v1',
     task,
@@ -502,7 +503,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     engine: 'playwright',
     browser: `${browser.browserType().name()} ${browser.version()}`,
     nodes: Object.fromEntries([...nodes.entries()].sort(([a], [b]) => compare(a, b))),
-    macros: Object.fromEntries([...macros.entries()].sort(([a], [b]) => compare(a, b))),
+    macros: macroTable,
     edges: [...edges].sort((a, b) => compare(a.from, b.from) || compare(a.key, b.key) || compare(a.to, b.to)),
     steps,
     findings,

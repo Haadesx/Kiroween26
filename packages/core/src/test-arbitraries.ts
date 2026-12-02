@@ -150,14 +150,14 @@ export const trapRingArb: fc.Arbitrary<RingCase> = fc
     };
     const edges: Edge[] = [
       { from: 'start', key: 'Tab', to: 'outer' },
-      { from: 'outer', key: 'Tab', to: 'outer' },
+      { from: 'outer', key: 'Tab', to: 'start' },
       { from: 'outer', key: 'Enter', to: 't0' },
     ];
     const ring: NodeId[] = [];
     for (let i = 0; i < ringSize; i++) {
       const id = `t${i}`;
       ring.push(id);
-      nodes[id] = { macro: 'm', focus: focus(id, dialog, 'textbox') };
+      nodes[id] = { macro: 'modal', focus: focus(id, dialog, 'textbox') };
     }
     ring.forEach((id, i) => {
       edges.push({ from: id, key: 'Tab', to: ring[(i + 1) % ring.length]! });
@@ -179,7 +179,7 @@ export const escapableRingArb: fc.Arbitrary<RingCase> = fc
     };
     const edges: Edge[] = [
       { from: 'start', key: 'Tab', to: 'outer' },
-      { from: 'outer', key: 'Tab', to: 'outer' },
+      { from: 'outer', key: 'Tab', to: 'start' },
       { from: 'outer', key: 'Enter', to: 'r0' },
     ];
 
@@ -187,10 +187,10 @@ export const escapableRingArb: fc.Arbitrary<RingCase> = fc
     for (let i = 0; i < ringSize; i++) {
       const id = `r${i}`;
       ring.push(id);
-      nodes[id] = { macro: 'm', focus: focus(id, dialog, i === 0 ? 'textbox' : 'button') };
+      nodes[id] = { macro: 'modal', focus: focus(id, dialog, i === 0 ? 'textbox' : 'button') };
     }
     if (includeBody) {
-      nodes.ringBody = { macro: 'm', focus: bodyFocus };
+      nodes.ringBody = { macro: 'modal', focus: bodyFocus };
       ring.push('ringBody');
     }
 
@@ -198,7 +198,7 @@ export const escapableRingArb: fc.Arbitrary<RingCase> = fc
       const next = ring[(i + 1) % ring.length]!;
       edges.push({ from: id, key: 'Tab', to: next });
     });
-    edges.push({ from: 'r0', key: 'Escape', to: 'exit' });
+    edges.push({ from: 'r0', key: 'Escape', to: 'exit' }, { from: 'exit', key: 'Tab', to: 'start' });
 
     return { nodes, edges, start: 'start', ring, dialog, hasBody: includeBody, goalNodes: new Set<NodeId>() };
   });
