@@ -281,14 +281,18 @@ their own work.
    a reachable control outside every dialog), and SHALL report it as an `intentional-loop` if and only
    if it is not a `trap` and the edge is a qualifying exit (`Escape`, or `Enter`/`Space` from a
    `button` or `link`). A qualifying exit into a dead end or into a `<body>` vertex whose only route
-   leads back into the ring SHALL NOT save the ring (GOAL.md trap Decision, #108).
+   leads back into the ring SHALL NOT save the ring (GOAL.md trap Decision, #108). WHEN the ring
+   recovers only through a non-qualifying edge and its qualifying exit can recover only by
+   re-entering the ring, THEN the system SHALL return neither a `trap` nor an `intentional-loop`
+   for it.
 4. IF `truncated` is `true`, THEN the system SHALL NOT return a `trap` for any graph.
 5. WHEN `classify` returns a `trap`, THEN an independent walk of its `replay` from `start` SHALL end
    inside the trap's nodes, and no path of any key from them SHALL reach a recovery position. The
    ring containing `start`, the ring the first `Tab` lands in and a bare `<body>` landing SHALL give
    no exemption. Conversely, WHEN a reachable `Tab`/`Shift+Tab` ring with an internal `Tab` edge and
    at least one non-`<body>` control has no such path and the trace is not truncated, THEN
-   `classify` SHALL return a `trap` with exactly that ring's nodes.
+   `classify` SHALL return a `trap` with exactly that ring's nodes, and the set of reported `trap`
+   node sets SHALL equal the set of such rings (no trap on an acyclic control or a recoverable ring).
 6. WHEN `shortestReplay` is called, THEN it SHALL return `null` if and only if the target is
    unreachable, and otherwise a replay whose length equals the breadth-first distance.
 7. WHEN `stateHash` receives signatures that differ only in property insertion order, THEN it SHALL

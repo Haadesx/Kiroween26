@@ -202,6 +202,60 @@ describe('Property 12 - recovery decides the trap, a qualifying exit only labels
       run,
     );
   });
+
+  // Re-entry case (Codex, #115 @ fde226d): the qualifying exit only blurs, and the blurred body's Tab
+  // re-enters the ring. A different, non-qualifying edge (Enter on a textbox) is the real way out.
+  // The ring recovers, so no trap, but the named exit only recovers by going back through the ring,
+  // so no intentional-loop either.
+  const reentryArb = fc
+    .record({
+      dialog: fc.constantFrom('A', 'B'),
+      size: fc.integer({ min: 2, max: 5 }),
+      exitAt: fc.nat({ max: 4 }),
+      exit: fc.constantFrom<[Key, string]>(
+        ['Escape', 'textbox'],
+        ['Escape', 'button'],
+        ['Enter', 'button'],
+        ['Space', 'link'],
+      ),
+    })
+    .map((p) => {
+      const ring: NodeId[] = Array.from({ length: p.size }, (_, i) => `r${i}`);
+      const exitIdx = p.exitAt % p.size;
+      const otherIdx = (exitIdx + 1) % p.size; // size >= 2, so a different ring node
+      const nodes: Trace['nodes'] = {
+        start: { macro: 'm', focus: bodyFocus },
+        outer: { macro: 'm', focus: focus('outer') },
+        blurred: { macro: 'm', focus: bodyFocus },
+      };
+      ring.forEach((id, i) => {
+        nodes[id] = { macro: 'm', focus: focus(id, p.dialog, i === exitIdx ? p.exit[1] : 'textbox') };
+      });
+      const edges: Edge[] = [
+        { from: 'start', key: 'Tab', to: 'outer' },
+        { from: 'outer', key: 'Tab', to: 'start' }, // observed page-level boundary
+        { from: 'outer', key: 'Space', to: 'r0' },
+        ...ring.map((id, i): Edge => ({ from: id, key: 'Tab', to: ring[(i + 1) % ring.length]! })),
+        { from: ring[exitIdx]!, key: p.exit[0], to: 'blurred' },
+        { from: 'blurred', key: 'Tab', to: 'r0' },
+        { from: ring[otherIdx]!, key: 'Enter', to: 'outer' }, // non-qualifying: Enter on a textbox
+      ];
+      return { nodes, edges };
+    });
+
+  it(`a qualifying exit that recovers only by re-entering the ring labels nothing (${NUM_RUNS} runs)`, () => {
+    fc.assert(
+      fc.property(reentryArb, (c) => {
+        const kinds = core
+          .classify(core.buildGraph(c.nodes, c.edges), 'start', new Set(), c.nodes, false)
+          .filter((f) => f.nodes.includes('r0'))
+          .map((f) => f.kind);
+        expect(kinds).not.toContain('trap');
+        expect(kinds).not.toContain('intentional-loop');
+      }),
+      run,
+    );
+  });
 });
 
 describe('Property 13 - truncation never yields a trap', () => {
@@ -271,6 +325,8 @@ describe('Property 14 - traps are exactly the reachable rings with no route to r
         const tabEdges = c.edges.filter((e) => isTabKey(e.key));
         const fromStart = reachable(c.edges, c.start);
         const reported = new Set(found.map((f) => JSON.stringify([...f.nodes].sort())));
+        expect(reported.size).toBe(found.length); // no ring reported twice
+        const expectedTraps = new Set<string>();
         const done = new Set<NodeId>();
         for (const n of fromStart) {
           if (done.has(n)) continue;
@@ -279,8 +335,11 @@ describe('Property 14 - traps are exactly the reachable rings with no route to r
           const inRing = new Set(ring);
           const hasCycle = tabEdges.some((e) => inRing.has(e.from) && inRing.has(e.to));
           const hasControl = ring.some((m) => !c.nodes[m]?.focus.isBody);
-          if (hasCycle && hasControl && !recovers(n)) expect(reported.has(JSON.stringify(ring))).toBe(true);
+          if (hasCycle && hasControl && !recovers(n)) expectedTraps.add(JSON.stringify(ring));
         }
+        // Both directions (Codex, #115 @ fde226d): a trap on an acyclic control or a recoverable
+        // ring must fail here, not only a missing trap.
+        expect([...reported].sort()).toEqual([...expectedTraps].sort());
       }),
       run,
     );

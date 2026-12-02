@@ -195,7 +195,11 @@ ring: `classify` returns a `trap` for the ring, with `container` equal to the di
 the target cannot reach a recovery position (dead end, blur-back), and an `intentional-loop` exactly
 when the target can recover and the exit qualifies. Controls: the shared escapable-ring generator
 gives an `intentional-loop` and no `trap`; a qualifying exit from a `button` into a dead end no
-longer saves an otherwise exit-less ring (the rule this property asserted before #108).
+longer saves an otherwise exit-less ring (the rule this property asserted before #108). Re-entry
+case: a dialog ring whose qualifying exit lands on a `<body>` vertex whose only `Tab` leads back into
+the ring, plus a separate `Enter` from a `textbox` in the ring to an out-of-modal control with an
+observed Tab boundary, gives neither a `trap` (the ring recovers) nor an `intentional-loop` (the named
+exit only recovers by re-entering the ring and taking the other edge).
 
 **Property 13 - Truncation never yields a trap, even on trap-shaped graphs (AT8).** For all random
 graphs and all goal sets, and for all exit-less dialog rings, `classify(..., truncated = true)`
@@ -211,7 +215,9 @@ node of `f.nodes` reaches a recovery position by any key, and every non-body nod
 `f.container` when it is not `null`. There is no exemption for `start`, the first `Tab` or the
 initial ring. *Completeness:* every reachable Tab/Shift+Tab ring (found by brute-force mutual
 reachability) with an internal `Tab` edge and a non-body control, from which no key reaches a
-recovery position, is a reported `trap` with exactly those nodes. The generator must produce at
+recovery position, is a reported `trap` with exactly those nodes. *Equality:* the set of reported
+`trap` node sets equals the set of those rings, compared in both directions, so a trap on an acyclic
+control or on a recoverable ring fails the property. The generator must produce at
 least one trap overall, so the property cannot pass vacuously.
 
 **Property 15 - `shortestReplay` is minimal and exact (AT8).** For all random graphs and node pairs
