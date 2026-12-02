@@ -102,6 +102,24 @@ function findCloseControl(finding: Finding, trace: Trace): { role: string; name:
   return null;
 }
 
+/**
+ * The page-level control that opened the trapped dialog, as a selector the trace recorded.
+ * Deterministic: of the Enter/Space edges pointing into the container, the lowest NodeId wins.
+ */
+function openerSelector(finding: Finding, trace: Trace): string | null {
+  const inside = new Set(finding.nodes);
+  const candidates: { from: string; selector: string }[] = [];
+  for (const edge of trace.edges) {
+    if (edge.key !== 'Enter' && edge.key !== 'Space') continue;
+    if (!inside.has(edge.to)) continue;
+    const opener = trace.nodes[edge.from];
+    if (opener === undefined || opener.focus.isBody || opener.focus.inDialog !== null) continue;
+    candidates.push({ from: edge.from, selector: opener.focus.selector });
+  }
+  candidates.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  return candidates[0]?.selector ?? null;
+}
+
 /** The shortest completed replay, or null when the goal was never reached. */
 function completedReplay(trace: Trace): Key[] | null {
   let best: Key[] | null = null;
@@ -179,8 +197,6 @@ function assertionLines(predicate: Predicate, helpers: Set<HelperName>, indent: 
 interface GeneratedTest {
   title: string;
   body: string[];
-  /** The page cannot reach this goal yet, so a failure is the expected outcome. */
-  expectedFailure?: boolean;
   /** Comment lines printed above the test, for the person reading the generated file. */
   note?: string[];
 }
@@ -190,7 +206,7 @@ function indentLines(lines: string[], indent: string): string[] {
 }
 
 function renderTest(testCase: GeneratedTest): string {
-  const call = testCase.expectedFailure ? `test.fail(${js(testCase.title)}` : `test(${js(testCase.title)}`;
+  const call = `test(${js(testCase.title)}`;
   const note = (testCase.note ?? []).map((line) => `// ${line}`);
   return [...note, `${call}, async ({ page }) => {`, ...indentLines(testCase.body, '  '), '});'].join('\n');
 }
@@ -210,11 +226,15 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
     `await replayKeys(page, ${keysLiteral(finding.replay)});`,
     `await expect(${dialog}).toBeVisible();`,
   ];
+  // The docs promise the close control restores focus to the opener; assert that too, because
+  // "focus left the dialog" is also true when focus is lost to <body>.
+  const opener = openerSelector(finding, trace);
+  const restoreFocus = opener === null ? [] : [`await expect(page.locator(${quote(opener)})).toBeFocused();`];
 
   const tests: GeneratedTest[] = [
     {
       title: `trap: dialog ${container === null ? '(unnamed)' : quote(container)} can be left with Escape`,
-      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`],
+      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`, ...restoreFocus],
     },
   ];
 
@@ -228,13 +248,20 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
         `await tabToControl(page, ${quote(closeControl.role)}, ${quote(closeControl.name)}, ${CLOSE_CONTROL_TAB_LIMIT});`,
         `await page.keyboard.press('Enter');`,
         `await ${leftCall}`,
+        ...restoreFocus,
       ],
     });
   }
   return tests;
 }
 
-/** The goal test: reach the goal with the recorded keyboard path (or record that it is unreachable). */
+/**
+ * The goal test: reach the goal with the recorded keyboard path and assert the predicate.
+ *
+ * A trace with no `completed` finding has no route to replay, so the test loads the task and asserts
+ * the predicate anyway — and fails. That is deliberate: `test.fail()` here would report a broken page
+ * as passing, and an accessible route added later would never be exercised.
+ */
 function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>): GeneratedTest {
   const lines = [`await page.goto(TASK_URL);`];
   if (replay !== null && replay.length > 0) {
@@ -247,11 +274,9 @@ function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>
     body: lines,
     ...(replay === null
       ? {
-          expectedFailure: true,
           note: [
-            'The trace found no keyboard path to this goal, so the goal is recorded as an expected',
-            'failure: red on this page and green as soon as a keyboard route to the goal exists.',
-            'Delete `.fail` once that route is in the trace.',
+            'No trace found a keyboard route to this goal, so there is no path to replay: the test',
+            'loads the task and asserts the goal, and stays red until such a route exists.',
           ],
         }
       : {}),

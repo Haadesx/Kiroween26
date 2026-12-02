@@ -95,9 +95,18 @@ describe('generateSpec', () => {
     expect(spec).toContain(`await page.keyboard.press('Enter');`);
   });
 
-  it('marks the goal test as an expected failure when the trace never completed', async () => {
+  it('keeps the goal test a real failure when the trace never completed', async () => {
     const spec = generateSpec(await readSample());
-    expect(spec).toContain(`test.fail("goal: text 'Order placed' is visible"`);
+    // test.fail() would report a broken page as passing (PR #47 review, P1).
+    expect(spec).not.toContain('test.fail');
+    expect(spec).toContain(`test("goal: text 'Order placed' is visible"`);
+    expect(spec).toContain('// No trace found a keyboard route to this goal');
+  });
+
+  it('asserts that the close control restores focus to the opener', async () => {
+    const spec = generateSpec(await readSample());
+    // #checkout opens the promo dialog in the sample trace, so Escape must hand focus back to it.
+    expect(spec).toContain(`await expect(page.locator('#checkout')).toBeFocused();`);
   });
 
   it('asserts the recorded keyboard path for a completed finding', async () => {
@@ -105,7 +114,7 @@ describe('generateSpec', () => {
       it.findings = [completedFinding(['Tab', 'Shift+Tab', 'Enter', 'Tab'])];
     });
     const spec = generateSpec(trace);
-    expect(spec).not.toContain('test.fail');
+    expect(spec).not.toContain('No trace found a keyboard route');
     expect(spec).toContain(`test("goal: text 'Order placed' is visible"`);
     expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter', 'Tab']);`);
     expect(spec).toContain(`await expect(page.getByText('Order placed')).toBeVisible();`);
