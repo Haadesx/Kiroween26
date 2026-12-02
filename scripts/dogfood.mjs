@@ -17,7 +17,9 @@ const VITE = resolve(ROOT, 'node_modules/.bin/vite');
 const PORT = 4275;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const TASK = 'tasks/tabquest-ui.task.json';
-const OUT = 'traces/dogfood/tabquest-ui.trace.json';
+// The cleanup checker overrides OUT with a temp path so its EISDIR fixture never
+// touches the real trace output.
+const OUT = process.env.TABQUEST_DOGFOOD_OUT ?? 'traces/dogfood/tabquest-ui.trace.json';
 const SERVER_TIMEOUT_MS = 30_000;
 // The budget is per task: the task's timeoutMs bounds the exploration, and the
 // wall clock additionally covers the site build and server startup. A hung
