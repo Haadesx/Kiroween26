@@ -47,18 +47,18 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
-- [~] G-20 · codex · hades-codex · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
+- [~] G-20 · codex · hades-codex (acceptance stand-in: hades-ds-explorer-at, wp/explorer-at) · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
 - [~] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
 - [x] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces → #46 merged; maze renders sample trace, 20 tests (codex-review-pending)
-- [ ] G-23 · codex · hades-codex · codex/golden-ci · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
-- [ ] G-24 · kiro · — (open: any agent; queued for hades-*) · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
+- [~] G-23 · codex · hades-ds-explorer-at (stand-in for hades-codex) · wp/explorer-at · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
+- [~] G-24 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
 
 ## P3 · Haunt + harden (target Thu 18:00 ET, FEATURE FREEZE) — tag `phase-3`
 - [ ] G-30 · deepseek · wp10-polish · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode
 - [ ] G-31 · deepseek · wp11-dogfood · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
-- [ ] G-32 · kiro · — (open: any agent; queued for hades-*) · kiro/bugfix · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
+- [~] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
-- [ ] G-34 · kiro · — (open: any agent; queued for hades-*) · kiro/agent · (optional ≤60 min) custom agent `trap-hunter`
+- [~] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter`
 
 ## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
 - [ ] G-40 · claude · — · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure
