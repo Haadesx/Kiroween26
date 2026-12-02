@@ -45,6 +45,14 @@ export function PossessPanel({ taskId = 'cursed-checkout' }: { taskId?: TaskId }
   const summaryRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
 
+  // Switching tasks swaps the embedded fixture and the copy, so the trail captured in the previous
+  // shop must not survive it: a path or a "stuck in …" status from another page would be a lie.
+  useEffect(() => {
+    setPath(EMPTY_PATH);
+    setArmed(false);
+    armedRef.current = false;
+  }, [taskId]);
+
   const record = useCallback((event: FocusEvent) => {
     const target = event.target as Element | null;
     // nodeType, not instanceof: the node belongs to the iframe's realm.

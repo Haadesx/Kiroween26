@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { gotoApp, keyboardActivate, summonPause } from './helpers';
+import { seriousViolations } from './feature-helpers';
+import { currentStepNumber, gotoApp, keyboardActivate, summonPause } from './helpers';
 
 test('judge first 10s: the verdict strip is derived and the tour is open', async ({ page }) => {
   await gotoApp(page);
 
   const headline = page.getByTestId('judge-headline');
   await expect(headline).toBeVisible();
-  await expect(headline).toContainText('This checkout: axe ✓ 0 violations');
+  // Scoped to what the fixture gate actually checks, not "zero violations of everything".
+  await expect(headline).toContainText('axe ✓ 0 serious/critical WCAG A/AA violations');
   await expect(headline).toContainText("can't place an order");
   // Derived from the golden cursed trap replay, not typed in by hand.
   await expect(headline).toContainText('stuck after 2 keys');
@@ -42,6 +44,7 @@ test('judge first 10s: Show fix adds the green completed headline next to the st
 
   const headline = page.getByTestId('judge-headline');
   await expect(headline).toContainText('stuck after 2 keys');
+  await expect(headline).toContainText("Keyboard user ✗ can't place an order");
   await expect(page.getByTestId('judge-headline-fixed')).toContainText('Task completed in 7 keys');
 });
 
@@ -75,4 +78,33 @@ test('judge first 10s: the paused state still answers the keyboard', async ({ pa
   await expect(toggle).toHaveText(/^(Summon|Pause)$/);
   await keyboardActivate(page, toggle);
   await expect(toggle).toHaveText(/^(Summon|Pause)$/);
+});
+
+test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe clean in motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await gotoApp(page);
+
+  // Tab order is unchanged by the autoplay: the skip link is still the first stop.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: /skip to main/i })).toBeFocused();
+
+  // The timer advances the cursor without ever calling focus(), so a focused control keeps focus.
+  const toggle = summonPause(page);
+  await toggle.focus();
+  await expect(toggle).toHaveText(/Pause/);
+  await page.waitForTimeout(2200); // at least two ticks of the 900 ms clock
+  await expect(toggle).toBeFocused();
+
+  // Pause stops it: the cursor must not move afterwards.
+  await page.keyboard.press(' ');
+  await expect(toggle).toHaveText(/Summon/);
+  const frozen = await currentStepNumber(page);
+  await page.waitForTimeout(1500);
+  expect(await currentStepNumber(page)).toBe(frozen);
+
+  const violations = await seriousViolations(page);
+  expect(
+    violations,
+    `Serious/critical axe violations while the replay is in motion:\n${violations.join('\n')}`,
+  ).toEqual([]);
 });

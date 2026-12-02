@@ -13,6 +13,7 @@ describe('JudgeHeadline', () => {
     render(<JudgeHeadline cursed={CURSED} fixed={FIXED} showingFixed={false} />);
 
     const text = screen.getByTestId('judge-headline').textContent ?? '';
+    expect(text).toContain('0 serious/critical WCAG A/AA violations');
     expect(text).toContain("Keyboard user ✗ can't place an order");
     expect(text).toContain('stuck after 2 keys');
     expect(screen.queryByTestId('judge-headline-fixed')).toBeNull();
@@ -26,11 +27,33 @@ describe('JudgeHeadline', () => {
     expect(screen.getByTestId('judge-headline-fixed').textContent).toContain('Task completed in 7 keys');
   });
 
-  it('never invents numbers for a task it cannot read', () => {
+  it('never invents a verdict for a trace with no conclusive finding', () => {
     render(<JudgeHeadline cursed={{ canOrder: false, keys: null, kind: null }} fixed={null} showingFixed={false} />);
 
     const text = screen.getByTestId('judge-headline').textContent ?? '';
-    expect(text).toContain("can't place an order");
+    expect(text).toContain('no recorded outcome');
+    expect(text).not.toContain("can't place an order");
+    expect(text).not.toMatch(/stuck after/);
+  });
+
+  it('says the order completes, without the stuck clause, when the cursed trace completes', () => {
+    render(
+      <JudgeHeadline cursed={{ canOrder: true, keys: 4, kind: 'completed' }} fixed={FIXED} showingFixed={false} />,
+    );
+
+    const text = screen.getByTestId('judge-headline').textContent ?? '';
+    expect(text).toContain('Keyboard user ✓ the order completes in 4 keys');
+    expect(text).not.toContain('stuck after');
+    expect(text).not.toContain("can't place an order");
+  });
+
+  it('quotes no keys for a blocked goal, because there is no replay to count', () => {
+    render(
+      <JudgeHeadline cursed={{ canOrder: false, keys: null, kind: 'blocked' }} fixed={null} showingFixed={false} />,
+    );
+
+    const text = screen.getByTestId('judge-headline').textContent ?? '';
+    expect(text).toContain("Keyboard user ✗ can't place an order");
     expect(text).not.toMatch(/stuck after/);
   });
 });

@@ -11,32 +11,41 @@ interface JudgeHeadlineProps {
 }
 
 /**
+ * One sentence per outcome, so the strip can never claim two things at once. A completion says
+ * the order finishes (and in how many keys); a trap or a blocked goal says it does not, quoting
+ * the keys only when the recording actually has a replay; an empty finding list says nothing
+ * conclusive rather than inventing a verdict.
+ */
+function keyboardVerdict(outcome: RecordedOutcome): string {
+  if (outcome.kind === 'completed') {
+    return outcome.keys === null ? '✓ the order completes' : `✓ the order completes in ${outcome.keys} keys`;
+  }
+  if (outcome.kind === 'trap' || outcome.kind === 'blocked') {
+    const keys = outcome.kind === 'trap' && outcome.keys !== null ? ` — stuck after ${outcome.keys} keys` : '';
+    return `✗ can't place an order${keys}`;
+  }
+  return '? no recorded outcome captured for this task';
+}
+
+/**
  * The one line a judge reads in the first ten seconds, above the controls.
  *
- * The verdict half is derived from the bundled trace (`recordedOutcome`): a `completed` finding
- * means the keyboard finishes the task, a trap or blocked goal means it does not. The axe half is
- * a property of the fixture itself — both fixtures pass axe with zero violations on load, which
- * their own e2e suite re-checks — so it is stated, not derived from a trace that never recorded it.
+ * The verdict half is derived from the bundled trace (`recordedOutcome`). The axe half is
+ * deliberately scoped to what the fixture gate actually checks: zero **serious or critical**
+ * WCAG A/AA violations, which their own suite re-runs — not "zero violations of everything",
+ * which nothing in this repo measures.
  */
 export function JudgeHeadline({ cursed, fixed, showingFixed }: JudgeHeadlineProps) {
-  const stuck = cursed.keys === null ? null : `stuck after ${cursed.keys} keys`;
   const fixedLine =
-    showingFixed && fixed !== null && fixed.canOrder && fixed.keys !== null
+    showingFixed && fixed !== null && fixed.kind === 'completed' && fixed.keys !== null
       ? `✓ Fixed: Task completed in ${fixed.keys} keys`
       : null;
 
   return (
     <p className={styles.hero} data-testid="judge-headline">
       <span>
-        This checkout: axe ✓ 0 violations · Keyboard user {cursed.canOrder ? '✓' : '✗'}{' '}
-        {cursed.canOrder ? 'the order completes' : "can't place an order"}
+        This checkout: axe ✓ 0 serious/critical WCAG A/AA violations · Keyboard user {keyboardVerdict(cursed)}
       </span>
-      {stuck === null ? null : (
-        <span className={styles.stuck} data-testid="judge-headline-stuck">
-          {' '}
-          — {stuck}
-        </span>
-      )}
       {fixedLine === null ? null : (
         <span className={styles.fixed} data-testid="judge-headline-fixed">
           {' '}
@@ -46,3 +55,6 @@ export function JudgeHeadline({ cursed, fixed, showingFixed }: JudgeHeadlineProp
     </p>
   );
 }
+
+/** Exported for the tests that pin each verdict branch. */
+export { keyboardVerdict };
