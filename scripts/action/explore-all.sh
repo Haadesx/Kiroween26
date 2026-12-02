@@ -8,7 +8,7 @@
 #   TQ_ACTION_PATH checkout of TabQuest with packages/cli/dist built
 #
 # This script never fails the job itself. It records each explore/codegen exit code in
-# results.tsv (the CLI's 0 = no trap/blocked, 1 = trap or blocked, 2 = usage error or crash) and
+# results.tsv (the CLI's 0 = no trap/blocked, 1 = trap or blocked, 2 = usage error or crash, 3 = inconclusive/truncated run) and
 # summarize.mjs makes the pass/fail decision from the traces. No exploration is simulated: every
 # trace comes from the real CLI driving real Chromium.
 set -uo pipefail
@@ -36,7 +36,12 @@ if [ "${#files[@]}" -eq 0 ]; then
 fi
 
 for task in "${files[@]}"; do
-  [ -f "$task" ] || continue
+  if [ ! -f "$task" ]; then
+    # A typo'd path must fail the gate, not vanish: record it as an explorer error (exit 2).
+    echo "::error file=$task,title=TabQuest::task file not found: $task"
+    printf '%s\t\t2\t\n' "$task" >> "$results"
+    continue
+  fi
   if ! id=$(node "$helper" id "$task"); then
     echo "::error file=$task,title=TabQuest::cannot read a task id from $task"
     printf '%s\t\t2\t\n' "$task" >> "$results"
@@ -55,12 +60,12 @@ for task in "${files[@]}"; do
   echo "::endgroup::"
 
   codegen_code=""
-  if [ "$explore_code" -le 1 ] && [ -f "$trace" ]; then
+  if { [ "$explore_code" -le 1 ] || [ "$explore_code" -eq 3 ]; } && [ -f "$trace" ]; then
     echo "::group::tabquest codegen $trace"
     node "$cli" codegen "$trace" --out "$TQ_OUT_DIR/tests"
     codegen_code=$?
     echo "::endgroup::"
-  elif [ "$explore_code" -ge 2 ]; then
+  elif [ "$explore_code" -eq 2 ] || [ "$explore_code" -gt 3 ]; then
     echo "::error file=$task,title=TabQuest::tabquest explore exited $explore_code (usage error or crash) for $task"
   fi
   printf '%s\t%s\t%s\t%s\n' "$task" "$trace" "$explore_code" "$codegen_code" >> "$results"
