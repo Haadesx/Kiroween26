@@ -95,9 +95,20 @@ describe('generateSpec', () => {
     expect(spec).toContain(`await page.keyboard.press('Enter');`);
   });
 
-  it('marks the goal test as an expected failure when the trace never completed', async () => {
+  it('emits no goal test when the trace never completed, only a comment', async () => {
     const spec = generateSpec(await readSample());
-    expect(spec).toContain(`test.fail("goal: text 'Order placed' is visible"`);
+    // claude-orch, 2026-12-02: no goal test without a completed finding. test.fail would report a
+    // broken page as passing (Codex review, P1); a plain failing test would be permanent noise.
+    expect(spec).not.toContain('test.fail');
+    expect(spec).not.toContain(`test("goal:`);
+    expect(spec).toContain("// goal: text 'Order placed' is visible — not exported");
+    expect(spec).toContain('// no keyboard path to the goal was recorded; regenerate from the fixed trace');
+  });
+
+  it('asserts that the close control restores focus to the opener', async () => {
+    const spec = generateSpec(await readSample());
+    // #checkout opens the promo dialog in the sample trace, so Escape must hand focus back to it.
+    expect(spec).toContain(`await expect(page.locator('#checkout')).toBeFocused();`);
   });
 
   it('asserts the recorded keyboard path for a completed finding', async () => {
@@ -105,7 +116,7 @@ describe('generateSpec', () => {
       it.findings = [completedFinding(['Tab', 'Shift+Tab', 'Enter', 'Tab'])];
     });
     const spec = generateSpec(trace);
-    expect(spec).not.toContain('test.fail');
+    expect(spec).not.toContain('No trace found a keyboard route');
     expect(spec).toContain(`test("goal: text 'Order placed' is visible"`);
     expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter', 'Tab']);`);
     expect(spec).toContain(`await expect(page.getByText('Order placed')).toBeVisible();`);
@@ -113,6 +124,7 @@ describe('generateSpec', () => {
 
   it('renders every predicate type, including composed goals', async () => {
     const trace = await variant((it) => {
+      it.findings = [completedFinding(['Tab'])];
       it.task.goal = goal({
         type: 'any',
         of: [
@@ -137,6 +149,7 @@ describe('generateSpec', () => {
 
   it('asserts urlMatches and focused goals with native matchers', async () => {
     const urlGoal = await variant((it) => {
+      it.findings = [completedFinding(['Tab'])];
       it.task.goal = goal({ type: 'urlMatches', pattern: '/cursed-checkout/confirmation' });
     });
     expect(generateSpec(urlGoal)).toContain(
@@ -144,6 +157,7 @@ describe('generateSpec', () => {
     );
 
     const focusGoal = await variant((it) => {
+      it.findings = [completedFinding(['Tab'])];
       it.task.goal = goal({ type: 'focused', role: 'button', name: 'Place order' });
     });
     expect(generateSpec(focusGoal)).toContain(`await expect(byRole(page, 'button', 'Place order')).toBeFocused();`);

@@ -131,18 +131,20 @@ any field, or hold the same `openDialogs`/`expanded` names in a different order,
 
 **Property 2 — SCC is mutual reachability.** For all random directed graphs `G` and all nodes `u`,
 `v`: `u` and `v` are in the same component of `scc(G)` if and only if `v` is reachable from `u` and
-`u` is reachable from `v` by brute-force BFS. Every node of `G` appears in exactly one component, and
-the returned list is invariant under a shuffled edge order.
+`u` is reachable from `v` by brute-force BFS. Every node of `G` appears in exactly one component, each
+component is sorted, and the *partition* (not the component order, which follows Tarjan's discovery
+order) is invariant under a shuffled edge order.
 
 **Property 3 — An escapable loop is never a trap.** For all graphs where a ring's non-`<body>` nodes
 share one `inDialog` value and the graph has an `Escape` edge (or an `Enter`/`Space` edge out of a
 `button`/`link`) leaving that ring: `classify` never returns a `trap` for those nodes, and it returns
 `intentional-loop` whenever the goal is unsatisfied.
 
-**Property 4 — Every trap's replay reproduces it.** For all graphs and all `trap` findings `f`:
-re-pressing `f.replay` from `start` on the graph lands in a node of `f.nodes`, and the suffix of
-presses that stays inside `f.nodes` returns to its first node — i.e. the replay genuinely enters the
-ring rather than passing near it. `f.replay` is a shortest such sequence.
+**Property 4 — Every trap's replay reaches the ring.** For all graphs and all `trap` findings `f`:
+pressing `f.replay` from `start` on the graph lands on a node of `f.nodes`, and `f.replay` is a
+shortest such sequence. It is an *entry* replay, not a lap: entry is enough, because a shortest path
+to a ring ends the moment it arrives (the stub's `['Tab', 'Enter']` lands on the first dialog control
+and never walks the ring).
 
 **Property 5 — Truncation is never a verdict.** For all graphs and any goal set, if `truncated` is
 true then the result contains no `trap` and no `blocked` finding; only `intentional-loop`,
@@ -171,7 +173,9 @@ returned key sequence is a real path, its length equals the brute-force BFS dist
 identical arrays, and shuffling the edge input order does not change the length.
 
 **Property 10 — Findings are deterministic and well-formed.** For all graphs: two calls with the same
-arguments produce equal `Finding[]` (deep equality, order included); every finding has
+arguments produce equal `Finding[]` (deep equality, order included), and a shuffled edge array
+produces the same verdicts up to finding order and the choice among equally short replays (compare
+kind, container, sorted `nodes` and replay length, as the parity suite does). Every finding has
 `kind ∈ FindingKind`, a non-empty `explanation` that mentions no colour, and `nodes` that all exist
 in the graph or the `nodes` record. Ring findings precede `completed`/`blocked`, which precede
 `focus-lost`.

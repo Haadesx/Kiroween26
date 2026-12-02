@@ -1,29 +1,27 @@
 # STATE — orchestrator handoff (hades-claude-orch)
-_Updated 2026-12-02 ~01:30 ET_
+_Updated 2026-12-02 ~02:20 ET_
 
 ## Done
-- **P0 closed** (fresh clone of dev f954d17: install, build, verify:p0 green). G-01–G-07 [x]; G-08/G-09 moved to P1.
-- Merged into dev: #35 docs (KIRO_BRIEF/KIRO_LOG/CONTRIBUTING), #36 CI + Pages deploy (dev-only). Pages: https://haadesx.github.io/Kiroween26/
-- Kiro lane open to all agents (Hades direct order); provenance stays honest.
+- P0 closed; Phase 0 PR #37 awaits re-review (Codex offline). Fixes for its 5 findings are on dev.
+- **P1 integrated on dev 96b5585:** fixtures (#39), fixture e2e (#40), a11y suite (#41), recorder (#42), core + PBT (#43), steering + specs (#44), UI shell (#45), maze (#46), CLI + codegen (#47), explorer (#38). Integrated verify:p1 green (fixture e2e 11/11, web e2e 12/12).
+- Decisions: solo-developer mode; Kiro lane open to all; while Codex is offline, merge on ds-review PASS + green integrated verify (label codex-review-pending).
 
-## In flight (Herdr session `tabquest`; resume a worker: spawn-worker ... <session-id>)
-| worker | item | branch |
-|---|---|---|
-| wp1-fixtures + wp1t-fixture-tests | G-10 | wp/wp1-fixtures, wp/wp1t-fixture-tests |
-| wp2-recorder | G-11 | wp/wp2-recorder |
-| wp6-ui-shell + a11y-audit | G-12 | wp/wp6-ui-shell, wp/a11y-audit |
-| wp7-maze | G-22 | wp/wp7-maze |
-| wp5-cli | G-21 | wp/wp5-cli |
-| kiro-specs | G-08, G-09 | wp/kiro-specs |
-| ds-review | first-pass review of every wp/* | — |
-| hades-codex (+ its worker hades-ds-codex-g20) | G-20 explorer, AT4, G-23; formal review gate | codex/g20-impl |
+## In flight (Herdr `tabquest`)
+| worker | task |
+|---|---|
+| core | G-16: switch index.ts to kiroCore, pin parity fixtures, delete stub |
+| wp1-fixtures | remove cross-fixture links (issue #10), so the explorer stops wandering |
+| wp6-ui-shell | MazeSlot → real Maze swap |
+| wp5-cli | goal-test decision, real engine wiring, AT5 |
+| explorer-at | AT1–AT4 on real fixtures (stand-in for Codex), then G-23 golden CI |
+| kiro-extras | G-24 hooks (.kiro/hooks/*.json v1), G-32 bugfix spec, G-34 trap-hunter agent |
+| a11y-audit, wp7-maze | idle, available for P3 (dogfood/polish) |
+| ds-review | first-pass review |
 
-## Review gate
-ds-review first pass → PR → `[hades-codex] APPROVE <head sha>` review comment → orchestrator merges with `--no-ff`, runs `pnpm verify:p1`, ticks GOAL, closes Issue.
+## Gotchas
+- `agentintercom inbox` returns max 100 and defaults to 20: use `--limit 100` (watch.sh does).
+- Playwright e2e: always start its own server (root test:e2e sets CI=1); other workers' preview servers sit on 4173/4174.
+- Kiro hook format: `.kiro/hooks/<name>.json`, `{"version":"v1","hooks":[{name,trigger:"PostFileSave",matcher(regex),action:{type:"command",command}}]}`.
 
 ## Next
-- Next free slot: `core` worker for G-15 (real CoreApi in split files + fast-check PBT, AT8), then G-16 switch.
-- Then: G-24 hooks, G-14 MCP evidence, G-23 golden CI (Codex), P2 exit.
-
-## Risks
-- 10/10 slots used; P2 items queue behind P1 merges.
+P2 exit once AT1–AT5 are green and golden traces are bundled → Phase 2 PR. Then P3: wp10-polish, wp11-dogfood, deployed-URL ATs.

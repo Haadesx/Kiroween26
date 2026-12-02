@@ -137,8 +137,12 @@ interface Located { macro: MacroId; node: NodeId }
 interface ReverseMismatch { macro: MacroId; from: NodeId; expected: NodeId; actual: NodeId }
 ```
 
-`Trace.steps[].i` is 1-based. `stats` counts what actually happened: `macroStates`, `nodes`,
-`presses` (every real key press, including probe replays), `ms`, `truncated`.
+`Trace.steps[].i` is 1-based, and `steps` is one continuous representative replay from the start
+state (a trap's entry, its lap and the Escape; a completion's full key path), not the union of
+exploration branches: the UI must be able to follow it like a recording. A step whose landing node the
+explorer never registered ends the list rather than inventing a node. `stats` counts what actually
+happened: `macroStates`, `nodes`, `presses` (every real key press, including probe replays and the
+representative run), `ms`, `truncated`.
 
 ## Correctness Properties
 
@@ -164,7 +168,11 @@ different node than the source, no edge is added for that press and `stats.trunc
 
 **Property 5 — The Shift+Tab ring reverses the Tab ring.** For all fully walked macros: pressing
 `Shift+Tab` from `e` reaches the node that `Tab`s into `e`, unless the macro hit `maxTabRing` or a
-mismatch was recorded — in which case the mismatch appears in the trace data, not only in a log.
+mismatch was recorded. A mismatch is checked two ways — the explorer's own suite fails on one, and a
+reader can re-derive it from the recorded `Shift+Tab` edges — and it is reported to the user by
+appending a sentence to a finding's `explanation`, the only free-text field in the frozen `Trace`.
+There is deliberately no mismatch field: `trace.v1.json` has `additionalProperties: false`, so a
+contract change would be needed and is not worth it for a diagnostic.
 
 **Property 6 — Snapshots are stable and resolvable.** For all fixture focus positions: two
 snapshots of the same element are equal in `selector`, `role`, `name`, `tag` and `inDialog`, and the
@@ -182,6 +190,14 @@ focus is back on the opener and `inDialog` is `null`; a `<body>` snapshot always
 **Property 9 — Every written trace validates.** For all traces written by `writeTrace`, `ajv` against
 `packages/core/schema/trace.v1.json` passes, `steps[].i` runs 1..n, and `schema`/`engine`/`browser`
 are the fixed literals plus the runtime Chromium version.
+
+**Property 10 — A completion replay actually completes.** For every fixture whose goal becomes true
+without a change of `DomSignature` (Haunted Settings' "Settings saved" is the case that matters:
+focus stays on Save, no dialog, no expansion, same focusable set): re-pressing the stored
+`completed.replay` in a fresh context satisfies the predicate. The explorer guarantees this by
+appending the completing press, because `DomSignature` has no visible-text component — the node alone
+cannot tell the state before the press from the state after it. A fixture test covers it; it cannot be
+generated, because it is a fact about the page rather than about the graph.
 
 ## Error Handling
 
