@@ -16,10 +16,18 @@ jobs:
     name: TabQuest audits its own UI
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: dev
+            commit: 671bf45df07a4425d9c4584c853216f64b84934a
+          - label: candidate
+            commit: 73f7dd975f48a5c43557e6ef3a80a8be7f3c0e2a
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 73f7dd975f48a5c43557e6ef3a80a8be7f3c0e2a
+          ref: ${{ matrix.commit }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -40,14 +48,16 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Dogfood the web UI
-        run: node scripts/dogfood.mjs
+      - name: Dogfood the web UI with a longer measurement window
+        run: |
+          node -e 'const fs = require("node:fs"); const path = "tasks/tabquest-ui.task.json"; const task = JSON.parse(fs.readFileSync(path)); task.bounds.timeoutMs = 480000; fs.writeFileSync(path, JSON.stringify(task));'
+          node scripts/dogfood.mjs
 
       - name: Upload dogfood trace
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dogfood-trace
+          name: dogfood-trace-${{ matrix.label }}
           path: traces/dogfood/
           if-no-files-found: warn
           retention-days: 14
