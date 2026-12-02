@@ -89,7 +89,11 @@ export function App() {
       </header>
 
       <main id="main" tabIndex={-1}>
-        <JudgesTour repoUrl={REPO_URL} fixturesUrl={FIXTURES_URL} />
+        <JudgesTour
+          repoUrl={REPO_URL}
+          fixturesUrl={FIXTURES_URL}
+          fixedTraceBundled={getTrace('cursed-checkout-fixed') !== null}
+        />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}

@@ -18,11 +18,22 @@ const repoRoot = resolve(webRoot, '..', '..');
 const explorerEntry = join(repoRoot, 'packages/explorer/dist/index.js');
 const outFile = join(webRoot, 'src/trace/specs.generated.ts');
 
-/** The explorer is a sibling workspace package, so apps/web does not depend on it for its build
- *  order. Build it on demand rather than making a fresh clone fail with a missing dist. */
-if (!existsSync(explorerEntry)) {
-  console.log('gen-specs: building @tabquest/explorer first');
-  execFileSync('pnpm', ['--filter', '@tabquest/explorer', 'build'], { cwd: repoRoot, stdio: 'inherit' });
+/**
+ * apps/web does not declare @tabquest/explorer (and must not depend on a sibling's build order),
+ * so nothing guarantees that dist exists or is current. Build both packages here, in dependency
+ * order, on every run: a stale dist silently changes what the button downloads, and a fresh
+ * clone has no dist to import.
+ *
+ * Deliberately plain `tsc`, not `pnpm --filter ... build`: nesting pnpm inside a `pnpm -r build`
+ * makes the outer run's other packages race the inner install/link step (a clean `pnpm verify`
+ * failed once with "Cannot find module 'playwright'" in packages/cli for exactly that reason).
+ */
+const tsc = join(repoRoot, 'node_modules/typescript/bin/tsc');
+for (const pkg of ['core', 'explorer']) {
+  console.log(`gen-specs: building packages/${pkg}`);
+  execFileSync(process.execPath, [tsc, '-p', join(repoRoot, `packages/${pkg}/tsconfig.build.json`)], {
+    stdio: 'inherit',
+  });
 }
 
 const { generateSpec, specFileName } = await import(pathToFileURL(explorerEntry).href);
