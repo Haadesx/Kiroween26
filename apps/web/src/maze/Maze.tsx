@@ -207,6 +207,15 @@ function Room({
     <g data-testid="maze-room" data-room={room.macro} data-label={room.label}>
       <title>{roomTitle(room)}</title>
       <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={12} className={cx(styles.room, roomTint(room))} />
+      <rect
+        x={room.x + 5}
+        y={room.y + 5}
+        width={room.w - 10}
+        height={room.h - 10}
+        rx={8}
+        className={styles.roomInset}
+        aria-hidden="true"
+      />
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 14} className={styles.roomLabel}>
         {room.label}
       </text>

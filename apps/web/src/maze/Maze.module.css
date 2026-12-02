@@ -12,16 +12,18 @@
   width: 100%;
   height: auto;
   max-height: 78vh;
-  background: var(--bg, #14101c);
-  border-radius: var(--radius, 10px);
+  /* The pane behind the drawing supplies the parchment; the SVG only adds a candle pool at the
+     top so the corridors stay on a dark, readable field. */
+  background: radial-gradient(72% 54% at 50% 0%, rgba(232, 185, 107, 0.09), transparent 72%);
+  border-radius: var(--radius, 12px);
   font-family:
     system-ui,
     -apple-system,
     'Segoe UI',
     sans-serif;
 
-  --maze-room: var(--surface, #1f1930);
-  --maze-tile: var(--surface-strong, #2a2140);
+  --maze-room: var(--surface, #171021);
+  --maze-tile: var(--surface-strong, #221733);
   --maze-edge: var(--border, #6f5f96);
   /* Tile outlines need 3:1 on BOTH halves of the stroke: on the tile fill and on the room fill.
      The shell's --border clears 3.03:1 on the room but only 2.70:1 on the tile, so one step lighter. */
@@ -36,11 +38,12 @@
   --maze-loop-fill: #2a1d44;
   --maze-ok: var(--ok, #8ce8b0);
   --maze-ok-fill: #10261b;
-  --maze-trail: #a99ad4;
+  --maze-trail: #b3a2dd;
 }
 
 /* High contrast: flat black rooms, pure white ink, thick white edges. */
 :global([data-theme='high-contrast']) .maze {
+  background: none;
   --maze-room: #000000;
   --maze-tile: #000000;
   --maze-edge: #ffffff;
@@ -91,9 +94,21 @@
   stroke-dasharray: 4 6;
 }
 
+.roomInset {
+  fill: none;
+  stroke: var(--maze-tile-edge);
+  stroke-width: 1;
+  opacity: 0.4;
+}
+
+:global([data-theme='high-contrast']) .roomInset {
+  display: none;
+}
+
 .roomLabel {
   fill: var(--maze-ink);
-  font-size: 15px;
+  font-family: var(--font-display, 'Iowan Old Style', Palatino, Georgia, serif);
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -148,7 +163,16 @@
 
 .wisp .halo {
   fill: var(--maze-focus);
-  opacity: 0.22;
+  opacity: 0.24;
+  filter: blur(2.5px);
+}
+
+:global([data-theme='high-contrast']) .wisp .halo {
+  filter: none;
+  opacity: 1;
+  fill: none;
+  stroke: var(--maze-focus);
+  stroke-width: 2;
 }
 
 .wisp .core {
@@ -176,7 +200,7 @@
 }
 
 .keyGlyph {
-  fill: var(--maze-room);
+  fill: var(--surface-strong, var(--maze-room));
   stroke: var(--maze-accent);
   stroke-width: 1.5;
 }
