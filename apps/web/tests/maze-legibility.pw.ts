@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { currentStepNumber, gotoApp, stepForward, stepItems } from './helpers';
+import { currentStepNumber, gotoApp, stepItems } from './helpers';
 
 /**
  * The judge's mobile pass over the maze (G-30):
@@ -22,10 +22,40 @@ function rooms(page: Page): Locator {
 
 test.use({ viewport: MOBILE });
 
+test('mobile: automatic advancement scrolls the pane, never the document', async ({ page }) => {
+  // The suite defaults to reduced motion, and app autoplay is decoration that skips it.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await gotoApp(page);
+  const viewport = viewportBox(page);
+  await expect(viewport).toBeVisible();
+
+  // Autoplay starts on load (#100). Whatever it does to the maze, the page itself must stay put:
+  // a visitor reading the hero must not be dragged down to the maze on every tick.
+  const documentScroll = () => page.evaluate(() => window.scrollY);
+  const paneScroll = () => viewport.evaluate((element) => element.scrollTop);
+  const stepNumber = () => currentStepNumber(page);
+
+  const documentBefore = await documentScroll();
+  const paneBefore = await paneScroll();
+  const stepBefore = await stepNumber();
+
+  // Wait for the replay clock to move at least two steps by itself.
+  await expect
+    .poll(stepNumber, { message: 'autoplay did not advance the replay', timeout: 10_000 })
+    .toBeGreaterThan(stepBefore + 1);
+
+  expect(await documentScroll(), 'the document must not move while autoplay scrolls the pane').toBe(documentBefore);
+  expect(await paneScroll(), 'the pane follows the wisp').not.toBe(paneBefore);
+});
+
 test('mobile: every replay step brings the wisp room into view', async ({ page }) => {
   await gotoApp(page);
   const viewport = viewportBox(page);
   await expect(viewport).toBeVisible();
+
+  // Reduced motion (the suite default) means the replay loads paused on step 1, and ArrowRight
+  // steps it without moving focus — clicking a control would scroll the document by itself and
+  // muddy the assertion below.
 
   const roomCount = await rooms(page).count();
   expect(roomCount, 'the golden traces draw at least one room').toBeGreaterThan(0);
@@ -44,6 +74,9 @@ test('mobile: every replay step brings the wisp room into view', async ({ page }
     return Math.min(visibleX / tile.width, visibleY / tile.height);
   };
 
+  const documentScroll = () => page.evaluate(() => window.scrollY);
+  const documentBefore = await documentScroll();
+
   for (let step = 1; step <= Math.min(total, 8); step += 1) {
     // The wisp stands inside its room, so a visible wisp proves the room was scrolled into view.
     await expect
@@ -51,13 +84,14 @@ test('mobile: every replay step brings the wisp room into view', async ({ page }
       .toBeGreaterThan(0.5);
 
     if (step < Math.min(total, 8)) {
-      await stepForward(page).click();
-      await expect(stepForward(page)).toBeVisible();
+      await page.keyboard.press('ArrowRight');
       await expect
         .poll(async () => currentStepNumber(page), { message: `step counter advanced past ${step}` })
         .toBe(step + 1);
     }
   }
+
+  expect(await documentScroll(), 'stepping must not scroll the document').toBe(documentBefore);
 });
 
 test('mobile: the unvisited graph sits behind one real toggle, off by default', async ({ page }) => {
@@ -125,28 +159,29 @@ test('mobile: tile labels are drawn in full instead of clipped', async ({ page }
   expect(meta.length, `the role line "${meta}" must fit a 132 px tile`).toBeLessThanOrEqual(22);
 });
 
-test('mobile: the blocked finding names what holds focus and why', async ({ page }) => {
+test('mobile: an 87-character name is drawn in full, not ellipsised', async ({ page }) => {
   await gotoApp(page);
+  // The fixed checkout's confirmation page carries the longest real accessible name in the bundle:
+  // "Order placed The coven has your order. A bat will be in touch before the next new moon."
+  await page.locator('#task-select').selectOption('cursed-checkout-fixed');
+  await expect(page.getByTestId('task-title')).toContainText('fixed', { timeout: 5000 });
+
+  // The confirmation page is only reachable through the replay, so the graph must be shown for the
+  // tile to be drawn at all.
   await page.getByTestId('maze-full-graph-toggle').click();
-  const blocked = page.locator('[data-testid="finding-marker"][data-kind="blocked"]');
+  const tile = page.locator('[data-testid="maze-tile"][data-node="38b62b2c#2"]');
+  await expect(tile).toHaveCount(1);
 
-  await expect(blocked).toBeVisible();
-  const text = (await blocked.textContent()) ?? '';
-  expect(text).toMatch(/unreachable|not a button/);
-  expect(text).toMatch(/holds focus|is a </);
+  const lines = await tile.locator('text').allTextContents();
+  const name = lines.slice(0, -1).join(' '); // the last line is the role
+  expect(name).toBe('Order placed The coven has your order. A bat will be in touch before the next new moon.');
+  expect(name).not.toContain('…');
 
-  // The badge text must fit inside its own rounded rect, or the judge reads a cut sentence.
-  const badgeBox = await blocked.boundingBox();
-  for (const line of await blocked.locator('text').all()) {
+  const tileBox = await tile.locator('rect').first().boundingBox();
+  for (const line of await tile.locator('text').all()) {
     const lineBox = await line.boundingBox();
-    if (badgeBox === null || lineBox === null) continue;
-    expect(
-      lineBox.x + lineBox.width,
-      `blocked badge line "${(await line.textContent()) ?? ''}" runs past the badge`,
-    ).toBeLessThanOrEqual(badgeBox.x + badgeBox.width + 1);
+    if (tileBox === null || lineBox === null) continue;
+    expect(lineBox.y, 'a label line sits inside its tile').toBeGreaterThanOrEqual(tileBox.y);
+    expect(lineBox.y + lineBox.height).toBeLessThanOrEqual(tileBox.y + tileBox.height + 1);
   }
-
-  const title = (await blocked.locator('title').textContent()) ?? '';
-  expect(title).toMatch(/was never reached/);
-  expect(title).toMatch(/\((textbox|button|link)\)/);
 });

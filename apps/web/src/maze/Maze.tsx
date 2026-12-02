@@ -6,7 +6,9 @@ import {
   trailNodes,
   BADGE_H,
   ROOM_PAD,
+  TILE_FIRST_LINE,
   TILE_GAP,
+  TILE_LINE_H,
   type ConnectorLayout,
   type MarkerLayout,
   type RoomLayout,
@@ -14,6 +16,7 @@ import {
   type TileLayout,
 } from './layout';
 import { backwardsFocusSteps, type BackwardsStep } from '../trace/backwardsFocus';
+import { revealWithin } from './reveal';
 import styles from './Maze.module.css';
 
 export interface MazeProps {
@@ -253,15 +256,6 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
           {marker.label2}
         </text>
       )}
-      {marker.label3 === undefined ? null : (
-        <text
-          x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 22)}
-          y={marker.y + 60}
-          className={styles.badgeTextSmall}
-        >
-          {marker.label3}
-        </text>
-      )}
     </MarkerFrame>
   );
 }
@@ -412,8 +406,8 @@ function BackwardsArrow() {
 }
 
 function Tile({ tile, current, backwards }: { tile: TileLayout; current: boolean; backwards: BackwardsStep[] }) {
-  const lineHeight = 15;
-  const firstLineY = tile.y + 30;
+  // Geometry comes from layout.ts so a tile's drawn lines and its height cannot drift apart.
+  const firstLineY = tile.y + TILE_FIRST_LINE;
   return (
     <g
       data-testid="maze-tile"
@@ -454,7 +448,7 @@ function Tile({ tile, current, backwards }: { tile: TileLayout; current: boolean
         </g>
       ) : null}
       {tile.labelLines.map((line, index) => (
-        <text key={line + index} x={tile.x + 12} y={firstLineY + index * lineHeight} className={styles.tileName}>
+        <text key={line + index} x={tile.x + 12} y={firstLineY + index * TILE_LINE_H} className={styles.tileName}>
           {line}
         </text>
       ))}
@@ -725,11 +719,12 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
 
   const currentRoom = current === undefined ? undefined : roomOfMacro.get(current.macro);
 
-  // (a) On every replay step, bring the wisp into view inside the maze region. The tile is the
-  // target, not its room: a room holding 15 focus stops is taller than a phone's scroll window, so
-  // scrolling to the room's nearest edge can still leave the wisp off-screen. 'nearest' means a
-  // tile that is already visible is left alone, so a reader who scrolled elsewhere is not yanked
-  // back on every press; reduced motion gets an instant jump instead of a smooth one.
+  // (a) On every replay step, bring the wisp into view inside the maze pane — and only there. The
+  // pane is scrolled by the target's overflow rather than with scrollIntoView, which would also
+  // scroll the document: on a phone that pulled the visitor out of the hero, and once the replay
+  // autoplays it would do so on every tick. The tile is the target, not its room: a room holding 15
+  // focus stops is taller than a phone's scroll window, so scrolling to the room's nearest edge can
+  // still leave the wisp off-screen.
   const currentNodeForScroll = current?.node;
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -740,12 +735,15 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
         ? null
         : viewport.querySelector(`[data-testid="maze-room"][data-room="${currentRoom}"]`);
     const target = tile ?? room;
-    target?.scrollIntoView?.({
-      block: 'nearest',
-      inline: 'nearest',
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    });
+    if (target === null) return;
+    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth');
   }, [currentNodeForScroll, currentRoom, step, reducedMotion, fullGraph]);
+
+  // A different trace is a different story: the disclosure goes back to its default collapsed state
+  // rather than landing the next task fully expanded.
+  useEffect(() => {
+    setFullGraph(false);
+  }, [trace]);
 
   const trail = useMemo(
     () =>

@@ -9,6 +9,7 @@ import {
   orderMacros,
   ringOrder,
   ROOM_PAD,
+  TILE_H,
   trailNodes,
   wrapLabel,
 } from './layout';
@@ -489,19 +490,21 @@ describe('scaling to real recorded traces', () => {
   });
 });
 
-describe('blocked findings say who blocks the goal (G-30)', () => {
-  it('names the dialog that holds focus when the trace never reached the wanted control', () => {
+describe('blocked findings repeat the recorded evidence (G-30)', () => {
+  it('states the outcome and the goal, and reports the trap separately', () => {
     const text = blockedText(sample);
 
     expect(text.label).toBe('Goal unreachable');
-    expect(text.label2).toBe('‘Order placed’ never appears');
-    expect(text.label3).toBe('‘Join the Coven’ holds focus');
-    expect(text.title).toContain('Email (textbox)');
-    expect(text.title).toContain('Join (button)');
+    expect(text.label2).toBe('‘Order placed’ never appeared');
+    // The finding's own sentence, not a guess about which element is to blame.
+    expect(text.title).toContain('was never reached in');
+    expect(text.title).toContain('Separately, a keyboard trap was observed');
     expect(text.title).toContain('no key leaves it');
   });
 
-  it('names the culprit element and its tag when the replay did reach something with the goal name', () => {
+  it('never infers a tag defect from a name that resembles the goal', () => {
+    // A focusable <main aria-label="Order placed"> would match a name heuristic while the real
+    // failure is that the text is not visible, so the badge must not claim "<div>, not a button".
     const trace = JSON.parse(JSON.stringify(sample)) as Trace;
     trace.task.goal = { type: 'textVisible', text: 'Place order' };
     trace.nodes['5544bfb9#1']!.focus.name = 'Place order';
@@ -510,24 +513,50 @@ describe('blocked findings say who blocks the goal (G-30)', () => {
 
     const text = blockedText(trace);
 
-    expect(text.label).toBe('‘Place order’');
-    expect(text.label2).toBe('is a <div>, not a button');
-    expect(text.title).toContain('no key activates it');
+    expect(text.label).toBe('Goal unreachable');
+    expect(text.label2).toBe('‘Place order’ never appeared');
+    expect(text.title).not.toContain('not a button');
+    expect(text.title).not.toContain('<div>');
   });
 
-  it('falls back to the plain sentence when there is neither a culprit nor a trap', () => {
+  it('keeps to the finding alone when no trap was recorded', () => {
     const trace = JSON.parse(JSON.stringify(sample)) as Trace;
     trace.findings = trace.findings.filter((finding) => finding.kind !== 'trap');
 
     const text = blockedText(trace);
 
     expect(text.label).toBe('Goal unreachable');
-    expect(text.label3).toBe('no keyboard route from the page start');
-    expect(text.title).toContain('‘Order placed’');
+    expect(text.label2).toBe('‘Order placed’ never appeared');
+    expect(text.title).not.toContain('Separately');
+  });
+
+  it('speaks in the predicate own terms for a URL goal', () => {
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    trace.task.goal = { type: 'urlMatches', pattern: 'confirmation' };
+
+    expect(blockedText(trace).label2).toBe('no reachable page matched ‘confirmation’');
   });
 });
 
 describe('tile labels never cut a name off (G-30)', () => {
+  it('draws an 87-character accessible name in full and grows the tile instead', () => {
+    // The real name on the fixed checkout's confirmation page: the bundled trace has it.
+    const name = 'Order placed The coven has your order. A bat will be in touch before the next new moon';
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    const startNode = Object.keys(trace.nodes).find((id) => trace.nodes[id]?.focus.isBody !== true);
+    expect(startNode).toBeDefined();
+    const node = trace.nodes[startNode!]!;
+    node.focus.name = name;
+    node.focus.tag = 'main';
+    node.focus.role = null;
+
+    const tile = layoutMaze(trace).tiles.get(startNode!);
+
+    expect(tile?.labelLines.join(' ')).toBe(name);
+    expect(tile?.labelLines.join(' ')).not.toContain('…');
+    expect(tile?.h, 'the tile grows to hold every line').toBeGreaterThan(TILE_H);
+  });
+
   it('wraps a long name onto three lines with no ellipsis', () => {
     const lines = wrapLabel('Gift-wrap in cobwebs (+2 galleons)', 17, 3);
 
