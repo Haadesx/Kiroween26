@@ -24,10 +24,10 @@ ls traces/golden/                 # see "goldens" below
 
 - **Live site:** <https://haadesx.github.io/Kiroween26/> — the app, the judges tour, the Export test download and the
   "Possess the wisp" panel are all deployed (checked today).
-- **Goldens:** if `traces/golden/` is empty, the hosted app shows the hand-written sample for *Cursed Checkout* and
-  **"Not recorded yet"** for the other two tasks. Shots 3 and 4 of the video need real traces, so either wait for the
-  **Golden traces** workflow (`gh run list --workflow golden.yml`) to publish, or trigger it: 
-  `gh workflow run golden.yml --ref dev`, then reload the app and confirm each task shows a trace.
+- **Goldens are recorded:** `traces/golden/` now holds all three traces (Cursed Checkout 5 steps, fixed 7, Haunted
+  Settings 2; recorded by the *Golden traces* workflow, committed by the bot). The **deployed** app can lag a deploy behind
+  `dev`: if a task still says "Not recorded yet", run `gh workflow run deploy.yml --ref dev` and wait for Pages, then
+  confirm each task shows a trace before recording Shots 3 and 4.
 - **Kiro evidence is real and recorded:** `docs/KIRO_LOG.md` has one row (a `kiro-cli` + Playwright MCP session that got
   trapped in "Join the Coven", with transcript and screenshot in `docs/kiro-evidence/`). Nothing in these materials
   claims more than that.
@@ -231,6 +231,11 @@ whole thing in one take if you can; cut only between shots.
 - macOS: **Cmd+Shift+5** → "Record Selected Portion" → set 1280×720 → microphone on → Record.
 - Browser at 100% zoom, bookmarks bar off, one tab only. Close Slack, mail and any other app that pops notifications.
 - Have the terminal in a separate window at a readable font size (16 pt+) for Shots 5 and 6.
+- **Pre-run the Shot 6 replay before you record** — it re-explores all three tasks and takes **84 s measured** (three
+  fresh explorations), far longer than the 23-second slot. Run
+  `node packages/cli/dist/bin.js replay traces/golden --base http://localhost:4731/` so the terminal shows only the trace
+  diff and the `3 traces replayed · all identical` line, without pnpm's `ELIFECYCLE` noise. Keep that window visible; do
+  not run it live in the shot.
 - **Never kill a process you did not start.** Port 4173 can belong to another agent on this machine. Pick a free port
   and use the same one for the whole session (4731 below); `--strictPort` fails immediately if it is taken, in which case
   use 4732 and change every `4731` that follows:
@@ -253,7 +258,7 @@ gift-wrap, Checkout).
 | 3 | 0:30–1:00 | `https://haadesx.github.io/Kiroween26/` | Task picker → **Cursed Checkout** → **Summon** (or Space) → let the wisp walk → cut to the trace list at the Escape step → findings panel "trap in dialog Join the Coven" |
 | 4 | 1:00–1:18 | same app | Picker → **Haunted Settings** (purple ward, intentional-loop) → **Try it yourself** → in the fixture, activate **Change familiar** (Enter) → **Escape** (focus returns to the button) |
 | 5 | 1:18–1:42 | `https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1` then terminal | Tab ×6 → Enter → Escape (focus back on Checkout) → Tab ×3 → Enter on "Place order" → "Order placed". Then terminal: `pnpm tabquest codegen traces/cursed.json --out tests/generated` → red run → same spec with `TABQUEST_TASK_URL='http://localhost:4731/cursed-checkout/?fixed=1'` → green |
-| 6 | 1:42–2:05 | terminal + the app | `pnpm tabquest replay traces/golden --fail-on-diff` if `traces/golden/` is populated (otherwise skip the command and show the maze while you say the line) |
+| 6 | 1:42–2:05 | terminal (pre-run) + the app | Show the finished output of `pnpm tabquest replay traces/golden --base http://localhost:4731/`: it ends with `3 traces replayed · all identical`. It takes ~85 s (measured 84 s), so it was run before recording. It exits **1** because the Cursed Checkout has a real trap — that is the verdict, not a mismatch (see 2.4). |
 | 7 | 2:05–2:22 | `https://haadesx.github.io/Kiroween26/` | Skip link → task picker → controls → trace list (the current step has aria-current) → toggle **High contrast**; point at the banner "Bounded keyboard audit — not a WCAG certification" |
 | 8 | 2:22–2:45 | app → address bar → repo → title card | Back to the app mid-replay, show the URL, cut to `https://github.com/Haadesx/Kiroween26` with the MIT licence visible, end on the title card |
 
@@ -295,6 +300,10 @@ demo and the source are below. Built for Kiroween 2026. Find where keyboard user
   Escape → focus stays on "Email". The trap's replay is **2 keys** (Shift+Tab, Enter).
 - Fixed checkout: **7 keys** — Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter — reaches "Order placed".
 - Haunted Settings: Shift+Tab, Enter → "Settings saved"; the dialog is reported as an `intentional-loop`, never a trap.
+- `tabquest replay` exits **1** on the goldens even when every trace is identical, because the Cursed Checkout genuinely has
+  a trap and exit 1 means "there is a trap or blocked finding", not "something changed". Measured on this tree: 84 s,
+  final line `3 traces replayed · all identical`, exit 1. On camera, read that line, not the exit code. Running it through
+  `node packages/cli/dist/bin.js` instead of `pnpm tabquest` keeps pnpm's `ELIFECYCLE` line off the screen.
 
 ### 2.5 Upload
 
@@ -378,6 +387,10 @@ $ pnpm tabquest explore tasks/cursed-checkout-fixed.task.json --base http://loca
 
 $ pnpm tabquest explore tasks/haunted-settings.task.json --base http://localhost:4730/ --out /tmp/settings.json
   exit 0 · intentional-loop + completed in 2 keys (Shift+Tab, Enter) · ≈5 s
+
+$ node packages/cli/dist/bin.js replay traces/golden --base http://localhost:4731/
+  3 traces replayed · all identical
+  exit 1 in 84 s — exit 1 is the cursed fixture's trap, not a difference (see 2.4)
 
 Deployed markup: possess panel 1 · judges tour 1 · #gift-wrap in the cursed cart 1
 Key counts on the deployed fixture: 6 × Tab → Checkout; after Enter, focus = Email; after Escape (fixed), focus = Checkout,
