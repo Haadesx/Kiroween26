@@ -116,9 +116,10 @@ const INLINE_GOAL_FIXTURE = `<!doctype html>
 </script>`;
 
 const IFRAME_FIXTURE = `<!doctype html>
-<details><summary>Open preview</summary>
-  <iframe title="Embedded preview" srcdoc="<button>First</button><button>Second</button><button>Third</button>"></iframe>
-</details>
+<button aria-expanded="false" aria-controls="preview"
+  onclick="this.setAttribute('aria-expanded', 'true'); document.getElementById('preview').hidden = false">Open preview</button>
+<iframe id="preview" hidden title="Embedded preview"
+  srcdoc="<button>First</button><button>Second</button><button>Third</button>"></iframe>
 <button onclick="document.getElementById('status').textContent = 'Settings saved'">Save</button>
 <p id="status" role="status"></p>`;
 
