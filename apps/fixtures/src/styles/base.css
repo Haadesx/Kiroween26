@@ -1,0 +1,417 @@
+/* TabQuest fixtures — shared shell.
+   All colours are picked so every text/background pair clears WCAG AA (4.5:1) on load. */
+
+:root {
+  --bg: #14101d;
+  --bg-alt: #1b1527;
+  --surface: #221a33;
+  --surface-2: #2c2243;
+  --line: #6b548f;
+  --ink: #f3edfb;
+  --ink-muted: #cfc6dd;
+  --accent: #b6f2c6;
+  --accent-ink: #0c1a10;
+  --danger: #ffb8b8;
+  --focus: #ffd479;
+  --radius: 10px;
+  --shadow: 0 18px 40px rgb(0 0 0 / 45%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* `hidden` must beat our own `display` declarations (modal wrapper, details step). */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 82% 8%, rgb(120 96 190 / 22%), transparent 46%),
+    radial-gradient(circle at 10% 92%, rgb(52 122 92 / 16%), transparent 52%),
+    var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.6;
+}
+
+body.page {
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2 {
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.01em;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+p {
+  max-width: 60ch;
+}
+
+a {
+  color: #cfd9ff;
+  text-underline-offset: 3px;
+}
+
+/* The bugs in these fixtures are behavioural: focus must always be visible. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+  padding: 1.2rem clamp(1rem, 4vw, 2.5rem);
+  border-bottom: 1px solid #3b2d58;
+}
+
+.logo {
+  color: var(--ink);
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.logo::before {
+  content: '☾';
+  margin-right: 0.4rem;
+  color: var(--accent);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+/* CSS-drawn ornament: one moon, no image assets. */
+.site-header::after {
+  content: '';
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: auto;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fdf6d8, #e8d98a 58%, #b8a25c 100%);
+  box-shadow: 0 0 22px rgb(232 217 138 / 40%);
+}
+
+main {
+  flex: 1;
+  width: min(60rem, 100%);
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem) 3rem;
+}
+
+.site-footer {
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 2rem;
+  border-top: 1px solid #3b2d58;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.62rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #3a2c56;
+}
+
+.button--primary {
+  border-color: #9be0af;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button--primary:hover {
+  background: #d3fbe0;
+}
+
+.link-button {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: #ffd9a8;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.field {
+  display: block;
+  margin-block: 1rem 0.35rem;
+  font-weight: 650;
+}
+
+.input {
+  width: 100%;
+  max-width: 32rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1a1428;
+  color: var(--ink);
+  font: inherit;
+}
+
+.input[readonly] {
+  color: var(--ink-muted);
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.status {
+  min-height: 1.6rem;
+  margin: 0.9rem 0 0;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.cart {
+  max-width: 36rem;
+  padding: 1.25rem 1.4rem 1.5rem;
+  border: 1px solid #3b2d58;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.cart:focus-visible {
+  outline-offset: 6px;
+}
+
+.cart-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cart-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed #4a3a6a;
+  border-radius: 8px;
+  background: var(--bg-alt);
+}
+
+.item-name {
+  font-weight: 650;
+}
+
+.item-price {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-price::before {
+  content: '·';
+  margin-right: 0.4rem;
+}
+
+.cart-total {
+  margin: 0 0 1rem;
+}
+
+.cart-actions,
+.details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hint {
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.details {
+  max-width: 36rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.4rem 1.5rem;
+  border: 1px solid #3b2d58;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Promo modal (the Cursed Checkout trap on the default path). */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgb(8 4 14 / 72%);
+}
+
+.modal__surface {
+  position: relative;
+  width: min(30rem, 100%);
+  padding: 1.5rem 1.6rem 1.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal__header h2 {
+  margin: 0;
+}
+
+.modal__lede {
+  margin: 0.75rem 0 0;
+  color: var(--ink-muted);
+}
+
+.promo-form {
+  margin-top: 0.5rem;
+}
+
+/* Shared look for both close controls: the fixed path makes it a real <button>. */
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #3a2c56;
+}
+
+/* Native <dialog> used by Haunted Settings (correct modal). */
+.dialog {
+  width: min(30rem, calc(100% - 2rem));
+  padding: 1.5rem 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.dialog::backdrop {
+  background: rgb(8 4 14 / 72%);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.field-row {
+  max-width: 34rem;
+  margin-block: 1rem;
+}
+
+.card-list {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  list-style: none;
+}
+
+.card {
+  padding: 1.1rem 1.25rem 1.35rem;
+  border: 1px solid #3b2d58;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card h2 {
+  margin-bottom: 0.35rem;
+}
+
+.card p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

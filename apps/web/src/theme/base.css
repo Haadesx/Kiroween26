@@ -1,0 +1,405 @@
+/*
+ * Base theme for the TabQuest shell (G-12).
+ * wp10-polish restyles the haunted look in P3; nothing here may be removed before it lands
+ * because the high-contrast theme is a contract (aria-pressed on the toggle must switch it).
+ *
+ * Colours are chosen for contrast, not mood: text is >= 7:1 on its surface in the normal
+ * theme and pure white on black in high contrast, and UI borders clear 3:1 in both.
+ */
+
+:root {
+  --bg: #14101c;
+  --surface: #1f1930;
+  --surface-strong: #2a2140;
+  --text: #f4efff;
+  --muted: #cdc2e4;
+  --accent: #cfaaff;
+  --accent-ink: #170f22;
+  --border: #6f5f96;
+  --focus-ring: #ffd76a;
+  --trap: #ff8f8f;
+  --loop: #d0b0ff;
+  --ok: #8ce8b0;
+  --radius: 10px;
+  --step: 0.5rem;
+  color-scheme: dark;
+}
+
+:root[data-theme='high-contrast'] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-strong: #101010;
+  --text: #ffffff;
+  --muted: #ffffff;
+  --accent: #ffe66d;
+  --accent-ink: #000000;
+  --border: #ffffff;
+  --focus-ring: #00e5ff;
+  --trap: #ff9d9d;
+  --loop: #e3c9ff;
+  --ok: #a9ffc6;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 var(--step);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+p {
+  margin: 0 0 var(--step);
+  max-width: 68ch;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Keyboard focus must be visible on every control, not just text links. */
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -4rem;
+  left: var(--step);
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 0 0 var(--radius) var(--radius);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+.site-header {
+  padding: 1.5rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+}
+
+.tagline {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.banner {
+  display: inline-block;
+  margin-bottom: 0;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.prefs {
+  margin: 0.75rem 0 0;
+  max-width: none;
+}
+
+main {
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+/* The skip link lands on <main tabindex="-1">, so the focus ring must stay: it is the only
+   confirmation a keyboard user gets that focus moved. [tabindex]:focus-visible above draws it,
+   and a mouse click on a tabindex="-1" element never matches :focus-visible. */
+
+main > section {
+  margin-bottom: 1.75rem;
+}
+
+.task-picker label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-strong);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+}
+
+select {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.6rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  border-style: dashed;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--text);
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  font-weight: 700;
+}
+
+/* Links styled as inline actions (findings' "Jump to step"), not as buttons: they stay links
+   because they navigate to the step's own id. */
+.jump-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.fix-panel {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--focus-ring);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.control-row .speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.control-row .try-it {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.control-row .try-it:hover {
+  border-color: var(--accent);
+}
+
+.hint,
+.trace-meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 780px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.maze-pane,
+.trace-pane {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Placeholder until wp7-maze swaps the real SVG in behind the same component. */
+.maze-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--surface-strong);
+  font-size: 0.95rem;
+}
+
+.maze figcaption {
+  margin-top: var(--step);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* No nested scroll container: the list is the text equivalent, so it grows with the page
+   rather than becoming a scrollable region that axe flags (scrollable-region-focusable) and
+   that would steal the arrow keys from the replay shortcuts. */
+.trace-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trace-list li {
+  padding: 0.4rem 0.6rem;
+  border-left: 4px solid transparent;
+  border-radius: 4px;
+}
+
+.trace-list li + li {
+  border-top: 1px solid var(--surface-strong);
+}
+
+/* Current step: thicker bar plus bold text, so the marker is not colour-only. */
+.trace-list li[aria-current='step'] {
+  border-left: 6px solid var(--accent);
+  background: var(--surface-strong);
+  font-weight: 700;
+}
+
+.finding-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.finding p {
+  margin-bottom: 0.4rem;
+}
+
+.how-steps,
+.how-different {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  max-width: 68ch;
+}
+
+.how-steps li,
+.how-different li {
+  margin-bottom: var(--step);
+}
+
+.how-steps h3 {
+  margin-bottom: 0.15rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem 1.5rem 2rem;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

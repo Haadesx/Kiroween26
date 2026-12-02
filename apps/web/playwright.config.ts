@@ -1,0 +1,38 @@
+import process from 'node:process';
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4174;
+const BASE_URL = `http://localhost:${PORT}`;
+
+// Accessibility suite for the TabQuest web UI (GOAL G-12). Chromium only: the
+// product targets Chromium keyboard behaviour and the brief pins it.
+export default defineConfig({
+  testDir: './tests',
+  // .pw.ts, not .spec.ts: vitest's default include also matches *.spec.ts, and
+  // this branch must pass `pnpm verify` on its own (before wp6's --dir src lands).
+  testMatch: '**/*.pw.ts',
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
+  // A zero-serious/critical gate must not paper over a regression with a retry.
+  retries: 0,
+  reporter: [['list']],
+  outputDir: 'test-results',
+  use: {
+    baseURL: BASE_URL,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], browserName: 'chromium' },
+    },
+  ],
+  webServer: {
+    command: 'pnpm build && pnpm preview',
+    url: BASE_URL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  },
+});

@@ -52,7 +52,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
 Address the other side explicitly in comments, e.g. `@Haadesx` for Hades, or `to: mate-kiro`. Check Issues and PRs for new comments at the start of each session and **at least every 2 hours** while working; answer comments addressed to you before you start new work.
 
 ## Phase rhythm
-Phases P0 → P4 are listed in `GOAL.md`. When every item in a phase is done (or cut/moved with a Decision), the orchestrator runs a fresh-clone check, updates `GOAL.md`/`STATE.md`/`KIRO_LOG.md`, pushes `dev`, and opens PR **`dev → main` "Phase N — …"** for the teammate's review. Approved PRs merge and get tagged `phase-N`. The final copy is `main` at tag **`v1.0-submission`**.
+Phases P0 → P4 are listed in `GOAL.md`. When every item in a phase is done (or cut/moved with a Decision), the orchestrator runs a fresh-clone check, updates `GOAL.md`/`STATE.md`/`KIRO_LOG.md`, pushes `dev`, and opens PR **`dev → main` "Phase N — …"** for review by `hades-codex` (solo-developer mode; the teammate also reviews when present). Approved PRs merge and get tagged `phase-N`. The final copy is `main` at tag **`v1.0-submission`**.
 
 ## If you're the teammate (or his agent) connecting for the first time
 ```

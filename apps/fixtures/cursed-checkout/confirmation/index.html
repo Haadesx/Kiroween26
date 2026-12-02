@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order placed — Potions &amp; Peril</title>
+  </head>
+  <body class="page page--potions">
+    <a class="skip-link" href="#confirmation">Skip to confirmation</a>
+
+    <header class="site-header">
+      <a class="logo" href="../" data-testid="logo">Potions &amp; Peril</a>
+      <p class="tagline">Est. 1692 · open all hours, whatever the hour</p>
+    </header>
+
+    <main id="confirmation" tabindex="-1">
+      <div class="bottles" aria-hidden="true">
+        <span class="bottle bottle--green"></span>
+        <span class="bottle bottle--amber"></span>
+        <span class="bottle bottle--violet"></span>
+      </div>
+
+      <h1 id="confirmation-heading" data-testid="confirmation-heading">Order placed</h1>
+      <p>The coven has your order. A bat will be in touch before the next new moon.</p>
+      <p>
+        <a href="../" data-testid="back-to-shop">Back to the Potions &amp; Peril shop</a>
+      </p>
+    </main>
+
+    <footer class="site-footer">
+      <a href="../../" data-testid="fixtures-link">All TabQuest fixtures</a>
+    </footer>
+
+    <script type="module" src="/src/cursed-checkout/confirmation.ts"></script>
+  </body>
+</html>
