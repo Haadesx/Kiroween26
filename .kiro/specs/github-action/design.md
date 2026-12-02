@@ -18,6 +18,10 @@ caller workflow
     8 gate: fail if failed=true or no verdict (if: always())
 ```
 
+Step 1 does not use `package_json_file`: in a composite action it does not resolve to the action's own
+`package.json`, so a step reads `packageManager` from `${{ github.action_path }}/package.json` and passes
+the version to `pnpm/action-setup` as `version`.
+
 Installing with `--filter "@tabquest/cli..."` skips the web app and fixtures dependencies: the action
 only needs the CLI and what it depends on (`core`, `explorer`).
 

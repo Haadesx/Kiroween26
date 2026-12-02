@@ -47,11 +47,25 @@ outputs:
 runs:
   using: composite
   steps:
+    # In a composite action, pnpm/action-setup's package_json_file does not resolve to this
+    # action's package.json, so the pinned version is read here and passed in explicitly.
+    - name: Read pnpm version from TabQuest's package.json
+      id: pnpm-version
+      shell: bash
+      env:
+        TQ_PKG_JSON: ${{ github.action_path }}/package.json
+      run: |
+        pm=$(node -p "require(process.env.TQ_PKG_JSON).packageManager ?? ''")
+        case "$pm" in
+          pnpm@*) ;;
+          *) echo "::error::packageManager in $TQ_PKG_JSON must be pnpm@<version>, got '$pm'"; exit 1 ;;
+        esac
+        echo "version=${pm#pnpm@}" >> "$GITHUB_OUTPUT"
+
     - name: Set up pnpm
       uses: pnpm/action-setup@v4
       with:
-        # Read the pinned version from TabQuest's own package.json, not the caller's repo.
-        package_json_file: ${{ github.action_path }}/package.json
+        version: ${{ steps.pnpm-version.outputs.version }}
         run_install: false
 
     - name: Set up Node 22

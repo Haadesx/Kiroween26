@@ -20,6 +20,8 @@ or pushed yet.
 - [x] 4. Action
   - [x] 4.1 `action.yml`: inputs, outputs, setup, install/build from `github.action_path`, Chromium, explore, summarize, upload, gate _(G-48)_
     _Requirements: 1.1, 1.3, 1.4, 2.1, 3.1, 3.6, 3.7, 5.1, 5.2_
+  - [x] 4.2 `action.yml`: read `packageManager` from `${{ github.action_path }}/package.json` in a step before `pnpm/action-setup` and pass it as `version`; drop `package_json_file`, which does not resolve in a composite action _(G-48)_
+    _Requirements: 1.1, 5.1_
 
 - [x] 5. Dogfood workflow
   - [x] 5.1 `.github/workflows/action-dogfood.yml`: `unit`, `expect-fail` (continue-on-error + assert outcome and `traps >= 1`), `expect-pass` _(G-48)_
