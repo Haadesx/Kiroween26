@@ -1,4 +1,4 @@
-import type { Finding, Graph, MacroId, NodeId, Trace } from './types.js';
+import type { Finding, Graph, NodeId, Trace } from './types.js';
 import { scc } from './scc.js';
 import { bfsFrom, shortestReplay } from './replayPlan.js';
 
@@ -20,7 +20,6 @@ export function classify(
   goalNodes: Set<NodeId>,
   nodes: Trace['nodes'],
   truncated: boolean,
-  macros?: Trace['macros'],
 ): Finding[] {
   const findings: Finding[] = [];
   const reach = bfsFrom(g, start);
@@ -33,32 +32,18 @@ export function classify(
     ),
   };
   const rings = scc(tabOnly);
-  // Older graph-only callers can infer a modal from observed focus inside it. The recorded
-  // signature also covers a modal that never received focus, or a probe that only reached body.
-  const observedDialogs = new Map<MacroId, string[]>();
-  if (macros === undefined) {
-    for (const { macro, focus } of Object.values(nodes)) {
-      if (focus.inDialog === null) continue;
-      const names = observedDialogs.get(macro) ?? [];
-      names.push(focus.inDialog);
-      observedDialogs.set(macro, names);
+  const recovery = new Set(reachableGoals);
+  // Body focus after blur or at startup is ambiguous. A Tab boundary reached from an
+  // out-of-modal control is positive evidence of ordinary page-level navigation on that view.
+  for (const [from, edges] of tabOnly.out) {
+    const source = nodes[from]?.focus;
+    if (!reach.has(from) || !source || source.isBody || source.inDialog !== null) continue;
+    for (const { to } of edges) {
+      if (nodes[to]?.focus.isBody) recovery.add(to);
     }
   }
-  const dialogsAt = (id: NodeId) => {
-    const entry = nodes[id];
-    return entry && (macros?.[entry.macro]?.openDialogs ?? observedDialogs.get(entry.macro) ?? []);
-  };
-
-  // A return to initial focus is evidence only if it was outside a modal and did not itself
-  // belong to a confined cycle. Ordinary page rings on any view recover through body instead.
-  const startRing = rings.find((component) => component.includes(start));
-  const startCycles = (startRing?.length ?? 0) > 1 || (tabOnly.out.get(start) ?? []).some((edge) => edge.to === start);
-  const canRecover = new Set(reachableGoals);
-  if (!startCycles && dialogsAt(start)?.length === 0) canRecover.add(start);
-  for (const node of reach.keys()) {
-    if (nodes[node]?.focus.isBody && dialogsAt(node)?.length === 0) canRecover.add(node);
-  }
   // Reverse all-key reachability from the recovery positions gives the verdict for every ring.
+  const canRecover = new Set(recovery);
   const incoming = new Map<NodeId, NodeId[]>();
   for (const edges of g.out.values()) {
     for (const { from, to } of edges) {
@@ -71,8 +56,22 @@ export function classify(
     for (const predecessor of incoming.get(node) ?? []) canRecover.add(predecessor);
   }
 
+  // An intentional exit must have a path after leaving that doesn't rely on first returning
+  // to the ring and taking a different exit. This also prevents a blur from being named the exit.
+  function recoversOutside(from: NodeId, ring: Set<NodeId>): boolean {
+    const visited = new Set([from]);
+    for (const node of visited) {
+      if (recovery.has(node)) return true;
+      for (const edge of g.out.get(node) ?? []) {
+        if (!ring.has(edge.to) && canRecover.has(edge.to)) visited.add(edge.to);
+      }
+    }
+    return false;
+  }
+
   for (const component of rings) {
-    if (!reach.has(component[0]!)) continue;
+    const first = component[0]!;
+    if (!reach.has(first) || component.every((node) => nodes[node]?.focus.isBody)) continue;
     const inComponent = new Set(component);
     const internal = component.flatMap((node) => tabOnly.out.get(node) ?? []).filter((e) => inComponent.has(e.to));
     if (internal.length === 0) continue; // unexplored leaf, not a loop
@@ -83,13 +82,13 @@ export function classify(
       component.filter((node) => !nodes[node]?.focus.isBody).map((node) => nodes[node]?.focus.inDialog ?? null),
     );
     const dialog = dialogs.size === 1 ? [...dialogs][0]! : null;
-    const escapes = canRecover.has(component[0]!);
+    const escapes = canRecover.has(first);
     if (!truncated && !escapes) {
       findings.push({
         kind: 'trap',
         nodes: component,
         container: dialog,
-        replay: shortestReplay(g, start, component[0]!) ?? [],
+        replay: shortestReplay(g, start, first) ?? [],
         explanation: `Keyboard trap${dialog ? ` in dialog '${dialog}'` : ''}: focus cycles through ${component.length} control(s) (${component
           .map((node) => label(nodes, node))
           .join(', ')}). The tested keys offer no route to page-level focus or the goal.`,
@@ -101,22 +100,24 @@ export function classify(
     const exit = component
       .flatMap((node) => g.out.get(node) ?? [])
       .find((edge) => {
-        if (inComponent.has(edge.to) || !canRecover.has(edge.to) || dialogsAt(edge.to)?.includes(dialog) !== false) {
+        const target = nodes[edge.to]?.focus;
+        if (inComponent.has(edge.to) || !target || target.inDialog === dialog || !canRecover.has(edge.to)) {
           return false;
         }
-        return (
+        // An Escape/activation landing on body is only the start of a route out.
+        const qualifies =
           edge.key === 'Escape' ||
           ((edge.key === 'Enter' || edge.key === 'Space') &&
-            ['button', 'link'].includes(nodes[edge.from]?.focus.role ?? ''))
-        );
+            ['button', 'link'].includes(nodes[edge.from]?.focus.role ?? ''));
+        return qualifies && recoversOutside(edge.to, inComponent);
       });
     if (exit) {
       findings.push({
         kind: 'intentional-loop',
         nodes: component,
         container: dialog,
-        replay: shortestReplay(g, start, component[0]!) ?? [],
-        explanation: `Focus loops inside dialog '${dialog}', but ${exit.key} on ${label(nodes, exit.from)} leaves it — a focus loop isn't a trap if you can leave.`,
+        replay: shortestReplay(g, start, first) ?? [],
+        explanation: `Focus loops inside dialog '${dialog}', but ${exit.key} on ${label(nodes, exit.from)} gives a route to page-level focus or the goal.`,
       });
     }
   }

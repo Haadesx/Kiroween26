@@ -174,6 +174,15 @@ const trapRegressionFiles = [
   'onload-modal.html',
   'banner-first.html',
   'radio.html',
+  'dismiss-blur.html',
+  'nondialog-blur.html',
+  'shopchat.html',
+  'help.html',
+  'native-dialog.html',
+  'initial-in-dialog.html',
+  'menu-skip.html',
+  'dialog-to-page2.html',
+  'page2.html',
   'trap.js',
 ];
 
@@ -299,6 +308,49 @@ describe('explore on a local trap fixture', () => {
     expect(trace.stats.truncated).toBe(false);
     expect(trace.findings.map(({ kind }) => kind)).toEqual(['blocked']);
     expect(trace.findings[0]?.explanation).toMatch(/arrow keys may be needed for the radio/i);
+  }, 120_000);
+
+  it.each([
+    ['dismiss-blur', 'Saved', false],
+    ['nondialog-blur', 'Done', true],
+  ] as const)('tests both Tab directions after blur on %s', async (id, goal, trapped) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(id, `${baseUrl}trap-regression/${id}.html`, id);
+    task.goal = { type: 'textVisible', text: goal };
+    const trace = await explore(browser, task);
+    const bodyEdge = trace.edges.find((edge) =>
+      !trace.nodes[edge.from]?.focus.isBody && trace.nodes[edge.to]?.focus.isBody &&
+      (edge.key === 'Enter' || edge.key === 'Escape'),
+    );
+    expect(trace.stats.truncated).toBe(false);
+    expect(bodyEdge).toBeDefined();
+    const fromBody = trace.edges.filter((edge) => edge.from === bodyEdge?.to);
+    expect(fromBody.map((edge) => edge.key)).toEqual(expect.arrayContaining(['Tab', 'Shift+Tab']));
+    expect(trace.findings.map(({ kind }) => kind)).toContain('blocked');
+    expect(trace.findings.some(({ kind }) => kind === 'trap')).toBe(trapped);
+  }, 120_000);
+
+  it.each([
+    ['shopchat', 'completed'],
+    ['native-dialog', 'intentional-loop'],
+    ['initial-in-dialog', 'intentional-loop'],
+    ['menu-skip', 'completed'],
+    ['dialog-to-page2', 'intentional-loop'],
+  ])('sees an ordinary route out on %s', async (id, expected) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(id, `${baseUrl}trap-regression/${id}.html`, id);
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+    expect(trace.stats.truncated).toBe(false);
+    const kinds = trace.findings.map(({ kind }) => kind);
+    expect(kinds).toContain(expected);
+    expect(kinds).not.toContain('trap');
+    if (id === 'shopchat') {
+      expect(Object.values(trace.macros)).toContainEqual(expect.objectContaining({
+        url: '/trap-regression/help.html',
+        openDialogs: [],
+      }));
+    }
   }, 120_000);
 
   it('observes the swallow-Escape dialog as a trap, with every edge backed by real nodes', async () => {

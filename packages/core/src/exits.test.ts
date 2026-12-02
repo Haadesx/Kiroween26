@@ -23,6 +23,7 @@ describe('recovery to page-level body from non-dialog rings', () => {
       { from: 'q0', key: 'Shift+Tab', to: 'q1' },
       { from: 'q1', key: 'Shift+Tab', to: 'q0' },
       { from: 'q0', key: 'Enter', to: 'x' },
+      { from: 'x', key: 'Tab', to: 'p' },
     ];
     const table = build(
       [
@@ -65,7 +66,7 @@ describe('recovery to page-level body from non-dialog rings', () => {
           const next = ring[(i + 1) % ring.length]!;
           edges.push({ from: id, key: 'Tab', to: next }, { from: next, key: 'Shift+Tab', to: id });
         });
-        edges.push({ from: 'q0', key: exitKey, to: 'x' });
+        edges.push({ from: 'q0', key: exitKey, to: 'x' }, { from: 'x', key: 'Tab', to: 'p' });
         return { table: build(entries), edges, start: 's' as NodeId, ring };
       });
 

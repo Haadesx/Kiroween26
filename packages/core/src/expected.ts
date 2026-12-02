@@ -214,7 +214,7 @@ export const expectedScenarios: ScenarioExpectation[] =
           "Tab",
           "Enter"
         ],
-        "explanation": "Focus loops inside dialog 'Settings', but Escape on 'Name' textbox leaves it — a focus loop isn't a trap if you can leave."
+        "explanation": "Focus loops inside dialog 'Settings', but Escape on 'Name' textbox gives a route to page-level focus or the goal."
       },
       {
         "kind": "blocked",
@@ -588,7 +588,7 @@ export const expectedScenarios: ScenarioExpectation[] =
           "Tab",
           "Tab"
         ],
-        "explanation": "Focus loops inside dialog 'Familiar', but Escape on 'Confirm' button leaves it — a focus loop isn't a trap if you can leave."
+        "explanation": "Focus loops inside dialog 'Familiar', but Escape on 'Confirm' button gives a route to page-level focus or the goal."
       },
       {
         "kind": "blocked",

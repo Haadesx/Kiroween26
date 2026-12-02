@@ -35,7 +35,7 @@ interface SelectorNames {
 export function pageRuntime(cmd: PageCommand): PageResult {
   const TABBABLE =
     'a[href], area[href], button, input, select, textarea, iframe, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
-  const DIALOG = 'dialog[open], [role="dialog"][aria-modal="true"]';
+  const DIALOG = 'dialog:modal, [role="dialog"][aria-modal="true"]';
 
   const collapse = (s: string): string => s.replace(/\s+/g, ' ').trim();
   // Attribute values go inside double quotes, so only quotes and backslashes need escaping.

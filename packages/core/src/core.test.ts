@@ -87,7 +87,7 @@ describe('core', () => {
     expect(trace.nodes[start]).toBeDefined();
     // This hand-authored sample predates recording Tab from the page back to body.
     const graph = c.buildGraph(trace.nodes, [...trace.edges, { from: `${page}#5`, key: 'Tab', to: start }]);
-    const findings = c.classify(graph, start, new Set(), trace.nodes, trace.stats.truncated, trace.macros);
+    const findings = c.classify(graph, start, new Set(), trace.nodes, trace.stats.truncated);
     const witness = ({ kind, nodes, container, replay }: Trace['findings'][number]) => ({ kind, nodes, container, replay });
     expect(findings.map(witness)).toEqual(trace.findings.map(witness));
   });

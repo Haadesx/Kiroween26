@@ -6,16 +6,7 @@ import type { Edge, Trace } from './types.js';
 const tab = (from: string, to: string): Edge => ({ from, key: 'Tab', to });
 
 function run(nodes: Trace['nodes'], edges: Edge[], start: string, goals: string[] = []) {
-  const macros: Trace['macros'] = Object.fromEntries(
-    [
-      ['page', []],
-      ['next', []],
-      ['offer', ['Offer']],
-      ['expanded', ['Offer']],
-      ['blurred', ['Offer']],
-    ].map(([id, dialogs]) => [id, { url: '/shop', openDialogs: dialogs, expanded: [], focusableHash: '' }]),
-  );
-  return core.classify(core.buildGraph(nodes, edges), start, new Set(goals), nodes, false, macros);
+  return core.classify(core.buildGraph(nodes, edges), start, new Set(goals), nodes, false);
 }
 
 const opening = {
@@ -122,10 +113,65 @@ describe('trap verdicts use reachability', () => {
     expect(findings.map(({ kind }) => kind)).toEqual(['intentional-loop', 'blocked']);
   });
 
-  it('can recover to a modal-free initial control outside a Tab cycle', () => {
+  it('does not count a return to an initial control whose only path leads back into the ring', () => {
     const nodes = { opener: opening.opener, ...offerRing };
     const findings = run(nodes, [openOffer, ...cycle, { from: 'email', key: 'Escape', to: 'opener' }], 'opener');
+    expect(findings.map(({ kind }) => kind)).toEqual(['trap', 'blocked']);
+  });
+
+  it('does not count a return to initial body when both Tab directions lead back to the banner', () => {
+    const nodes = { ...opening, settings: { macro: 'page', focus: focus('Settings') } };
+    const findings = run(
+      nodes,
+      [
+        tab('start', 'opener'),
+        tab('opener', 'settings'),
+        tab('settings', 'opener'),
+        { from: 'start', key: 'Shift+Tab', to: 'opener' },
+        { from: 'opener', key: 'Escape', to: 'start' },
+      ],
+      'start',
+    );
+    expect(findings.map(({ kind }) => kind)).toEqual(['trap', 'blocked']);
+  });
+
+  it('recovers when body Tab reaches the page from a modal that stays visible', () => {
+    const nodes = {
+      ...opening,
+      ...offerRing,
+      blurred: { macro: 'offer', focus: body },
+      buy: { macro: 'offer', focus: focus('Buy') },
+    };
+    const findings = run(
+      nodes,
+      [
+        ...pageRing,
+        openOffer,
+        ...cycle,
+        { from: 'tips', key: 'Enter', to: 'blurred' },
+        tab('blurred', 'buy'),
+        tab('buy', 'blurred'),
+      ],
+      'start',
+    );
     expect(findings.map(({ kind }) => kind)).toEqual(['intentional-loop', 'blocked']);
+  });
+
+  it('names the real Escape exit when an earlier activation only blurs back into the ring', () => {
+    const nodes = { ...opening, ...offerRing, blurred: { macro: 'offer', focus: body } };
+    const findings = run(
+      nodes,
+      [
+        ...pageRing,
+        openOffer,
+        ...cycle,
+        { from: 'tips', key: 'Enter', to: 'blurred' },
+        tab('blurred', 'email'),
+        { from: 'tips', key: 'Escape', to: 'opener' },
+      ],
+      'start',
+    );
+    expect(findings.find(({ kind }) => kind === 'intentional-loop')?.explanation).toContain('Escape');
   });
 
   it.each(['radio', 'tab', 'menuitem', 'option'])('describes the tested scope for a reached %s widget', (role) => {

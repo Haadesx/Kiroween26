@@ -1,8 +1,7 @@
 // G-20 · two-level bounded keyboard explorer. Codex lane; no other agent writes this file.
 //
-// Level 1 (per macro state = DOM signature): Tab from the state's entry focus until a focus
-// repeats or maxTabRing is hit, recording every edge. Then walk Shift+Tab and compare it with
-// the reverse of the recorded Tab ring.
+// Level 1 (per macro state = DOM signature): walk Tab and Shift+Tab from the entry focus and
+// any subsequently discovered focus position where a direction hasn't been tested yet.
 // Level 2: for every allowed Enter/Space/Escape probe, open a fresh BrowserContext, replay the
 // shortest path we already know to that node, validate that the replay lands on it, press the
 // key and enqueue unseen macro states in breadth-first order.
@@ -30,7 +29,7 @@ interface MacroState {
   selectors: Set<string>;
   indexByFocus: Map<string, number>;
   nodeIds: NodeId[];
-  walked: boolean;
+  probed: Set<NodeId>;
   queued: boolean;
 }
 
@@ -60,6 +59,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   const macros = new Map<MacroId, DomSignature>();
   const edges: Edge[] = [];
   const edgesByKey = new Map<string, Edge>();
+  const navigation = new Map<NodeId, Set<Key>>();
   const sameDocumentEdges = new Set<Edge>();
   const states = new Map<MacroId, MacroState>();
   const goalNodes = new Set<NodeId>();
@@ -92,7 +92,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       selectors: new Set(),
       indexByFocus: new Map(),
       nodeIds: [],
-      walked: false,
+      probed: new Set(),
       queued: false,
     };
     states.set(id, state);
@@ -101,7 +101,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   function enqueue(item: Located): void {
     const state = states.get(item.macro);
-    if (!state || state.queued) return;
+    if (!state || state.queued || state.probed.has(item.node)) return;
     state.queued = true;
     queue.push(item);
   }
@@ -113,6 +113,11 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       edge = { from, key, to };
       edgesByKey.set(marker, edge);
       edges.push(edge);
+    }
+    if (key === 'Tab' || key === 'Shift+Tab') {
+      const tested = navigation.get(from) ?? new Set<Key>();
+      tested.add(key);
+      navigation.set(from, tested);
     }
     const source = nodes.get(from)!;
     const target = nodes.get(to)!;
@@ -186,7 +191,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   async function walkRing(state: MacroState, entry: NodeId): Promise<void> {
-    if (!allowed.has('Tab')) return;
+    if (!allowed.has('Tab') || navigation.get(entry)?.has('Tab')) return;
     if (outOfTime()) return;
     const prefix = shortestTo(entry);
     if (prefix === null) {
@@ -214,7 +219,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
           enqueue(next);
           return;
         }
-        if (seen.has(next.node)) return;
+        if (seen.has(next.node) || navigation.get(next.node)?.has('Tab')) return;
         seen.add(next.node);
         current = next.node;
         previous = observation;
@@ -225,7 +230,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   async function walkReverse(state: MacroState, entry: NodeId): Promise<void> {
-    if (!allowed.has('Shift+Tab')) return;
+    if (!allowed.has('Shift+Tab') || navigation.get(entry)?.has('Shift+Tab')) return;
     if (outOfTime()) return;
     const prefix = shortestTo(entry);
     if (prefix === null) {
@@ -264,7 +269,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
           enqueue(next);
           return;
         }
-        if (next.node === entry || visited.has(next.node)) return;
+        if (visited.has(next.node) || navigation.get(next.node)?.has('Shift+Tab')) return;
         visited.add(next.node);
         current = next.node;
         previous = observation;
@@ -286,11 +291,16 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   async function probeMacro(state: MacroState): Promise<void> {
     const probeKeys = [...allowed].filter((key) => key === 'Enter' || key === 'Space' || key === 'Escape');
-    if (probeKeys.length === 0) return;
     const canAddMacro = state.depth < bounds.maxDepth;
     // A probe can discover another focus position in this macro. The array iterator visits it too.
     for (const source of state.nodeIds) {
       if (outOfTime()) return;
+      if (state.probed.has(source)) continue;
+      state.probed.add(source);
+      await walkRing(state, source);
+      await walkReverse(state, source);
+      if (timedOut) return;
+      if (probeKeys.length === 0) continue;
       const prefix = shortestTo(source);
       if (prefix === null) {
         truncated = true;
@@ -464,8 +474,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       if (outOfTime()) break;
       const item = queue.shift()!;
       const state = states.get(item.macro);
-      if (!state || state.walked) continue;
-      state.walked = true;
+      if (!state) continue;
+      state.queued = false;
       await walkRing(state, item.node);
       if (!timedOut) await walkReverse(state, item.node);
       if (!timedOut) await probeMacro(state);
@@ -479,7 +489,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   const macroTable = Object.fromEntries([...macros.entries()].sort(([a], [b]) => compare(a, b)));
   const graph = core.buildGraph(table, edges);
-  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated, macroTable).flatMap((finding) => {
+  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) => {
     if (finding.kind === 'focus-lost') return sameDocumentFocusLoss(finding, graph);
     // The top-level recorder cannot distinguish any two focus positions inside the same iframe.
     if (finding.kind === 'trap' && finding.nodes.every((node) => table[node]?.focus.tag === 'iframe')) return [];
