@@ -92,7 +92,29 @@ describe('Property 11 - rings are the Tab/Shift+Tab SCCs', () => {
   });
 });
 
-// One dialog ring with exactly one qualifying exit chosen by the generator.
+// Recovery positions, per the GOAL.md trap Decision (#108): a reachable goal, or an observed
+// page-level Tab boundary, i.e. a <body> vertex reached by Tab/Shift+Tab from a reachable control
+// that is not <body> and not inside a dialog. Written here, independently of classify.ts.
+const recoveryTargets = (c: Pick<RandomGraph, 'nodes' | 'edges' | 'start' | 'goalNodes'>): Set<NodeId> => {
+  const fromStart = reachable(c.edges, c.start);
+  const targets = new Set([...c.goalNodes].filter((g) => fromStart.has(g)));
+  for (const e of c.edges) {
+    const source = c.nodes[e.from]?.focus;
+    if (!isTabKey(e.key) || !fromStart.has(e.from) || !source || source.isBody || source.inDialog !== null) continue;
+    if (c.nodes[e.to]?.focus.isBody) targets.add(e.to);
+  }
+  return targets;
+};
+
+// One dialog ring with one exit edge. `dest` says where that edge goes:
+// - 'page': an out-of-modal control whose Tab reaches body (a page-level boundary)
+// - 'goal': a goal control outside the dialog, on a page with no observed Tab boundary
+// - 'deadEnd': a control with no outgoing edge
+// - 'blurBack': body, whose only Tab leads back into the ring (Escape that only blurs)
+// Expected: the ring is a trap exactly when the destination cannot recover ('deadEnd',
+// 'blurBack'), and an intentional-loop exactly when it can and the exit edge qualifies
+// (Escape from any role, Enter/Space from a button or link).
+type ExitDest = 'page' | 'goal' | 'deadEnd' | 'blurBack';
 const exitRingArb = fc
   .record({
     dialog: fc.constantFrom('A', 'B'),
@@ -100,44 +122,52 @@ const exitRingArb = fc
     withBody: fc.boolean(),
     exitKey: fc.constantFrom<Key>('Escape', 'Enter', 'Space'),
     exitFrom: fc.nat({ max: 4 }),
-    exitRole: fc.constantFrom('button', 'link'),
-    toDeadEnd: fc.boolean(),
+    exitRole: fc.constantFrom('button', 'link', 'textbox'),
+    dest: fc.constantFrom<ExitDest>('page', 'goal', 'deadEnd', 'blurBack'),
   })
   .map((p) => {
     const ring: NodeId[] = Array.from({ length: p.size }, (_, i) => `r${i}`);
     const nodes: Trace['nodes'] = {
       start: { macro: 'm', focus: bodyFocus },
       outer: { macro: 'm', focus: focus('outer') },
+      prize: { macro: 'm3', focus: focus('prize') },
       after: { macro: 'm2', focus: focus('after') },
+      blurred: { macro: 'm', focus: bodyFocus },
     };
     const exitNode = ring[p.exitFrom % p.size]!;
     ring.forEach((id) => {
-      // Enter/Space only qualify from a button or link; Escape works from any role.
-      const role = id === exitNode ? (p.exitKey === 'Escape' ? 'textbox' : p.exitRole) : 'textbox';
-      nodes[id] = { macro: 'm', focus: focus(id, p.dialog, role) };
+      nodes[id] = { macro: 'm', focus: focus(id, p.dialog, id === exitNode ? p.exitRole : 'textbox') };
     });
     if (p.withBody) {
       nodes.ringBody = { macro: 'm', focus: bodyFocus };
       ring.push('ringBody');
     }
+    const to = { page: 'outer', goal: 'prize', deadEnd: 'after', blurBack: 'blurred' }[p.dest];
     const edges: Edge[] = [
       { from: 'start', key: 'Tab', to: 'outer' },
-      { from: 'outer', key: 'Tab', to: 'outer' },
+      // Without this edge the page has no observed Tab boundary, so only the goal can recover.
+      ...(p.dest === 'goal' ? [] : [{ from: 'outer', key: 'Tab', to: 'start' } as Edge]),
       { from: 'outer', key: 'Enter', to: 'r0' },
       ...ring.map((id, i): Edge => ({ from: id, key: 'Tab', to: ring[(i + 1) % ring.length]! })),
-      { from: exitNode, key: p.exitKey, to: p.toDeadEnd ? 'after' : 'outer' },
+      { from: exitNode, key: p.exitKey, to },
+      { from: 'blurred', key: 'Tab', to: 'r0' },
     ];
-    return { nodes, edges, ring, goals: new Set<NodeId>() };
+    const recovers = p.dest === 'page' || p.dest === 'goal';
+    const qualifies = p.exitKey === 'Escape' || p.exitRole !== 'textbox';
+    const goals = new Set<NodeId>(p.dest === 'goal' ? ['prize'] : []);
+    return { nodes, edges, ring, goals, recovers, qualifies, dest: p.dest };
   });
 
-describe('Property 12 - a ring with a qualifying exit is never a trap', () => {
-  it(`Escape, or Enter/Space on a button/link, leaves it (${NUM_RUNS} runs)`, () => {
+describe('Property 12 - recovery decides the trap, a qualifying exit only labels the loop', () => {
+  it(`trap iff the exit cannot reach page-level focus or the goal; intentional-loop iff it can and qualifies (${NUM_RUNS} runs)`, () => {
     fc.assert(
-      fc.property(exitRingArb, fc.boolean(), (c, extraGoal) => {
-        const goals = extraGoal ? new Set<NodeId>(['outer']) : c.goals;
-        const findings = core.classify(graphOf(c), 'start', goals, c.nodes, false);
-        expect(findings.filter((f) => f.kind === 'trap')).toEqual([]);
-        expect(findings.some((f) => f.kind === 'intentional-loop' && f.nodes.includes('r0'))).toBe(true);
+      fc.property(exitRingArb, (c) => {
+        const findings = core.classify(graphOf(c), 'start', c.goals, c.nodes, false);
+        const trapsOnRing = findings.filter((f) => f.kind === 'trap' && f.nodes.includes('r0'));
+        const loops = findings.filter((f) => f.kind === 'intentional-loop' && f.nodes.includes('r0'));
+        expect(trapsOnRing.length).toBe(c.recovers ? 0 : 1);
+        expect(loops.length).toBe(c.recovers && c.qualifies ? 1 : 0);
+        if (!c.recovers) expect(trapsOnRing[0]!.container).toBe(c.nodes.r0!.focus.inDialog);
       }),
       run,
     );
@@ -148,19 +178,26 @@ describe('Property 12 - a ring with a qualifying exit is never a trap', () => {
       fc.property(escapableRingArb, (c) => {
         const findings = core.classify(graphOf(c), c.start, c.goalNodes, c.nodes, false);
         expect(findings.some((f) => f.kind === 'trap')).toBe(false);
+        expect(findings.some((f) => f.kind === 'intentional-loop')).toBe(true);
       }),
       run,
     );
   });
-  it(`Enter/Space from a textbox into a dead end does not save a ring (${NUM_RUNS} runs)`, () => {
+
+  it(`a qualifying exit into a dead end no longer saves a ring (${NUM_RUNS} runs)`, () => {
     fc.assert(
-      fc.property(trapRingArb, fc.constantFrom<Key>('Enter', 'Space'), (c, key) => {
-        const nodes = { ...c.nodes, deadEnd: { macro: 'm2', focus: focus('deadEnd') } };
-        const edges: Edge[] = [...c.edges, { from: 't0', key, to: 'deadEnd' }]; // t0 is a textbox
+      fc.property(trapRingArb, fc.constantFrom<Key>('Escape', 'Enter', 'Space'), (c, key) => {
+        const nodes = {
+          ...c.nodes,
+          t0: { ...c.nodes.t0!, focus: { ...c.nodes.t0!.focus, role: 'button' } },
+          deadEnd: { macro: 'm2', focus: focus('deadEnd') },
+        };
+        const edges: Edge[] = [...c.edges, { from: 't0', key, to: 'deadEnd' }];
         const kinds = core
           .classify(core.buildGraph(nodes, edges), c.start, c.goalNodes, nodes, false)
           .map((f) => f.kind);
         expect(kinds).toContain('trap');
+        expect(kinds).not.toContain('intentional-loop');
       }),
       run,
     );
@@ -201,45 +238,48 @@ const walk = (edges: Edge[], from: NodeId, keys: Key[]): NodeId | null => {
   return at;
 };
 
-describe('Property 14 - every reported trap is independently witnessed', () => {
+describe('Property 14 - traps are exactly the reachable rings with no route to recovery', () => {
   // Mix random dense graphs with trap-shaped ones, and count traps so the property cannot be vacuous.
   let traps = 0;
-  it(`replay reaches the ring and nothing leads out (${NUM_RUNS} runs)`, () => {
+  it(`every trap is witnessed and every unrecoverable ring is reported (${NUM_RUNS} runs)`, () => {
     fc.assert(
       fc.property(fc.oneof(denseGraphArb, trapRingArb), (c) => {
         const found: Finding[] = core
           .classify(graphOf(c), c.start, c.goalNodes, c.nodes, false)
           .filter((f) => f.kind === 'trap');
-        const tabEdges = c.edges.filter((e) => isTabKey(e.key));
-        const firstTab = c.edges.find((e) => e.from === c.start && e.key === 'Tab')?.to ?? c.start;
-        const topRing = [...reachable(tabEdges, firstTab)].filter((n) => reachable(tabEdges, n).has(firstTab));
+        const recovery = recoveryTargets(c);
+        const recovers = (n: NodeId): boolean => [...reachable(c.edges, n)].some((m) => recovery.has(m));
 
+        // Soundness: each reported trap is reachable by its replay and has no all-key route to
+        // recovery. No exemption for start, the first Tab or the initial ring (Decision, #108).
         for (const f of found) {
           traps++;
           const landed = walk(c.edges, c.start, f.replay);
           expect(landed).not.toBeNull();
           expect(f.nodes).toContain(landed);
-
-          const ring = new Set(f.nodes);
-          const qualifies = (e: Edge): boolean =>
-            e.key === 'Escape' ||
-            ((e.key === 'Enter' || e.key === 'Space') &&
-              ['button', 'link'].includes(c.nodes[e.from]?.focus.role ?? ''));
-          const leaving = c.edges.filter((e) => ring.has(e.from) && !ring.has(e.to));
-          expect(leaving.filter(qualifies)).toEqual([]);
-
-          const closure = new Set<NodeId>();
-          for (const n of ring) reachable(c.edges, n).forEach((m) => closure.add(m));
-          for (const forbidden of [c.start, ...c.goalNodes, ...topRing]) {
-            expect(closure.has(forbidden)).toBe(false);
-          }
-
+          for (const n of f.nodes) expect(recovers(n)).toBe(false);
           if (f.container !== null) {
             for (const n of f.nodes) {
               const snap = c.nodes[n]?.focus;
               if (snap && !snap.isBody) expect(snap.inDialog).toBe(f.container);
             }
           }
+        }
+
+        // Completeness: every reachable Tab/Shift+Tab ring with an internal Tab edge and at least
+        // one non-body control, from which no key reaches recovery, is reported as a trap.
+        const tabEdges = c.edges.filter((e) => isTabKey(e.key));
+        const fromStart = reachable(c.edges, c.start);
+        const reported = new Set(found.map((f) => JSON.stringify([...f.nodes].sort())));
+        const done = new Set<NodeId>();
+        for (const n of fromStart) {
+          if (done.has(n)) continue;
+          const ring = [...reachable(tabEdges, n)].filter((m) => reachable(tabEdges, m).has(n)).sort();
+          ring.forEach((m) => done.add(m));
+          const inRing = new Set(ring);
+          const hasCycle = tabEdges.some((e) => inRing.has(e.from) && inRing.has(e.to));
+          const hasControl = ring.some((m) => !c.nodes[m]?.focus.isBody);
+          if (hasCycle && hasControl && !recovers(n)) expect(reported.has(JSON.stringify(ring))).toBe(true);
         }
       }),
       run,
