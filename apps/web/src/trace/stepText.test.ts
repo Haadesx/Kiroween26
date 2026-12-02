@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Trace } from '@tabquest/core';
-import { stepAnnouncement } from './stepText';
+import { describeStep, stepAnnouncement } from './stepText';
+import { syntheticTrace } from './syntheticTrace';
 
 /**
  * A trace whose finding spans two non-adjacent steps (2 and 4) so "entering" and "continuing"
@@ -67,5 +68,36 @@ describe('stepAnnouncement', () => {
 
   it('returns nothing for a cursor past the end of the trace', () => {
     expect(stepAnnouncement(trace, 9)).toBe('');
+  });
+});
+
+describe('invisible focus in the step sentence', () => {
+  it('appends the clause to a step whose control had no visible indicator', () => {
+    const invisible = syntheticTrace([
+      { name: 'Remove Ghost Lantern', role: 'button', visibleFocus: false },
+      { name: 'Checkout', role: 'button', visibleFocus: true },
+    ]);
+
+    expect(describeStep(invisible, invisible.steps[0]!).text).toBe(
+      "Step 1: Tab → focus on 'Remove Ghost Lantern' button — no visible focus indicator",
+    );
+    expect(describeStep(invisible, invisible.steps[0]!).invisibleFocus).toBe(true);
+  });
+
+  it('leaves a visible control and the page body alone', () => {
+    const visible = syntheticTrace([
+      { name: '', tag: 'body', role: null, isBody: true, visibleFocus: false },
+      { name: 'Checkout', role: 'button', visibleFocus: true },
+    ]);
+
+    expect(describeStep(visible, visible.steps[1]!).text).toBe("Step 2: Tab → focus on 'Checkout' button");
+    expect(describeStep(visible, visible.steps[1]!).invisibleFocus).toBe(false);
+    expect(describeStep(visible, visible.steps[0]!).invisibleFocus).toBe(false);
+  });
+
+  it('says so in the live-region sentence too', () => {
+    const invisible = syntheticTrace([{ name: 'Remove Ghost Lantern', role: 'button', visibleFocus: false }]);
+
+    expect(stepAnnouncement(invisible, 1)).toContain('No visible focus indicator.');
   });
 });
