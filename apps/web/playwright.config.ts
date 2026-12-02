@@ -23,6 +23,11 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // The shell plays the cursed recording once on load unless prefers-reduced-motion says
+    // otherwise, so the first ten seconds show the trap. Pinning reduce here keeps every step
+    // assertion about a still page instead of racing a moving cursor; judge-first-10s.pw.ts
+    // overrides it back to no-preference to test the autoplay itself.
+    reducedMotion: 'reduce',
   },
   projects: [
     {
