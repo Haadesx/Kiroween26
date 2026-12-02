@@ -1,0 +1,126 @@
+// Argument parsing, help text and dispatch. Nothing here touches the browser or the filesystem.
+import { parseArgs, valueOf, type Values } from './args.js';
+import { codegenCommand, exploreCommand, replayCommand, type CommandContext } from './commands.js';
+import { UsageError } from './traces.js';
+import { baseUrlFrom, DEFAULT_BASE_URL } from './url.js';
+
+export const GLOBAL_HELP = `tabquest — a bounded keyboard audit for the web
+
+Usage:
+  tabquest explore <task.json> [--base-url <url>] [--out <trace.json>] [--headed]
+  tabquest replay <trace.json|dir> [--base-url <url>] [--fail-on-diff]
+  tabquest codegen <trace.json> --out <dir>
+  tabquest --help | <command> --help
+
+Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage error or crash.
+`;
+
+const EXPLORE_HELP = `tabquest explore — audit one task with a real browser
+
+Usage:
+  tabquest explore <task.json> [--base-url <url>] [--out <trace.json>] [--headed]
+
+The task's repo-relative startUrl is resolved under the base path, so one task works
+locally, in CI and under a deployed prefix such as /Kiroween26/fixtures/.
+
+Options:
+  --base-url <url>   Base URL for the fixtures. Default: $TABQUEST_BASE_URL or ${DEFAULT_BASE_URL}
+  --out <trace.json> Write the trace here (parents are created). Default: print it to stdout.
+  --headed           Show the browser window.
+  -h, --help         Show this help.
+
+Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage error or crash.
+`;
+
+const REPLAY_HELP = `tabquest replay — re-explore each trace's task and compare (determinism check)
+
+Usage:
+  tabquest replay <trace.json|dir> [--base-url <url>] [--fail-on-diff]
+
+Compares the node set, the edge set, the findings and the step order. Timing only is
+ignored: recordedAt, stats.ms and steps[].t.
+
+Options:
+  --base-url <url>  Base URL for the fixtures. Default: $TABQUEST_BASE_URL or ${DEFAULT_BASE_URL}
+  --fail-on-diff    Exit 1 when any trace differs from its fresh run.
+  -h, --help        Show this help.
+
+Exit codes: 0 no trap/blocked findings and no differences · 1 otherwise · 2 usage error or crash.
+`;
+
+const CODEGEN_HELP = `tabquest codegen — turn a trace's findings into a @playwright/test file
+
+Usage:
+  tabquest codegen <trace.json> --out <dir>
+
+Writes <dir>/<task-id>.spec.ts. The tests assert the desired behaviour — the trap test
+requires a keyboard exit — so the spec is red on a broken page and green once it is fixed.
+Generated code is deterministic and reads TABQUEST_BASE_URL (default ${DEFAULT_BASE_URL}).
+
+Options:
+  --out <dir>  Directory for the generated spec (created if missing). Required.
+  -h, --help   Show this help.
+
+Exit codes: 0 written · 2 usage error or crash.
+`;
+
+type Command = {
+  help: string;
+  options: Record<string, 'value' | 'flag'>;
+  run(positionals: string[], values: Values, context: CommandContext): Promise<number>;
+};
+
+const COMMANDS: Record<string, Command> = {
+  explore: {
+    help: EXPLORE_HELP,
+    options: { '--base-url': 'value', '--out': 'value', '--headed': 'flag', '--help': 'flag' },
+    run: exploreCommand,
+  },
+  replay: {
+    help: REPLAY_HELP,
+    options: { '--base-url': 'value', '--fail-on-diff': 'flag', '--help': 'flag' },
+    run: replayCommand,
+  },
+  codegen: {
+    help: CODEGEN_HELP,
+    options: { '--out': 'value', '--help': 'flag' },
+    run: codegenCommand,
+  },
+};
+
+/** Run one command line and return its exit code. Never throws: crashes become exit code 2. */
+export async function runCli(argv: string[], context: CommandContext): Promise<number> {
+  const [name, ...rest] = argv;
+  if (name === undefined) {
+    context.io.err(GLOBAL_HELP);
+    return 2;
+  }
+  if (name === '--help' || name === '-h' || name === 'help') {
+    context.io.out(GLOBAL_HELP);
+    return 0;
+  }
+
+  const command = COMMANDS[name];
+  if (command === undefined) {
+    context.io.err(`tabquest: unknown command "${name}"\n\n${GLOBAL_HELP}`);
+    return 2;
+  }
+
+  try {
+    const { positionals, values } = parseArgs(rest, command.options);
+    if (values.get('--help') === true) {
+      context.io.out(command.help);
+      return 0;
+    }
+    const env = context.env;
+    const withBase: CommandContext = {
+      ...context,
+      baseUrl: baseUrlFrom({ cliValue: valueOf(values, '--base-url'), env }),
+    };
+    return await command.run(positionals, values, withBase);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    context.io.err(`${error instanceof UsageError ? 'tabquest' : `tabquest: ${name} failed`}: ${message}\n`);
+    return 2;
+  }
+}
