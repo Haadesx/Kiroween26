@@ -128,11 +128,12 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
   await keyboardActivate(page, contrast, 'Space');
   await expect(contrast).toHaveAttribute('aria-pressed', 'false');
 
-  // Show fix switches to the fixed task and reveals the fix panel. Done last
-  // because a task without a bundled trace unmounts the replay controls.
+  // Show fix switches to the fixed task; the controls row and theme toggle stay mounted.
   await keyboardActivate(page, showFix(page));
   await expect(page.locator('[data-testid="task-title"]')).toContainText(/fixed/i);
   await expect(page.locator('[data-testid="fix-panel"]')).toBeVisible();
+  await expect(highContrast(page)).toBeVisible();
+  await expect(summonPause(page)).toBeVisible();
 });
 
 test('keyboard: Try it yourself opens the fixture in a new tab', async ({ page }) => {
