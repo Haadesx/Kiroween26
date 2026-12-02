@@ -1,0 +1,44 @@
+name: Codex dogfood budget check
+
+on:
+  push:
+    branches: [codex/g20-dogfood-bound-check]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Measure complete dogfood on the real golden UI
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync, writeFileSync } from 'node:fs';
+
+          const taskPath = 'tasks/tabquest-ui.task.json';
+          const task = JSON.parse(readFileSync(taskPath, 'utf8'));
+          assert.equal(task.bounds.timeoutMs, 90_000);
+          task.bounds.timeoutMs = 165_000;
+          writeFileSync(taskPath, JSON.stringify(task));
+
+          const runnerPath = 'scripts/dogfood.mjs';
+          const runner = readFileSync(runnerPath, 'utf8');
+          assert.match(runner, /const BUDGET_MS = 90_000;/);
+          assert.match(runner, /const CLI_TIMEOUT_MS = 120_000;/);
+          writeFileSync(runnerPath, runner
+            .replace('const BUDGET_MS = 90_000;', 'const BUDGET_MS = 175_000;')
+            .replace('const CLI_TIMEOUT_MS = 120_000;', 'const CLI_TIMEOUT_MS = 190_000;'));
+          JS
+          node scripts/dogfood.mjs
