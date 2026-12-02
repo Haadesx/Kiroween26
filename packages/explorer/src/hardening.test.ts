@@ -162,6 +162,9 @@ describe('explorer hardening', () => {
       expect(boundary?.explanation).toContain('iframe boundary');
       expect(boundary?.explanation).toContain('indeterminate');
       expect(['Tab', 'Shift+Tab']).toContain(boundary?.replay.at(-1));
+      // The forward walk stopped at the frame, but the reverse walk from the entry still reaches
+      // Finish, so the partial trace must keep the observable completion.
+      expect(trace.findings.find((finding) => finding.kind === 'completed')).toBeDefined();
     },
     TEST_TIMEOUT,
   );

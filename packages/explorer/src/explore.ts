@@ -218,15 +218,14 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return index === undefined ? null : `${id}#${index}`;
   }
 
-  async function walkRing(state: MacroState, entry: NodeId): Promise<boolean> {
-    if (!allowed.has('Tab')) return false;
-    if (outOfTime()) return false;
+  async function walkRing(state: MacroState, entry: NodeId): Promise<void> {
+    if (!allowed.has('Tab')) return;
+    if (outOfTime()) return;
     const prefix = shortestTo(entry);
     if (prefix === null) {
       truncated = true;
-      return false;
+      return;
     }
-    let hitBoundary = false;
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
       await replayKeys(page, prefix);
       let previous = await observe(page);
@@ -251,7 +250,6 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
             boundary = { node: next.node, kind: boundaryKind, key: 'Tab', replay: [...(shortestTo(current) ?? []), 'Tab'] };
           }
           truncated = true;
-          hitBoundary = true;
           return;
         }
         if (next.macro !== state.id) {
@@ -267,7 +265,6 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       // maxTabRing hit without a repeat: the ring was never fully observed.
       truncated = true;
     });
-    return hitBoundary;
   }
 
   async function walkReverse(state: MacroState, entry: NodeId): Promise<void> {
@@ -525,10 +522,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       const state = states.get(item.macro);
       if (!state || state.walked) continue;
       state.walked = true;
-      const forwardBoundary = await walkRing(state, item.node);
-      // A boundary stops the reverse walk of THIS macro, but later macros must still be explored:
-      // a branch after the iframe can hold the only keyboard-operable completion.
-      if (!timedOut && !forwardBoundary) await walkReverse(state, item.node);
+      // Each direction stops only where it hits a boundary. The other direction is still walked:
+      // forward Tab can enter the iframe while Shift+Tab from the entry reaches the last control.
+      await walkRing(state, item.node);
+      if (!timedOut) await walkReverse(state, item.node);
       if (!timedOut) await probeMacro(state);
     }
   } catch (error) {
