@@ -3,3 +3,4 @@ node_modules
 traces
 pnpm-lock.yaml
 .orchestra
+docs/KIRO_BRIEF.md
