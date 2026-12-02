@@ -18,7 +18,7 @@ export const GENERATED_SPECS: Readonly<Record<string, GeneratedSpec>> = {
 // path; TABQUEST_TASK_URL overrides it outright, e.g. ".../cursed-checkout/?fixed=1".
 /// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Page, Locator } from '@playwright/test';
 
 const TASK_URL =
   process.env.TABQUEST_TASK_URL ??
@@ -34,12 +34,15 @@ async function replayKeys(page: Page, keys: string[]): Promise<void> {
   }
 }
 
-/** True while focus sits inside a dialog that is still on screen. */
-function focusInsideDialog(page: Page): Promise<boolean> {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('dialog, [role="dialog"], [aria-modal="true"]'))
-      .filter((dialog) => dialog.getClientRects().length > 0)
-      .some((dialog) => dialog.contains(document.activeElement)),
+/**
+ * True while focus sits inside THIS dialog. Scoped on purpose: when a nested dialog closes it
+ * correctly returns focus to a control inside its parent dialog, and a page-wide check would
+ * call that a failure.
+ */
+async function focusInside(dialog: Locator): Promise<boolean> {
+  return (
+    (await dialog.count()) > 0 &&
+    dialog.evaluate((el) => el.getClientRects().length > 0 && el.contains(document.activeElement))
   );
 }
 
@@ -49,10 +52,10 @@ test("trap: dialog 'Join the Coven' can be left with Escape", async ({ page }) =
   await expect(page.locator('#checkout')).toBeFocused();
   await replayKeys(page, ['Enter']);
   const dialog = page.getByRole('dialog', { name: 'Join the Coven' });
-  const trapped = await focusInsideDialog(page);
+  const trapped = await focusInside(dialog);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect.poll(() => focusInsideDialog(page)).toBe(false);
+  await expect.poll(() => focusInside(dialog)).toBe(false);
   if (trapped) {
     await expect(page.locator('#checkout')).toBeFocused();
   }

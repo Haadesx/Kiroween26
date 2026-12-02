@@ -66,7 +66,7 @@ describe('generateSpec', () => {
     // The assertions must be "the dialog is gone and focus left it", never "focus is still inside".
     expect(spec).toContain(`await page.keyboard.press('Escape');`);
     expect(spec).toContain('await expect(dialog).toBeHidden();');
-    expect(spec).toContain('await expect.poll(() => focusInsideDialog(page)).toBe(false);');
+    expect(spec).toContain('await expect.poll(() => focusInside(dialog)).toBe(false);');
   });
 
   it('reports a trap with no dialog container as a comment instead of a broken test', async () => {
@@ -159,6 +159,59 @@ describe('generateSpec', () => {
     // The activating key keeps its tail: Enter *and* the Tab that reaches the trap.
     expect(spec).toContain(`await replayKeys(page, ['Enter', 'Tab']);`);
     expect(spec).toContain(`await expect(page.locator('#checkout')).toBeFocused();`);
+  });
+
+  it("takes a nested dialog's opener from the dialog that contains it, not from the page", async () => {
+    const trace = await variant((it) => {
+      // A second dialog opens from inside "Join the Coven", and the trap lives in that inner dialog.
+      it.macros['1nner01'] = {
+        url: '/cursed-checkout/',
+        openDialogs: ['Join the Coven', 'Inner dialog'],
+        expanded: [],
+        focusableHash: 'c0ffee01',
+      };
+      it.nodes['1nner01#0'] = {
+        macro: '1nner01',
+        focus: {
+          selector: '#inner-ok',
+          role: 'button',
+          name: 'Continue',
+          tag: 'button',
+          inDialog: 'Inner dialog',
+          rect: { x: 400, y: 300, w: 100, h: 40 },
+          visibleFocus: true,
+          isBody: false,
+        },
+      };
+      // #coven-join (the Join button, inside "Join the Coven") opens the inner dialog. The sample's
+      // self-loop on that key is replaced, because a real trace has one observation per (node, key).
+      it.edges = it.edges.filter((edge) => !(edge.from === '5544bfb9#1' && edge.key === 'Enter'));
+      it.edges.push({ from: '5544bfb9#1', key: 'Enter', to: '1nner01#0' });
+      it.findings = [
+        {
+          kind: 'trap',
+          nodes: ['1nner01#0'],
+          container: 'Inner dialog',
+          // body -> Tab -> Shift+Tab (#checkout) -> Enter (Join dialog) -> Tab (Join) -> Enter (inner)
+          replay: ['Tab', 'Shift+Tab', 'Enter', 'Tab', 'Enter'],
+          explanation: "Keyboard trap in dialog 'Inner dialog': no key leaves.",
+        },
+      ];
+    });
+    const spec = generateSpec(trace);
+    // The opener is the Join button inside the outer dialog, not #checkout and not #inner-ok.
+    expect(spec).toContain(`await expect(page.locator('#coven-join')).toBeFocused();`);
+    expect(spec).not.toContain(`page.locator('#checkout')`);
+    expect(spec).not.toContain(`page.locator('#inner-ok')`);
+    // The whole replay is still replayed, split at the transition into the inner dialog.
+    expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter', 'Tab']);`);
+    expect(spec).toContain(`await replayKeys(page, ['Enter']);`);
+
+    // Scoped to the trapped dialog: closing it returns focus to the parent dialog, which must not
+    // be reported as "focus is still inside a dialog" (Codex review on #66).
+    expect(spec).toContain('const trapped = await focusInside(dialog);');
+    expect(spec).toContain('await expect.poll(() => focusInside(dialog)).toBe(false);');
+    expect(spec).not.toContain('focusInsideDialog(page)');
   });
 
   it('picks the opener the finding replay actually used, not the lowest-id inbound edge', async () => {

@@ -4,6 +4,7 @@ import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
 import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
+import { PossessPanel } from '../possess';
 import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
@@ -205,6 +206,8 @@ export function App() {
         </div>
 
         <Findings trace={trace} onJumpToStep={controls.goToStep} />
+
+        <PossessPanel />
 
         <ExportTest taskId={taskId} hasTrace={trace !== null} source={traceEntry?.source ?? null} />
 

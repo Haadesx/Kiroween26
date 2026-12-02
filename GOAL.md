@@ -42,7 +42,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-11 · deepseek · hades-ds-wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors → #42 merged; 26 recorder tests (codex-review-pending)
 - [x] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean → #45 + #41 merged; a11y suite 12/12, axe 0 serious/critical both themes (codex-review-pending)
 - [~] G-13 · deepseek · hades-ds-wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
-- [~] G-14 · kiro · mate-kiro · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
+- [x] G-14 · kiro · mate-kiro · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png` → #69 merged (real kiro-cli 3.8.1 + Playwright MCP session; Codex APPROVE 590ed99)
 - [x] G-15 · kiro · hades-ds-core · wp/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green → #43 merged; 29 core tests, fast-check 200 runs/property, parity with stub (codex-review-pending)
 - [x] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green → #43 merged; index.ts exports the production core, stub removed, stub behaviour pinned as fixtures
 
@@ -58,7 +58,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-31 · deepseek · hades-ds-wp11-dogfood (pane a11y-audit) · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
 - [~] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
 - [x] G-35 · deepseek · hades-ds-wp6-ui-shell (trace+findings), maze part queued for wp10-polish · wp/wp6-ghosts · Invisible ghosts: nodes with `visibleFocus:false` shown faded in the maze + trace text + findings count (issue #50) — no contract change → #59 (maze ghosts), #60 (fixture), #64 (trace + findings) merged
-- [~] G-36 · deepseek · hades-ds-wp1-fixtures · wp/wp-possess · 'Possess the wisp': visitor's own real keyboard path over an embedded same-origin fixture, drawn live on the maze, labelled 'your path' not an audit (issue #49)
+- [x] G-36 · deepseek · hades-ds-wp1-fixtures · wp/wp-possess · 'Possess the wisp': visitor's own real keyboard path over an embedded same-origin fixture, drawn live on the maze, labelled 'your path' not an audit (issue #49) → #61 merged (Codex APPROVE 906609c)
 - [~] G-37 · kiro · mate-kiro · separate repo · Bonus: Kiro Crew App 'TabQuest Patrol' (issue #51)
 - [~] G-38 · kiro · mate-kiro · kiro/backwards-wisp · New feature built end-to-end in Kiro spec mode: 'backwards wisp' — flag Tab steps where focus jumps visually backwards (WCAG 2.4.3 hint, from recorded `rect`s; UI-only, no contract change) — spec + tasks executed by Kiro + PBT
 - [~] G-39 · kiro · mate-kiro · kiro/live-run · Exercise wp/kiro-extras artifacts in a real Kiro session: hooks fire on save, `trap-hunter` agent run, Kiro executes `cursed-checkout-trap-fix` tasks; screen-record red→green; KIRO_LOG rows from real sessions only
@@ -68,7 +68,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 ## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
 - [~] G-40 · claude · hades-claude-orch (draft by hades-ds-wp9-docs) · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure
 - [~] G-41 · kiro · mate-kiro (+ mate-claude drafting) · kiro/writeup · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks
-- [~] G-42 · deepseek · hades-ds-wp9-docs (pane wp1-fixtures) · wp/wp9-docs · Drafts: `DEVPOST.md`, `VIDEO_SCRIPT.md`, `BLOG_DRAFT.md`
+- [x] G-42 · deepseek · hades-ds-wp9-docs (pane wp1-fixtures) · wp/wp9-docs · Drafts: `DEVPOST.md`, `VIDEO_SCRIPT.md`, `BLOG_DRAFT.md` → #57 merged (Codex APPROVE 989f3b7); orchestrator final edit in P4
 - [ ] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio)
 - [ ] G-44 · human · Hades · — · Blog (dev.to, states it's for Kiroween 2026) + social post `#KiroweenHackathon26` in own voice
 - [ ] G-45 · human · both · — · Devpost form: Costume Contest, Best Student Project fields for both, repo + URL + video — **submitted**
