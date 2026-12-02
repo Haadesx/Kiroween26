@@ -1,6 +1,6 @@
 # tabquest-keyboard-audit
 
-A Kiro Power (Agent Plugins format) that teaches Kiro to audit a page keyboard-only, find keyboard traps, fix them, and prove the fix. It bundles the Playwright MCP server and three skills.
+A Kiro Power (Agent Plugins format) that teaches Kiro to audit a page keyboard-only, find keyboard traps, fix them, and prove the fix. It bundles the Playwright MCP server and four skills.
 
 It is a bounded keyboard audit. It is not WCAG certification.
 
@@ -13,10 +13,11 @@ It is a bounded keyboard audit. It is not WCAG certification.
 | `skills/keyboard-trap-audit/` | Walk a page with Tab, Shift+Tab, Enter, Space, Escape; classify trap, intentional loop, blocked, focus lost; stop rules; report shape |
 | `skills/keyboard-trap-fix/` | Fix patterns with code, and how to verify by replaying the same keys |
 | `skills/tabquest-cli/` | Run TabQuest's explorer for a recorded audit, replay it, generate a Playwright regression test |
+| `skills/keyboard-trap-ci/` | Add TabQuest's GitHub Action (`uses: Haadesx/Kiroween26@<ref>`) to a workflow so a pull request fails on traps; task files, job summary, exit codes 0/1/2/3, why an inconclusive run fails |
 
 ## Activation keywords
 
-keyboard trap, focus trap, keyboard navigation, keyboard accessibility, focus order, focus lost, modal accessibility, tab order, tabindex, WCAG 2.1.2, escape key, tabquest.
+keyboard trap, focus trap, keyboard navigation, keyboard accessibility, focus order, focus lost, modal accessibility, tab order, tabindex, WCAG 2.1.2, escape key, tabquest, github action, ci accessibility, keyboard trap ci, github actions accessibility, pull request accessibility check.
 
 ## Install
 
