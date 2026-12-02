@@ -84,24 +84,48 @@ function parsePnpm(command) {
   return { filter, script, args: rest.slice(from) };
 }
 
-/** One command's options from the CLI's COMMANDS registry: flag name -> 'value' | 'flag'. */
-function cliOptions(cliSource, command) {
-  const start = cliSource.search(new RegExp(`\\n  ${command}: \\{`));
-  if (start === -1) return undefined;
-  const block = cliSource.slice(start, cliSource.indexOf('\n  },', start) + 1);
-  const options = /options: \{([^}]*)\}/.exec(block);
-  if (options === null) return undefined;
+/** Flag name -> 'value' | 'flag' from an option literal's text. */
+function optionKinds(text) {
   const kinds = new Map();
-  for (const match of options[1].matchAll(/'(--[\w-]+)':\s*'(\w+)'/g)) kinds.set(match[1], match[2]);
+  for (const match of text.matchAll(/'(--[\w-]+)'\s*:\s*'(\w+)'/g)) kinds.set(match[1], match[2]);
   return kinds;
+}
+
+/**
+ * One command's options from the CLI: flag name -> 'value' | 'flag'.
+ *
+ * Reads `COMMAND_OPTIONS` when cli.ts exports it, else the `COMMANDS` registry's per-command
+ * `options` literal. The return distinguishes "this CLI has no such command" from "this script can
+ * no longer read cli.ts": a refactor of cli.ts must not be reported as four broken hooks.
+ */
+function cliOptions(cliSource, command) {
+  const exported = /export const COMMAND_OPTIONS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(cliSource);
+  if (exported !== null) {
+    const entry = new RegExp(`\\n  ${command}: \\{([^}]*)\\}`).exec(exported[1]);
+    return entry === null ? { missing: true } : { kinds: optionKinds(entry[1]) };
+  }
+
+  const start = cliSource.search(new RegExp(`\\n  ${command}: \\{`));
+  if (start === -1) return { missing: true };
+  const block = cliSource.slice(start, cliSource.indexOf('\n  },', start) + 1);
+  const options = /options:\s*\{([^}]*)\}/.exec(block);
+  if (options === null) return { unreadable: true };
+  return { kinds: optionKinds(options[1]) };
 }
 
 function checkTabquest(args, where) {
   const sub = args.find((arg) => !arg.startsWith('-'));
   if (sub === undefined) return fail(where, 'tabquest needs a subcommand (explore, replay, codegen)');
 
-  const options = cliOptions(readFileSync(join(ROOT, CLI_SOURCE), 'utf8'), sub);
-  if (options === undefined) return fail(where, `tabquest has no "${sub}" command in ${CLI_SOURCE}`);
+  const found = cliOptions(readFileSync(join(ROOT, CLI_SOURCE), 'utf8'), sub);
+  if (found.unreadable === true) {
+    return fail(
+      where,
+      `cannot read tabquest "${sub}" options from ${CLI_SOURCE} — scripts/check-hooks.mjs is out of date with the CLI`,
+    );
+  }
+  if (found.missing === true) return fail(where, `tabquest has no "${sub}" command in ${CLI_SOURCE}`);
+  const options = found.kinds;
 
   const accepted = Array.from(options.keys()).join(', ');
   const paths = [];
@@ -136,8 +160,12 @@ function resolveCommand(where, command, packages, rootScripts) {
     const owner = parsed.filter ?? 'the root package';
     return fail(where, `${owner} has no "${parsed.script}" script (has: ${Object.keys(scripts).join(', ')})`);
   }
+  const failures = errors.length;
   if (parsed.script === 'tabquest') checkTabquest(parsed.args, where);
-  lines.push(`  ✓ ${command}  [${parsed.filter ?? 'root'} script "${parsed.script}": ${scripts[parsed.script]}]`);
+  // A command that runs a real script but passes a flag the CLI rejects is not a pass.
+  if (errors.length === failures) {
+    lines.push(`  ✓ ${command}  [${parsed.filter ?? 'root'} script "${parsed.script}": ${scripts[parsed.script]}]`);
+  }
 }
 
 function validateHook(where, hook, packages, rootScripts) {
