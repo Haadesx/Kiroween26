@@ -58,7 +58,7 @@ test('property: fail decision equals "any finding kind is in fail-on" (2000 seed
   }
 });
 
-test('property: pipeline fail decision = any kind in fail-on OR any trace truncated OR any explorer error (3000 seeded iterations)', () => {
+test('property: pipeline fail decision = any kind in fail-on OR any trace truncated OR any exit 3 OR any explorer error (3000 seeded iterations)', () => {
   for (let seed = 1; seed <= 3000; seed++) {
     const rand = mulberry32(seed);
     const failOn = FINDING_KINDS.filter(() => rand() < 0.4);
@@ -68,21 +68,23 @@ test('property: pipeline fail decision = any kind in fail-on OR any trace trunca
     const all = [];
     let anyTruncated = false;
     let anyError = false;
+    let anyExit3 = false;
     for (let i = 0; i < count; i++) {
       const findings = Array.from({ length: Math.floor(rand() * 4) }, () => finding(pick(rand, FINDING_KINDS)));
       const truncated = rand() < 0.25;
-      const exploreExit = pick(rand, [0, 1, 0, 1, 2]);
+      const exploreExit = pick(rand, [0, 1, 0, 1, 2, 3, 4]);
       const path = `t${i}.trace.json`;
       traces.set(path, { task: { id: `t${i}` }, findings, stats: { macroStates: 1, presses: 1, truncated } });
       rows.push({ task: `t${i}.task.json`, trace: path, exploreExit, codegenExit: 0 });
-      if (exploreExit === 2) anyError = true;
+      if (exploreExit === 2 || exploreExit === 4) anyError = true;
       else {
+        if (exploreExit === 3) anyExit3 = true;
         all.push(...findings);
         if (truncated) anyTruncated = true;
       }
     }
     const verdict = evaluate(collect(rows, (p) => traces.get(p)), failOn);
-    const expected = all.some((f) => failOn.includes(f.kind)) || anyTruncated || anyError;
+    const expected = all.some((f) => failOn.includes(f.kind)) || anyTruncated || anyExit3 || anyError;
     assert.equal(verdict.failed, expected, `pipeline seed ${seed}`);
     assert.equal(verdict.traps, all.filter((f) => f.kind === 'trap').length, `traps seed ${seed}`);
     assert.equal(verdict.blocked, all.filter((f) => f.kind === 'blocked').length, `blocked seed ${seed}`);
@@ -105,6 +107,37 @@ test('regression: explore exit 0 + a completed finding + stats.truncated is INCO
   const complete = collect([{ task: 't', trace: 'p.json', exploreExit: 0, codegenExit: 0 }], () => ({ ...partial, stats: { ...partial.stats, truncated: false } }));
   assert.equal(evaluate(complete, ['trap', 'blocked']).failed, false);
 });
+test('regression: explore exit 3 with an untruncated trace is INCONCLUSIVE and fails', () => {
+  const clean = { task: { id: 'checkout' }, findings: [finding('completed')], stats: { macroStates: 5, presses: 9, truncated: false } };
+  const rows = [{ task: 'tasks/checkout.task.json', trace: 'p.json', exploreExit: 3, codegenExit: 0 }];
+  const entries = collect(rows, () => clean);
+  const verdict = evaluate(entries, ['trap', 'blocked']);
+  assert.equal(verdict.failed, true);
+  assert.deepEqual(verdict.errors, []);
+  assert.equal(verdict.inconclusive.length, 1);
+  assert.match(verdict.inconclusive[0], /tasks\/checkout\.task\.json: INCONCLUSIVE.*exited 3/);
+  assert.equal(evaluate(entries, []).failed, true, 'an empty fail-on does not waive it');
+  assert.match(renderMarkdown(entries, ['trap', 'blocked'], verdict), /\| `checkout` \| inconclusive \|/);
+  // The trace is evidence, so a clean run for the same trace at exit 0 passes.
+  assert.equal(evaluate(collect([{ ...rows[0], exploreExit: 0 }], () => clean), ['trap', 'blocked']).failed, false);
+  // No trace at all: still inconclusive, not a crash.
+  const noTrace = collect(rows, () => { throw new Error('ENOENT'); });
+  assert.equal(evaluate(noTrace, []).failed, true);
+  assert.equal(evaluate(noTrace, []).inconclusive.length, 1);
+});
+
+test('regression: a missing task row (exit 2, no trace) fails the gate and names the path', () => {
+  const rows = parseResults('tasks/typo.task.json\t\t2\t\n');
+  const entries = collect(rows, () => { throw new Error('must not load a trace'); });
+  const verdict = evaluate(entries, []);
+  assert.equal(verdict.failed, true);
+  assert.match(verdict.errors[0], /^tasks\/typo\.task\.json: /);
+  assert.match(renderMarkdown(entries, [], verdict), /\*\*Error:\*\* tasks\/typo\.task\.json/);
+  // Next to a passing task it still fails the whole gate.
+  const mixed = collect([...rows, { task: 'ok', trace: 'ok', exploreExit: 0, codegenExit: 0 }], () => trace('ok', [finding('completed')]));
+  assert.equal(evaluate(mixed, ['trap', 'blocked']).failed, true);
+});
+
 test('property: an error always fails, whatever fail-on is (1000 seeded iterations)', () => {
   for (let seed = 1; seed <= 1000; seed++) {
     const rand = mulberry32(seed);

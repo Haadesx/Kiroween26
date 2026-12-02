@@ -80,8 +80,17 @@ trap cannot merge.
    explorer exited 0 and the findings are clean. The message SHALL name the task and say that a
    partial exploration cannot show the absence of a trap. The traces, generated tests and summary
    SHALL still be uploaded (3.6).
+9. WHEN a matched task path is not a file (a typo or a missing file), THEN the action SHALL emit a
+   `::error file=<path>::` annotation naming it and SHALL record a result row with explore exit 2,
+   so the gate fails; the other tasks still run. A glob that matches nothing keeps the "no task
+   files matched" behaviour (3.2).
+10. WHEN `explore` exits 3 (inconclusive, a truncated run), THEN the action SHALL still run
+    `codegen` on any trace written, SHALL label the task INCONCLUSIVE and SHALL fail the gate,
+    whether or not `stats.truncated` is set. Exit 0 and 1 keep their meaning, 2 is an error and
+    any other non-zero exit is an error.
 
 ### Requirement 4 - Job summary and outputs
+
 
 **User Story:** As a developer reading a failed run, I want the findings and their explanations on
 the run page, so that I do not have to open the log.
@@ -121,10 +130,11 @@ the finding locally.
 1. The summary script SHALL use only Node built-ins and SHALL be testable with `node --test
    scripts/action/` using `node:test` only.
 2. FOR ALL randomised findings lists, `fail-on` sets, truncation flags and explorer errors, the fail
-   decision SHALL equal "any finding kind is in `fail-on` OR any trace is truncated OR any explorer
+   decision SHALL equal "any finding kind is in `fail-on` OR any trace is truncated OR any explore exit 3 OR any explorer
    error", and an error SHALL fail regardless of `fail-on` (property-style tests with a seeded
    generator). A regression test SHALL cover explore exit 0 + a `completed` finding + `truncated:
-   true` => failed.
+   true` => failed; explore exit 3 with an untruncated trace => inconclusive and failed; a missing
+   task row (exit 2) => failed with the path named.
 3. The test file SHALL NOT match vitest's default include patterns, so `pnpm test:scripts` is
    unaffected.
 4. The summary script SHALL NOT import from `packages/**`.
@@ -152,6 +162,8 @@ the finding locally.
 6. The workflow SHALL feed a truncated trace (explore exit 0, a `completed` finding) to
    `summarize.mjs` and SHALL assert the gate fails, the message names the task, and the summary
    file exists.
+7. The workflow SHALL run the action on one real task plus one missing task path and SHALL assert
+   it fails and the missing path is named in the annotation.
 
 ### Requirement 8 - Documentation and ownership
 

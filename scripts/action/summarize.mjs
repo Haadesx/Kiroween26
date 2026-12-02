@@ -8,8 +8,7 @@
 //   node summarize.mjs id <task.json>          print the task id (used to name the trace file)
 //
 // results.tsv has one line per task: <task file> TAB <trace file> TAB <explore exit> TAB <codegen exit>
-// The explore exit code is the CLI's own: 0 no trap/blocked, 1 trap or blocked, 2 usage error or
-// crash, 3 truncated without a verdict (the gate marks that trace INCONCLUSIVE).
+// The explore exit code is the CLI's own: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash, 3 inconclusive (truncated run).
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { argv, env, exit, stderr, stdout } from 'node:process';
@@ -69,13 +68,22 @@ export function collect(rows, loadTrace) {
     if (row.exploreExit !== 0 && row.exploreExit !== 1 && row.exploreExit !== 3) {
       return { task: row.task, error: `tabquest explore exited ${row.exploreExit} (usage error or crash); see the step log` };
     }
+    // Exit 3 is the CLI's inconclusive verdict: it fails the gate even if the trace is clean,
+    // untruncated or unreadable.
+    const exitInconclusive = row.exploreExit === 3;
     let trace;
     try {
       trace = loadTrace(row.trace);
     } catch (error) {
+      if (exitInconclusive) {
+        return { task: row.task, id: row.task, title: '', findings: [], stats: null, truncated: false, exitInconclusive, codegenError: null };
+      }
       return { task: row.task, error: `no readable trace at ${row.trace} (${error instanceof Error ? error.message : String(error)})` };
     }
     const findings = Array.isArray(trace?.findings) ? trace.findings : null;
+    if (findings === null && exitInconclusive) {
+      return { task: row.task, id: row.task, title: '', findings: [], stats: null, truncated: false, exitInconclusive, codegenError: null };
+    }
     if (findings === null) return { task: row.task, error: `${row.trace} has no findings array; not a TabQuest trace` };
     const codegenError = row.codegenExit !== null && row.codegenExit !== 0 ? `tabquest codegen exited ${row.codegenExit}` : null;
     return {
@@ -90,6 +98,7 @@ export function collect(rows, loadTrace) {
       stats: trace.stats ?? null,
       // A run that stopped at a bound explored only part of the maze; see evaluate().
       truncated: trace.stats?.truncated === true,
+      exitInconclusive,
       codegenError,
     };
   });
@@ -104,8 +113,8 @@ export function evaluate(entries, failOn) {
   // A truncated trace is partial evidence: "no trap found" cannot be claimed, so it fails the gate
   // whatever the explorer's exit code and `fail-on` say. The evidence is still uploaded.
   const inconclusive = entries.flatMap((entry) =>
-    entry.truncated
-      ? [`${entry.task}: INCONCLUSIVE, exploration stopped at a bound (truncated trace), so a partial exploration cannot show the absence of a keyboard trap. Narrow the task or raise the explorer bounds.`]
+    entry.truncated || entry.exitInconclusive
+      ? [`${entry.task}: INCONCLUSIVE, ${entry.exitInconclusive && !entry.truncated ? 'tabquest explore exited 3 (inconclusive run)' : 'exploration stopped at a bound (truncated trace)'}, so a partial exploration cannot show the absence of a keyboard trap. Narrow the task or raise the explorer bounds.`]
       : [],
   );
   const failingKinds = [...new Set(all.filter((f) => failOn.includes(f.kind)).map((f) => f.kind))];
@@ -137,7 +146,7 @@ function statsText(stats) {
 
 function resultText(entry, failOn) {
   if (entry.error) return 'error';
-  if (entry.truncated) return 'inconclusive';
+  if (entry.truncated || entry.exitInconclusive) return 'inconclusive';
   if (shouldFail(entry.findings, failOn)) return 'fail';
   return entry.findings.length === 0 ? 'no findings' : 'pass';
 }
