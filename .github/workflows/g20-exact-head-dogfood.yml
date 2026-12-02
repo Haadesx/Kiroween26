@@ -1,4 +1,4 @@
-name: Scoped dogfood with merged G-20
+name: Scoped dogfood and cleanup on current dev
 
 on:
   workflow_dispatch:
@@ -10,10 +10,14 @@ jobs:
   dogfood:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [normal, cancel]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2db15f37f32b67fd7079ec8bccc76e834e9b73f7
+          ref: 44c387b2f5240b5d5c7c8d46ddcf450df845c905
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -22,16 +26,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      - name: Verify the generic boundary and native modal in Chromium
-        run: pnpm --filter @tabquest/explorer exec vitest run src/hardening.test.ts src/explore.test.ts -t 'iframe|shadow-blur|native-trap' --reporter verbose
-      - name: Run the scoped top-level dogfood on merged G-20
+      - name: Run the scoped dogfood to completion
+        if: matrix.mode == 'normal'
         run: node scripts/dogfood.mjs
-      - name: Check whether dogfood CSS stays in the deployable output
-        if: always()
+      - name: Interrupt the scoped preview after it starts
+        if: matrix.mode == 'cancel'
         run: |
-          node -e 'const s = require("node:fs").readFileSync("apps/web/dist/index.html", "utf8"); console.log(`Scope CSS is present after dogfood: ${s.includes("data-dogfood-scope")}`);'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dogfood-trace
-          path: traces/dogfood/tabquest-ui.trace.json
+          node scripts/dogfood.mjs > /tmp/tabquest-cancel.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 180); do
+            if grep -Fq 'is serving the scoped dogfood copy' /tmp/tabquest-cancel.log; then break; fi
+            kill -0 "$pid" || { cat /tmp/tabquest-cancel.log; exit 1; }
+            sleep 0.25
+          done
+          if ! grep -Fq 'is serving the scoped dogfood copy' /tmp/tabquest-cancel.log; then
+            kill -TERM "$pid" || true
+            cat /tmp/tabquest-cancel.log
+            exit 1
+          fi
+          kill -TERM "$pid"
+          status=0
+          wait "$pid" || status=$?
+          cat /tmp/tabquest-cancel.log
+          printf 'Dogfood exit after SIGTERM: %s\n' "$status"
+          test "$status" -eq 143
+      - name: Check pristine dist and removal of the scoped copy
+        run: |
+          node -e 'const fs = require("node:fs"); const dirty = fs.readFileSync("apps/web/dist/index.html", "utf8").includes("data-dogfood-scope"); const left = fs.readdirSync("apps/web").filter(n => n.startsWith(".dogfood-site-")); console.log({scopeStyleInDeploymentIndex: dirty, remainingScopedDirectories: left}); process.exitCode = Number(dirty || left.length > 0);'
