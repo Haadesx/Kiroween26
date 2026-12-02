@@ -91,6 +91,11 @@ const FIXTURE = `<!doctype html>
   </body>
 </html>`;
 
+const VARIANT_TRAP_FIXTURE = FIXTURE.replace(
+  '<button id="other" type="button">Other</button>',
+  '<button id="other" type="button" onclick="this.remove()">Remove item</button>',
+);
+
 const INLINE_GOAL_FIXTURE = `<!doctype html>
 <button id="save" type="button">Save</button>
 <p role="status" id="status"></p>
@@ -165,6 +170,7 @@ describe('explore on a local trap fixture', () => {
       if (request.url === '/stall-on-reset' && ++stalledRouteVisits > 1) return;
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       if (request.url === '/inline-goal') response.end(INLINE_GOAL_FIXTURE);
+      else if (request.url === '/variant-trap') response.end(VARIANT_TRAP_FIXTURE);
       else response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
     });
     server.listen(0, '127.0.0.1');
@@ -197,6 +203,18 @@ describe('explore on a local trap fixture', () => {
     expect(trace.steps.length).toBeGreaterThan(0);
     expect(trace.steps[0]?.i).toBe(1);
     for (const step of trace.steps) expect(trace.nodes[step.node]).toBeDefined();
+  }, 120_000);
+
+  it('reports one trap with a complete replay when the same dialog opens over two page states', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('variant-trap', `${baseUrl}variant-trap`, 'Trap with a removable item');
+    const trace = await explore(browser, task);
+    expect(Object.values(trace.macros).filter((macro) => macro.openDialogs.length > 0)).toHaveLength(2);
+    const traps = trace.findings.filter((finding) => finding.kind === 'trap' && finding.container === 'Trap dialog');
+    expect(traps).toHaveLength(1);
+    const [trap] = traps;
+    expect(trap?.replay).toEqual(['Tab', 'Enter']);
+    expect(trace.steps[trap!.replay.length - 1]?.node).toBe(trap!.nodes[0]);
   }, 120_000);
 
   it('records an inline goal at the focus position limit without adding a focus position', async () => {
