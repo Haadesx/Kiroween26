@@ -144,6 +144,15 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     This is a manual review gate; no automated assertion is added.
     - _Requirements: 8.11_
 
+- [x] 10. Fix review finding on PR #75: make reading order transitive
+  - [x] 10.1 Replace the pairwise `isBefore` comparator in `backwardsFocus.ts` with
+    `readingOrder`: anchor-based row clustering, then the total order (row, x, nodeId), used for
+    both the wrap-around endpoints and the Tab/Shift+Tab before/after comparison
+    - _Requirements: 1.4, 1.5, 1.6, 2.7_
+  - [x] 10.2 Add the A(x20,y0)/B(x10,y5)/C(x0,y10) unit test and Property 9 (record-order
+    independence, plus staggered rows) with `numRuns: 200`
+    - _Requirements: 8.9_
+
 ## Notes
 
 - Sub-tasks marked `*` are optional and can be skipped for a faster MVP; core detection,
@@ -174,7 +183,9 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     { "id": 10, "tasks": ["7"] },
     { "id": 11, "tasks": ["9.1"] },
     { "id": 12, "tasks": ["9.2"] },
-    { "id": 13, "tasks": ["8.1", "8.2", "8.3"] }
+    { "id": 13, "tasks": ["8.1", "8.2", "8.3"] },
+    { "id": 14, "tasks": ["10.1"] },
+    { "id": 15, "tasks": ["10.2"] }
   ]
 }
 ```

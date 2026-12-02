@@ -25,9 +25,11 @@ It follows the exact module pattern of `apps/web/src/trace/invisibleFocus.ts`.
 
 - **BackwardsFocus_Detector** — the pure module `apps/web/src/trace/backwardsFocus.ts`.
 - **BackwardsStep** — a step flagged by the BackwardsFocus_Detector as a potential focus-order hint.
-- **reading order** — left-to-right, top-to-bottom order determined first by row (elements whose
-  `rect.y` values differ by less than `ROW_TOLERANCE_PX` are on the same row), then within a row
-  by `rect.x` ascending, then across rows by `rect.y` ascending.
+- **reading order** — the total order (row, `rect.x` ascending, node id) over the nodes that share
+  a `MacroId` and `inDialog`. Rows are assigned by anchor-based clustering: sort the `rect.y`
+  values ascending (ties by node id) and start a new row whenever a `y` is at least
+  `ROW_TOLERANCE_PX` below the first `y` of the current row. Rows are not chained, so the order is
+  transitive and does not depend on the order of records in `trace.nodes`.
 - **ROW_TOLERANCE_PX** — a named constant (default 8) used to decide whether two elements share a
   visual row. It is defined once in `backwardsFocus.ts` and never re-declared.
 - **forwards** — a focus movement whose destination is after the source in reading order.
@@ -54,7 +56,8 @@ so that the UI can annotate them without duplicating the comparison logic.
    and only if the destination `FocusSnapshot` is in reading order **after** the source
    `FocusSnapshot`.
 4. THE BackwardsFocus_Detector SHALL treat two elements as being on the same visual row when
-   the absolute difference between their `rect.y` values is less than `ROW_TOLERANCE_PX`.
+   they fall in the same row of the anchor-based clustering defined under "reading order" (the
+   `y` is less than `ROW_TOLERANCE_PX` below the first `y` of the row).
 5. WHEN two elements are on the same visual row, THEN THE BackwardsFocus_Detector SHALL determine
    reading order by comparing `rect.x` values, with smaller `x` being earlier.
 6. WHEN two elements are on different visual rows, THEN THE BackwardsFocus_Detector SHALL determine
@@ -88,9 +91,8 @@ meaningless, so that modals and missing data never produce spurious hints.
    that step (this is a ring wrap-around, not a backwards jump). The mirror rule applies for
    `Shift+Tab`: WHEN the source is the first node in reading order AND the destination is the last
    node in reading order among those same co-macro, co-dialog nodes, THEN the step SHALL NOT be
-   flagged. For this check, "first in reading order" means the node whose rect would be returned
-   first by the same `isBefore` comparator used for flagging, and "last" means the node whose rect
-   would be returned last.
+   flagged. For this check, "first in reading order" means the first node in the same
+   (row, x, node id) order used for flagging, and "last" means the last node in that order.
 
 ### Requirement 3: Step text annotation
 

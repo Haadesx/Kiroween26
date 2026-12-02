@@ -143,6 +143,21 @@ describe('backwardsFocusSteps', () => {
     expect(backwardsFocusSteps(trace)).toEqual([]);
   });
 
+  it('uses one transitive order for staggered rows (A/B/C chained within tolerance)', () => {
+    // A(x20,y0), B(x10,y5), C(x0,y10): pairwise tolerance gives B<A, C<B and A<C.
+    // Anchor-based rows put A and B on row 0 and C on row 1, so the order is B, A, C.
+    const focuses = [
+      { name: 'A', rect: box(20, 0) },
+      { name: 'B', rect: box(10, 5) },
+      { name: 'C', rect: box(0, 10) },
+    ];
+    const trace = syntheticTrace(focuses, [2, 0, 1, 2]);
+    const reversed = { ...trace, nodes: Object.fromEntries(Object.entries(trace.nodes).reverse()) };
+
+    // Visit C, A, B, C: C -> A and A -> B move earlier; B -> C is forward.
+    expect(backwardsFocusSteps(trace).map((entry) => entry.i)).toEqual([2, 3]);
+    expect(backwardsFocusSteps(reversed).map((entry) => entry.i)).toEqual([2, 3]);
+  });
   it('returns [] for an empty trace', () => {
     expect(backwardsFocusSteps(syntheticTrace([]))).toEqual([]);
   });
@@ -334,6 +349,78 @@ describe('backwardsFocusSteps properties', () => {
             rect: focus.rect ? { ...focus.rect, x: focus.rect.x + dx, y: focus.rect.y + dy } : focus.rect,
           }));
           expect(flagged({ ...input, focuses: shifted })).toEqual(flagged(input));
+        },
+      ),
+      RUNS,
+    );
+  });
+});
+
+/** Same trace with trace.nodes re-inserted in the given order (a permutation of its keys). */
+function withNodeOrder(trace: ReturnType<typeof syntheticTrace>, order: number[]): ReturnType<typeof syntheticTrace> {
+  const entries = Object.entries(trace.nodes);
+  return { ...trace, nodes: Object.fromEntries(order.map((index) => entries[index]!)) };
+}
+
+const flaggedSteps = (trace: ReturnType<typeof syntheticTrace>) => backwardsFocusSteps(trace).map((e) => e.stepIndex);
+
+describe('backwardsFocusSteps record-order independence', () => {
+  it('Property 9: order is independent of record order', () => {
+    // Feature: backwards-wisp, Property 9: Record-order independence
+    fc.assert(
+      fc.property(
+        traceArb.chain((input) =>
+          fc.shuffledSubarray(
+            input.focuses.map((_, index) => index),
+            { minLength: input.focuses.length, maxLength: input.focuses.length },
+          ).map((order) => ({ input, order })),
+        ),
+        ({ input, order }) => {
+          const trace = syntheticTrace(input.focuses, input.visit, input.keys);
+          expect(flaggedSteps(withNodeOrder(trace, order))).toEqual(flaggedSteps(trace));
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Property 9: staggered rows chained beyond the tolerance are stable under shuffling', () => {
+    // Feature: backwards-wisp, Property 9: Record-order independence
+    // Each neighbour is 1..tolerance-1 px below the previous one, so the chain spans more than
+    // the tolerance although every adjacent pair is "the same row" pairwise.
+    const staggered = fc
+      .array(
+        fc.record({
+          dy: fc.integer({ min: 1, max: ROW_TOLERANCE_PX - 1 }),
+          x: fc.integer({ min: 0, max: 600 }),
+        }),
+        { minLength: 3, maxLength: 8 },
+      )
+      .map((items) => {
+        let y = 0;
+        return items.map((item) => {
+          y += item.dy;
+          return { rect: box(item.x, y) };
+        });
+      });
+
+    fc.assert(
+      fc.property(
+        staggered.chain((focuses) =>
+          fc
+            .tuple(
+              fc.array(fc.integer({ min: 0, max: focuses.length - 1 }), { minLength: 2, maxLength: 12 }),
+              fc.shuffledSubarray(
+                focuses.map((_, index) => index),
+                { minLength: focuses.length, maxLength: focuses.length },
+              ),
+              fc.array(fc.constantFrom<Key>('Tab', 'Shift+Tab'), { minLength: 12, maxLength: 12 }),
+            )
+            .map(([visit, order, keys]) => ({ focuses, visit, order, keys })),
+        ),
+        ({ focuses, visit, order, keys }) => {
+          const trace = syntheticTrace(focuses, visit, keys.slice(0, visit.length));
+          expect(flaggedSteps(withNodeOrder(trace, order))).toEqual(flaggedSteps(trace));
         },
       ),
       RUNS,

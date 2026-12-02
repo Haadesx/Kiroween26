@@ -16,25 +16,37 @@ export interface BackwardsStep {
   toRect: { x: number; y: number; w: number; h: number };
 }
 
-/**
- * True when rect a is in reading order before rect b.
- * Same row (|a.y - b.y| < tolerance) → compare x ascending.
- * Different rows → compare y ascending.
- */
-function isBefore(a: { x: number; y: number }, b: { x: number; y: number }, tolerance: number): boolean {
-  if (Math.abs(a.y - b.y) < tolerance) {
-    return a.x < b.x;
-  }
-  return a.y < b.y;
+interface PlacedNode {
+  nodeId: NodeId;
+  row: number;
+  x: number;
 }
 
+/**
+ * Orders nodes in reading order: (row, x, nodeId). Rows come from anchor-based clustering of
+ * the nodes' y values, so the order is total and transitive. A pairwise "within tolerance"
+ * comparison is not: A(x20,y0), B(x10,y5), C(x0,y10) would give B<A, C<B and A<C.
+ */
+function readingOrder(nodes: { nodeId: NodeId; rect: { x: number; y: number } }[]): PlacedNode[] {
+  const byY = nodes.slice().sort((a, b) => a.rect.y - b.rect.y || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
+  const placed: PlacedNode[] = [];
+  let row = -1;
+  let anchor = 0;
+  for (const node of byY) {
+    // A new row starts when y is a full tolerance below the row's FIRST y (no chaining).
+    if (row < 0 || node.rect.y - anchor >= ROW_TOLERANCE_PX) {
+      row += 1;
+      anchor = node.rect.y;
+    }
+    placed.push({ nodeId: node.nodeId, row, x: node.rect.x });
+  }
+  return placed.sort((a, b) => a.row - b.row || a.x - b.x || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
+}
 /**
  * Returns every step whose focus movement is against reading order for its key,
  * ordered by stepIndex ascending. Pure and deterministic.
  *
- * Reading order: left-to-right, top-to-bottom. Two elements whose rect.y values differ
- * by less than ROW_TOLERANCE_PX are on the same row; within a row, smaller x is earlier.
- * Across rows, smaller y is earlier.
+ * Reading order: the total order (row, x, nodeId) over the co-nodes; see readingOrder().
  *
  * A step is skipped when any skip condition applies (see Requirement 2).
  */
@@ -93,38 +105,24 @@ export function backwardsFocusSteps(trace: Trace): BackwardsStep[] {
       )
       .map(([nodeId, entry]) => ({ nodeId, rect: entry.focus.rect! }));
 
-    // Sort by reading order using isBefore.
-    const sorted = coNodes.slice().sort((a, b) => {
-      if (isBefore(a.rect, b.rect, ROW_TOLERANCE_PX)) return -1;
-      if (isBefore(b.rect, a.rect, ROW_TOLERANCE_PX)) return 1;
-      return a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0;
-    });
+    // Both step nodes are co-nodes (same macro and inDialog, non-null rect, not body), so one
+    // total order covers the wrap-around endpoints and the before/after comparison.
+    const ordered = readingOrder(coNodes);
+    const position = new Map(ordered.map((node, index) => [node.nodeId, index]));
+    const fromPos = position.get(fromNodeId);
+    const toPos = position.get(toNodeId);
+    if (fromPos === undefined || toPos === undefined) continue;
+    const lastPos = ordered.length - 1;
 
-    if (sorted.length >= 2) {
-      const firstRect = sorted[0]!.rect;
-      const lastRect = sorted[sorted.length - 1]!.rect;
-
-      // For Tab: skip if fromRect is last in reading order and toRect is first.
-      if (step.key === 'Tab') {
-        const fromIsLast =
-          !isBefore(lastRect, fromRect, ROW_TOLERANCE_PX) && !isBefore(fromRect, lastRect, ROW_TOLERANCE_PX);
-        const toIsFirst =
-          !isBefore(firstRect, toRect, ROW_TOLERANCE_PX) && !isBefore(toRect, firstRect, ROW_TOLERANCE_PX);
-        if (fromIsLast && toIsFirst) continue;
-      }
-
-      // For Shift+Tab: skip if fromRect is first in reading order and toRect is last.
-      if (step.key === 'Shift+Tab') {
-        const fromIsFirst =
-          !isBefore(firstRect, fromRect, ROW_TOLERANCE_PX) && !isBefore(fromRect, firstRect, ROW_TOLERANCE_PX);
-        const toIsLast = !isBefore(lastRect, toRect, ROW_TOLERANCE_PX) && !isBefore(toRect, lastRect, ROW_TOLERANCE_PX);
-        if (fromIsFirst && toIsLast) continue;
-      }
+    if (ordered.length >= 2) {
+      // Tab: skip the wrap-around from the last node to the first.
+      if (step.key === 'Tab' && fromPos === lastPos && toPos === 0) continue;
+      // Shift+Tab: skip the wrap-around from the first node to the last.
+      if (step.key === 'Shift+Tab' && fromPos === 0 && toPos === lastPos) continue;
     }
-
     // 8. For 'Tab': flag if destination is before source in reading order.
     if (step.key === 'Tab') {
-      if (isBefore(toRect, fromRect, ROW_TOLERANCE_PX)) {
+      if (toPos < fromPos) {
         result.push({
           stepIndex: k,
           i: step.i,
@@ -140,7 +138,7 @@ export function backwardsFocusSteps(trace: Trace): BackwardsStep[] {
 
     // 9. For 'Shift+Tab': flag if destination is after source (moved forward in reading order).
     if (step.key === 'Shift+Tab') {
-      if (isBefore(fromRect, toRect, ROW_TOLERANCE_PX)) {
+      if (fromPos < toPos) {
         result.push({
           stepIndex: k,
           i: step.i,

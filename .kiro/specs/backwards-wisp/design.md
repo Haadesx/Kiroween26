@@ -81,9 +81,7 @@ export interface BackwardsStep {
  * Returns every step whose focus movement is against reading order for its key,
  * ordered by stepIndex ascending. Pure and deterministic.
  *
- * Reading order: left-to-right, top-to-bottom. Two elements whose rect.y values differ
- * by less than ROW_TOLERANCE_PX are on the same row; within a row, smaller x is earlier.
- * Across rows, smaller y is earlier.
+ * Reading order: the total order (row, x, nodeId) over the co-nodes; see readingOrder().
  *
  * A step is skipped when any skip condition applies (see Requirement 2).
  */
@@ -100,15 +98,15 @@ export function isBackwardsStep(backwards: BackwardsStep[], stepIndex: number): 
 
 ```ts
 /**
- * True when rect a is in reading order before rect b.
- * Same row (|a.y - b.y| < tolerance) → compare x ascending.
- * Different rows → compare y ascending.
+ * Orders nodes in reading order: the total order (row, x, nodeId).
+ * Rows are assigned by anchor-based clustering: sort by y (ties by nodeId); a new row starts
+ * when a y is >= ROW_TOLERANCE_PX below the FIRST y of the current row (never chained from the
+ * previous element). A pairwise "within tolerance" comparator is not transitive:
+ * A(x20,y0), B(x10,y5), C(x0,y10) gives B<A, C<B and A<C, so it must not be used for sorting.
  */
-function isBefore(
-  a: { x: number; y: number },
-  b: { x: number; y: number },
-  tolerance: number,
-): boolean;
+function readingOrder(
+  nodes: { nodeId: NodeId; rect: { x: number; y: number } }[],
+): { nodeId: NodeId; row: number; x: number }[];
 ```
 
 **Flag logic** for each step `steps[k]` (0-based index `k`, previous step at `k - 1`):
@@ -120,12 +118,12 @@ function isBefore(
 5. Skip if `trace.nodes[from].macro !== trace.nodes[to].macro`.
 6. Skip if `trace.nodes[from].focus.inDialog !== trace.nodes[to].focus.inDialog`.
 7. Skip if `steps[k].key` is not `'Tab'` or `'Shift+Tab'`.
-7a. **Wrap-around skip.** Collect every node in `trace.nodes` that shares the same `macro` and `inDialog` as the `from` node. Sort them by `isBefore` to get the reading-order sequence. For a `Tab` step, skip if `fromRect` is the last element's rect in that sequence AND `toRect` is the first element's rect. For a `Shift+Tab` step, skip if `fromRect` is the first element's rect AND `toRect` is the last element's rect. This prevents every ring's natural wrap-around from being flagged.
+7a. **Wrap-around skip.** Collect every node in `trace.nodes` that shares the same `macro` and `inDialog` as the `from` node. Order them with `readingOrder` to get the reading-order sequence. For a `Tab` step, skip if the `from` node is the last element of that sequence AND the `to` node is the first. For a `Shift+Tab` step, skip if the `from` node is the first element AND the `to` node is the last. This prevents every ring's natural wrap-around from being flagged.
 
-    _Example — the Email/Join dialog ring in `cursed.sample.trace.json`:_ both nodes share the same `macro` and `inDialog`. After sorting by `isBefore`, suppose Email is first and Join is last. The Tab step Join → Email is a wrap-around (source = last, destination = first) and is not flagged, even though Email is visually before Join. The step Email → Join (forward) is not flagged either. Neither wrap step nor forward step produces a hint.
+    _Example — the Email/Join dialog ring in `cursed.sample.trace.json`:_ both nodes share the same `macro` and `inDialog`. After ordering with `readingOrder`, suppose Email is first and Join is last. The Tab step Join → Email is a wrap-around (source = last, destination = first) and is not flagged, even though Email is visually before Join. The step Email → Join (forward) is not flagged either. Neither wrap step nor forward step produces a hint.
 
-8. For `'Tab'`: flag if `isBefore(toRect, fromRect, ROW_TOLERANCE_PX)` — destination is before source.
-9. For `'Shift+Tab'`: flag if `isBefore(fromRect, toRect, ROW_TOLERANCE_PX)` — destination is after source (moved forward, not backward).
+8. For `'Tab'`: flag if the `to` node precedes the `from` node in the same `readingOrder` sequence (both are co-nodes, so both have a position) — destination is before source.
+9. For `'Shift+Tab'`: flag if the `from` node precedes the `to` node in that sequence — destination is after source (moved forward, not backward).
 
 ### `apps/web/src/trace/stepText.ts` (modified)
 
@@ -332,6 +330,14 @@ which steps appear in the result of `backwardsFocusSteps`.
 
 **Validates: Requirements 1.4, 1.5, 1.6**
 
+### Property 9: Record-order independence
+
+For any `Trace`, permuting the insertion order of the entries of `trace.nodes` does not change
+which steps appear in the result of `backwardsFocusSteps`. This holds because reading order is
+the total order (row, x, nodeId) with rows from anchor-based clustering, including for nodes
+staggered so that each is within `ROW_TOLERANCE_PX` of its neighbour but the chain spans more.
+
+**Validates: Requirements 1.4, 1.5, 1.6, 2.7
 ## Error Handling
 
 - A `Trace` with zero steps returns `[]` from `backwardsFocusSteps` without throwing. No
@@ -379,6 +385,11 @@ Property tests (fast-check, `numRuns: 200`):
 - **Property 7 (Reversal + wrap-around):** generate N ≥ 3 nodes with rects in strictly forward reading order, all sharing the same `macro` and `inDialog`. Produce Tab steps in reverse visit order (p_N → p_{N-1} → … → p_1), assert all N-1 steps are flagged. Then append the wrap-around step p_1 → p_N and assert it is not flagged.
 - **Property 8 (Translation invariance):** generate arbitrary traces with non-null rects, generate
   a random `{dx, dy}`, apply offset to all rects, assert same set of flagged step indices.
+- **Property 9 (Record-order independence):** (a) generate arbitrary traces, rebuild
+  `trace.nodes` in a shuffled insertion order, assert the same flagged step indices; (b) generate
+  nodes on staggered y offsets (each 1..`ROW_TOLERANCE_PX`-1 px below the previous, so the chain
+  spans more than the tolerance), random Tab/Shift+Tab visits, shuffle the records, assert the
+  result is unchanged. A unit test covers the A(x20,y0), B(x10,y5), C(x0,y10) example.
 
 Each property test carries the comment:
 
