@@ -5,7 +5,7 @@
 //
 // Exit codes: 0 clean (no trap/blocked), 1 trap/blocked or the run could not start.
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
@@ -17,11 +17,14 @@ const PORT = 4275;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const TASK = 'tasks/tabquest-ui.task.json';
 const OUT = 'traces/dogfood/tabquest-ui.trace.json';
-const BUDGET_MS = 90_000;
 const SERVER_TIMEOUT_MS = 30_000;
-// A hung browser action must not hang CI: the explorer's own timeout is the
-// contract, this is the backstop.
-const CLI_TIMEOUT_MS = 120_000;
+// The budget is per task: the task's timeoutMs bounds the exploration, and the
+// wall clock additionally covers the site build and server startup. A hung
+// browser action gets CLI_TIMEOUT_MS as a backstop; the clean-trace guard still
+// rejects a truncated trace.
+const TASK_SPEC = JSON.parse(readFileSync(resolve(ROOT, TASK), 'utf8'));
+const BUDGET_MS = TASK_SPEC.bounds.timeoutMs + 30_000;
+const CLI_TIMEOUT_MS = TASK_SPEC.bounds.timeoutMs + 60_000;
 
 function run(command, args, options = {}) {
   return new Promise((resolvePromise) => {
@@ -53,6 +56,41 @@ function runWithTimeout(command, args, timeoutMs) {
 function fail(message) {
   console.error(`dogfood: ${message}`);
   process.exitCode = 1;
+}
+
+const delay = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+
+/** True when something already answers on the dogfood port. */
+async function portAnswers(url) {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(500) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Stop the preview and wait until its port is free, so back-to-back runs cannot collide. */
+async function stopPreview(child) {
+  if (child.pid === undefined) return;
+  const group = process.platform === 'win32' ? undefined : -child.pid;
+  const signal = (name) => {
+    if (group === undefined) child.kill(name);
+    else {
+      try {
+        process.kill(group, name);
+      } catch {
+        child.kill(name);
+      }
+    }
+  };
+  signal('SIGTERM');
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if (!(await portAnswers(BASE))) return;
+    await delay(100);
+  }
+  signal('SIGKILL');
+  await delay(200);
 }
 
 async function waitForServer(child, log) {
@@ -97,11 +135,20 @@ if (build.code !== 0) {
   process.exit();
 }
 
+// A stale preview from an earlier run would answer the readiness check while our
+// own server fails to bind; fail loudly instead of auditing the wrong build.
+if (await portAnswers(BASE)) {
+  fail(`port ${PORT} is already serving; stop the stale preview before running the dogfood`);
+  process.exit();
+}
+
 await rm(resolve(ROOT, OUT), { force: true });
 let serverLog = '';
 const preview = spawn(VITE, ['preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], {
   cwd: WEB,
   stdio: ['ignore', 'pipe', 'pipe'],
+  // Own process group so the whole preview tree can be stopped reliably.
+  detached: process.platform !== 'win32',
 });
 preview.stdout.on('data', (chunk) => {
   serverLog += chunk;
@@ -111,6 +158,17 @@ preview.stderr.on('data', (chunk) => {
   serverLog += chunk;
   process.stderr.write(chunk);
 });
+
+// The preview is detached, so Ctrl-C or a CI cancel must take its process group
+// with us; otherwise Vite keeps the port and the next run fails to bind.
+const shutdown = (code) => {
+  void (async () => {
+    await stopPreview(preview);
+    process.exit(code);
+  })();
+};
+process.once('SIGINT', () => shutdown(130));
+process.once('SIGTERM', () => shutdown(143));
 
 try {
   await waitForServer(preview, () => serverLog);
@@ -157,7 +215,7 @@ try {
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 } finally {
-  preview.kill('SIGTERM');
+  await stopPreview(preview);
 }
 
 if (process.exitCode === undefined) process.exitCode = 0;

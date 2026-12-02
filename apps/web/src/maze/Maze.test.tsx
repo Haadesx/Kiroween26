@@ -184,6 +184,39 @@ describe('invisible focus ghosts (G-35)', () => {
   });
 });
 
+describe('backwards focus arrow', () => {
+  // Pull node #3 up beside the page start so step 3 (#2 → #3, Tab) moves against reading order.
+  const jumped = structuredClone(sample);
+  const target = jumped.nodes['5061ba0a#3'];
+  if (target?.focus.rect) target.focus.rect = { ...target.focus.rect, x: 620, y: 10 };
+
+  it('draws the arrow, with its title, on tiles that took part in a backwards step', () => {
+    render(<Maze trace={jumped} step={4} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+
+    for (const node of ['5061ba0a#2', '5061ba0a#3']) {
+      const titles = Array.from(svg.querySelectorAll(`[data-node="${node}"] title`)).map((title) => title.textContent);
+      expect(titles).toContain('Focus jumped backwards');
+    }
+  });
+
+  it('leaves every other tile without the arrow', () => {
+    render(<Maze trace={jumped} step={4} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+
+    const marked = Array.from(svg.querySelectorAll('[data-testid="maze-tile"]'))
+      .filter((tile) => tile.textContent?.includes('Focus jumped backwards'))
+      .map((tile) => tile.getAttribute('data-node'));
+    expect(marked.sort()).toEqual(['5061ba0a#2', '5061ba0a#3']);
+  });
+
+  it('draws none for the unmodified sample trace', () => {
+    renderMaze(4);
+
+    expect(screen.getByTestId('maze-svg').textContent).not.toContain('Focus jumped backwards');
+  });
+});
+
 interface ScreenSpec {
   url: string;
   dialog: string | null;

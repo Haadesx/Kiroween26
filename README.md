@@ -2,11 +2,14 @@
 
 # TabQuest
 
-**TabQuest turns keyboard-only navigation into a visible haunted maze and finds exactly where a real task gets stuck.**
+![Animated screen recording of TabQuest replaying its Cursed Checkout trace: a glowing will-o'-wisp walks the maze corridors tile by tile, then stops in a blood-red room named "Join the Coven" that carries a carved circle-slash rune and the words "NO KEYBOARD EXIT".](docs/media/tabquest-hero.gif)
+
+**Find where keyboard users get lost — before they do.**
+
+TabQuest turns keyboard-only navigation into a visible haunted maze and finds the exact step where a real task
+gets stuck.
 
 A Kiroween 2026 entry (Devpost, **Costume Contest**).
-
-axe checks markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero violations while a keyboard user cannot close the promo modal and cannot buy anything. TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus position, builds a graph of where each key sends you, and shows the exact step where the journey dies.
 
 > **Bounded keyboard audit — not a WCAG certification.**
 
@@ -15,23 +18,50 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 [/fixtures/cursed-checkout/?fixed=1](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1),
 [/fixtures/haunted-settings/](https://haadesx.github.io/Kiroween26/fixtures/haunted-settings/).
 
+## What it does
+
+axe checks markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an
+intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero violations while a
+keyboard user cannot close the promo modal and cannot buy anything.
+
+TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus
+position, builds a graph of where each key sends you, and shows the exact step where the journey dies.
+
 ## For judges: 60-second tour
 
 1. Open the live URL. The banner states the scope: a bounded keyboard audit, not a WCAG certification.
-2. Pick **Cursed Checkout** in the task picker, then press **Summon** (or Space).
-3. The will-o'-wisp walks the rooms with the recorded keystrokes. One room turns blood-red — *no keyboard exit* — and the trace list says which press did it: *Escape → focus stays on "Email" textbox in dialog "Join the Coven"*.
-4. Switch to **Haunted Settings**. The same apparatus draws a purple warded circle instead of a red room: a focus loop with a working Escape is an `intentional-loop`, never a trap.
-5. Press **Try it yourself** to open the fixture in a new tab and walk into the trap with your own keyboard. axe still passes it.
-6. Press **Export test** to download the `@playwright/test` file generated for this trace.
-7. Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live region.
+2. **Cursed Checkout** is selected. Press **Summon** (or Space) and the will-o'-wisp walks the rooms with the
+   recorded keystrokes; the trace list beside it advances one line per press.
+3. The golden recording is five presses — `Shift+Tab`, `Enter`, `Tab`, `Tab`, `Escape`. The last one changes
+   nothing: focus is still on the **Email** textbox inside **Join the Coven**. That room is drawn blood-red with a
+   carved "No keyboard exit" sigil, and the findings panel explains why the ring cannot be left.
+4. Press **Show fix**. The same task, re-recorded after the fix, completes in **seven keys**; the maze marks the
+   goal node and the findings panel reports `completed`.
+5. Switch to **Haunted Settings**. The same apparatus draws a purple warded ring instead of a red room: a focus
+   loop that Escape leaves is an `intentional-loop`, never a trap.
+6. Press **Try it yourself** to open the fixture and walk into the trap with your own keyboard; **Possess the
+   wisp** further down the page does the same inside the page, with your own path beside it. Press **Escape
+   twice** to leave — the shop swallows the first press.
+7. Press **Export test** to download the `@playwright/test` regression test generated for the bundled trace. It
+   asserts the desired behaviour, so it fails on the cursed page and passes on the fixed one.
 
-The same walkthrough sits inside the app behind a "For judges: 60-second tour" disclosure, so the page guides itself.
+Everything above works with the keyboard alone, has a text equivalent, and announces its changes in a live
+region. The same walkthrough sits inside the app behind the **For judges: 60-second tour** disclosure.
 
-The page also hosts **Possess the wisp**: a live, same-origin copy of the Cursed Checkout inside the page, with your own
-keyboard trail beside it — "your path, not an audit". It is the one place where you can be trapped on purpose; press
-**Escape twice** to leave, and the second press is handled by the demo rather than by the shop.
+## Golden traces
 
-The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. All three tasks have goldens in `traces/golden/`, committed by CI; a checkout without them says "Not recorded yet" for that task, and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
+The hosted demo replays traces recorded by real Playwright in CI, not hand-written data:
+
+- [`.github/workflows/golden.yml`](.github/workflows/golden.yml) records all three tasks against the fixtures on
+  every push to `dev` and commits the result to [`traces/golden/`](traces/golden).
+- The app bundles those files, so no task says "Not recorded yet"; under the maze it prints where the recording
+  came from. For the bundled Cursed Checkout golden that line reads exactly: _Recorded 2026-12-02 by real Playwright
+  in CI (chromium 159.0.8154.6); 784 key presses mapped._ — `784` is every press the explorer made, not the five in
+  the demo replay.
+- [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml) runs `scripts/smoke-deployed.mjs` against the live
+  site after a deploy: app, all three fixtures, axe and the export download.
+
+Live exploration of an arbitrary URL is the local CLI. The hosted site is static by design (AT7).
 
 ## Local quickstart
 
@@ -58,8 +88,9 @@ TABQUEST_TASK_URL='http://localhost:4173/cursed-checkout/?fixed=1' \
 ```
 
 Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` usage error or crash.
-`pnpm tabquest --help` lists the commands (`explore`, `replay`, `codegen`); `tabquest replay <trace|dir> --fail-on-diff`
-re-runs each trace's task and compares node sets, edge sets, findings and step order, ignoring only timings.
+`pnpm tabquest --help` lists the commands (`explore`, `replay`, `codegen`); `tabquest replay <trace|dir>
+--fail-on-diff` re-runs each trace's task and compares node sets, edge sets, findings and step order, ignoring only
+timings.
 
 Full gate: `pnpm verify` (build, typecheck, lint, unit tests, contract + `.kiro` + schema checks, and the Playwright
 suites).
@@ -77,113 +108,143 @@ graph LR
   G --> P["Deterministic Playwright test"]
 ```
 
-1. **Record.** A real browser is driven with real key presses (no synthetic `KeyboardEvent`s — they do not move focus).
-   After each press the recorder snapshots `document.activeElement`: a stable selector, role and accessible name, the
-   enclosing open dialog, the geometry, and whether a visible focus indicator is painted.
-2. **Explore.** A *macro state* is the DOM signature (URL, open dialogs, expanded widgets, the focusable ring). The
-   explorer walks the Tab ring of each macro state, then, for each ring position × {Enter, Space, Escape}, opens a fresh
-   context, replays the shortest prefix deterministically, presses one key and records the resulting macro state. It is
-   bounded: 40 macro states, an 80-position ring, depth 25, 90 s per task.
-3. **Classify.** Tarjan SCCs over Tab/Shift+Tab edges give the rings; exits are judged with edges of *all* keys. A ring
-   is a `trap` only when it is not the page's top-level ring, no qualifying exit leaves it (Escape, or Enter/Space on a
-   button or link), no path from it reaches the top-level ring or the goal, and the trace was not truncated. A loop whose
-   nodes share a dialog and that Escape leaves is an `intentional-loop` — never a trap. `blocked` means the goal is
-   unreachable and the graph is complete; `completed` carries the shortest key replay; `focus-lost` flags focus falling
-   back to `<body>` after a state change. A truncated trace never yields a trap verdict.
-4. **Show and export.** The web UI draws the graph as rooms and corridors and renders the same information as an ordered
-   trace list with a live region. `tabquest codegen` writes a `@playwright/test` file for the supported cases: a test
-   that a dialog trap must be leaveable with Escape (and, when the trace found one, via a focusable close control), and
-   a goal test when the trace recorded a completed path. The trace itself keeps every finding.
+1. **Record.** A real browser is driven with real key presses (no synthetic `KeyboardEvent`s — they do not move
+   focus). After each press the recorder snapshots `document.activeElement`: a stable selector, role and
+   accessible name, the enclosing open dialog, the geometry, and whether a visible focus indicator is painted.
+2. **Explore.** A _macro state_ is the DOM signature (URL, open dialogs, expanded widgets, the focusable ring).
+   The explorer walks the Tab ring of each macro state, then, for each ring position × {Enter, Space, Escape},
+   opens a fresh context, replays the shortest prefix deterministically, presses one key and records the
+   resulting macro state. It is bounded: 40 macro states, an 80-position ring, depth 25, 90 s per task.
+3. **Classify.** Tarjan SCCs over Tab/Shift+Tab edges give the rings; exits are judged with edges of _all_ keys. A
+   ring is a `trap` only when it is not the page's top-level ring, no qualifying exit leaves it (Escape, or
+   Enter/Space on a button or link), no path from it reaches the top-level ring or the goal, and the trace was
+   not truncated. A loop whose nodes share a dialog and that a qualifying key leaves is an `intentional-loop` —
+   never a trap. `blocked` means the goal is unreachable and the graph is complete; `completed` carries the
+   shortest key replay; `focus-lost` flags focus falling back to `<body>` after a state change.
+4. **Show and export.** The web UI draws the graph as rooms and corridors — macros that share a URL and dialog
+   become one room with variant rings — and renders the same information as an ordered trace list with a live
+   region. `tabquest codegen` writes a `@playwright/test` file for the supported cases; the web app bundles the
+   generated specs and downloads them from the **Export test** button.
 
 ## The three fixtures
 
-| Fixture | URL | Static scan | Journey |
-|---|---|---|---|
-| Potions & Peril — Cursed Checkout | `/cursed-checkout/` | axe: 0 violations | trap: "Join the Coven" cannot be left by keyboard |
-| Potions & Peril — fixed | `/cursed-checkout/?fixed=1` | axe: 0 violations | completes keyboard-only → "Order placed" |
-| Hollow Hunters Supply — Haunted Settings | `/haunted-settings/` | axe: 0 violations | `intentional-loop`: Escape closes and restores focus |
+| Fixture                                  | URL                         | Static scan             | Journey (golden recording)                                                                                                                           |
+| ---------------------------------------- | --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Potions & Peril — Cursed Checkout        | `/cursed-checkout/`         | axe: 0 serious/critical | `trap` in "Join the Coven" — witnessed by a **2-key** replay (`Shift+Tab`, `Enter`); the bundled demo plays 5 — plus one `blocked` for "Place order" |
+| Potions & Peril — fixed                  | `/cursed-checkout/?fixed=1` | axe: 0 serious/critical | `completed` in 7 keys; the promo dialog is an `intentional-loop`                                                                                     |
+| Hollow Hunters Supply — Haunted Settings | `/haunted-settings/`        | axe: 0 serious/critical | `intentional-loop` for the native dialog, `completed` in 2 keys                                                                                      |
 
-All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web fonts.
-The cursed cart also carries one real checkbox, "Gift-wrap in cobwebs", with **no visible focus indicator**
-(`outline: none` on `:focus` and `:focus-visible`): the one thing a recorder sees and axe never does.
-
-## How Kiro was used
-
-TabQuest was built for Kiroween, and the repository carries the Kiro artefacts at the root:
-
-- [`.kiro/steering/`](.kiro/steering) — five steering files (`product`, `tech`, `structure`, `a11y-ui`,
-  `explorer-determinism`) in Kiro's native format.
-- [`.kiro/specs/`](.kiro/specs) — three requirements-first specs with EARS acceptance criteria and correctness
-  properties: [`focus-graph-core`](.kiro/specs/focus-graph-core), [`keyboard-explorer`](.kiro/specs/keyboard-explorer),
-  [`haunted-ui`](.kiro/specs/haunted-ui).
-- [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) — the Playwright MCP server configuration for Kiro sessions.
-
-**Provenance, stated plainly.** The specs and steering files were written by our AI agent team *in Kiro's formats*,
-against them the graph/classifier core is implemented in `packages/core/src/**`, and every commit says which tool
-actually wrote it (`Built-With:` trailer). [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of actions
-performed inside Kiro itself, and it only lists sessions that really happened. So far that is one: a `kiro-cli` +
-Playwright MCP session that walked the deployed Cursed Checkout, got trapped in "Join the Coven", and left its
-transcript and screenshot in [`docs/kiro-evidence/`](docs/kiro-evidence). We would rather say that than imply work Kiro
-did not do.
+All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web
+fonts. The cursed cart also carries one real checkbox, "Gift-wrap in cobwebs", with **no visible focus indicator**
+(`outline: none` on `:focus` and `:focus-visible`): the one thing a recorder sees and axe never does. The maze
+draws such nodes as dashed "ghost" tiles whose title says _no visible focus indicator_.
 
 ## What we have verified
 
-Against the three fixtures, driven by `tabquest explore` (wall-clock times vary by machine; AT1–AT4 evidence is tracked in
-[#17](https://github.com/Haadesx/Kiroween26/issues/17)):
+| Check                               | Evidence                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cursed Checkout is trapped          | golden trace `traces/golden/cursed-checkout.trace.json`: one `trap` (container "Join the Coven"), one `blocked`, ≈20 s, not truncated        |
+| The fixed page completes            | golden trace `cursed-checkout-fixed.trace.json`: `completed` in 7 keys, ≈56 s, not truncated                                                 |
+| A correct dialog is not a trap      | golden trace `haunted-settings.trace.json`: `intentional-loop` + `completed` in 2 keys, ≈5 s                                                 |
+| The exported test is red then green | `tabquest codegen` spec fails on the cursed page and passes against `?fixed=1` (see [PR #52](https://github.com/Haadesx/Kiroween26/pull/52)) |
+| Web accessibility checks            | the web e2e suite (keyboard, focus visibility, axe in both themes, reduced motion) runs in CI on every PR                                    |
+| The deployed site works             | `scripts/smoke-deployed.mjs` in [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml)                                                 |
 
-| Task | Result |
-|---|---|
-| Cursed Checkout | exit 1: **exactly one `trap`**, container `"Join the Coven"`, reproduced by a two-key replay (`Shift+Tab`, `Enter`) in **≈20 s**, not truncated — plus one `blocked` for the unreachable "Place order". |
-| Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **≈1 min** (56 s on the author's Mac, 60.7–61.7 s on the Linux CI runners), not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
-| Haunted Settings | exit 0: **`intentional-loop`** for the native dialog plus **`completed`** in two keys, ≈5 s. No traps. |
+TabQuest dogfoods its own UI with the real explorer (G-31, [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml))
+on every push to `dev`. The run at `ad78a9c`
+([46867985453](https://github.com/Haadesx/Kiroween26/actions/runs/46867985453)) **failed**: the explorer used the whole
+180 s budget (180,016 ms; 8 macro states, 160 nodes, 5,106 presses) and the trace is marked `truncated`, which is not
+counted as clean even though it recorded one `completed` finding in 5 presses. The job took 3 m 49 s. This becomes a
+"TabQuest audits its own UI" row above as soon as a run is green.
 
-The exported test is red on the cursed page and green on the fixed one; the demonstration is in [#52](https://github.com/Haadesx/Kiroween26/pull/52). `pnpm verify` runs the unit suites, both Playwright suites and the contract/schema checks. `scripts/smoke-deployed.mjs`
-checks the live site — app, all three fixtures, axe and the export download — and `.github/workflows/smoke.yml` runs it
-whenever a Pages deploy finishes.
+## Verification and provenance
+
+- [`docs/PROVENANCE.md`](docs/PROVENANCE.md) — what the `Goal:` / `Agent:` / `Built-With:` commit trailers mean and
+  how the checks keep them honest.
+- `docs/VERIFY_REPORT.md` — the consolidated end-to-end verification report (pending; this line becomes a link when it lands).
+- [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) — the canonical record of actions actually performed inside Kiro.
+
+## How Kiro was used
+
+The repository carries Kiro artefacts at the root. What is on `dev` today:
+
+- [`.kiro/steering/`](.kiro/steering) — five steering files: `product`, `tech`, `structure`, `a11y-ui`,
+  `explorer-determinism`.
+- [`.kiro/specs/`](.kiro/specs) — four requirements-first specs with EARS acceptance criteria and correctness
+  properties: [`focus-graph-core`](.kiro/specs/focus-graph-core),
+  [`keyboard-explorer`](.kiro/specs/keyboard-explorer), [`haunted-ui`](.kiro/specs/haunted-ui),
+  [`cursed-checkout-trap-fix`](.kiro/specs/cursed-checkout-trap-fix).
+- [`.kiro/hooks/`](.kiro/hooks) — four v1 hooks: `contracts` (refuses a frozen-contract edit), `core-tests`
+  (unit + property tests after core edits), `fixture-replay` (re-explores the golden traces after a fixture edit),
+  `web-a11y` (keyboard + axe suites after a web edit).
+- [`.kiro/agents/trap-hunter.json`](.kiro/agents/trap-hunter.json) — a `read`/`shell`/Playwright-MCP agent that
+  walks one page and reports where focus gets stuck.
+- [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) — the Playwright MCP server for Kiro sessions.
+
+**What Kiro itself produced**, as opposed to what exists in Kiro's formats: one session, committed as
+`590ed99` (`Built-With: kiro-cli, kiro-mcp`). A `kiro-cli` 3.8.1 session drove the Playwright MCP through the
+deployed Cursed Checkout with the keyboard, got trapped in "Join the Coven", and left a transcript and screenshot in
+[`docs/kiro-evidence/`](docs/kiro-evidence). That is the only row in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md), and the
+log is deliberately that short: it lists what happened inside Kiro, and nothing else.
+
+The steering files, specs, hooks and agent definition above are in **Kiro's own formats** but were written by our AI
+agent team (`hades-ds-kiro-specs` and `hades-ds-kiro-extras`, `Built-With: deepseek`, merged in
+[PR #44](https://github.com/Haadesx/Kiroween26/pull/44) and
+[PR #63](https://github.com/Haadesx/Kiroween26/pull/63)), validated against the Kiro v1 reference (the hook and
+agent manifests were checked field by field). Their commits say `deepseek` because that is what wrote them. The graph/classifier core in
+`packages/core/src/**` was likewise implemented by DeepSeek workers against the `focus-graph-core` spec, and the
+`?fixed=1` fixture behind the bugfix spec was implemented by a DeepSeek worker too. Every commit carries a
+`Built-With:` trailer naming the tool that actually ran.
+
+Two Kiro pieces are **in review on branches, not on `dev`**: the "backwards wisp" acceptance-criterion feature
+(G-38, `kiro-spec` / `kiro-pbt` commits on `kiro/backwards-wisp`) and the Kiro Power packaging of the trap-hunter
+(G-47, `kiro-cli` on `kiro/power`). They are listed here as in review until they merge.
 
 ## Honest limits
 
-- **Not a WCAG certification.** A bounded, keyboard-only, behavioural audit of one task. It says nothing about screen
-  readers, zoom, contrast ratios (use axe for that — it is what our fixtures pass while failing the journey) or
-  non-keyboard assistive technology.
-- **Chromium only.** Real keystrokes through Playwright's Chromium; Firefox and WebKit behave differently at the edges
-  (for example where focus goes when Tab leaves a modal dialog).
+- **Not a WCAG certification.** A bounded, keyboard-only, behavioural audit of one task. It says nothing about
+  screen readers, zoom, contrast ratios (use axe for that — it is what our fixtures pass while failing the
+  journey) or non-keyboard assistive technology.
+- **Chromium only.** Real keystrokes through Playwright's Chromium; Firefox and WebKit behave differently at the
+  edges (for example where focus goes when Tab leaves a modal dialog).
 - **Bounded.** 40 macro states / 80 ring positions / depth 25 / 90 s. When a bound is hit the trace is marked
   `truncated` and no trap verdict is emitted from it.
-- **One task at a time.** You state a completion predicate (visible text, URL, or a focused control); TabQuest checks
-  that one journey, not "accessibility".
-- **No iframes, no arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted demo
-  replays traces recorded by CI.
-- **The hosted demo is exactly as fresh as the last CI recording.** Tasks without a recorded trace say "Not recorded
-  yet" rather than showing a fabricated map, and the sample trace that ships in `traces/sample/` is hand-written demo
-  data, labelled as such in the UI.
-- **The export is the generated spec, not a live generator in the browser.** The in-page "Export test" button downloads
-  the spec that `tabquest codegen` produced at build time for the bundled trace; to generate one from a fresh run, use
-  the CLI.
+- **One task at a time.** You state a completion predicate (visible text, URL, or a focused control); TabQuest
+  checks that one journey, not "accessibility".
+- **No iframes, no arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted
+  demo replays traces recorded by CI.
+- **The export is the generated spec, not a live generator in the browser.** The button downloads the spec that
+  `tabquest codegen` produced at build time for the bundled trace; to generate one from a fresh run, use the CLI.
 
 ## Tooling disclosure
 
-A two-person team, each running several coding agents. Claude Code (Opus) acted as orchestrator, architect, integrator
-and final reviewer. OpenCode workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex
-acted as senior engineer and independent reviewer: it designed the two-level explorer and the determinism and
-acceptance criteria, and wrote the follow-up fixes. The explorer, the AT1–AT4 harness and the golden-trace CI were
-implemented by DeepSeek workers (`hades-ds-explorer-at` for the G-20/G-23 work) against that design. Every pull request into `dev` is meant to pass its review, but Codex was offline for part of the build
-window, so pull requests #38–#47 were merged under the documented exception in `GOAL.md` — ds-review PASS plus a green
-integrated `verify:p1`, labelled `codex-review-pending`, with Codex reviewing them after merge and its findings becoming
-fix items. The Kiro steering files and specs were authored by those agents in Kiro's own formats, as disclosed above.
-Coordination happened entirely through the repository: `GOAL.md` for the plan and claims, one issue per work item, pull
-requests with review comments, and commit trailers naming the tool that wrote each change. Nothing in this repository is
-copied from another project.
+A two-person team, each running several coding agents.
+
+- **Claude Code (Opus)** acted as orchestrator, architect, integrator and final reviewer.
+- **OpenCode workers on DeepSeek V4.1 Flash** implemented most of the code from written briefs, including the core,
+  the CLI, the web shell and the maze.
+- **Codex** acted as senior engineer and independent reviewer: it designed the two-level explorer and the
+  determinism and acceptance criteria, wrote follow-up fixes, and reviews every pull request before it merges.
+- **The teammate and his Kiro lane** owned `.kiro/**` and the Playwright-MCP exploration: the files are in Kiro's
+  formats, written by DeepSeek workers against the Kiro v1 reference, and the one session Kiro itself ran is in
+  `docs/kiro-evidence/`.
+
+Every pull request into `dev` is meant to pass that review; Codex was offline for part of the build window, so PRs
+#38–#47 were merged under the documented exception in [`GOAL.md`](GOAL.md) — ds-review PASS plus a green integrated
+`verify:p1`, labelled `codex-review-pending`, with Codex reviewing them after merge and its findings becoming fix
+items. Coordination happened entirely through the repository: `GOAL.md` for the plan and claims, one issue per work
+item, pull requests with review comments, and commit trailers naming the tool that wrote each change. Nothing here
+is copied from another project.
 
 ## Progress
 
-| Phase | Status |
-|---|---|
-| P0 Bootstrap | ✅ done |
-| P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done |
-| P2 Engine (explorer, CLI/codegen, maze, golden traces) | in progress |
-| P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix) | in progress |
-| P4 Submission (docs, video, Devpost) | in progress |
+| Phase                                                           | Status      |
+| --------------------------------------------------------------- | ----------- |
+| P0 Bootstrap                                                    | ✅ done     |
+| P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done     |
+| P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done     |
+| P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | in progress |
+| P4 Submission (docs, video, Devpost)                            | in progress |
 
 ## Licence
 

@@ -15,11 +15,10 @@ changeFamiliar.addEventListener('click', () => {
   }
 });
 
-// showModal() already restores focus to the opener on close; doing it explicitly keeps
-// the focus snapshot identical across browsers and after Cancel/Confirm/Escape alike.
-dialog.addEventListener('close', () => {
-  changeFamiliar.focus();
-});
+// Closing a modal dialog restores focus to its opener as part of the close steps themselves
+// (before the queued `close` event runs). Do NOT focus the opener from a `close` listener: the
+// event is a task, so the call can land after the user has already Tabbed onward and yank focus
+// back to this button — which silently swallows the next Enter and reopens the dialog.
 
 // showModal() makes the rest of the page inert and Escape closes the dialog natively.
 // Chromium still hands focus to the browser chrome when Tab runs past the last control,

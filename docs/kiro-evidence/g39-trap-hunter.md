@@ -44,3 +44,7 @@ The two agree, so I have nothing to reconcile. I believe the trace on the Escape
 This is a bounded walk of one page and not an accessibility audit. The page console showed 1 error that I did not open.
 
 I deleted the `.playwright-mcp/` snapshot folder the browser tool created in the workspace. I left the trace file you asked for, and `git status` is clean.
+
+## Related
+
+The hook findings from the same G-39 sessions (Windows absolute-path matchers, Kiro's fix f48a941) are in PR #90 and `docs/kiro-evidence/g39-hooks-windows.md`.
