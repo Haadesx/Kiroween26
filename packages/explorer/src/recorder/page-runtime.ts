@@ -11,6 +11,20 @@ export type PageResult =
   | { kind: 'log'; log: string[] };
 
 /**
+ * `window` extras the recorder owns: the focus log and the way to detach its listener again.
+ * Types only — the function below ships to the page as source.
+ */
+interface FocusLogWindow {
+  __tq?: string[];
+  __tqUnbind?: () => void;
+}
+
+/** role+name index for one snapshot/signature, built on first use and then reused. */
+interface SelectorNames {
+  byKey: Map<string, Element[]> | null;
+}
+
+/**
  * The browser half of the recorder: selector, role, accessible name, tabbable detection, the FNV-1a
  * hash and the `focusin` install all live in this one function.
  *
@@ -128,9 +142,27 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     return ['body', ...parts].join(' > ');
   }
 
+  // Index of role+name → elements, so the third selector rung costs one document pass instead of one
+  // per element. Built by the caller and thrown away with the snapshot it belongs to: a dialog that
+  // opens between two focus events must not be judged against a stale index.
+  function roleNameIndex(): Map<string, Element[]> {
+    const index = new Map<string, Element[]>();
+    for (const other of qsa('*')) {
+      const otherRole = roleOf(other);
+      if (!otherRole) continue;
+      const otherName = accName(other);
+      if (!otherName) continue;
+      const key = `${otherRole}\u0000${otherName}`;
+      const list = index.get(key);
+      if (list) list.push(other);
+      else index.set(key, [other]);
+    }
+    return index;
+  }
+
   // id > data-testid > role+name > nth-of-type path, each candidate kept only if it resolves back to
   // exactly this element.
-  function selectorFor(el: Element): string {
+  function selectorFor(el: Element, names: SelectorNames = { byKey: null }): string {
     const id = el.getAttribute('id');
     if (id) {
       const sel = `#${CSS.escape(id)}`;
@@ -144,8 +176,11 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     const role = roleOf(el);
     const name = accName(el);
     if (role && name) {
-      // Playwright role selectors can't be queried in-page, so uniqueness is counted by hand.
-      const same = qsa('*').filter((other) => roleOf(other) === role && accName(other) === name);
+      // Playwright role selectors can't be queried in-page, so uniqueness is counted by hand. The
+      // index is built once per snapshot/signature, not once per element: a page with no ids would
+      // otherwise cost a full-document scan for every tabbable in focusableHash.
+      names.byKey ??= roleNameIndex();
+      const same = names.byKey.get(`${role}\u0000${name}`) ?? [];
       if (same.length === 1 && same[0] === el) return `role=${role}[name=${JSON.stringify(name)}]`;
     }
     return cssPath(el);
@@ -254,13 +289,14 @@ export function pageRuntime(cmd: PageCommand): PageResult {
   }
 
   function signature(): DomSignature {
+    const names: SelectorNames = { byKey: null };
     return {
       url: location.pathname + location.search,
       openDialogs: qsa(DIALOG).map((el) => accName(el)),
       expanded: qsa('[aria-expanded="true"]').map((el) => accName(el)),
       focusableHash: fnv1a(
         tabbables()
-          .map((el) => selectorFor(el))
+          .map((el) => selectorFor(el, names))
           .join('\n'),
       ),
     };
@@ -269,20 +305,24 @@ export function pageRuntime(cmd: PageCommand): PageResult {
   // Dispatch last: the helpers above are `const` bindings and sit in the temporal dead zone until
   // this point, and `install` uses them from the listener it leaves behind.
   if (cmd.kind === 'install') {
+    const win = window as unknown as FocusLogWindow;
+    // Re-install replaces the listener rather than adding a second one: page.setContent() removes
+    // the listeners of the document it replaces but keeps `window`, so re-installing is exactly how
+    // a page built with setContent gets its log back — without two listeners writing into two
+    // arrays that only one of them is reachable from.
+    win.__tqUnbind?.();
     const store: string[] = [];
-    (window as unknown as { __tq?: string[] }).__tq = store;
-    document.addEventListener(
-      'focusin',
-      (event) => {
-        if (event.target instanceof Element) store.push(selectorFor(event.target));
-      },
-      true,
-    );
+    win.__tq = store;
+    const onFocusIn = (event: FocusEvent): void => {
+      if (event.target instanceof Element) store.push(selectorFor(event.target));
+    };
+    document.addEventListener('focusin', onFocusIn, true);
+    win.__tqUnbind = () => document.removeEventListener('focusin', onFocusIn, true);
     return { kind: 'install' };
   }
   if (cmd.kind === 'snapshot') return { kind: 'snapshot', focus: snapshot() };
   if (cmd.kind === 'signature') return { kind: 'signature', signature: signature() };
   if (cmd.kind === 'text') return { kind: 'text', text: document.body ? document.body.innerText : '' };
-  const log = (window as unknown as { __tq?: string[] }).__tq;
+  const log = (window as unknown as FocusLogWindow).__tq;
   return { kind: 'log', log: log ? [...log] : [] };
 }

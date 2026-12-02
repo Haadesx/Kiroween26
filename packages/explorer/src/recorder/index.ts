@@ -13,11 +13,11 @@ const KEY_PRESS: Record<Key, string> = {
 };
 
 /**
- * Installs the focus log. Call it once per page, before `page.goto`.
+ * Installs the focus log. Call it once per document, before `page.goto`: the init script only fires
+ * on the next document.
  *
- * The init script only fires on the next document, so the current document gets the same install
- * too: `page.setContent()` keeps the window but drops document listeners, which would otherwise
- * leave `focusLog()` empty for tests that build pages with `setContent` instead of navigating.
+ * Calling it again is safe and simply restarts the log — which is what `page.setContent()` needs,
+ * because replacing a document's content drops its listeners while keeping `window`.
  */
 export async function installRecorder(page: Page): Promise<void> {
   await page.addInitScript<PageCommand>(pageRuntime, { kind: 'install' });

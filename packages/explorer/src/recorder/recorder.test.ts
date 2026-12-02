@@ -414,6 +414,38 @@ describe('focusLog', () => {
   );
 
   it(
+    'restarts on a second install instead of logging every focus twice',
+    async () => {
+      const page = await browser.newPage();
+      await page.setContent('<button id="a">A</button><button id="b">B</button>');
+      await installRecorder(page);
+      await pressKey(page, 'Tab');
+      expect(await focusLog(page)).toEqual(['#a']);
+
+      await installRecorder(page); // idempotent: one listener, a fresh log
+      await pressKey(page, 'Tab');
+      expect(await focusLog(page)).toEqual(['#b']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'works when installed before setContent and again afterwards',
+    async () => {
+      const page = await browser.newPage();
+      await installRecorder(page); // for the about:blank document
+      await page.setContent('<button id="a">A</button>'); // drops the listener, keeps window
+      await installRecorder(page); // restores it on the new content
+
+      await pressKey(page, 'Tab');
+      expect(await focusLog(page)).toEqual(['#a']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
     'survives a real navigation when installed before goto',
     async () => {
       const page = await browser.newPage();
