@@ -41,6 +41,14 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # Never publish a tree that does not pass the same gate CI runs, so a red dev cannot
+      # push a broken site to the public URL.
+      - name: Verify
+        run: pnpm verify
+
       - name: Build site
         run: node scripts/build-site.mjs
         env:
