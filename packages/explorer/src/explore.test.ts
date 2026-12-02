@@ -191,6 +191,12 @@ const trapRegressionFiles = [
   'double-trap.html',
   'double-trap2.html',
   'escape-reveal.html',
+  'reset-blur.html',
+  'rerender-blur.html',
+  'shadow-blur.html',
+  'nav-blur.html',
+  'nav-blur2.html',
+  'skiplink-ring.html',
   'trap.js',
 ];
 
@@ -338,7 +344,41 @@ describe('explore on a local trap fixture', () => {
     }
   }, 120_000);
 
+  it.each(['reset-blur', 'rerender-blur'])('marks untested routes through body inconclusive on %s', async (id) => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor(id, `${baseUrl}trap-regression/${id}.html`, id);
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+
+    expect(trace.stats.truncated).toBe(true);
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('blocked');
+    const inconclusive = trace.findings.find(({ explanation }) => explanation.includes('same page body position'));
+    expect(inconclusive?.kind).toBe('focus-lost');
+    const body = inconclusive?.nodes[0];
+    expect(body && trace.nodes[body]?.focus.isBody).toBe(true);
+    const routes = trace.edges.filter(({ from, to }) => from !== to && to === body);
+    expect(routes.map(({ key }) => key)).toEqual(expect.arrayContaining(['Enter', 'Escape']));
+  }, 120_000);
+
+  it('reports shadow-blur as inconclusive at the shadow-root boundary', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('shadow-blur', `${baseUrl}trap-regression/shadow-blur.html`, 'Shadow blur');
+    task.goal = { type: 'textVisible', text: 'Done' };
+    const trace = await explore(browser, task);
+
+    expect(trace.stats.truncated).toBe(true);
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('blocked');
+    expect(trace.findings).toContainEqual(expect.objectContaining({
+      kind: 'focus-lost',
+      explanation: expect.stringContaining('shadow-root boundary'),
+    }));
+  }, 120_000);
+
   it.each([
+    ['nav-blur', 'completed', 0],
+    ['skiplink-ring', 'completed', 0],
     ['showmodal-close', 'completed', 0],
     ['anchor-exit', 'completed', 0],
     ['spa-push', 'completed', 0],
