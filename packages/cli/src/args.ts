@@ -37,7 +37,10 @@ export function parseArgs(
       continue;
     }
     const next = inline ?? args[index + 1];
-    if (next === undefined) throw new UsageError(`${name} needs a value`);
+    if (next === undefined || next.startsWith('--')) {
+      // `--out --help` would otherwise write into a directory called "--help".
+      throw new UsageError(`${name} needs a value (use ${name}=<value> for a value that starts with --)`);
+    }
     if (inline === undefined) index += 1;
     values.set(name, next);
   }
