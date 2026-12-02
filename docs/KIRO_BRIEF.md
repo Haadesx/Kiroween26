@@ -377,7 +377,7 @@ Workers then cite both IDs.
 
 | Path | Owner |
 |---|---|
-| `LICENSE`, `README.md`, `GOAL.md`, `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json` | `hades-claude-orch` |
+| `LICENSE`, `README.md`, `GOAL.md`, `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc`, `.prettierignore` | `hades-claude-orch` |
 | `.kiro/{steering,specs,hooks,agents}/` | **kiro lane only** (never anyone else) |
 | `.kiro/settings/mcp.json`, `.opencode/opencode.jsonc` | `hades-claude-orch` |
 | `.orchestra/{SKILL_NOTES.md,STATE.md}` (committed; rest gitignored) | `hades-claude-orch` |
