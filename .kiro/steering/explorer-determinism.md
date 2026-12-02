@@ -41,9 +41,10 @@ findings (AT4), or every downstream claim is unfounded.
 - Respect `maxMacroStates`, `maxTabRing`, `maxDepth` (macro-to-macro hops; ring presses inside a
   macro do not count) and `timeoutMs`. Hitting any bound sets `stats.truncated = true`.
 - A truncated trace never asserts `trap` (issue #4), and it is never reported as clean either:
-  it is **inconclusive**. Incomplete evidence proves neither a trap nor its absence. The Action
-  maps exit 3 to a failure (#110, landed); the CLI exit 3 is still in #109.
-- Exit code 0 does not prove success. Callers must read `stats.truncated`.
+  it is **inconclusive**. Incomplete evidence proves neither a trap nor its absence. The CLI exits 3
+  for a truncated run with no trap or blocked finding (#109, landed), and the Action maps exit 3 to
+  a failure (#110, landed). A truncated run that has a trap exits 1.
+- Exit code 0 does not prove success. Callers must still read `stats.truncated`.
 - Golden traces under `traces/golden` come only from the CI `record-golden` job; never write one
   from here.
 - Exploration is BFS over unseen macro states, so the discovered set is a function of the page plus

@@ -63,10 +63,11 @@ Check `package.json` for which of these `pnpm verify` runs; do not assume.
 - Throw an `Error` with a sentence a human can act on; never swallow a failure to keep a green run.
 - Nothing writes to `process.stdout` from a library. Only `packages/cli/src/bin.ts` prints.
 - Exit codes of `tabquest explore`: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash,
-  3 inconclusive (truncated run). **Rollout split:** the Action side has landed (#110:
-  `summarize.mjs` maps exit 3 to inconclusive and fails a missing task path), but the CLI does not
-  emit 3 yet; that is #109. Until #109 merges, a truncated run can exit 0, so read
-  `stats.truncated` rather than trusting the exit code.
+  3 inconclusive (truncated run). **Landed:** the CLI emits 3 for a truncated run with no trap or
+  blocked finding (#109, `exitCodeFor` in `packages/cli/src/traces.ts`), and the Action maps exit 3
+  to inconclusive and fails a missing task path (#110, `summarize.mjs`). A truncated run that has a
+  trap or blocked finding exits 1, so callers must still read `stats.truncated` rather than
+  trusting the exit code alone.
 - **A truncated trace (`stats.truncated`) is INCONCLUSIVE.** Never describe it as clean, "no trap"
   or passing, in code, UI, docs or a commit message. Exit 0 from `explore` does not prove the
   audit succeeded: read `stats.truncated` and the findings.
