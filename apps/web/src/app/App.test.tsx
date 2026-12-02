@@ -1,7 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { Trace } from '@tabquest/core';
 import { App } from './App';
+
+// These tests describe a known nine-step recording. In the app a golden trace wins over the
+// hand-written sample, and CI replaces the sample with a real recording, so pin the tests to the
+// sample instead of whatever is bundled: the UI behaviour is what is under test here.
+vi.mock('../trace/loadTraces', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../trace/loadTraces')>();
+  const sample = (await import('../../../../traces/sample/cursed.sample.trace.json')).default as Trace;
+  return {
+    ...actual,
+    getTrace: (taskId: string) => (taskId === 'cursed-checkout' ? { trace: sample, source: 'sample' as const } : null),
+  };
+});
 
 const STEP_TEXTS = [
   "Step 1: Tab → focus on 'Skip to cart' link",
