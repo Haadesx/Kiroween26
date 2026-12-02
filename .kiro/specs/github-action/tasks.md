@@ -51,3 +51,12 @@ or pushed yet.
     _Requirements: 7.1-7.3_
   - [ ] 8.2 Ask the README owner to link `docs/ACTION.md` _(G-48)_
     _Requirements: 8.2_
+
+- [x] 10. Hardening (issue #99)
+  - [x] 10.1 Spec updated first: requirements 3.9, 3.10, 6.2, 7.7; design error table _(G-48)_
+  - [x] 10.2 `explore-all.sh`: a missing task path emits `::error file=<path>::` and records exit 2 instead of being skipped; `codegen` also runs after exit 3 _(G-48)_
+    _Requirements: 3.9_
+  - [x] 10.3 `summarize.mjs`: exit 3 maps to INCONCLUSIVE and fails the gate, independent of `stats.truncated`; tests for the missing-task row, exit 3 with an untruncated trace, and the seeded property loop including exit 3 _(G-48)_
+    _Requirements: 3.10, 6.2_
+  - [x] 10.4 Dogfood job `missing-task` runs the real script with one real task path and one missing path and asserts the gate fails with the path named _(G-48)_
+    _Requirements: 7.7_
