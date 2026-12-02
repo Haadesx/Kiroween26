@@ -59,7 +59,9 @@ describe('generateSpec', () => {
   it('asserts the desired behaviour for a trap: replay, Escape, dialog gone', async () => {
     const spec = generateSpec(await readSample());
     expect(spec).toContain(`test("trap: dialog 'Join the Coven' can be left with Escape"`);
-    expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter']);`);
+    // The replay is split at the key that opens the dialog, so the opener can be asserted first.
+    expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab']);`);
+    expect(spec).toContain(`await replayKeys(page, ['Enter']);`);
     expect(spec).toContain(`await page.keyboard.press('Escape');`);
     expect(spec).toContain(`await expectDialogLeft(page, 'Join the Coven');`);
     // The assertion must be "focus left the dialog", never "focus is still inside it".
@@ -124,13 +126,47 @@ describe('generateSpec', () => {
     expect(spec).toContain('// no keyboard path to the goal was recorded; regenerate from the fixed trace');
   });
 
-  it('emits one placeholder test when the trace has nothing to assert', async () => {
+  it('emits a skipped placeholder — never a passing no-op — when a blocked-only trace has nothing to assert', async () => {
     const trace = await variant((it) => {
-      it.findings = [];
+      it.findings = [
+        {
+          kind: 'blocked',
+          nodes: ['5061ba0a#0'],
+          container: null,
+          replay: [],
+          explanation: 'The goal was never reached.',
+        },
+      ];
     });
     const spec = generateSpec(trace);
-    expect(spec).toContain('test("no testable finding in this trace", async () => {');
-    expect(spec.match(/^test\(/gm)?.length).toBe(1);
+    // A passing no-op would report a page as checked that was never exercised (Codex review, P1).
+    expect(spec).toContain('// skipped: no trap or completed goal in the trace');
+    expect(spec).toContain('test.skip("no testable finding in this trace"');
+    expect(spec.match(/^test\(/gm)).toBeNull();
+  });
+
+  it('picks the opener the finding replay actually used, not the lowest-id inbound edge', async () => {
+    const trace = await variant((it) => {
+      // A second control also opens the same dialog, and its NodeId sorts before #checkout's.
+      it.nodes['5061ba0a#1'] = {
+        macro: '5061ba0a',
+        focus: {
+          selector: '#skip-to-cart',
+          role: 'button',
+          name: 'Open promo',
+          tag: 'button',
+          inDialog: null,
+          rect: { x: 8, y: 8, w: 120, h: 32 },
+          visibleFocus: true,
+          isBody: false,
+        },
+      };
+      it.edges.push({ from: '5061ba0a#1', key: 'Enter', to: '5544bfb9#0' });
+    });
+    const spec = generateSpec(trace);
+    // The finding replays Tab → Shift+Tab → Enter, i.e. through #checkout, so #checkout is the opener.
+    expect(spec).toContain(`await expect(page.locator('#checkout')).toBeFocused();`);
+    expect(spec).not.toContain(`page.locator('#skip-to-cart')`);
   });
 
   it('asserts that the close control restores focus to the opener', async () => {

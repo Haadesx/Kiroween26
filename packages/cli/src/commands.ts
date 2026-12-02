@@ -118,9 +118,9 @@ export async function codegenCommand(positionals: string[], values: Values, cont
   // Say what came out: a trace can legitimately assert nothing (only blocked findings, or traps with
   // no dialog). The placeholder test keeps Playwright from reporting "No tests found", but the user
   // still deserves to know, at generation time, that the spec only asserts a placeholder.
-  const total = (spec.match(/^test\(/gm) ?? []).length;
-  const placeholder = spec.includes('test("no testable finding in this trace"');
-  const tests = total - (placeholder ? 1 : 0);
+  const tests = (spec.match(/^test\(/gm) ?? []).length;
+  // The placeholder is a skipped test, so it is not counted as an executable one.
+  const placeholder = spec.includes('test.skip("no testable finding in this trace"');
   const comments = (spec.match(/^\/\/ (?:trap with no dialog container|goal: )/gm) ?? []).length;
   const suffix = placeholder ? ', placeholder only' : '';
   context.io.err(`spec: ${tests} test(s), ${comments} finding(s) reported as comments${suffix}\n`);
