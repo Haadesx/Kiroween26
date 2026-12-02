@@ -99,7 +99,9 @@ function optionKinds(text) {
  * no longer read cli.ts": a refactor of cli.ts must not be reported as four broken hooks.
  */
 function cliOptions(cliSource, command) {
-  const exported = /export const COMMAND_OPTIONS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(cliSource);
+  // Stop at the first `}` in column 0: the export may end with `} as const satisfies …;` and a
+  // non-greedy `\n};` terminator would run on into the next declaration.
+  const exported = /export const COMMAND_OPTIONS[^=]*=\s*\{([\s\S]*?)\n\}/.exec(cliSource);
   if (exported !== null) {
     const entry = new RegExp(`\\n  ${command}: \\{([^}]*)\\}`).exec(exported[1]);
     return entry === null ? { missing: true } : { kinds: optionKinds(entry[1]) };
