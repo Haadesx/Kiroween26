@@ -21,10 +21,11 @@ run(['--filter', '@tabquest/fixtures', 'build']);
 const fixturesDist = join(root, 'apps/fixtures/dist');
 if (existsSync(fixturesDist)) cpSync(fixturesDist, join(out, 'fixtures'), { recursive: true });
 
-// Golden traces ship first (they are the replay fixtures); sample traces are the fallback demo data.
+// Sample traces are fallback demo data; golden traces are authoritative, so they are copied last
+// and win any filename collision.
 const tracesOut = join(out, 'traces');
 mkdirSync(tracesOut, { recursive: true });
-for (const kind of ['golden', 'sample']) {
+for (const kind of ['sample', 'golden']) {
   const dir = join(root, 'traces', kind);
   if (!existsSync(dir)) continue;
   for (const file of readdirSync(dir)) {

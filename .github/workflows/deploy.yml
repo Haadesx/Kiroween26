@@ -7,7 +7,9 @@ on:
     branches: [dev]
   workflow_dispatch:
 
-# Never let two Pages deploys interleave; a queued one supersedes nothing, so no cancel.
+# The running deploy is never cancelled. A single pending slot exists per concurrency group,
+# so if another push arrives while one deploy is queued, the newer run replaces that pending
+# job (the running one still finishes).
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -20,6 +22,10 @@ jobs:
     name: Build static site
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # configure-pages reads the Pages site config, which needs pages: read on private repos.
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
 
