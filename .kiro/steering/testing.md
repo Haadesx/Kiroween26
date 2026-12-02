@@ -55,8 +55,10 @@ Applies to test files: Vitest `*.test.ts`, Playwright `*.pw.ts`, and `node:test`
 - A **truncated** trace is INCONCLUSIVE. Assert it is never reported as clean, "no trap" or a pass,
   and never as a `trap`.
 - Exit code 0 from `explore` does not prove success: also assert `stats.truncated`. The Action
-  fails on exit 3 or a truncated trace even with zero findings (once #110 lands).
-- Cover the failure paths: missing task file, unreadable trace, exit 2, exit 3 (once #110 lands).
+  already maps exit 3 to an inconclusive failure (#110, landed); the CLI emitting exit 3 is still
+  #109, so CLI tests for exit 3 belong with #109.
+- Cover the failure paths: missing task path and exit 3 in the Action (#110), unreadable trace,
+  exit 2, and CLI exit 3 once #109 lands.
 - `scripts/action/summarize.mjs` tests run with `node --test` and import its pure functions; keep
   them free of the filesystem and network.
 

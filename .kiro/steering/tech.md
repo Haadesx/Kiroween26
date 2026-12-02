@@ -61,10 +61,28 @@ Check `package.json` for which of these `pnpm verify` runs; do not assume.
 ## Errors and output
 
 - Throw an `Error` with a sentence a human can act on; never swallow a failure to keep a green run.
-- Nothing writes to `process.stdout` from a library. Only `packages/cli/src/bin.ts` prints. Exit
-  codes of `tabquest explore`: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash, 3
-  inconclusive (truncated run; the Action's `summarize.mjs` relies on this).
+- Nothing writes to `process.stdout` from a library. Only `packages/cli/src/bin.ts` prints.
+- Exit codes of `tabquest explore`: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash,
+  3 inconclusive (truncated run). **Rollout split:** the Action side has landed (#110:
+  `summarize.mjs` maps exit 3 to inconclusive and fails a missing task path), but the CLI does not
+  emit 3 yet; that is #109. Until #109 merges, a truncated run can exit 0, so read
+  `stats.truncated` rather than trusting the exit code.
 - **A truncated trace (`stats.truncated`) is INCONCLUSIVE.** Never describe it as clean, "no trap"
   or passing, in code, UI, docs or a commit message. Exit 0 from `explore` does not prove the
   audit succeeded: read `stats.truncated` and the findings.
 - Never fake output: not a hook run, a test result, a trace, nor a Kiro contribution.
+
+## Classifier rule
+
+- **Ships today:** `classify` implements the canonical GOAL.md trap Decision (2026-12-02): no
+  trap when truncated, when the ring is the top-level ring, when it has a qualifying exit (Escape,
+  or Enter/Space on a button or link), or when a path reaches start, the top-level ring or a goal.
+- **Proposed — pending [#108](https://github.com/Haadesx/Kiroween26/pull/108):** in an untruncated
+  audit, a reachable Tab/Shift+Tab cycle through a control is a trap if no tested-key path reaches
+  the goal or an observed page-level Tab boundary. An intentional modal exit needs a route to
+  recovery or the goal that does not return to the ring. A blur to body or a state change can leave
+  focus confined, so recovery must reach something outside the ring. A focus position with no
+  tested Tab edges is unexplored, not evidence of "no exit". Do not code or test against this rule
+  until #108 lands with its Decision.
+- `codegen` emits runnable tests only for dialog traps and completed goals; other finding kinds
+  get no runnable test. Do not document or assert more.
