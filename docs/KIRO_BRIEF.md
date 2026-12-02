@@ -200,7 +200,7 @@ explorer existed).
   `:focus-visible` matches AND computed outline or box-shadow is non-zero; `isBody`.
 - **DomSignature:** URL path, open dialog names, `[aria-expanded=true]` names, and a hash of the ordered list of
   focusable selectors.
-- **Explorer (wp4), two levels:**
+- **Explorer (hades-codex, G-20), two levels:**
   1. For each macro state M, walk the Tab ring from the current focus until a node repeats or `maxTabRing` is hit (no
      reset needed). Record the edges. Check the Shift+Tab ring is the reverse; record mismatches in the finding
      explanation.
@@ -209,22 +209,37 @@ explorer existed).
      `maxMacroStates`/`maxDepth`/`timeoutMs`. Set `stats.truncated` when a bound hits.
 
   Evaluate the predicate at every node. Write a schema-valid Trace.
-- **Classifier (Kiro core):** Tarjan SCCs over the key-labeled graph. For each reachable SCC C where the goal is
-  unsatisfied:
-  - `trap`: no edge leaves C, C is a strict subset of the page's top-level ring, and the goal is unreachable from C.
+- **Classifier (Kiro core):** Tarjan SCCs over **Tab/Shift+Tab edges only** — a focus loop is a Tab ring. Judge exits
+  using edges of **all** keys. If SCCs used all keys, Enter into a dialog plus Escape back to its opener would merge the
+  modal and the opener into one component and AT2 would lose the very loop it must identify. For each reachable SCC C
+  with a non-empty Tab ring where the goal is unsatisfied:
+  - The **top-level Tab ring** is the ring the first `Tab` from `start` lands in (`start` is often `<body>`). Node IDs
+    embed their macro ID, so a dialog ring in another macro can never be a literal subset of the page-wide node set:
+    compare ring to ring. C is only a `trap` candidate if its ring is not the top-level ring and no path from C reaches
+    that ring or the goal.
+  - `trap`: no edge of any key leaves C, C's ring is not the top-level ring, no path from C reaches the top-level ring
+    or the goal, the trace is **not truncated**, and no observed qualifying exit exists. A truncated trace is never a
+    trap verdict (incomplete exit evidence, #4); an observed qualifying exit always beats a trap verdict.
   - `intentional-loop`: C's nodes share `inDialog` AND some edge leaves C via Escape, or via Enter/Space on a button or
-    link. **Never reported as a trap.**
+    link. `<body>` vertices do not vote on `inDialog` — a native `<dialog>` can Tab through `<body>` while still open
+    (#15). **Never reported as a trap.** An Escape observed landing in a dead-end macro still counts as an exit (#4).
   - `blocked`: the goal is never satisfied, the graph is not truncated, and the report gives the nearest node and the
     reason (e.g. target not focusable).
   - `completed`: some node satisfies the goal, with `replay` = BFS shortest key path.
   - `focus-lost`: a warning when focus lands on `<body>` after a state change.
   - `explanation` is plain language and drives the nonvisual trace.
-- **Codegen (wp5):** emits a `@playwright/test` file. A trap test asserts focus stays inside the container after
-  N×Tab + Escape; a completed test asserts the goal predicate. The cursed spec fails on the cursed fixture and passes
-  on `?fixed=1`.
-- **CLI (wp5):** `tabquest explore <task.json> [--out trace.json] [--headed]`, `tabquest replay <trace|dir>
-  [--fail-on-diff]`, `tabquest codegen <trace.json> --out tests/`. Exit codes: 0 when there are no traps/blocked
-  findings, 1 when there are, 2 on error.
+- **Codegen (wp5):** emits a `@playwright/test` file that asserts the **desired** behaviour, not the bug: for a trap
+  finding it replays the finding's keys and then asserts that Escape (or a keyboard-operable close control) does leave
+  the dialog and restore focus to the opener; for `completed` it asserts the goal predicate. So the generated spec
+  **fails on `/cursed-checkout/` and passes on `?fixed=1`** — that red-to-green is the deliverable (AT5). Reproducing a
+  finding — replaying its `replay` keys and observing the same focus positions — is the separate `tabquest replay`
+  operation, not the regression test.
+- **CLI (wp5):** `tabquest explore <task.json> --base <url> [--out trace.json] [--headed]`, `tabquest replay
+  <trace|dir> [--fail-on-diff]`, `tabquest codegen <trace.json> --out tests/`. `--base` is required because
+  `TaskSpec.startUrl` is a path: resolve it **under** the base path, e.g.
+  `new URL(startUrl.replace(/^\//, ''), base.endsWith('/') ? base : base + '/')`, which keeps any query string
+  (`?fixed=1`). Never `new URL('/cursed-checkout/', base)` — it drops a deployed base path such as
+  `/Kiroween26/fixtures/`. Exit codes: 0 when there are no traps/blocked findings, 1 when there are, 2 on error.
 
 ---
 
@@ -346,8 +361,10 @@ Workers then cite both IDs.
 
 ### 8.4 Decisions already made (from `GOAL.md` → Decisions)
 
-- `TaskSpec.startUrl` is a **path** (e.g. `/cursed-checkout/`) resolved against a base URL the CLI takes, so one task
-  file works locally, in CI and on Pages.
+- `TaskSpec.startUrl` is a **path** (e.g. `/cursed-checkout/`, or `/cursed-checkout/?fixed=1`) resolved against a base
+  URL the CLI takes (`tabquest explore <task.json> --base <url>`, §4), so one task file works locally, in CI and on
+  Pages. Join it under the base path as shown in §4; a deployed base such as `https://host/Kiroween26/fixtures/` must
+  end up at `…/fixtures/cursed-checkout/` with the query intact, never at the host root.
 - `Trace.steps[].i` is **1-based** (the UI shows "Step i").
 - `DEFAULT_BOUNDS` = `maxMacroStates` 40 / `maxTabRing` 80 / `maxDepth` 25 / `timeoutMs` 90000, exported from
   `types.ts`.

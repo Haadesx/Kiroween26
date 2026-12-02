@@ -32,7 +32,9 @@ Built-With: <tool>"
 
 - `Goal:` — the `G-XX` item from `GOAL.md` (one item per commit where possible).
 - `Agent:` — `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro` or `mate-<tool>-<n>`.
-- `Built-With:` — one of `claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli`.
+- `Built-With:` — one of `claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli`, or a
+  comma-separated list when one commit genuinely uses several Kiro surfaces (e.g. `Built-With: kiro-spec,kiro-pbt` for
+  a spec-driven core change with PBT). Add one KIRO_LOG row per surface used, so the log still matches the trailer.
 
 Never claim Kiro did something it didn't, and never hide that DeepSeek or Claude did something. Kiro actions also get a
 row in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md).
@@ -103,7 +105,8 @@ disabled or skipped tests, accessible markup, and no new dependencies without as
 1. both humans' OK,
 2. a Decision entry in `GOAL.md` (date · decision · why · approved by),
 3. a matching update to Kiro's `design.md`,
-4. a refreshed `.orchestra/contracts.sha` via `pnpm check:contracts`.
+4. a refreshed `.orchestra/contracts.sha`: `pnpm check:contracts` only **verifies** the hash; refresh it with
+   `node scripts/check-contracts.mjs --update`, and only after steps 1–3.
 
 The contract text is reproduced verbatim in [`docs/KIRO_BRIEF.md`](docs/KIRO_BRIEF.md) for the Kiro lane.
 
