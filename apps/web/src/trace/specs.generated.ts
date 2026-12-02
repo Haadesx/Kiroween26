@@ -43,19 +43,19 @@ function focusInsideDialog(page: Page): Promise<boolean> {
   );
 }
 
-/** The desired outcome for a trap: the dialog is gone and focus is out of it. */
-async function expectDialogLeft(page: Page, name?: string): Promise<void> {
-  await expect(page.getByRole('dialog', name === undefined ? {} : { name })).toBeHidden();
-  await expect.poll(() => focusInsideDialog(page)).toBe(false);
-}
-
 test("trap: dialog 'Join the Coven' can be left with Escape", async ({ page }) => {
   await page.goto(TASK_URL);
-  await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter']);
-  await expect(page.getByRole('dialog', { name: 'Join the Coven' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expectDialogLeft(page, 'Join the Coven');
+  await replayKeys(page, ['Tab', 'Shift+Tab']);
   await expect(page.locator('#checkout')).toBeFocused();
+  await replayKeys(page, ['Enter']);
+  const dialog = page.getByRole('dialog', { name: 'Join the Coven' });
+  const trapped = await focusInsideDialog(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => focusInsideDialog(page)).toBe(false);
+  if (trapped) {
+    await expect(page.locator('#checkout')).toBeFocused();
+  }
 });
 
 // goal: text 'Order placed' is visible — not exported

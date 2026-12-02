@@ -277,6 +277,25 @@ describe('codegen', () => {
     expect(generated).toBe(generateSpec(await readSample()));
   });
 
+  it('tells the user how many tests and comment-reported findings the spec has', async () => {
+    const result = await run(['codegen', sampleUrl.pathname, '--out', join(await tempDir(), 'tests')]);
+    expect(result.code).toBe(0);
+    expect(result.err).toContain('spec: 1 test(s), 1 finding(s) reported as comments');
+    expect(result.err).not.toContain('nothing to assert');
+  });
+
+  it('warns on stderr when the trace has nothing to assert', async () => {
+    const trace = await readSample();
+    trace.findings = [];
+    const dir = await tempDir();
+    const path = join(dir, 'empty.trace.json');
+    await writeFile(path, JSON.stringify(trace), 'utf8');
+    const result = await run(['codegen', path, '--out', join(dir, 'tests')]);
+    expect(result.code).toBe(0);
+    expect(result.err).toContain('spec: 0 test(s), 1 finding(s) reported as comments, placeholder only');
+    expect(result.err).toContain('has nothing to assert');
+  });
+
   it('exits 2 for a file that is not a trace', async () => {
     const result = await run(['codegen', taskUrl.pathname, '--out', await tempDir()]);
     expect(result.code).toBe(2);
