@@ -35,7 +35,7 @@ for (const vp of VIEWPORTS) {
 
   const facts = await page.evaluate(() => {
     const svg = document.querySelector('[data-testid="maze-svg"]');
-    const region = document.querySelector('[data-testid="maze-scroll"]');
+    const region = document.querySelector('[data-testid="maze-viewport"]');
     const pane = document.querySelector('.maze-pane')?.getBoundingClientRect();
     const trace = document.querySelector('.trace-pane')?.getBoundingClientRect();
     const text = svg ? Array.from(svg.querySelectorAll('text')) : [];
@@ -53,10 +53,14 @@ for (const vp of VIEWPORTS) {
         region === null
           ? null
           : {
-              label: region.getAttribute('aria-label'),
+              label: (region.getAttribute('aria-label') ?? '').slice(0, 24),
               tabindex: region.getAttribute('tabindex'),
-              scrollable: region.scrollWidth > region.clientWidth + 1,
+              scrollable: region.scrollWidth > region.clientWidth + 1 || region.scrollHeight > region.clientHeight + 1,
             },
+      // How many tab stops the drawing contributes: the maze must own exactly one scroll group.
+      mazeTabStops: document.querySelectorAll(
+        '[data-testid="maze-viewport"][tabindex], [data-testid="maze-scroll"][tabindex], [data-testid="maze-svg"][tabindex]',
+      ).length,
       smallestMazeText: heights.length === 0 ? null : Number(Math.min(...heights).toFixed(1)),
       stacked: pane !== undefined && trace !== undefined ? trace.top >= pane.bottom - 1 : null,
       pageOverflowX: document.scrollingElement === null ? 0 : document.scrollingElement.scrollWidth - window.innerWidth,

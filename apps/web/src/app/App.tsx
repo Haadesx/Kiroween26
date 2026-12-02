@@ -5,7 +5,6 @@ import { HowItWorks } from './HowItWorks';
 import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
 import { PossessPanel } from '../possess';
-import mazePane from './MazePane.module.css';
 import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
@@ -180,15 +179,7 @@ export function App() {
             <h2 id="maze-heading">Maze</h2>
             {traceEntry ? (
               <>
-                <div
-                  className={mazePane.mazeScroll}
-                  tabIndex={0}
-                  role="group"
-                  aria-label="Maze map"
-                  data-testid="maze-scroll"
-                >
-                  <MazeSlot trace={traceEntry.trace} step={replay.cursor} reducedMotion={reducedMotion} />
-                </div>
+                <MazeSlot trace={traceEntry.trace} step={replay.cursor} reducedMotion={reducedMotion} />
                 <p className="hint" data-testid="provenance">
                   {provenanceLine(traceEntry)}
                 </p>
