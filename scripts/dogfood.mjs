@@ -22,7 +22,6 @@ const SERVER_TIMEOUT_MS = 30_000;
 // A hung browser action must not hang CI: the explorer's own timeout is the
 // contract, this is the backstop.
 const CLI_TIMEOUT_MS = 120_000;
-const PNPM = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
 
 function run(command, args, options = {}) {
   return new Promise((resolvePromise) => {
