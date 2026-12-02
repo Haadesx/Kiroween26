@@ -103,4 +103,13 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
 
   await expect(list).toHaveAttribute('aria-live', 'polite');
   await expect(list.locator('li').last()).toContainText('in dialog "Join the Coven"');
+
+  // The demo's own chord, pressed from inside the trap. The panel listens in the capture phase on
+  // the iframe's document, so it runs before the fixture's handler and the visitor gets out.
+  await page.keyboard.press('Shift+Escape');
+  await expect(panel.locator('details')).not.toHaveAttribute('open', '');
+  await expect(page.getByTestId('possess-frame')).toHaveCount(0);
+  await expect(summary).toBeFocused();
+  await expect(list.locator('li')).toHaveCount(0);
+  await expect(page.getByTestId('possess-status')).toHaveText('');
 });

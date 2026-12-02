@@ -28,6 +28,29 @@ export function PossessPanel(): ReactElement {
     setPath((current) => addStop(current, snapshotOf(target)));
   }, []);
 
+  const leave = useCallback((): void => {
+    setIsOpen(false);
+    setPath(EMPTY_PATH);
+    // The summary is the element the visitor opened the demo with, and it stays mounted when the
+    // panel collapses, so focus lands somewhere visible instead of the body.
+    summaryRef.current?.focus();
+  }, []);
+
+  /** Shift+Escape is this demo's own way out. Registered in the capture phase on the iframe's
+   *  document, so it runs before the fixture's keydown handler (which is what traps Tab and
+   *  swallows Escape); `stopImmediatePropagation` keeps that handler from also running. */
+  const escapeFromFixture = useCallback(
+    (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || !event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      leave();
+    },
+    [leave],
+  );
+
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -40,27 +63,27 @@ export function PossessPanel(): ReactElement {
     let watched: Document | null = null;
     const attach = (): void => {
       watched?.removeEventListener('focusin', record);
+      watched?.removeEventListener('keydown', escapeFromFixture, true);
       try {
         watched = frame.contentDocument;
       } catch {
         watched = null; // cross-origin: there is nothing we may read
       }
       watched?.addEventListener('focusin', record);
+      watched?.addEventListener('keydown', escapeFromFixture, true);
     };
 
     attach(); // the document may already exist when the iframe mounts
     frame.addEventListener('load', attach);
+    // Also catch the chord when focus is on the button or the list rather than inside the frame.
+    document.addEventListener('keydown', escapeFromFixture, true);
     return () => {
       frame.removeEventListener('load', attach);
       watched?.removeEventListener('focusin', record);
+      watched?.removeEventListener('keydown', escapeFromFixture, true);
+      document.removeEventListener('keydown', escapeFromFixture, true);
     };
-  }, [isOpen, record]);
-
-  const leave = (): void => {
-    setIsOpen(false);
-    setPath(EMPTY_PATH);
-    summaryRef.current?.focus();
-  };
+  }, [isOpen, record, escapeFromFixture]);
 
   const toggled = (event: SyntheticEvent<HTMLDetailsElement>): void => {
     const open = event.currentTarget.open;
@@ -77,6 +100,11 @@ export function PossessPanel(): ReactElement {
         <strong>Your path, not an audit.</strong> The findings above come from a recorded trace. This is a
         live, same-origin copy of the Cursed Checkout: press Tab, Enter, Space and Escape yourself and
         watch your own trail. Nothing here is synthesised — the panel only listens for focus moving.
+      </p>
+      <p className="possess__escape">
+        This shop traps the keyboard on purpose, so the fixture&apos;s own Escape will not save you. Press{' '}
+        <kbd>Shift</kbd>+<kbd>Escape</kbd> at any time to leave the demo — that chord is ours, it is
+        listened for before the shop&apos;s handler and it works even with focus stuck inside the promo.
       </p>
 
       <details className="possess__details" open={isOpen} onToggle={toggled}>
