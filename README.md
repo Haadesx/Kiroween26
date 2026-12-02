@@ -27,8 +27,9 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 
 The same walkthrough sits inside the app behind a "For judges: 60-second tour" disclosure, so the page guides itself.
 
-**Not on the deployed site yet:** a **Possess the wisp** panel that embeds the same shop and renders your own keyboard
-trail live — "your path, not an audit".
+The page also hosts **Possess the wisp**: a live, same-origin copy of the Cursed Checkout inside the page, with your own
+keyboard trail beside it — "your path, not an audit". It is the one place where you can be trapped on purpose; press
+**Escape twice** to leave, and the second press is handled by the demo rather than by the shop.
 
 The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. Until CI has published a task's trace, that task says "Not recorded yet", and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
 
