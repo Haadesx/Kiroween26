@@ -453,12 +453,12 @@ describe('explore on a local trap fixture', () => {
     expect(lost?.nodes.map((node) => trace.macros[trace.nodes[node]!.macro]!.url)).toEqual(['/arrival']);
   }, 120_000);
 
-  it('retains iframe focus observations without calling them a keyboard trap', async () => {
+  it('stops at an iframe boundary without calling it a keyboard trap', async () => {
     if (!browser) throw new Error('browser did not start');
     const task = taskFor('iframe', `${baseUrl}iframe`, 'Save settings alongside a preview');
     task.goal = { type: 'textVisible', text: 'Settings saved' };
     const trace = await explore(browser, task);
-    expect(trace.stats.truncated).toBe(false);
+    expect(trace.stats.truncated).toBe(true);
     const hasFrameSelfEdge = trace.edges.some(
       (edge) => edge.key === 'Tab' && edge.to === edge.from && trace.nodes[edge.from]?.focus.tag === 'iframe',
     );
@@ -475,7 +475,9 @@ describe('explore on a local trap fixture', () => {
     expect(completed).toBeDefined();
     expect(completed?.explanation).not.toContain('Reverse-ring mismatch');
     expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
-    expect(trace.findings.map(({ kind }) => kind)).not.toContain('focus-lost');
+    // A Tab into the frame is invisible to the recorder: the run is inconclusive and says why.
+    const boundary = trace.findings.find(({ kind }) => kind === 'focus-lost');
+    expect(boundary?.explanation).toContain('iframe boundary');
   }, 120_000);
 
   it('records an inline goal at the focus position limit without adding a focus position', async () => {

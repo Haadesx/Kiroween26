@@ -109,14 +109,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Write a truncated trace (explore exit 0, one completed finding)
+      - name: Write a truncated trace (explore exit 3, one completed finding)
         run: |
           mkdir -p "$RUNNER_TEMP/truncated"
           cd "$RUNNER_TEMP/truncated"
           cat > partial.trace.json <<'JSON'
           {"task":{"id":"partial-task","title":"Partial"},"findings":[{"kind":"completed","container":null,"explanation":"Order placed"}],"stats":{"macroStates":40,"presses":80,"truncated":true}}
           JSON
-          printf 'tasks/partial.task.json\t%s\t0\t0\n' "$PWD/partial.trace.json" > results.tsv
+          printf 'tasks/partial.task.json\t%s\t3\t0\n' "$PWD/partial.trace.json" > results.tsv
 
       - name: Assert the gate fails and names the task
         run: |

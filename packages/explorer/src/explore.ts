@@ -54,6 +54,15 @@ interface ReverseMismatch {
   actual: NodeId;
 }
 
+/** A focus position the recorder cannot see into (an iframe or a shadow host). */
+interface FocusBoundary {
+  node: NodeId;
+  kind: 'iframe' | 'shadowRoot';
+  /** The key that crossed the boundary, kept in the witness. */
+  key: 'Tab' | 'Shift+Tab';
+  replay: Key[];
+}
+
 export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> {
   const { bounds } = task;
   const allowed = new Set<Key>(task.keys);
@@ -71,6 +80,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   let presses = 0;
   let truncated = false;
   let timedOut = false;
+  let boundary: FocusBoundary | null = null;
   let startNode = '';
   const startedAt = performance.now();
   const deadline = startedAt + bounds.timeoutMs;
@@ -80,6 +90,11 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     truncated = true;
     timedOut = true;
     return true;
+  }
+
+  /** Read through a function so TypeScript does not narrow the closure-assigned variable to null. */
+  function boundaryNow(): FocusBoundary | null {
+    return boundary;
   }
 
   function nodeTable(): Trace['nodes'] {
@@ -150,6 +165,24 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       await pressAndSettle(page, key);
       presses += 1;
     }
+  }
+
+  /**
+   * Why the recorder cannot follow a Tab: when focus stays on the same element, a tab that moved
+   * into an iframe or a shadow root is invisible to it (document.activeElement is the iframe/host).
+   * Returning the boundary lets the explorer say "inconclusive" instead of inventing a verdict.
+   */
+  async function focusBoundary(page: Page): Promise<'iframe' | 'shadowRoot' | null> {
+    return page.evaluate<'iframe' | 'shadowRoot' | null>(() => {
+      const active = document.activeElement;
+      if (active === null) return null;
+      if (active.tagName.toLowerCase() === 'iframe') return 'iframe';
+      const host = active as HTMLElement;
+      if (host.shadowRoot !== null && host.shadowRoot !== undefined) return 'shadowRoot';
+      // A closed shadow root is invisible from the page (`shadowRoot` stays null). A focusable
+      // custom element with no open root is the only signal left, so treat it as indeterminate.
+      return host.tagName.includes('-') ? 'shadowRoot' : null;
+    });
   }
 
   async function observe(page: Page, observedFocus?: NodeEntry['focus']): Promise<Observation> {
@@ -227,6 +260,21 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         const next = locate(observation, state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
         addEdge(current, 'Tab', next.node, previous.timeOrigin === observation.timeOrigin);
+        // A Tab that stays on the same element but entered its iframe/shadow root is invisible to
+        // the recorder. Stop and disclose the boundary; a trap/blocked verdict here would be a lie.
+        const boundaryKind = focus.selector === previous.focus.selector ? await focusBoundary(page) : null;
+        if (boundaryKind !== null) {
+          if (boundaryNow() === null) {
+            boundary = {
+              node: next.node,
+              kind: boundaryKind,
+              key: 'Tab',
+              replay: [...(shortestTo(current) ?? []), 'Tab'],
+            };
+          }
+          truncated = true;
+          return;
+        }
         if (next.macro !== state.id) {
           // Tab changed the macro (a real page change); this macro's ring did not close.
           enqueue(next);
@@ -275,6 +323,19 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         const next = locate(observation, state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
         addEdge(current, 'Shift+Tab', next.node, previous.timeOrigin === observation.timeOrigin);
+        const boundaryKind = focus.selector === previous.focus.selector ? await focusBoundary(page) : null;
+        if (boundaryKind !== null) {
+          if (boundaryNow() === null) {
+            boundary = {
+              node: next.node,
+              kind: boundaryKind,
+              key: 'Shift+Tab',
+              replay: [...(shortestTo(current) ?? []), 'Shift+Tab'],
+            };
+          }
+          truncated = true;
+          return;
+        }
         if (expected !== undefined && next.node !== expected) {
           mismatches.push({ from: current, expected, actual: next.node });
         }
@@ -313,7 +374,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const canAddMacro = state.depth < bounds.maxDepth;
     // Follow the array as it grows. Probes replay independently; apply their observations in
     // source and key order so browser completion order cannot affect node IDs or witnesses.
-    for (let cursor = 0; cursor < state.nodeIds.length; ) {
+    for (let cursor = 0; cursor < state.nodeIds.length;) {
       if (outOfTime()) return;
       const sources = state.nodeIds.slice(cursor, cursor + sourcesPerBatch);
       cursor += sources.length;
@@ -493,7 +554,9 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   // Initial state, before any key press (the goal predicate is evaluated here too).
-  const initial = await withFreshPage(browser, task.startUrl, deadline, async (page) => locate(await observe(page), 0, true));
+  const initial = await withFreshPage(browser, task.startUrl, deadline, async (page) =>
+    locate(await observe(page), 0, true),
+  );
   if (initial === null) {
     throw new Error('TabQuest explorer: could not record the initial state within the given bounds.');
   }
@@ -524,6 +587,19 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return [finding];
   });
   const findings = dedupeDialogRings(rawFindings);
+  const foundBoundary = boundaryNow();
+  if (foundBoundary !== null) {
+    findings.push({
+      kind: 'focus-lost',
+      nodes: [foundBoundary.node],
+      container: null,
+      replay: foundBoundary.replay,
+      explanation:
+        foundBoundary.kind === 'iframe'
+          ? `Exploration stopped at an iframe boundary: ${foundBoundary.key} left focus on ${label(foundBoundary.node)}, but the recorder cannot see inside the iframe; whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.`
+          : `Exploration stopped at a shadow-root boundary: ${foundBoundary.key} left focus on ${label(foundBoundary.node)} (a shadow host), but the recorder cannot see inside the shadow root; whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.`,
+    });
+  }
   const steps = await recordSteps(findings);
 
   const stats = {
