@@ -6,6 +6,38 @@ import { syntheticTrace } from '../trace/syntheticTrace';
 
 afterEach(cleanup);
 
+describe('backwards-focus summary', () => {
+  const rect = (x: number, y: number) => ({ x, y, w: 80, h: 30 });
+  const nodes = [
+    { name: 'A', rect: rect(10, 10) },
+    { name: 'B', rect: rect(100, 10) },
+    { name: 'C', rect: rect(10, 100) },
+  ];
+
+  it('shows the count and calls it a hint when a step jumped backwards', () => {
+    render(<Findings trace={syntheticTrace(nodes, [0, 1, 0])} onJumpToStep={vi.fn()} />);
+
+    const summary = screen.getByTestId('backwards-focus-summary');
+    expect(summary.textContent).toContain('1 step where focus jumped backwards');
+    expect(summary.textContent).toContain('hint');
+    expect(screen.getByRole('heading', { name: 'Focus order hints' })).toBeTruthy();
+  });
+
+  it('uses the plural for several steps', () => {
+    render(<Findings trace={syntheticTrace(nodes, [0, 1, 0, 1, 0])} onJumpToStep={vi.fn()} />);
+
+    expect(screen.getByTestId('backwards-focus-summary').textContent).toContain(
+      '2 steps where focus jumped backwards',
+    );
+  });
+
+  it('is absent when no step jumped backwards', () => {
+    render(<Findings trace={syntheticTrace(nodes)} onJumpToStep={vi.fn()} />);
+
+    expect(screen.queryByTestId('backwards-focus-summary')).toBeNull();
+  });
+});
+
 describe('focus-visibility summary', () => {
   it('counts the controls without a visible indicator and jumps to the first one', () => {
     const trace = syntheticTrace([

@@ -56,6 +56,8 @@
   --maze-ok-fill: #10261b;
   --maze-trail: #b3a2dd;
   --maze-stone: #2b2236;
+  /* Cyan, unused by any finding colour; 9:1 on the tile fill. */
+  --maze-backwards: #6fd3ff;
 }
 
 /* High contrast: flat black rooms, pure white ink, thick white edges, no glow or texture. */
@@ -72,6 +74,7 @@
   --maze-loop-fill: #000000;
   --maze-ok-fill: #000000;
   --maze-stone: #000000;
+  --maze-backwards: #ffffff;
 }
 
 .room {
@@ -261,6 +264,19 @@
 .ghostMark circle {
   fill: var(--maze-muted);
   stroke: none;
+}
+
+/*
+ * backwards-wisp: a left-pointing arrow on tiles that took part in a backwards focus jump. The
+ * colour is the second signal; the arrow shape and the step text are the first. Deliberately
+ * static: no transition or animation here, so reduced motion needs no override.
+ */
+.backwardsArrow {
+  fill: none;
+  stroke: var(--maze-backwards);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .tileName {
