@@ -5,7 +5,7 @@ on:
     branches: [codex/trap-soundness-dogfood]
 
 concurrency:
-  group: dogfood-${{ github.ref }}
+  group: dogfood-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 655d673d2b590797fca6cb8d7fc6758c0c1a75e3
+          ref: ad9f79c1b3b77b81b78785a5db9486c3360d7d27
 
       - uses: pnpm/action-setup@v4
         with:
