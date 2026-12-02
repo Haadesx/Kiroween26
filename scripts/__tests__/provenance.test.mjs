@@ -104,6 +104,13 @@ describe('trailerLines and parseGitLog', () => {
     expect(parsed?.builtWith).toEqual(['kiro-spec', 'kiro-pbt']);
   });
 
+  it('splits comma-separated body values like the trailer formatter does', () => {
+    const body = 'Goal: G-14\nAgent: mate-kiro\nBuilt-With: kiro-cli, kiro-mcp\n\nCo-Authored-By: x';
+    const parsed = parseGitLog(record(SHA_C, 'docs(kiro): evidence', { body }))[0];
+    expect(parsed?.builtWith).toEqual(['kiro-cli', 'kiro-mcp']);
+    expect(parsed?.trailerBlock).toBe(false);
+  });
+
   it('ignores lines that are not records', () => {
     expect(parseGitLog('')).toEqual([]);
     expect(parseGitLog('garbage without separators')).toEqual([]);
@@ -153,10 +160,10 @@ describe('audit (a): KIRO_LOG rows must name a real kiro commit', () => {
     expect(report.failures).toEqual([]);
   });
 
-  it('warns about a row whose commit cell is not a sha', () => {
-    const report = audit({ commits: [], rows: [row('PR #42')], rowCommits: new Map() });
-    expect(report.failures).toEqual([]);
-    expect(report.warnings[0]).toContain('is not a commit sha');
+  it('fails a row that names only a pull request', () => {
+    const report = audit({ commits: [], rows: [row('see PR #42')], rowCommits: new Map() });
+    expect(report.failures).toHaveLength(1);
+    expect(report.failures[0]).toContain('names no commit sha — pin the commit');
   });
 });
 
@@ -174,20 +181,27 @@ describe('audit (b): every kiro commit needs a KIRO_LOG row', () => {
     expect(report.failures).toEqual([]);
   });
 
-  it('matches by PR number from the commit message', () => {
-    const report = audit({ commits: [kiro(SHA_A, 'feat: core (#42)')], rows: [row('PR #42')], rowCommits: new Map() });
+  it('matches by PR number when the row pins another commit of the same PR', () => {
+    const other = 'f'.repeat(7);
+    const report = audit({
+      commits: [kiro(SHA_A, 'feat: core (#42)')],
+      rows: [row(`${other} (PR #42)`)],
+      rowCommits: new Map([[other, { builtWith: ['kiro-spec'] }]]),
+    });
     expect(report.failures).toEqual([]);
   });
 
-  it('fails when a kiro commit names its PR and no row mentions it', () => {
+  it('fails when a kiro commit names its PR and no row pins it', () => {
     const report = audit({ commits: [kiro(SHA_A, 'feat: core (#42)')], rows: [], rowCommits: new Map() });
-    expect(report.failures[0]).toContain('no KIRO_LOG row mentions it or PR #42');
+    expect(report.failures).toHaveLength(1);
+    expect(report.failures[0]).toContain('no KIRO_LOG row mentions it');
+    expect(report.failures[0]).toContain('PR #42');
   });
 
-  it('warns when a kiro commit has no PR to match', () => {
+  it('fails when a kiro commit has no row and no PR to fall back on', () => {
     const report = audit({ commits: [kiro(SHA_A, 'feat: core')], rows: [], rowCommits: new Map() });
-    expect(report.failures).toEqual([]);
-    expect(report.warnings[0]).toContain('names no PR to match');
+    expect(report.failures).toHaveLength(1);
+    expect(report.failures[0]).toContain('names no PR to fall back on');
   });
 
   it('counts kiro commits', () => {

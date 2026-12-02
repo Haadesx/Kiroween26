@@ -117,7 +117,7 @@ export function parseGitLog(stdout) {
         body: body ?? '',
         goal: goal ?? '',
         agent: agent ?? '',
-        builtWith: [...new Set([...splitValues(builtWith ?? ''), ...fromBody('Built-With')])],
+        builtWith: [...new Set([...splitValues(builtWith ?? ''), ...fromBody('Built-With').flatMap(splitValues)])],
         declared: {
           Goal: (goal ?? '') !== '' || fromBody('Goal').length > 0,
           Agent: (agent ?? '') !== '' || fromBody('Agent').length > 0,
@@ -166,10 +166,13 @@ export function audit({ commits, rows, rowCommits }) {
   const failures = [];
   const warnings = [];
 
-  // (a) every KIRO_LOG row must point at a real commit that claims Kiro work.
+  // (a) every KIRO_LOG row must pin a real commit that claims Kiro work. A PR reference alone is
+  // not enough: the PR's commits are not resolvable from a clone, so the row could point nowhere.
   for (const row of rows) {
     if (row.shas.length === 0) {
-      warnings.push(`${KIRO_LOG_PATH}:${row.line}: "${row.cell}" is not a commit sha — not checked`);
+      failures.push(
+        `${KIRO_LOG_PATH}:${row.line}: "${row.cell}" names no commit sha — pin the commit (a PR alone cannot be verified)`,
+      );
       continue;
     }
     for (const sha of row.shas) {
@@ -188,22 +191,19 @@ export function audit({ commits, rows, rowCommits }) {
     }
   }
 
-  // (b) every commit that claims Kiro work must be in the log.
+  // (b) every commit that claims Kiro work must be pinned by a row. A warning here would let a
+  // real Kiro commit exist with no evidence at all, which is the thing AT9 is meant to catch.
   const kiroCommits = commits.filter(isKiroCommit);
   for (const commit of kiroCommits) {
     if (rows.some((row) => rowMentions(row, commit))) {
       continue;
     }
     const short = commit.sha.slice(0, 7);
-    if (commit.prs.length === 0) {
-      warnings.push(
-        `${short}: Built-With: ${commit.builtWith.join(',')} but no KIRO_LOG row and its message names no PR to match`,
-      );
-    } else {
-      failures.push(
-        `${short}: Built-With: ${commit.builtWith.join(',')} but no KIRO_LOG row mentions it or PR #${commit.prs.join(', #')}`,
-      );
-    }
+    const prHint =
+      commit.prs.length === 0
+        ? 'and its message names no PR to fall back on'
+        : `and no row pins this sha or PR #${commit.prs.join(', #')}`;
+    failures.push(`${short}: Built-With: ${commit.builtWith.join(',')} but no KIRO_LOG row mentions it — ${prHint}`);
   }
 
   // (c) trailers on every commit since the bootstrap — a warning list, not a gate.

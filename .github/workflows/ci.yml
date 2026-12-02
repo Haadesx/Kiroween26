@@ -20,6 +20,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Provenance needs every commit since the bootstrap (34a0c0d), not just the tip.
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
         with:
