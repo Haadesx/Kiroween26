@@ -86,8 +86,9 @@ commit and its KIRO_LOG row).
   if you can leave".
 - Never promise certification, a full audit, or coverage of a site TabQuest was not pointed at.
 - A run that stopped at a bound is **inconclusive**: say "stopped at a bound, no verdict", never
-  "clean" or "no trap found". The Action maps CLI exit 3 to a failure (#110, landed); the CLI
-  emits exit 3 only once #109 lands.
+  "clean" or "no trap found". The CLI exits 3 for a truncated run with no trap or blocked finding
+  (#109, landed), and the Action maps exit 3 to a failure (#110, landed). Callers must still read
+  `stats.truncated`.
 - The same bounded-audit disclaimer ships in the Action summary and the Kiro Power; keep it.
 - Every number in the UI ("Step 9", "5 presses", "40 states") comes from the trace, never from a
   hard-coded string.
