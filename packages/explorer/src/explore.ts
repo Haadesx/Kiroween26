@@ -18,8 +18,8 @@
 import type { Browser, Page } from 'playwright';
 import { core } from '@tabquest/core';
 import type { DomSignature, Edge, Finding, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
-import { domSignature, snapshotFocus, visibleText } from './recorder/index.js';
-import { openFreshPage, pressKeyAndSettle, replayKeys } from './reset.js';
+import { domSignature, pressKey, snapshotFocus, visibleText } from './recorder/index.js';
+import { ExplorationTimeout, withFreshPage } from './reset.js';
 
 type NodeEntry = Trace['nodes'][NodeId];
 type Steps = Trace['steps'];
@@ -33,7 +33,6 @@ interface MacroState {
   nodeIds: NodeId[];
   walked: boolean;
   queued: boolean;
-  ringClosed: boolean;
   probed: Set<string>;
 }
 
@@ -50,10 +49,6 @@ interface ReverseMismatch {
 }
 
 export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> {
-  return runExploration(browser, task);
-}
-
-async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> {
   const { bounds } = task;
   const allowed = new Set<Key>(task.keys);
   const nodes = new Map<NodeId, NodeEntry>();
@@ -68,18 +63,14 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
   let truncated = false;
   let timedOut = false;
   let startNode = '';
-  const startedAt = Date.now();
+  const startedAt = performance.now();
   const deadline = startedAt + bounds.timeoutMs;
 
   function outOfTime(): boolean {
-    if (Date.now() <= deadline) return false;
+    if (performance.now() < deadline) return false;
     truncated = true;
     timedOut = true;
     return true;
-  }
-
-  function remainingMs(): number {
-    return Math.max(1_000, deadline - Date.now());
   }
 
   function nodeTable(): Trace['nodes'] {
@@ -97,7 +88,6 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
       nodeIds: [],
       walked: false,
       queued: false,
-      ringClosed: false,
       probed: new Set(),
     };
     states.set(id, state);
@@ -126,9 +116,14 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
     return core.shortestReplay(core.buildGraph(nodeTable(), edges), startNode, node);
   }
 
-  async function press(page: Page, key: Key): Promise<void> {
-    await pressKeyAndSettle(page, key);
+  async function press(page: Page, key: Key): Promise<NodeEntry['focus']> {
+    const focus = await pressKey(page, key);
     presses += 1;
+    return focus;
+  }
+
+  async function replayKeys(page: Page, keys: readonly Key[]): Promise<void> {
+    for (const key of keys) await press(page, key);
   }
 
   /**
@@ -136,16 +131,22 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
    * Returns null when a bound (macro cap, node cap, depth, or caller) forbids new state; the
    * caller then discards the observation so no ghost node or edge enters the trace.
    */
-  async function locate(page: Page, depth: number, canAddMacro: boolean): Promise<Located | null> {
+  async function locate(
+    page: Page,
+    depth: number,
+    canAddMacro: boolean,
+    observedFocus?: NodeEntry['focus'],
+  ): Promise<Located | null> {
     const signature = await domSignature(page);
     const id = core.stateHash(signature);
     if (!states.has(id) && (!canAddMacro || depth > bounds.maxDepth || macros.size >= bounds.maxMacroStates)) {
       truncated = true;
       return null;
     }
+    const focus = observedFocus ?? (await snapshotFocus(page));
+    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
     if (!macros.has(id)) macros.set(id, signature);
     const state = ensureState(id, depth);
-    const focus = await snapshotFocus(page);
     let index = state.indexBySelector.get(focus.selector);
     if (index === undefined) {
       if (state.selectors.length >= bounds.maxTabRing) {
@@ -159,19 +160,16 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
     const node = `${id}#${index}`;
     if (!state.nodeIds.includes(node)) state.nodeIds.push(node);
     if (!nodes.has(node)) nodes.set(node, { macro: id, focus });
-    if (!goalNodes.has(node)) {
-      const context = { url: page.url(), visibleText: await visibleText(page), focus };
-      if (core.evaluate(task.goal, context)) goalNodes.add(node);
-    }
+    if (goal) goalNodes.add(node);
     return { macro: id, node };
   }
 
   /** Read-only lookup used to validate a replay; a miss means the graph is incomplete. */
-  async function existingNode(page: Page): Promise<NodeId | null> {
+  async function existingNode(page: Page, observedFocus?: NodeEntry['focus']): Promise<NodeId | null> {
     const id = core.stateHash(await domSignature(page));
     const state = states.get(id);
     if (!state) return null;
-    const focus = await snapshotFocus(page);
+    const focus = observedFocus ?? (await snapshotFocus(page));
     const index = state.indexBySelector.get(focus.selector);
     return index === undefined ? null : `${id}#${index}`;
   }
@@ -184,11 +182,9 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
       truncated = true;
       return;
     }
-    const session = await openFreshPage(browser, task.startUrl, remainingMs());
-    try {
-      await replayKeys(session.page, prefix);
-      presses += prefix.length;
-      if ((await existingNode(session.page)) !== entry) {
+    await withFreshPage(browser, task.startUrl, deadline, async (page) => {
+      await replayKeys(page, prefix);
+      if ((await existingNode(page)) !== entry) {
         truncated = true;
         return;
       }
@@ -196,8 +192,8 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
       let current = entry;
       for (let step = 0; step < bounds.maxTabRing; step++) {
         if (outOfTime()) return;
-        await press(session.page, 'Tab');
-        const next = await locate(session.page, state.depth + 1, state.depth < bounds.maxDepth);
+        const focus = await press(page, 'Tab');
+        const next = await locate(page, state.depth + 1, state.depth < bounds.maxDepth, focus);
         if (next === null) return;
         addEdge(current, 'Tab', next.node);
         if (next.macro !== state.id) {
@@ -206,18 +202,13 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
           return;
         }
         const selector = focusOf(next.node).selector;
-        if (seen.has(selector)) {
-          state.ringClosed = true;
-          return;
-        }
+        if (seen.has(selector)) return;
         seen.add(selector);
         current = next.node;
       }
       // maxTabRing hit without a repeat: the ring was never fully observed.
       truncated = true;
-    } finally {
-      await session.context.close();
-    }
+    });
   }
 
   async function walkReverse(state: MacroState, entry: NodeId): Promise<void> {
@@ -236,11 +227,9 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
         incoming.set(edge.to, edge.from);
       }
     }
-    const session = await openFreshPage(browser, task.startUrl, remainingMs());
-    try {
-      await replayKeys(session.page, prefix);
-      presses += prefix.length;
-      if ((await existingNode(session.page)) !== entry) {
+    await withFreshPage(browser, task.startUrl, deadline, async (page) => {
+      await replayKeys(page, prefix);
+      if ((await existingNode(page)) !== entry) {
         truncated = true;
         return;
       }
@@ -249,8 +238,8 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
       for (let step = 0; step < bounds.maxTabRing; step++) {
         if (outOfTime()) return;
         const expected = incoming.get(current);
-        await press(session.page, 'Shift+Tab');
-        const next = await locate(session.page, state.depth + 1, state.depth < bounds.maxDepth);
+        const focus = await press(page, 'Shift+Tab');
+        const next = await locate(page, state.depth + 1, state.depth < bounds.maxDepth, focus);
         if (next === null) return;
         addEdge(current, 'Shift+Tab', next.node);
         if (expected !== undefined && next.node !== expected) {
@@ -265,9 +254,7 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
         current = next.node;
       }
       truncated = true;
-    } finally {
-      await session.context.close();
-    }
+    });
   }
 
   async function probeKey(state: MacroState, source: NodeId, key: Key, canAddMacro: boolean): Promise<void> {
@@ -277,23 +264,19 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
       truncated = true;
       return;
     }
-    const session = await openFreshPage(browser, task.startUrl, remainingMs());
-    try {
-      await replayKeys(session.page, prefix);
-      presses += prefix.length;
-      if ((await existingNode(session.page)) !== source) {
+    await withFreshPage(browser, task.startUrl, deadline, async (page) => {
+      await replayKeys(page, prefix);
+      if ((await existingNode(page)) !== source) {
         truncated = true;
         return;
       }
       if (outOfTime()) return;
-      await press(session.page, key);
-      const after = await locate(session.page, state.depth + 1, canAddMacro);
+      const focus = await press(page, key);
+      const after = await locate(page, state.depth + 1, canAddMacro, focus);
       if (after === null) return;
       addEdge(source, key, after.node);
       if (after.macro !== state.id) enqueue(after);
-    } finally {
-      await session.context.close();
-    }
+    });
   }
 
   async function probeMacro(state: MacroState): Promise<void> {
@@ -399,52 +382,48 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
     const path = representativePath(findings);
     // A slow representative replay must not retroactively label the exploration graph truncated:
     // findings were classified from the graph above, so this only shortens the step list.
-    if (path.length === 0 || Date.now() > deadline) return [];
-    const session = await openFreshPage(browser, task.startUrl, remainingMs());
+    if (path.length === 0 || performance.now() >= deadline) return [];
     const steps: Steps = [];
-    const startedAtStep = Date.now();
     try {
-      if ((await existingNode(session.page)) !== startNode) return steps;
-      for (let index = 0; index < path.length; index++) {
-        if (Date.now() > deadline) break;
-        const key = path[index]!;
-        await press(session.page, key);
-        const node = await existingNode(session.page);
-        if (node === null) break;
-        steps.push({ i: index + 1, key, node, t: Date.now() - startedAtStep });
-      }
-    } finally {
-      await session.context.close();
+      await withFreshPage(browser, task.startUrl, deadline, async (page) => {
+        if ((await existingNode(page)) !== startNode) return;
+        const startedAtStep = performance.now();
+        for (let index = 0; index < path.length; index++) {
+          const key = path[index]!;
+          const focus = await press(page, key);
+          const node = await existingNode(page, focus);
+          if (node === null) break;
+          steps.push({ i: index + 1, key, node, t: performance.now() - startedAtStep });
+        }
+      });
+    } catch (error) {
+      if (!(error instanceof ExplorationTimeout)) throw error;
     }
     return steps;
   }
 
   // Initial state, before any key press (the goal predicate is evaluated here too).
-  async function readInitial(): Promise<Located | null> {
-    const session = await openFreshPage(browser, task.startUrl, remainingMs());
-    try {
-      return await locate(session.page, 0, true);
-    } finally {
-      await session.context.close();
-    }
-  }
-
-  const initial = await readInitial();
+  const initial = await withFreshPage(browser, task.startUrl, deadline, (page) => locate(page, 0, true));
   if (initial === null) {
     throw new Error('TabQuest explorer: could not record the initial state within the given bounds.');
   }
   startNode = initial.node;
   enqueue(initial);
 
-  while (queue.length > 0) {
-    if (outOfTime()) break;
-    const item = queue.shift()!;
-    const state = states.get(item.macro);
-    if (!state || state.walked) continue;
-    state.walked = true;
-    await walkRing(state, item.node);
-    if (!timedOut) await walkReverse(state, item.node);
-    if (!timedOut) await probeMacro(state);
+  try {
+    while (queue.length > 0) {
+      if (outOfTime()) break;
+      const item = queue.shift()!;
+      const state = states.get(item.macro);
+      if (!state || state.walked) continue;
+      state.walked = true;
+      await walkRing(state, item.node);
+      if (!timedOut) await walkReverse(state, item.node);
+      if (!timedOut) await probeMacro(state);
+    }
+  } catch (error) {
+    if (!(error instanceof ExplorationTimeout)) throw error;
+    truncated = true;
   }
 
   const table = nodeTable();
@@ -456,7 +435,7 @@ async function runExploration(browser: Browser, task: TaskSpec): Promise<Trace> 
     macroStates: macros.size,
     nodes: nodes.size,
     presses,
-    ms: Date.now() - startedAt,
+    ms: performance.now() - startedAt,
     truncated,
   };
 

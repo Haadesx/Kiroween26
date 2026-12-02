@@ -48,11 +48,11 @@ function taskFor(id: string, startUrl: string, title: string): TaskSpec {
 /** AT4 compares graph and behaviour, not run metadata (time, recordedAt, step timestamps). */
 function canonical(trace: Trace): string {
   return JSON.stringify({
-    nodes: Object.keys(trace.nodes).sort(),
+    nodes: Object.keys(trace.nodes)
+      .sort()
+      .map((id) => [id, trace.nodes[id]]),
     edges: trace.edges.map((edge) => `${edge.from}|${edge.key}|${edge.to}`).sort(),
-    findings: trace.findings
-      .map((finding) => `${finding.kind}|${[...finding.nodes].sort().join(',')}|${finding.container ?? ''}`)
-      .sort(),
+    findings: trace.findings.map((finding) => JSON.stringify({ ...finding, nodes: [...finding.nodes].sort() })).sort(),
   });
 }
 
@@ -145,6 +145,7 @@ describe('explore on a local trap fixture', () => {
   let server: Server | undefined;
   let browser: Browser | undefined;
   let baseUrl = '';
+  let stalledRouteVisits = 0;
 
   beforeAll(async () => {
     server = createServer((request, response) => {
@@ -152,6 +153,7 @@ describe('explore on a local trap fixture', () => {
         response.writeHead(204).end();
         return;
       }
+      if (request.url === '/stall-on-reset' && ++stalledRouteVisits > 1) return;
       response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
       response.end(request.url === '/one-way' ? ONE_WAY_FIXTURE : FIXTURE);
     });
@@ -195,6 +197,18 @@ describe('explore on a local trap fixture', () => {
     expect(trap?.container).toBe('One-way dialog');
     expect(trap?.explanation).toContain('Reverse-ring mismatch');
   }, 120_000);
+
+  it('returns a partial trace and closes the context when a reset stalls', async () => {
+    if (!browser) throw new Error('browser did not start');
+    const task = taskFor('stalled-reset', `${baseUrl}stall-on-reset`, 'Stalled reset');
+    task.bounds.timeoutMs = 1_500;
+    const trace = await explore(browser, task);
+    expect(stalledRouteVisits).toBe(2);
+    expect(trace.stats.truncated).toBe(true);
+    expect(trace.stats.nodes).toBe(1);
+    expect(trace.stats.ms).toBeLessThan(2_500);
+    expect(browser.contexts()).toHaveLength(0);
+  });
 
   it('is reproducible: 5 runs give identical node, edge and finding sets', async () => {
     if (!browser) throw new Error('browser did not start');
