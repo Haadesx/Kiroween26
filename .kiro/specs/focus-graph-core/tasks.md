@@ -91,3 +91,5 @@ today and verified there; `[ ]` means it is still open. The seven scenarios in
     _Requirements: 14.1, 14.6, 14.7_
   - [x] 10.6 `pnpm --filter @tabquest/core test` green; any counterexample recorded as a bugfix requirement first (none found if this line stays unchanged) _(G-49)_
     _Requirements: 14.8_
+  - [x] 10.7 Rework Properties 12 and 14 for the GOAL.md trap Decision merged in #108 (recovery reachability). Against the merged classifier the old P12 (a qualifying exit always saves a ring) and P14 (no exit, no path to start or the top-level ring) failed 2 of 10 tests. That was a rule change, not a bug, so no bugfix requirement. New P12 asserts trap iff no recovery and intentional-loop iff recovery plus a qualifying exit; new P14 asserts soundness and completeness against an independent recovery oracle. Mutation check: six classifier mutants (no page boundaries, old qualifying-exit exemption, start-ring exemption, in-dialog Tab-to-body as a boundary, no truncation guard, any key labels the loop) each fail at least one of P12, P13 or P14 _(G-49)_
+    _Requirements: 14.1, 14.3, 14.4, 14.5_

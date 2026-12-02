@@ -186,25 +186,32 @@ are in the same component of `scc` over that subgraph if and only if each reache
 subgraph, with reachability computed by an independent per-node depth-first walk. Edges of
 `Enter`, `Space` and `Escape` never merge components.
 
-**Property 12 - A ring with any qualifying exit is never a trap (AT8).** For all dialog rings of 2-5
-controls (all in one `inDialog`, optionally with a `<body>` vertex) that have one qualifying exit -
-`Escape` from any ring node, or `Enter`/`Space` from a ring node whose role is `button` or `link` -
-leading either to the top-level ring or to a dead end: `classify` returns no `trap` containing a
-ring node, and returns an `intentional-loop` for the ring. Control: `Enter`/`Space` from a `textbox` into a dead end is not qualifying, so an
-otherwise exit-less ring stays a `trap`.
+**Property 12 - Recovery decides the trap; a qualifying exit only labels the loop (AT8).** For all
+dialog rings of 2-5 controls (all in one `inDialog`, optionally with a `<body>` vertex) with one exit
+edge (`Escape`, `Enter` or `Space`, from a `button`, `link` or `textbox`) whose target is an
+out-of-modal control on a page with an observed Tab boundary, a goal control outside the dialog on a
+page with no observed boundary, a dead end, or a `<body>` vertex whose only `Tab` leads back into the
+ring: `classify` returns a `trap` for the ring, with `container` equal to the dialog, exactly when
+the target cannot reach a recovery position (dead end, blur-back), and an `intentional-loop` exactly
+when the target can recover and the exit qualifies. Controls: the shared escapable-ring generator
+gives an `intentional-loop` and no `trap`; a qualifying exit from a `button` into a dead end no
+longer saves an otherwise exit-less ring (the rule this property asserted before #108).
 
 **Property 13 - Truncation never yields a trap, even on trap-shaped graphs (AT8).** For all random
 graphs and all goal sets, and for all exit-less dialog rings, `classify(..., truncated = true)`
 contains no `trap`. The same graph with `truncated = false` is the control: the exit-less ring is a
 trap there.
 
-**Property 14 - Every reported trap is independently witnessed (AT8).** For all random graphs with
-unique `(from, key)` edges and all `trap` findings `f` (non-truncated): an independent walker that
-follows `f.replay` from `start` over the edges ends on a node in `f.nodes`; from `f.nodes` no
-`Escape` edge, and no `Enter`/`Space` edge out of a `button`/`link`, leaves the ring; no node
-reachable by any key from the ring is `start`, a goal node or in the page's top-level ring (the ring
-the first `Tab` from `start` lands in, found by brute-force mutual reachability); and every non-body
-node's `inDialog` equals `f.container` when `container` is not `null`. The generator must produce at
+**Property 14 - Traps are exactly the reachable rings with no route to recovery (AT8).** It ranges
+over all random graphs with unique `(from, key)` edges, with `truncated = false`. Recovery positions are computed
+independently of `classify.ts`: reachable goal nodes, plus `<body>` vertices reached by
+`Tab`/`Shift+Tab` from a reachable control outside every dialog. *Soundness:* for every `trap`
+finding `f`, an independent walker following `f.replay` from `start` ends on a node in `f.nodes`, no
+node of `f.nodes` reaches a recovery position by any key, and every non-body node's `inDialog` equals
+`f.container` when it is not `null`. There is no exemption for `start`, the first `Tab` or the
+initial ring. *Completeness:* every reachable Tab/Shift+Tab ring (found by brute-force mutual
+reachability) with an internal `Tab` edge and a non-body control, from which no key reaches a
+recovery position, is a reported `trap` with exactly those nodes. The generator must produce at
 least one trap overall, so the property cannot pass vacuously.
 
 **Property 15 - `shortestReplay` is minimal and exact (AT8).** For all random graphs and node pairs
