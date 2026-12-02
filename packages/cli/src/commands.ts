@@ -72,7 +72,13 @@ export async function exploreCommand(positionals: string[], values: Values, cont
     await context.engine.writeTrace(trace, path);
     context.io.err(`trace: ${path}\n`);
   }
-  return exitCodeFor(trace.findings);
+  const code = exitCodeFor(trace);
+  if (code === 3) {
+    context.io.err(
+      'INCONCLUSIVE: the run was truncated before a verdict could be proven (no trap or blocked finding in the partial graph). Raise the bounds or remove the obstruction and run again.\n',
+    );
+  }
+  return code;
 }
 
 export async function replayCommand(positionals: string[], values: Values, context: CommandContext): Promise<number> {
@@ -85,6 +91,7 @@ export async function replayCommand(positionals: string[], values: Values, conte
 
   let differs = false;
   let blocking = false;
+  let inconclusive = false;
   for (const [index, path] of paths.entries()) {
     if (index > 0) context.io.out('\n');
     const recorded = await readTrace(path);
@@ -93,13 +100,20 @@ export async function replayCommand(positionals: string[], values: Values, conte
     for (const line of formatDiff(path, recorded, fresh, diff)) context.io.out(`${line}\n`);
     differs ||= !diff.identical;
     blocking ||= blockingFindings(fresh).length > 0;
+    if (exitCodeFor(fresh) === 3) {
+      inconclusive = true;
+      context.io.out(
+        `${path}: INCONCLUSIVE — the fresh run was truncated without a trap or blocked finding.\n`,
+      );
+    }
   }
 
   if (paths.length > 1) {
     context.io.out('\n');
     context.io.out(`${paths.length} traces replayed · ${differs ? 'differences found' : 'all identical'}\n`);
   }
-  return (failOnDiff && differs) || blocking ? 1 : 0;
+  if (blocking || (failOnDiff && differs)) return 1;
+  return inconclusive ? 3 : 0;
 }
 
 export async function codegenCommand(positionals: string[], values: Values, context: CommandContext): Promise<number> {

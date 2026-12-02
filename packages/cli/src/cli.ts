@@ -12,7 +12,7 @@ Usage:
   tabquest codegen <trace.json> --out <dir>
   tabquest --help | <command> --help
 
-Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage error or crash.
+Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage error or crash · 3 truncated without a verdict.
 `;
 
 const EXPLORE_HELP = `tabquest explore — audit one task with a real browser
@@ -30,7 +30,7 @@ Options:
   --headed           Show the browser window.
   -h, --help         Show this help.
 
-Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage error or crash.
+Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage error or crash · 3 truncated without a verdict.
 `;
 
 const REPLAY_HELP = `tabquest replay — re-explore each trace's task and compare (determinism check)
@@ -47,7 +47,7 @@ Options:
   --fail-on-diff   Exit 1 when any trace differs from its fresh run.
   -h, --help       Show this help.
 
-Exit codes: 0 no trap/blocked findings and no differences · 1 otherwise · 2 usage error or crash.
+Exit codes: 0 no trap/blocked findings and no differences · 1 differences or trap/blocked findings · 2 usage error or crash · 3 a fresh run was truncated without a verdict.
 `;
 
 const CODEGEN_HELP = `tabquest codegen — turn a trace's findings into a @playwright/test file
