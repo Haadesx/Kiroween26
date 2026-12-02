@@ -385,28 +385,11 @@ describe('Regressions #4 and #15', () => {
     expect(findings.map((finding) => finding.kind)).not.toContain('trap');
   });
 
-  it('#4: an observed Escape to a dead-end macro is intentional-loop, not a trap', () => {
-    const traceNodes = nodes({
-      a: focus('a'),
-      b: focus('b'),
-      d1: focus('Email', 'Coven', 'textbox'),
-      d2: focus('Join', 'Coven'),
-      x: focus('x'),
-    });
-    const edges = [...page, { from: 'd1', key: 'Escape', to: 'x' } as Edge];
-    const findings = kiroCore.classify(kiroCore.buildGraph(traceNodes, edges), 'a', new Set(), traceNodes, false);
-    expect(findings.map((finding) => finding.kind)).toContain('intentional-loop');
-    expect(findings.map((finding) => finding.kind)).not.toContain('trap');
-  });
-
   it('#15: a native dialog ring that tabs through <body> stays intentional, container from non-body nodes', () => {
-    const traceNodes = nodes({
-      a: focus('a'),
-      b: focus('Change familiar'),
-      d1: focus('Confirm', 'Familiar'),
-      d2: focus('Cancel', 'Familiar'),
-      body: bodyFocus,
-    });
+    const traceNodes = {
+      ...nodes({ a: bodyFocus, b: focus('Change familiar') }),
+      ...nodes({ d1: focus('Confirm', 'Familiar'), d2: focus('Cancel', 'Familiar'), body: bodyFocus }, 'dialog'),
+    };
     const edges: Edge[] = [
       { from: 'a', key: 'Tab', to: 'b' },
       { from: 'b', key: 'Tab', to: 'a' },

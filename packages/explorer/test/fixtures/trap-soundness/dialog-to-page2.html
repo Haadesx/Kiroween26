@@ -1,0 +1,13 @@
+<!doctype html><title>d2p</title>
+<script src="trap.js"></script>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<div id="m" role="dialog" aria-modal="true" aria-label="Region">
+  <button>Stay</button><a href="page2.html">Continue to store</a>
+</div>
+<script>
+  wrapTab(document.getElementById('m'));
+  document.querySelector('#m button').focus();
+</script>

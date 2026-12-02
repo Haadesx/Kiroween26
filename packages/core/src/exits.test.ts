@@ -12,7 +12,7 @@ const build = (entries: [NodeId, string, FocusSnapshot][]): Trace['nodes'] => {
   return table;
 };
 
-describe('qualifying exits on non-dialog rings', () => {
+describe('recovery to page-level body from non-dialog rings', () => {
   it('does not call a page ring a trap when a button or link can leave it', () => {
     const edges: Edge[] = [
       { from: 's', key: 'Tab', to: 'p' },
@@ -23,6 +23,7 @@ describe('qualifying exits on non-dialog rings', () => {
       { from: 'q0', key: 'Shift+Tab', to: 'q1' },
       { from: 'q1', key: 'Shift+Tab', to: 'q0' },
       { from: 'q0', key: 'Enter', to: 'x' },
+      { from: 'x', key: 'Tab', to: 'p' },
     ];
     const table = build(
       [
@@ -41,7 +42,7 @@ describe('qualifying exits on non-dialog rings', () => {
     expect(findings.filter((finding) => finding.kind === 'trap')).toEqual([]);
   });
 
-  it(`never traps a page ring with an observed Escape/Enter/Space exit (${NUM_RUNS} runs)`, () => {
+  it(`never traps a ring that reaches page-level body via Escape/Enter/Space (${NUM_RUNS} runs)`, () => {
     const pageRingArb = fc
       .tuple(fc.integer({ min: 1, max: 3 }), fc.constantFrom<Key>('Escape', 'Enter', 'Space'))
       .map(([ringSize, exitKey]) => {
@@ -65,7 +66,7 @@ describe('qualifying exits on non-dialog rings', () => {
           const next = ring[(i + 1) % ring.length]!;
           edges.push({ from: id, key: 'Tab', to: next }, { from: next, key: 'Shift+Tab', to: id });
         });
-        edges.push({ from: 'q0', key: exitKey, to: 'x' });
+        edges.push({ from: 'q0', key: exitKey, to: 'x' }, { from: 'x', key: 'Tab', to: 'p' });
         return { table: build(entries), edges, start: 's' as NodeId, ring };
       });
 

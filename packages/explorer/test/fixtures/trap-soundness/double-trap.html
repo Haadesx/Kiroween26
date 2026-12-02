@@ -1,0 +1,14 @@
+<!doctype html><title>double</title>
+<script src="trap.js"></script>
+<div id="m" role="dialog" aria-modal="true" aria-label="Gate1">
+  <button>Join</button><a href="double-trap2.html">More</a>
+</div>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const m = document.getElementById('m');
+  wrapTab(m);
+  m.querySelector('button').focus();
+</script>

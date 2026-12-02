@@ -218,3 +218,53 @@ real browser test, so that the recorder is trusted at both levels.
 4. The system SHALL run its browser tests in CI with `pnpm exec playwright install --with-deps
    chromium` already provisioned.
 5. No test SHALL be skipped or marked todo; a failing recorder test blocks the merge.
+
+### Requirement 11 - AT5: the exported test is red on the bug and green on the fix (G-56)
+
+**User Story:** As a developer handed a TabQuest finding, I want the exported `@playwright/test` file
+to fail on the page that has the trap and pass on the fixed page, so that it works as a regression
+test and not as a screenshot of the bug.
+
+#### Acceptance Criteria
+
+1. WHEN the acceptance suite runs, THEN it SHALL explore `tasks/cursed-checkout.task.json` with the
+   default bounds against the fixture server that `test/acceptance/run.mjs` builds and serves, and
+   SHALL generate the spec with `generateSpec` from that in-memory trace, not from a committed file.
+2. WHEN the generated spec runs under `@playwright/test` (Chromium) against `/cursed-checkout/`, THEN
+   every exported Escape `trap:` test SHALL fail at its keyboard-exit postcondition (the
+   `toBeHidden` assertion right after Escape), with result status `failed`, exactly one error and
+   that error located on the postcondition line of the generated file, and no other test SHALL
+   fail, so the red result comes from the trap and not from setup, a navigation or browser error, a
+   timeout or another assertion.
+3. WHEN the same file runs against `/cursed-checkout/?fixed=1` (through `TABQUEST_TASK_URL`), THEN
+   every test SHALL pass, at least one SHALL have run, and none SHALL be skipped.
+4. The AT5 test SHALL wait only on real signals (the server answering, a child process exiting, the
+   JSON report on disk) and SHALL NOT use a fixed sleep; it SHALL remove every file it wrote.
+
+### Requirement 12 - Each bound truncates honestly on a real fixture (G-56)
+
+**User Story:** As a reviewer of issue #4, I want each exploration bound shown to stop a real run,
+mark it truncated and withhold the `trap` verdict, so that a partial map is never sold as a finding.
+
+#### Acceptance Criteria
+
+1. WHEN Cursed Checkout is explored with a deliberately tiny `maxMacroStates`, `maxDepth` or
+   `maxTabRing` (one bound tightened at a time, the rest default), THEN `stats.truncated` SHALL be
+   true and the trace SHALL contain no `trap` finding.
+2. WHEN `maxMacroStates` is tightened, THEN `stats.macroStates` and the number of `macros` SHALL be
+   at most `maxMacroStates`.
+3. WHEN `maxDepth` is tightened, THEN every recorded macro SHALL have a node reachable from the
+   trace's initial node in at most `maxDepth` macro-to-macro edges, counted over the trace's own
+   edges between focus nodes (an edge whose ends share a macro costs 0), never over macros collapsed
+   into single vertices.
+4. WHEN `maxTabRing` is tightened, THEN no macro SHALL hold more than `maxTabRing` nodes or distinct
+   focus selectors.
+5. WHEN the same task runs with its default bounds, THEN `stats.truncated` SHALL be false, so the
+   tightened bound, and nothing else, is what truncated the runs above.
+6. WHEN the wall-clock deadline (`timeoutMs`) passes after the start state is recorded, THEN
+   `explore` SHALL return a schema-valid trace with `truncated: true`, no `trap` and no steps. The
+   test SHALL make this deterministic by advancing the clock `explore` reads (`performance.now`) past
+   the deadline at a structural point (the Nth fresh `BrowserContext`), not by sleeping or by a
+   small real timeout whose outcome depends on machine speed.
+7. Every trace produced under a tightened bound SHALL validate against
+   `packages/core/schema/trace.v1.json` (Requirement 7.6).
