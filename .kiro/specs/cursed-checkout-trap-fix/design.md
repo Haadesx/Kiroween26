@@ -156,7 +156,12 @@ before/after rather than two unrelated pages. On the cursed URL the promo's ring
 canonical definition in `GOAL.md:75`: the run is not truncated, the ring is not the page's top-level ring,
 and it has no qualifying exit (Escape is swallowed, the close control is not a button or link) and no path
 to the goal. Status: the explorer (G-20) and CLI (G-21) are landing on their own branches; until they are on
-`dev` the criterion is checked by the e2e below.
+`dev` the criterion is checked by the e2e below. An exploratory run by `wp5-cli` (2026-12-02, scratch
+worktree, no committed trace) reached `completed` in 7 keys with no `trap` observed, but it hit the 90 s bound
+(`TRUNCATED`, 17 macro states, 1846 presses), so it is evidence that the fixed page has a keyboard path to
+the goal — not AT3 evidence: a truncated trace cannot prove the absence of a trap. The acceptance line is
+`completed` with `stats.truncated === false`, or, if the bound is still reached, the honest wording is
+"completed, bound reached, no trap observed".
 
 **AT5 — the exported spec goes red then green.** `tabquest codegen traces/…/cursed-checkout.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with

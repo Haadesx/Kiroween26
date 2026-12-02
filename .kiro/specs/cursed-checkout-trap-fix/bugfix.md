@@ -128,7 +128,10 @@ no pointer input anywhere in the run.
    closes it with Escape, tabs to "Place order", activates it with Space and lands on "Order placed"
    (`cursed-fixed.e2e.ts:4-29`).
 2. WHEN the fixed task is explored by `tabquest explore`, THEN the trace classifies as `completed` with zero
-   `trap` and zero `blocked` findings (AT3, `config` in `tasks/cursed-checkout-fixed.task.json`).
+   `trap` and zero `blocked` findings and `stats.truncated` false (AT3, `config` in
+   `tasks/cursed-checkout-fixed.task.json`).
+3. WHEN the run stops on a bound, THEN the trace reports `truncated` and no `trap` claim is made from it —
+   an incomplete exploration is not proof that no trap exists.
 
 ### Requirement 10 — Submitting a valid email closes the promo
 
