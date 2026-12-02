@@ -1,5 +1,6 @@
 import type { Trace } from '@tabquest/core';
 import { findingLabel } from './findings';
+import { isBackwardsStep, type BackwardsStep } from './backwardsFocus';
 import { hasInvisibleFocus } from './invisibleFocus';
 
 export interface StepDescription {
@@ -10,6 +11,8 @@ export interface StepDescription {
   inDialog: string | null;
   /** True when the focused control was drawn without a visible focus indicator (WCAG 2.4.7). */
   invisibleFocus: boolean;
+  /** True when this step is in the backwards set passed to describeStep. */
+  backwardsFocus: boolean;
   /** True when focus was on the page itself: a navigation step, not a control. */
   isBody: boolean;
   /** URL of the macro state this step ended in, when the trace recorded one. */
@@ -37,10 +40,15 @@ function stepUrl(trace: Trace, step: Trace['steps'][number] | undefined): string
  *   reader, so it says focus is on the page itself; a body step is NOT proof that a navigation
  *   happened (Tab can reach body, and focus can fall there when a control is removed), so the
  *   new route is appended only when the recorded URLs actually differ.
+ *
+ * `backwards` is the output of `backwardsFocusSteps(trace)`; a step in it gets the reading-order
+ * hint appended. Omitting it leaves the sentence exactly as before. `previous` is only used to
+ * detect a navigation on a body step.
  */
 export function describeStep(
   trace: Trace,
   step: Trace['steps'][number],
+  backwards: BackwardsStep[] = [],
   previous?: Trace['steps'][number],
 ): StepDescription {
   const focus = trace.nodes[step.node]?.focus;
@@ -50,6 +58,10 @@ export function describeStep(
   const invisibleFocus = hasInvisibleFocus(focus);
   const isBody = focus?.isBody === true;
   const url = stepUrl(trace, step);
+  // Backwards steps are keyed by 0-based index into trace.steps; the recorder writes `i` dense and
+  // 1-based, so `i - 1` is the fallback when the step object is not the one in the trace.
+  const found = trace.steps.indexOf(step);
+  const backwardsFocus = isBackwardsStep(backwards, found === -1 ? step.i - 1 : found);
 
   if (isBody) {
     const previousUrl = stepUrl(trace, previous);
@@ -60,6 +72,7 @@ export function describeStep(
       role,
       inDialog,
       invisibleFocus,
+      backwardsFocus,
       isBody,
       url,
       text:
@@ -70,15 +83,17 @@ export function describeStep(
 
   const dialog = inDialog ? ` in dialog '${inDialog}'` : '';
   const gap = invisibleFocus ? ' — no visible focus indicator' : '';
+  const jump = backwardsFocus ? ' — focus jumped backwards' : '';
   return {
     i: step.i,
     name,
     role,
     inDialog,
     invisibleFocus,
+    backwardsFocus,
     isBody,
     url,
-    text: `Step ${step.i}: ${step.key} → focus on '${name}' ${role}${dialog}${gap}`,
+    text: `Step ${step.i}: ${step.key} → focus on '${name}' ${role}${dialog}${gap}${jump}`,
   };
 }
 
@@ -97,7 +112,7 @@ export function stepAnnouncement(trace: Trace, cursor: number): string {
   const step = trace.steps[index];
   if (!step) return '';
   const previous = trace.steps[index - 1];
-  const description = describeStep(trace, step, previous);
+  const description = describeStep(trace, step, [], previous);
   const parts: string[] = [];
 
   if (description.isBody) {

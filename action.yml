@@ -1,0 +1,149 @@
+name: TabQuest keyboard audit
+description: >-
+  Run a bounded keyboard-only audit (TabQuest) on your own task files against a deployed or preview
+  URL. Fails the job on keyboard traps and blocked tasks. Not WCAG certification.
+author: Haadesx
+branding:
+  icon: navigation
+  color: purple
+
+inputs:
+  tasks:
+    description: >-
+      Glob(s) of TabQuest task files in your repo, separated by spaces or newlines
+      (for example `a11y/*.task.json`). `**` is supported. Paths are relative to the workspace.
+    required: true
+  base-url:
+    description: >-
+      Base URL your tasks' repo-relative `startUrl` is resolved under (a preview deploy, or a
+      server you started earlier in the job).
+    required: true
+  fail-on:
+    description: >-
+      Comma-separated finding kinds that fail the step: any of trap, blocked, intentional-loop,
+      completed, focus-lost. A crashed or unreadable exploration always fails.
+    required: false
+    default: 'trap,blocked'
+  output-dir:
+    description: Directory (relative to the workspace) for traces, generated tests and the summary.
+    required: false
+    default: tabquest-results
+  artifact-name:
+    description: Name of the uploaded artifact. Use a distinct name per job when you run the action more than once in a workflow run.
+    required: false
+    default: tabquest-results
+
+outputs:
+  traps:
+    description: Number of `trap` findings across all matched tasks.
+    value: ${{ steps.summarize.outputs.traps }}
+  blocked:
+    description: Number of `blocked` findings across all matched tasks.
+    value: ${{ steps.summarize.outputs.blocked }}
+  summary-path:
+    description: Absolute path of the markdown summary (also shown as the job summary).
+    value: ${{ steps.summarize.outputs.summary-path }}
+
+runs:
+  using: composite
+  steps:
+    # Never pnpm/action-setup: it reads the CONSUMER's package.json (GITHUB_WORKSPACE) even when
+    # `version` is given, so a consumer pinning another pnpm would fail before the audit. The
+    # version comes only from this action's own manifest and is installed with npm.
+    - name: Read pnpm version from TabQuest's package.json
+      id: pnpm-version
+      shell: bash
+      env:
+        TQ_PKG_JSON: ${{ github.action_path }}/package.json
+      run: |
+        pm=$(node -p "require(process.env.TQ_PKG_JSON).packageManager ?? ''")
+        case "$pm" in
+          pnpm@*) ;;
+          *) echo "::error::packageManager in $TQ_PKG_JSON must be pnpm@<version>, got '$pm'"; exit 1 ;;
+        esac
+        echo "version=${pm#pnpm@}" >> "$GITHUB_OUTPUT"
+
+    # No `cache` input: setup-node would then read the consumer's manifest too.
+    - name: Set up Node 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install the pinned pnpm
+      shell: bash
+      # Run inside the action: pnpm 10 switches to the packageManager of the directory it runs in.
+      working-directory: ${{ github.action_path }}
+      env:
+        TQ_PNPM_VERSION: ${{ steps.pnpm-version.outputs.version }}
+      run: |
+        npm install --global "pnpm@$TQ_PNPM_VERSION"
+        actual=$(pnpm --version)
+        if [ "$actual" != "$TQ_PNPM_VERSION" ]; then
+          echo "::error::Expected pnpm $TQ_PNPM_VERSION, found $actual"
+          exit 1
+        fi
+
+    - name: Install and build TabQuest
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        pnpm install --frozen-lockfile --filter "@tabquest/cli..."
+        pnpm --filter "@tabquest/cli..." build
+
+    - name: Install Playwright Chromium
+      shell: bash
+      working-directory: ${{ github.action_path }}/packages/cli
+      run: pnpm exec playwright install --with-deps chromium
+
+    - name: Explore each task
+      id: explore
+      shell: bash
+      env:
+        TQ_TASKS: ${{ inputs.tasks }}
+        TQ_BASE_URL: ${{ inputs.base-url }}
+        TQ_OUT_DIR: ${{ inputs.output-dir }}
+        TQ_ACTION_PATH: ${{ github.action_path }}
+      run: bash "$TQ_ACTION_PATH/scripts/action/explore-all.sh"
+
+    - name: Summarize
+      id: summarize
+      shell: bash
+      env:
+        TQ_FAIL_ON: ${{ inputs.fail-on }}
+        TQ_OUT_DIR: ${{ inputs.output-dir }}
+        TQ_ACTION_PATH: ${{ github.action_path }}
+      # --no-exit-code: the gate is a separate step so the artifact upload always runs first.
+      run: >-
+        node "$TQ_ACTION_PATH/scripts/action/summarize.mjs"
+        --results "$TQ_OUT_DIR/results.tsv"
+        --out "$TQ_OUT_DIR/summary.md"
+        --fail-on "$TQ_FAIL_ON"
+        --no-exit-code
+
+    - name: Upload traces and generated Playwright tests
+      if: ${{ always() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.output-dir }}
+        if-no-files-found: warn
+
+    - name: Apply fail-on gate
+      if: ${{ always() }}
+      shell: bash
+      env:
+        TQ_FAILED: ${{ steps.summarize.outputs.failed }}
+        TQ_FAIL_ON: ${{ inputs.fail-on }}
+        TQ_TRAPS: ${{ steps.summarize.outputs.traps }}
+        TQ_BLOCKED: ${{ steps.summarize.outputs.blocked }}
+        TQ_SUMMARY: ${{ steps.summarize.outputs.summary-path }}
+      run: |
+        if [ "$TQ_FAILED" = "true" ]; then
+          echo "::error title=TabQuest keyboard audit::Failed (traps=$TQ_TRAPS, blocked=$TQ_BLOCKED, fail-on=$TQ_FAIL_ON; an explorer error or a truncated, inconclusive exploration also fails). See the job summary; traces and generated Playwright tests are in the artifact. This is a bounded keyboard audit, not WCAG certification."
+          exit 1
+        fi
+        if [ -z "$TQ_FAILED" ]; then
+          echo "::error title=TabQuest keyboard audit::The summary step did not complete, so no verdict was produced. Failing instead of passing silently."
+          exit 1
+        fi
+        echo "TabQuest keyboard audit passed (traps=$TQ_TRAPS, blocked=$TQ_BLOCKED). Bounded audit, not WCAG certification."
