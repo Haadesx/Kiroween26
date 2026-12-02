@@ -90,7 +90,8 @@ Keeping that deterministic under a 90-second budget took more care than the grap
   properties that distinguish them.
 - Three themed fixtures that pass axe and still trap, block or complete a real journey.
 - A trace format with a JSON schema, deterministic replay and diffing.
-- Nonvisual parity: every visual state has a text equivalent, and our own UI passes our own audit and axe in two themes.
+- Nonvisual parity: every visual state has a text equivalent, and our own UI passes axe with zero serious or critical
+  violations in both themes — and it is built to be audited by TabQuest itself.
 - A static demo that needs no backend, on free hosting, with no tracking.
 
 ## What we learned

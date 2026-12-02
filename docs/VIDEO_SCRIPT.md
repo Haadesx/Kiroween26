@@ -113,4 +113,6 @@ If that is not true on the day, the video simply omits it. The rest of the scrip
 - Say "bounded keyboard audit", never "WCAG compliant" or "certified".
 - Say "intentional loop" for the settings dialog, never "trap".
 - Do not say Kiro built the fix unless the optional insert is used and `docs/KIRO_LOG.md` backs it.
+- The "We ran TabQuest on TabQuest" clause in Shot 7 is only true once the CI dogfood run (GOAL G-31) is green. Drop
+  that clause if it is not; the rest of the shot stands on the axe and keyboard tests.
 - The word "haunted" belongs to the visuals, not the claims: keep the technical sentences plain.
