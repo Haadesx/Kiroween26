@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { seriousViolations, skipUnlessPresent } from './feature-helpers';
+import { seriousViolations } from './feature-helpers';
 import { gotoApp } from './helpers';
 
 test('judges tour: native details opens by keyboard and its steps are reachable', async ({ page }) => {
   await gotoApp(page);
 
   const tour = page.getByTestId('judges-tour');
-  await skipUnlessPresent(tour, 'The judges tour is not on this base (shell feature)');
+  await expect(tour).toBeVisible();
 
   const summary = tour.locator('summary');
   await expect(summary).toHaveText(/For judges: 60-second tour/i);

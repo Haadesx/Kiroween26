@@ -9,10 +9,14 @@ test('ghosts: invisible-focus steps are named in text and summarised in findings
     .locator('[data-testid="trace-steps"] li')
     .filter({ hasText: /no visible focus indicator/i });
 
+  // Explicit release-state gate, not a feature skip: #64 ships the renderer, but no bundled
+  // trace has an invisible-focus node yet, so there is nothing for this test to assert.
+  // It turns on automatically when a golden/demo trace with a ghost is recorded (G-23);
+  // until then #64's unit tests are the renderer coverage.
   if ((await ghostSteps.count()) === 0) {
     test.skip(
       true,
-      'No bundled trace contains an invisible-focus node on this base (the sample trace has none; #64 covers the renderer with unit tests)',
+      'RELEASE GATE: no bundled trace contains an invisible-focus node yet (G-23 golden/demo trace); renderer covered by #64 unit tests',
     );
   }
 
