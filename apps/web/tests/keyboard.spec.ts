@@ -6,6 +6,7 @@ import {
   gotoApp,
   highContrast,
   keyboardActivate,
+  liveRegion,
   showFix,
   stepBack,
   stepForward,
@@ -75,11 +76,15 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
   await keyboardActivate(page, stepBack(page));
   await expect.poll(async () => (await currentStep(page)).innerText()).toMatch(/^Step 1:/);
 
-  // Summon/Pause is a toggle.
+  // Summon starts replaying: the polite region announces the first step.
+  const live = await liveRegion(page);
+  const announcementBefore = (await live.innerText()).replace(/\s+/g, ' ').trim();
   const summon = summonPause(page);
   await expect(summon).toHaveText(/summon/i);
   await keyboardActivate(page, summon);
-  await expect(summon).toHaveText(/pause/i);
+  await expect
+    .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
+    .not.toBe(announcementBefore);
 
   // Speed: a native select responds to arrow keys, otherwise a 2× button is pressed.
   const speedSelect = page.getByRole('combobox', { name: /speed/i });
@@ -138,8 +143,10 @@ test('findings use <h3> headings and their Jump to step links move the current s
   expect(stepNumber, 'the Jump to step link names its step number').toBeTruthy();
 
   const href = await jump.getAttribute('href');
-  expect(href, 'the Jump to step link targets the step element').toContain(`#step-${stepNumber}`);
-  await expect(page.locator(`#step-${stepNumber}`)).toBeVisible();
+  expect(href, 'the Jump to step link has a fragment target').toMatch(/^#.+/);
+  const target = page.locator(href ?? '');
+  await expect(target).toBeVisible();
+  await expect(target).toContainText(`Step ${stepNumber}`);
 
   await keyboardActivate(page, jump);
   await expect
