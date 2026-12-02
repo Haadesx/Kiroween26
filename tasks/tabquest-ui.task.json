@@ -1,0 +1,20 @@
+{
+  "id": "tabquest-ui",
+  "title": "TabQuest UI: reach the Export test control",
+  "startUrl": "/",
+  "goal": {
+    "type": "focused",
+    "role": "button",
+    "name": "Export test"
+  },
+  "keys": [
+    "Tab",
+    "Shift+Tab"
+  ],
+  "bounds": {
+    "maxMacroStates": 40,
+    "maxTabRing": 80,
+    "maxDepth": 25,
+    "timeoutMs": 90000
+  }
+}
