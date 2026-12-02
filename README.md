@@ -179,7 +179,8 @@ the earlier 180 s budget truncated on the runner ([#96](https://github.com/Haade
 ## How Kiro was used
 
 Kiro did real work here, not decoration. Every row below is a session in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md)
-(fifteen rows), with the session id where the CLI printed one and the commit it produced:
+(fifteen rows), with the commit it produced and, wherever the CLI recorded one, a session id — the trap walk and the
+Power activation rows carry none:
 
 - **Trap walk (G-14, `590ed99`, PR #69).** `kiro-cli` 3.8.1 drove the Playwright MCP through the deployed Cursed
   Checkout with the keyboard and got stuck in "Join the Coven". Transcript and screenshot:

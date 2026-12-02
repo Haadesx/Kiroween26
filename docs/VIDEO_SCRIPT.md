@@ -71,16 +71,18 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 
 ## Shot 7 — 1:38–1:53 · Kiro (15 s)
 
-- **If issue #99 has landed** (the red→green recording): **On screen:** Kiro with the `cursed-checkout-trap-fix` spec
-  open; the hook fires on save and replays `traces/golden/cursed-checkout.trace.json`; terminal goes red → green.
-  **VO:** "Kiro wrote the bugfix spec, and a Kiro hook replayed the audit on save — red to green, with nobody touching
-  a mouse." Do **not** say "Kiro wrote the fix" on the strength of the hook replay: authorship needs a Kiro-authored
-  implementation commit and a `KIRO_LOG` row for it, and neither issue #99 nor a hook run establishes that on its own.
+- **If the red→green hook recording exists** (`docs/KIRO_LOG.md` row supplied by issue #99): **On screen:** Kiro with
+  the `cursed-checkout-trap-fix` spec open; the hook fires on save and replays `traces/golden/cursed-checkout.trace.json`;
+  terminal goes red → green. **VO:** "A Kiro hook replayed the audit from the bugfix spec on save — red to green, with
+  nobody touching a mouse." The spec and the fix in it are DeepSeek-authored (`.kiro/specs/cursed-checkout-trap-fix`,
+  PR #63), so the shot credits Kiro with the replay, not the authorship.
 - **Otherwise** (today's state): **On screen:** the backwards-wisp spec in Kiro (`.kiro/specs/backwards-wisp`), then a
   fast cut of its property tests passing (`pnpm --filter @tabquest/web test`), and the Kiro Power loading in
   `kiro-cli`. **VO:** "Kiro wrote this feature from a spec: requirements, then eight correctness properties, then the
-  code and its tests. The same Kiro sessions built the reusable Action and the Power this demo can hand to your
-  repo." Do **not** say Kiro wrote the bugfix unless #99 has landed.
+  code and its tests. The same Kiro sessions built the reusable Action and the Power this demo can hand to your repo."
+
+Either way: saying "Kiro wrote the fix" (implementation) needs a Kiro-authored implementation commit **and** a
+`KIRO_LOG` row for it. A hook replay, or issue #99 closing, establishes that the audit ran — never who wrote the fix.
 
 ## Shot 8 — 1:53–2:10 · Nonvisual parity, and its own medicine
 

@@ -204,14 +204,18 @@ A two-person team, each running several coding agents. Claude Code (Opus) orches
 OpenCode workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex acted as senior
 engineer and independent reviewer: it designed the two-level explorer and the determinism and acceptance criteria, and
 wrote the follow-up fixes; the explorer itself, the AT1-AT4 harness and the golden-trace pipeline were implemented by
-DeepSeek workers against that design. The Kiro steering files and specs in .kiro/ were written by those agents in
-Kiro's formats, and the classifier core was implemented against those specs. docs/KIRO_LOG.md is the canonical record
-of work done inside Kiro itself and lists only sessions that really happened: fifteen rows, with session ids and
-commits - from the kiro-cli + Playwright MCP walk that got trapped in the shop (transcript and screenshot in
-docs/kiro-evidence/), through the backwards-wisp spec and its eight property tests, the Kiro Power, the trap-hunter
-agent run and the Windows hook fix, to the reusable GitHub Action. One thing is still pending and is not claimed: the
-on-screen red-to-green replay of the bugfix spec (issue #99). We would rather say that than claim credit Kiro has not
-earned. Every commit names the tool that wrote it in its Built-With trailer.
+DeepSeek workers against that design. The original Kiro-format artefacts - the steering files, the first three specs,
+the bugfix spec, the four hooks and the trap-hunter agent - were written by those agents too, in Kiro's formats (PRs
+#44 and #63); the classifier core was implemented against those specs. The later ones - backwards-wisp, the GitHub
+Action, the Kiro Power manifest and the hook-matcher rewrite - were produced in Kiro sessions, and their commits say
+kiro-spec, kiro-pbt, kiro-cli or kiro-hook. docs/KIRO_LOG.md is the canonical record of work done inside Kiro itself
+and lists only sessions that really happened: fifteen rows with their commits, and a session id wherever the CLI
+recorded one (the trap walk and the Power activation rows have none) - from the kiro-cli + Playwright MCP walk that got
+trapped in the shop (transcript and screenshot in docs/kiro-evidence/), through the backwards-wisp spec and its eight
+property tests, the Kiro Power, the trap-hunter agent run and the Windows hook fix, to the reusable GitHub Action. One
+thing is still pending and is not claimed: the on-screen red-to-green replay of the bugfix spec (issue #99). We would
+rather say that than claim credit Kiro has not earned. Every commit names the tool that wrote it in its Built-With
+trailer.
 ```
 
 ### 1.4 Best Student Project fields
