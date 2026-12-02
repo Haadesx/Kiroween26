@@ -399,6 +399,83 @@ describe('domSignature', () => {
     },
     TEST_TIMEOUT,
   );
+
+  it(
+    'puts a positive tabindex before a native control, in both hash and real Tab order',
+    async () => {
+      // Browsers visit positive tabindex controls first, so `#pos` is the first tab stop even
+      // though `#native` comes first in the source.
+      const withPositive = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="native">Native</button>
+      <button id="pos" tabindex="1">Positive</button>
+    </body></html>`);
+      const positiveFirst = await pressKey(withPositive, 'Tab');
+      const positiveSignature = await domSignature(withPositive);
+      await withPositive.close();
+
+      const plain = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="native">Native</button>
+      <button id="pos">Positive</button>
+    </body></html>`);
+      const plainFirst = await pressKey(plain, 'Tab');
+      const plainSignature = await domSignature(plain);
+      await plain.close();
+
+      expect(positiveFirst.selector).toBe('#pos');
+      expect(plainFirst.selector).toBe('#native');
+      // Removing the tabindex changes keyboard navigation, so it must change the hash too.
+      expect(positiveSignature.focusableHash).not.toBe(plainSignature.focusableHash);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'counts only the checked radio of a group as a tab stop',
+    async () => {
+      const secondChecked = await pageWith(`<!doctype html><html lang="en"><body>
+      <input type="radio" name="size" id="small">
+      <input type="radio" name="size" id="large" checked>
+    </body></html>`);
+      const secondFocus = await pressKey(secondChecked, 'Tab');
+      const secondSignature = await domSignature(secondChecked);
+      await secondChecked.close();
+
+      const firstChecked = await pageWith(`<!doctype html><html lang="en"><body>
+      <input type="radio" name="size" id="small" checked>
+      <input type="radio" name="size" id="large">
+    </body></html>`);
+      const firstFocus = await pressKey(firstChecked, 'Tab');
+      const firstSignature = await domSignature(firstChecked);
+      await firstChecked.close();
+
+      // Tab lands on the checked radio, and which one is checked is part of the keyboard state.
+      expect(secondFocus.selector).toBe('#large');
+      expect(firstFocus.selector).toBe('#small');
+      expect(secondSignature.focusableHash).not.toBe(firstSignature.focusableHash);
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'does not report a modal that is still hidden as an open dialog',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="open" onclick="document.getElementById('modal').hidden = false">Open</button>
+      <div id="modal" role="dialog" aria-modal="true" aria-label="Hidden until opened" hidden>
+        <button id="confirm">Confirm</button>
+      </div>
+    </body></html>`);
+
+      expect((await domSignature(page)).openDialogs).toEqual([]);
+
+      await pressKey(page, 'Tab'); // focus Open
+      await page.keyboard.press('Enter'); // reveals the modal
+      await stabilize(page);
+      expect((await domSignature(page)).openDialogs).toEqual(['Hidden until opened']);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
 });
 
 describe('focusLog', () => {
