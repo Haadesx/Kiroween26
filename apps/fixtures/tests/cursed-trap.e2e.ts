@@ -52,6 +52,34 @@ test('cursed: the promo modal keeps a keyboard user inside it', async ({ page })
   expect(await focusIsInside(dialog)).toBe(true);
 });
 
+test('cursed: a valid email is no way out of the promo modal', async ({ page }) => {
+  await page.goto(CURSED);
+
+  const dialog = page.getByRole('dialog', { name: 'Join the Coven' });
+  await tabTo(page, page.getByRole('button', { name: 'Checkout' }));
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+
+  const email = dialog.getByRole('textbox', { name: /email/i });
+  await expect(email).toBeFocused();
+  await email.pressSequentially('witch@potionpantry.example');
+
+  await tabTo(page, dialog.getByRole('button', { name: 'Join', exact: true }));
+  await page.keyboard.press('Enter');
+
+  // Succeeding at the only keyboard path must not be a way out: the trap is absolute.
+  await expect(dialog).toBeVisible();
+  expect(await focusIsInside(dialog)).toBe(true);
+
+  for (let i = 0; i < 10; i += 1) {
+    await page.keyboard.press('Tab');
+    expect((await snapshotFocus(page)).inDialog, `Tab ${i + 1} left the dialog after a valid join`).toBe(true);
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+});
+
 test('cursed: Place order is visible but unreachable by keyboard', async ({ page }) => {
   await page.goto(CURSED);
 
