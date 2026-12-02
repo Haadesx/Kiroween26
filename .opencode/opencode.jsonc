@@ -77,6 +77,31 @@
           "action": "agent_intercom_acknowledge_messages",
           "resource": "*",
           "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "exec",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "execute",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "terminal",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "command",
+          "resource": "*",
+          "effect": "allow"
         }
       ]
     }

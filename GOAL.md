@@ -32,16 +32,16 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-03 · claude · hades-claude-orch · dev · pnpm monorepo scaffold builds — `pnpm i && pnpm -r build` → `pnpm verify:p0` green (build, typecheck, lint, 4 tests)
 - [x] G-04 · claude · hades-claude-orch · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts` → `types.ts` (sha 3348fc16), `schema/trace.v1.json`, `stub.ts` + `traces/sample/cursed.sample.trace.json`
 - [x] G-05 · claude · hades-claude-orch · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP) → `opencode debug agents` lists `tabquest-worker`
-- [~] G-06 · claude · hades-claude-orch · dev · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
-- [~] G-07 · claude · hades-claude-orch · dev · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol)
+- [~] G-06 · claude · hades-ds-wp8-ci · wp/wp8-ci · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
+- [~] G-07 · claude · hades-ds-wp0-docs · wp/wp0-docs · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol)
 - [ ] G-08 · kiro · teammate · kiro/steering · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
 - [ ] G-09 · kiro · teammate · kiro/specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
 
 ## P1 · Foundations (target Wed 13:00 ET) — tag `phase-1`
-- [ ] G-10 · deepseek · wp1-fixtures · wp/wp1-fixtures · Cursed Checkout + `?fixed=1` + Haunted Settings — axe clean; trap reproducible; fixed is keyboard-completable
-- [ ] G-11 · deepseek · wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors
-- [ ] G-12 · deepseek · wp6-ui-shell · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean
-- [ ] G-13 · deepseek · wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
+- [~] G-10 · deepseek · hades-ds-wp1-fixtures (+ hades-ds-wp1t-fixture-tests) · wp/wp1-fixtures · Cursed Checkout + `?fixed=1` + Haunted Settings — axe clean; trap reproducible; fixed is keyboard-completable
+- [~] G-11 · deepseek · hades-ds-wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors
+- [~] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean
+- [~] G-13 · deepseek · hades-ds-wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
 - [ ] G-14 · kiro · teammate · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
 - [ ] G-15 · kiro · teammate · kiro/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
 - [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
