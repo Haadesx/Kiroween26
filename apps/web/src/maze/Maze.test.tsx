@@ -330,14 +330,16 @@ describe('warded loop exits', () => {
 });
 
 describe('scaling to real traces', () => {
-  it('wraps the drawing in a focusable scroll viewport and never shrinks the type', () => {
+  it('leaves scrolling to the shell and never shrinks the type', () => {
     const { svg } = renderMaze(0);
     const viewport = screen.getByTestId('maze-viewport');
     const layout = layoutMaze(sample);
 
-    expect(viewport.getAttribute('tabindex')).toBe('0');
-    expect(viewport.getAttribute('role')).toBe('group');
-    expect(viewport.getAttribute('aria-label')).toMatch(/scroll/i);
+    // One focusable scroll region lives in the shell (wp6 #74); this wrapper must not be a second
+    // scroll container or a second tab stop.
+    expect(viewport.getAttribute('tabindex')).toBeNull();
+    expect(viewport.getAttribute('role')).toBeNull();
+    expect(viewport.getAttribute('aria-label')).toBeNull();
     // width:100% with min-width = the viewBox width means the scale never drops below 1:1.
     expect(svg.style.minWidth).toBe(`${layout.width}px`);
   });

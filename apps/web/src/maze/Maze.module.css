@@ -8,20 +8,12 @@
  * colour alone. High contrast drops every texture, glow and animation and keeps the shapes.
  */
 
-/* The viewport is the scroll container: the drawing keeps its designed type size and the pane
-   scrolls instead. It is focusable so the arrow keys and Space scroll it, like any scroll region. */
+/* Layout only: the shell wraps the drawing in the single focusable scroll region (#74), so this
+   element must not scroll or take a tab stop of its own. The SVG keeps min-width = its viewBox,
+   which is what stops the type from shrinking. */
 .viewport {
   display: block;
-  max-height: min(76vh, 720px);
-  overflow: auto;
   border-radius: var(--radius, 12px);
-  scrollbar-width: thin;
-  scrollbar-color: var(--maze-edge, #7a6a97) transparent;
-}
-
-.viewport:focus-visible {
-  outline: 3px solid var(--maze-focus, #ffd479);
-  outline-offset: 3px;
 }
 
 .maze {
@@ -380,9 +372,9 @@
 
 .tombstoneText {
   fill: var(--maze-muted);
-  font-size: 5.8px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 /* ── Warded loop, fog, lanterns ────────────────────────────────────────── */
