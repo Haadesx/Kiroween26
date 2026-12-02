@@ -1,6 +1,7 @@
 /** Cursed Checkout — the fixed path (`?fixed=1`). Owned by the Kiro bugfix spec (G-32) later.
  *
  *  Everything that differs from the cursed path lives here, so the fix stays reviewable:
+ *  - a "Fixed" badge in the header, and a visible focus ring on the gift-wrap control;
  *  - the close control is a real <button aria-label="Close">, in the tab ring;
  *  - Escape closes the promo from anywhere inside it;
  *  - closing returns focus to the Checkout button that opened it;
@@ -20,10 +21,36 @@ import {
 
 function closeAndRestoreFocus(page: CursedPage): void {
   closePromo(page);
-  page.checkout.focus();
+  // The details step is revealed below the fold. Bring it into view before restoring focus: the
+  // visitor sees the new step, and every control focused in this state is captured at the same
+  // scroll offset. Without this the recorder captures the two nodes at different offsets (viewport
+  // rects), and a forward move reads as "focus jumped backwards".
+  page.details.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+  page.checkout.focus({ preventScroll: true });
 }
 
 export function mountFixed(page: CursedPage): void {
+  // Fixed-only polish. The cursed profile keeps the bugs on purpose; this one is the same shop
+  // after the fix, so it says so and restores the two things the bugs removed.
+  const header = document.querySelector<HTMLElement>('.site-header');
+  if (header !== null) {
+    const badge = document.createElement('p');
+    badge.className = 'badge';
+    badge.setAttribute('data-testid', 'fixed-badge');
+    badge.textContent = 'Fixed';
+    header.append(badge);
+  }
+
+  const howTo = document.querySelector<HTMLElement>('[data-testid="how-to"]');
+  if (howTo !== null) {
+    howTo.textContent =
+      'Keyboard only: Tab to Checkout, press Enter, press Escape to leave the popup, then Tab to Place order.';
+  }
+
+  // Bug 3 in the cursed profile: a focusable control with no visible focus indicator. The fixed
+  // profile restores the ring (see .gift-wrap__box.fixed-focus in shop.css).
+  document.getElementById('gift-wrap')?.classList.add('fixed-focus');
+
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'close';
