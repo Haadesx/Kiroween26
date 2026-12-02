@@ -227,8 +227,16 @@ says so rather than implying it.
   `truncated` and no trap verdict is emitted from it.
 - **One task at a time.** You state a completion predicate (visible text, URL, or a focused control); TabQuest
   checks that one journey, not "accessibility".
-- **No iframes, no arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted
-  demo replays traces recorded by CI.
+- **No shadow DOM or iframe interiors.** The recorder reads `document.activeElement` on the top-level document, so
+  focus inside a shadow root collapses to its host and two positions inside the same iframe are indistinguishable. A
+  trap whose every node is an iframe is suppressed rather than reported (`packages/explorer/src/explore.ts`), so a page
+  that hides its journey in one is under-reported, not proven clean.
+- **No arrow-key widgets.** A journey that needs arrows (radio groups, tabs, menus) cannot be completed with
+  Tab/Shift+Tab/Enter/Space/Escape, so it is reported as `blocked`, which is honest but not the same as a real trap.
+- **Focus moved on a timer can be missed.** The recorder settles after the page's own paint, so focus that jumps on a
+  later `setTimeout`/animation is not attributed to the key that triggered it.
+- **No arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted demo replays
+  traces recorded by CI.
 - **The export is the generated spec, not a live generator in the browser.** The button downloads the spec that
   `tabquest codegen` produced at build time for the bundled trace; to generate one from a fresh run, use the CLI.
 
