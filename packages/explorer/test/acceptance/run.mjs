@@ -60,14 +60,25 @@ async function waitForServer(url, preview) {
   }
 }
 
+// The system taskkill.exe by absolute path. A bare 'taskkill' would let Windows search the current
+// directory and PATH first, so a taskkill.exe in a checkout could run in its place.
+const taskkill = resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe');
+
 function stop(preview) {
   if (preview.exitCode !== null) return;
   try {
-    // With a shell, preview.kill() would end only cmd.exe and leave pnpm and vite serving the
-    // port, so on Windows take down the whole tree by pid.
-    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(preview.pid), '/T', '/F']);
-    else process.kill(-preview.pid, 'SIGTERM');
-  } catch {
+    if (process.platform === 'win32') {
+      // With a shell, preview.kill() would end only cmd.exe and leave pnpm and vite serving the
+      // port, so on Windows take down the whole tree by pid. spawnSync reports failure in its
+      // result rather than by throwing, so turn a failed cleanup into an error for the fallback.
+      const result = spawnSync(taskkill, ['/pid', String(preview.pid), '/T', '/F'], { stdio: 'ignore' });
+      if (result.error) throw result.error;
+      if (result.status !== 0) throw new Error(`taskkill exited with ${result.status}`);
+    } else {
+      process.kill(-preview.pid, 'SIGTERM');
+    }
+  } catch (error) {
+    process.stderr.write(`acceptance: tree cleanup failed (${error.message}); killing the preview process\n`);
     preview.kill('SIGTERM');
   }
 }
