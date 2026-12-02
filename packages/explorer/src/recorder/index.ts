@@ -67,7 +67,8 @@ export async function snapshotFocus(page: Page): Promise<FocusSnapshot> {
   return result.focus;
 }
 
-export async function pressKey(page: Page, key: Key): Promise<FocusSnapshot> {
+/** Deliver a real key and settle focus and layout before the next key. */
+export async function pressAndSettle(page: Page, key: Key): Promise<void> {
   try {
     await page.keyboard.press(KEY_PRESS[key]);
   } catch (error) {
@@ -78,6 +79,10 @@ export async function pressKey(page: Page, key: Key): Promise<FocusSnapshot> {
     if (key === 'Shift+Tab') await page.keyboard.up('Shift').catch(() => undefined);
   }
   await stabilize(page);
+}
+
+export async function pressKey(page: Page, key: Key): Promise<FocusSnapshot> {
+  await pressAndSettle(page, key);
   return retryOnDocumentSwap(page, () => snapshotFocus(page));
 }
 
