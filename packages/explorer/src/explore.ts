@@ -51,6 +51,11 @@ interface ReverseMismatch {
 export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> {
   const { bounds } = task;
   const allowed = new Set<Key>(task.keys);
+  // A task audits one fixture, not wherever a link happens to point. Keys that navigate outside the
+  // start URL's directory are recorded as a leaf and never explored, so a footer link can't drag the
+  // graph into another fixture (issue #10) or off the site.
+  const startPath = new URL(task.startUrl).pathname;
+  const scope = startPath.slice(0, startPath.lastIndexOf('/') + 1);
   const nodes = new Map<NodeId, NodeEntry>();
   const macros = new Map<MacroId, DomSignature>();
   const edges: Edge[] = [];
@@ -75,6 +80,11 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   function nodeTable(): Trace['nodes'] {
     return Object.fromEntries(nodes);
+  }
+
+  /** True when the current document is outside the task's start directory. */
+  function leavesScope(page: Page): boolean {
+    return !new URL(page.url()).pathname.startsWith(scope);
   }
 
   function ensureState(id: MacroId, depth: number): MacroState {
@@ -136,6 +146,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     depth: number,
     canAddMacro: boolean,
     observedFocus?: NodeEntry['focus'],
+    evaluateGoal = true,
   ): Promise<Located | null> {
     const signature = await domSignature(page);
     const id = core.stateHash(signature);
@@ -144,7 +155,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       return null;
     }
     const focus = observedFocus ?? (await snapshotFocus(page));
-    const goal = core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
+    // An out-of-scope page is recorded as evidence of the navigation, not audited: the goal there
+    // is not this task's goal, so evaluating it would report a completion the audit did not make.
+    const goal =
+      evaluateGoal && core.evaluate(task.goal, { url: page.url(), visibleText: await visibleText(page), focus });
     if (!macros.has(id)) macros.set(id, signature);
     const state = ensureState(id, depth);
     let index = state.indexBySelector.get(focus.selector);
@@ -174,6 +188,22 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return index === undefined ? null : `${id}#${index}`;
   }
 
+  /**
+   * A press that left the task's directory is recorded as one leaf node and edge — evidence that
+   * the control navigates — but the page behind it is never read for goals or explored further.
+   */
+  async function recordOutside(
+    page: Page,
+    depth: number,
+    canAddMacro: boolean,
+    from: NodeId,
+    key: Key,
+    focus: NodeEntry['focus'],
+  ): Promise<void> {
+    const outside = await locate(page, depth, canAddMacro, focus, false);
+    if (outside !== null) addEdge(from, key, outside.node);
+  }
+
   async function walkRing(state: MacroState, entry: NodeId): Promise<void> {
     if (!allowed.has('Tab')) return;
     if (outOfTime()) return;
@@ -193,6 +223,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       for (let step = 0; step < bounds.maxTabRing; step++) {
         if (outOfTime()) return;
         const focus = await press(page, 'Tab');
+        if (leavesScope(page)) {
+          await recordOutside(page, state.depth + 1, state.depth < bounds.maxDepth, current, 'Tab', focus);
+          return;
+        }
         const next = await locate(page, state.depth + 1, state.depth < bounds.maxDepth, focus);
         if (next === null) return;
         addEdge(current, 'Tab', next.node);
@@ -239,6 +273,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         if (outOfTime()) return;
         const expected = incoming.get(current);
         const focus = await press(page, 'Shift+Tab');
+        if (leavesScope(page)) {
+          await recordOutside(page, state.depth + 1, state.depth < bounds.maxDepth, current, 'Shift+Tab', focus);
+          return;
+        }
         const next = await locate(page, state.depth + 1, state.depth < bounds.maxDepth, focus);
         if (next === null) return;
         addEdge(current, 'Shift+Tab', next.node);
@@ -272,6 +310,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       }
       if (outOfTime()) return;
       const focus = await press(page, key);
+      if (leavesScope(page)) {
+        await recordOutside(page, state.depth + 1, canAddMacro, source, key, focus);
+        return;
+      }
       const after = await locate(page, state.depth + 1, canAddMacro, focus);
       if (after === null) return;
       addEdge(source, key, after.node);

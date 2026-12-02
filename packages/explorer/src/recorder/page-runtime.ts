@@ -315,14 +315,13 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     // defines the macro. Hashing the whole document would split one open dialog into a new macro
     // every time a background control appeared or disappeared (e.g. a cart item removed before the
     // promo opened), and the classifier would then report one trap per copy of the same dialog.
-    const scoped =
-      dialogs.length === 0
-        ? tabbables()
-        : tabbables().filter((el) => dialogs.some((dialog) => dialog.contains(el)));
+    const inDialog = (el: Element): boolean => dialogs.some((dialog) => dialog.contains(el));
+    const scoped = dialogs.length === 0 ? tabbables() : tabbables().filter(inDialog);
+    const expanded = qsa('[aria-expanded="true"]').filter((el) => dialogs.length === 0 || inDialog(el));
     return {
       url: location.pathname + location.search,
       openDialogs: dialogs.map((el) => accName(el)),
-      expanded: qsa('[aria-expanded="true"]').map((el) => accName(el)),
+      expanded: expanded.map((el) => accName(el)),
       focusableHash: fnv1a(
         scoped
           .map((el) => selectorFor(el, names))
