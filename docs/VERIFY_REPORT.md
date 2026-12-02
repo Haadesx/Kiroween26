@@ -1,7 +1,8 @@
 # Verification report — fresh clone of `dev`
 
 Date: 2026-12-02 (America/New_York)
-Verified commit: `1ddd476e9a183f067ab2fde087744c4f6c8fd380` (`dev`)
+Verified commit (final): `ad78a9c08fe7a3186cd996bf2a6e2ce640bf2da4` (`dev`)
+Earlier snapshot kept below: `1ddd476e9a183f067ab2fde087744c4f6c8fd380`
 Clone: `git clone https://github.com/Haadesx/Kiroween26 && git checkout dev` into a new directory
 Machine: macOS (darwin arm64), no CI runner
 
@@ -12,7 +13,7 @@ Machine: macOS (darwin arm64), no CI runner
 | Playwright | 1.65.2 |
 | Chromium | 159.0.8154.6 (Playwright's bundled build) |
 
-Setup, exactly as a judge would run it:
+Setup, exactly as a judge would run it (ports chosen to avoid collisions on this machine):
 
 ```sh
 git clone https://github.com/Haadesx/Kiroween26
@@ -23,8 +24,101 @@ pnpm build
 E2E_FIXTURES_PORT=47913 E2E_WEB_PORT=47914 pnpm verify
 ```
 
-`dev` moves while this report is being written; everything below was measured on the SHA above.
-The first CI-recorded golden traces (`traces/golden/*.trace.json`) are part of this clone.
+The final section below is measured at `ad78a9c`; the older dated sections are kept for their own SHAs
+(`6afca05`, `1ddd476`). The first CI-recorded golden traces (`traces/golden/*.trace.json`) are part of
+the clone.
+
+## Final run — deployed site + fresh clone at `ad78a9c` (2026-12-02)
+
+Pages deploy run `46867985408` for `ad78a9c`: **success**.
+`https://haadesx.github.io/Kiroween26/` and `/fixtures/cursed-checkout/` both return 200.
+
+### AT1–AT4 · deployed fixtures — PASS
+
+```sh
+cd packages/explorer
+TABQUEST_BASE_URL=https://haadesx.github.io/Kiroween26/fixtures/ \
+  pnpm exec vitest run test/acceptance --no-file-parallelism --reporter=verbose
+```
+
+```
+ ✓ AT4 cursed-checkout: 5 runs give identical node, edge and finding sets 98392ms
+ ✓ AT4 haunted-settings: 5 runs give identical node, edge and finding sets 26323ms
+ ✓ AT4 cursed-checkout-fixed: 5 runs give identical node, edge and finding sets 285783ms
+ ✓ AT3 completes keyboard-only with zero trap/blocked findings 57082ms
+ ✓ AT1 one trap in "Join the Coven", replayable in ≤15 keys, inside 90 s and not truncated 20551ms
+ ✓ AT2 intentional-loop, zero traps, completed replay reveals "Settings saved" 5404ms
+ Test Files  4 passed (4)
+      Tests  6 passed (6)
+   Duration  495.24s (tests 100%)
+```
+
+### AT5 · deployed fixtures — PASS
+
+The published golden (`traces/golden/cursed-checkout.trace.json`) generates **1 test**. Against the
+deployed fixtures, `cursed` exits 1 (`expect(dialog).toBeHidden()` fails) and
+`TABQUEST_TASK_URL=https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1` exits 0
+with `1 passed`.
+
+### AT6/AT7 · deployed UI — PASS
+
+`node scripts/smoke-deployed.mjs` → **20/20** checks: the app and all three fixtures respond and
+render, axe serious/critical = 0, the Export test is enabled and downloads a Playwright spec, and the
+run has no console errors.
+
+Deployed dogfood:
+
+```sh
+node packages/cli/dist/bin.js explore tasks/tabquest-ui.task.json \
+  --base https://haadesx.github.io/Kiroween26/ --out .tmp-dogfood-final/tabquest-ui.trace.json
+stats: 8 macro states · 160 nodes · 5361 presses · 130338 ms
+findings: 1
+  completed — Task completed keyboard-only in 5 key presses.
+```
+
+`truncated: false`, **zero trap/blocked**, exit 0. The 180 s task budget from `wp/dogfood-budget` is
+what lets the deployed run finish.
+
+### AT8 · property-based tests — PASS
+
+```sh
+pnpm --filter @tabquest/core test
+ Test Files  3 passed (3)
+      Tests  26 passed (26)
+```
+
+`NUM_RUNS = 200`. Written by `hades-ds-core` (DeepSeek, `Built-With: deepseek`), not by Kiro; the
+Kiro artefacts are the `docs/KIRO_LOG.md` rows.
+
+### AT9 · fresh clone at `ad78a9c` — PASS
+
+```sh
+git clone https://github.com/Haadesx/Kiroween26 && cd Kiroween26 && git checkout dev
+pnpm i --frozen-lockfile
+pnpm exec playwright install chromium
+E2E_FIXTURES_PORT=47373 E2E_WEB_PORT=47374 pnpm verify:p1
+```
+
+```
+packages/core test:       Tests  26 passed (26)
+apps/web test:            Tests  148 passed (148)
+packages/explorer test:   Tests  58 passed (58)
+packages/cli test:        Tests  27 passed (27)
+scripts test:             Tests  29 passed (29)
+provenance: 0 failure(s), 10 KIRO_LOG rows, 8 kiro commits
+contracts OK (3348fc169138)
+.kiro is tracked (6 paths not ignored)
+ok traces/golden/*.trace.json, traces/sample/*, tasks/*
+apps/fixtures test:e2e:   11 passed (3.3s)
+apps/web test:e2e:        22 passed + 1 skipped (the "task has no recording" case)
+EXIT=0
+```
+
+`gh api repos/Haadesx/Kiroween26 --jq .license.spdx_id` → `MIT`; `git check-ignore .kiro` → no output,
+exit 1.
+
+**Result at `ad78a9c`: AT1–AT9 PASS.** The one conditional skip is the "task has no recording" case,
+which cannot exist while all three tasks have goldens; it is not a disabled test.
 
 ## Current status (re-run on `dev` `6afca05`, after #83 and #65)
 
@@ -110,7 +204,7 @@ spec (verified separately: 19.0 s, 8 macros / 36 nodes / 784 presses, exactly on
 blocked). The generated test asserts the desired behaviour, so it fails against the cursed page and
 passes once `?fixed=1` is used.
 
-## AT6 · UI keyboard-only, axe, reduced motion, live region — 18/19 web e2e, 11/11 fixtures e2e; 1 stale test
+## AT6 · UI keyboard-only, axe, reduced motion, live region at `1ddd476` — 18/19 web e2e, 11/11 fixtures e2e; 1 stale test (fixed in the final run above)
 
 Commands: `pnpm verify` (web and fixtures e2e suites) and the dogfood script.
 
@@ -164,7 +258,7 @@ It checks the app and all three fixtures respond and render, axe serious/critica
 button is enabled and downloads a Playwright spec, and the run has no console errors. The site loads
 the bundled traces with no backend.
 
-## AT8 · Kiro-authored PBT — PASS
+## AT8 · property-based tests (fast-check, ≥200 runs) — PASS
 
 ```sh
 pnpm --filter @tabquest/core test
@@ -176,7 +270,12 @@ pnpm --filter @tabquest/core test
 `packages/core/src/test-arbitraries.ts`): `stateHash` determinism and sensitivity, SCC vs brute-force
 reachability, replay correctness, and the trap/exit properties.
 
-## AT9 · compliance and provenance — PARTIAL: every check passes except the fresh-clone gate
+Provenance, stated plainly: this suite was written by `hades-ds-core` (DeepSeek,
+`Built-With: deepseek`), not by Kiro. The only Kiro-authored artefacts in this repository are the
+`docs/KIRO_LOG.md` rows (the teammate's kiro-cli + Playwright MCP session); the PBT and the rest of
+`packages/core` are DeepSeek work and are described that way here.
+
+## AT9 · compliance and provenance at `1ddd476` — PARTIAL (fixed in the final run above)
 
 | check | command | result |
 |---|---|---|
