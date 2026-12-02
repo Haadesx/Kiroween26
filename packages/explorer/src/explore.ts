@@ -17,12 +17,12 @@
 import type { Browser, Page } from 'playwright';
 import { core } from '@tabquest/core';
 import type { DomSignature, Edge, Finding, Graph, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
-import { explorationState, pressKey, snapshotFocus } from './recorder/index.js';
+import { explorationState, pressAndSettle, pressKey, snapshotFocus } from './recorder/index.js';
 import { ExplorationTimeout, withFreshPage } from './reset.js';
 
 type NodeEntry = Trace['nodes'][NodeId];
 type Steps = Trace['steps'];
-const MAX_PROBE_CONTEXTS = 4;
+const MAX_PROBE_CONTEXTS = 8;
 
 interface MacroState {
   id: MacroId;
@@ -145,7 +145,11 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   }
 
   async function replayKeys(page: Page, keys: readonly Key[]): Promise<void> {
-    for (const key of keys) await press(page, key);
+    for (const key of keys) {
+      // The caller validates the replay's landing position. Intermediate snapshots would be unused.
+      await pressAndSettle(page, key);
+      presses += 1;
+    }
   }
 
   async function observe(page: Page, observedFocus?: NodeEntry['focus']): Promise<Observation> {
