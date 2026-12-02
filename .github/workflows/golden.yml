@@ -109,7 +109,14 @@ jobs:
           git commit -m "chore(golden): record traces [skip ci]" -m "Goal: G-23
           Agent: github-actions
           Built-With: claude"
-          git push origin HEAD:dev
+          # dev moves while this ~11 min job runs, so a single push loses the race. Only traces/golden
+          # changes here, so rebasing onto the newest dev cannot conflict with other work.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin dev && git push origin HEAD:dev && break
+            echo "push attempt $attempt lost the race; retrying"
+            sleep $((attempt * 5))
+            [ "$attempt" = 5 ] && exit 1
+          done
           # A push made with GITHUB_TOKEN is not guaranteed to trigger the Pages workflow, so
           # dispatch it explicitly against the new dev tip.
           gh workflow run deploy.yml --ref dev
