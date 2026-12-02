@@ -68,6 +68,9 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-50 · kiro · mate-kiro · kiro/steering-v2 · Kiro reviews and revises all .kiro/steering/*.md (Windows hook matchers, truncated = inconclusive, provenance rules) and adds testing.md — built in Kiro (#112)
 - [~] G-51 · kiro · mate-kiro · kiro/provenance-agent · Kiro custom agent `provenance-auditor` + a Stop hook that checks KIRO_LOG rows against commit trailers — built in Kiro (#113)
 - [~] G-52 · kiro · mate-kiro · kiro/spec-sync · Kiro audits focus-graph-core, keyboard-explorer and haunted-ui specs against the shipped code and fixes drift — built in Kiro (#114)
+- [~] G-53 · kiro · mate-kiro · kiro/web-tests · Kiro audits test coverage of the web features (invisible ghosts, possess-the-wisp, judges tour, findings, step text) and adds missing unit/property/e2e tests via a `web-test-hardening` spec — built in Kiro
+- [~] G-54 · kiro · mate-kiro · kiro/a11y-reviewer · Kiro custom agent `a11y-reviewer` (a11y-ui steering + axe/keyboard rules) and real reviews of open PRs posted as [mate-kiro] comments — built in Kiro
+- [~] G-55 · kiro · mate-kiro · separate repo · TabQuest Patrol v1.1 (Kiro Crew app): Crew notifications for new traps + 'draft fix' action using the keyboard-trap-fix patterns — built in Kiro
 - [x] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify → #98 merged (a029bf6): AT1–AT9 PASS on the deployed site at ad78a9c, fresh-clone verify:p1 exit 0 (docs/VERIFY_REPORT.md)
 - [x] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter` → #63 merged: .kiro/agents/trap-hunter.json
 
