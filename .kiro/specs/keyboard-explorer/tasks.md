@@ -30,7 +30,7 @@ named test, workflow or script covers it; an open box means nothing ships for it
 - [ ] 3. Recorder — Node wrapper (G-11)
   - [x] 3.1 `KEY_PRESS: Record<Key, string>` plus `pressKey(page, key)` → press, stabilise, snapshot, in `packages/explorer/src/recorder/index.ts` _(G-11)_
     _Requirements: 1.1, 1.4_
-  - [x] 3.2 `stabilize` = 2 ├ù `requestAnimationFrame` in `page.evaluate`, with the document-swap retry (at most 4 attempts, `MAX_DOCUMENT_SWAPS`) _(G-11)_
+  - [x] 3.2 `stabilize` = 2 × `requestAnimationFrame` in `page.evaluate`, with the document-swap retry (at most 4 attempts, `MAX_DOCUMENT_SWAPS`) _(G-11)_
     _Requirements: 5.1, 5.3, 5.4_
   - [x] 3.3 A press that navigates is not repeated: the swap is swallowed, `Shift` released after `Shift+Tab`, the new document settled; covered by "recovers when the pressed key navigates…" in `recorder.test.ts` _(G-11)_
     _Requirements: 1.3, 5.3_

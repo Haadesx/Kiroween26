@@ -161,7 +161,7 @@ its limits, so that a partial run is never shown as a verdict.
    when any of them refuses new state.
 7. WHEN the deadline passes during exploration, THE Explorer SHALL close the open context, stop
    exploring and return the trace collected so far with `stats.truncated: true`.
-8. THE Explorer SHALL open every context with the same options: viewport 1280├ù720, device scale
+8. THE Explorer SHALL open every context with the same options: viewport 1280×720, device scale
    factor 1, locale `en-US`, timezone `UTC`, reduced motion `no-preference`.
 9. WHEN `task.keys` omits a key, THE Explorer SHALL NOT press that key during ring walks, probes or the
    representative replay.
@@ -352,7 +352,9 @@ trust each one.
 5. THE Explorer SHALL replace each core `focus-lost` finding with one that lists only nodes reached by a
    same-document move from a focused control (source `isBody` false, target `isBody` true, different
    macro), and its replay SHALL be the shortest path to the moving node plus the moving key; WHEN no
-   such edge exists, THE Explorer SHALL emit no `focus-lost` finding.
+   such edge exists, THE Explorer SHALL emit no replacement for that core finding
+   (`sameDocumentFocusLoss`). This rule governs only the finding returned by core. The inconclusive
+   disclosures of 11.6 and 11.8 are added after it and do not need a same-document move.
 6. IF a `trap` from core can reach a `<body>` vertex that has two or more observed incoming `Enter`,
    `Space` or `Escape` edges (from distinct routes, self-edges excluded), and for at least one of
    those edges an allowed `Tab` direction was not tested after it, THEN THE Explorer SHALL classify

@@ -281,8 +281,12 @@ only of `iframe` focus positions, and a walk that stops at an iframe or shadow-r
 shadow-blur as inconclusive at the shadow-root boundary").
 
 **Property 13 — Focus loss needs a focused control and an unchanged document.** For all traces: every
-`focus-lost` node was reached by a same-document press from a non-body focus position; a navigation
-(changed `timeOrigin`) that lands on `<body>` is not focus loss. Covered by `explore.test.ts` ("reports
+node of the ordinary focus-loss finding (the one `sameDocumentFocusLoss` derives from core's
+`focus-lost`) was reached by a same-document press from a non-body focus position; a navigation
+(changed `timeOrigin`) that lands on `<body>` is not focus loss. The inconclusive `focus-lost`
+disclosures ("Exploration is inconclusive", Requirement 11.6; "Exploration stopped at an iframe
+boundary" or "... shadow-root boundary", Requirement 11.8 and Property 12) are outside this
+property: the boundary disclosure sits on an iframe or shadow host after a `Tab` self-edge. Covered by `explore.test.ts` ("reports
 one escapable loop and keeps same-page focus loss separate from navigation", "keeps focus loss when a
 same-document route change moves focus to the body").
 
@@ -399,6 +403,7 @@ Audited against `packages/explorer/src/**`, `packages/explorer/test/acceptance/*
   clause; added Requirement 11.3 and Property 12.
 - **Focus-lost.** Added the explorer's own rule: only same-document moves from a focused control to
   `<body>`; core's body-after-navigation `focus-lost` is replaced. New Requirement 11.5, Property 13.
+  The rule covers only that replacement; the later inconclusive disclosures (11.6, 11.8) are separate.
 - **Truncation.** Added Requirement 11.2 and Property 11: truncation never yields `trap` or `blocked`.
   Also noted that a missed replay and any bound refusing new state both set `truncated`.
 - **Boundaries and exit 3 (#109, synced by Kiro in G-52 after review).** The explorer stops at an

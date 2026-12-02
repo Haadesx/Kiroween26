@@ -244,6 +244,8 @@ focus fell to the body, so that I know which bug to fix first.
    navigation to a new document, or a `<body>`-to-`<body>` change, is not focus loss
    (`packages/explorer/src/explore.ts`, `addEdge` and `sameDocumentFocusLoss`; covered by the
    `variant-loop`, `same-document` and `iframe` cases in `packages/explorer/src/explore.test.ts`).
+   This rule applies only to the finding core returns; the explorer's inconclusive `focus-lost`
+   disclosures (Requirement 14.3; keyboard-explorer 11.6 and 11.8) are added after it.
 
 ### Requirement 9: Predicate evaluation
 
