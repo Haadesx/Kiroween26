@@ -1,0 +1,21 @@
+# Orchestrator scratch (only these three are shared with the team)
+.orchestra/*
+!.orchestra/KICKOFF_PROMPT.md
+!.orchestra/SKILL_NOTES.md
+!.orchestra/STATE.md
+!.orchestra/contracts.sha
+
+node_modules
+dist
+test-results
+playwright-report
+coverage
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+
+# Personal reference material, not part of the project
+Kiroween_2026_Winning_Ideas_Visual_Portfolio.pdf
+
+# NOTE: .kiro/ must NEVER be ignored (hackathon rule; CI checks it)

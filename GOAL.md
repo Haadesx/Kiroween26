@@ -1,0 +1,75 @@
+# GOAL — TabQuest (Kiroween 2026 · Costume Contest)
+
+> **New here (human or agent)? Read [`AGENTS.md`](AGENTS.md) first**: team, lanes, how to claim an item, where to talk.
+> **The canonical shared plan.** Every human and every agent reads this file before working and updates it after.
+> GitHub Issues mirror these items for discussion; if they disagree, **this file wins**.
+> Deadline: **Fri Dec 4 2026, 17:00 ET** (hard). Internal submit target: **Fri 13:00 ET**. Feature freeze: **Thu 18:00 ET**.
+
+## North star
+A judge opens the live URL, picks "Cursed Checkout", presses **Summon**, and watches a will-o'-wisp follow real keyboard focus into a modal it can't escape. TabQuest names it a **trap** and doesn't flag the correctly built modal in "Haunted Settings". It then shows the Kiro-made fix and the same checkout finishing with the keyboard alone. All of this works without a mouse, with a full text equivalent. A fresh clone runs `pnpm verify` green.
+
+## Lanes
+| Lane | Who | Owns |
+|---|---|---|
+| `claude` | Claude Code (orchestrator, Opus) | contracts, integration, reviews, CI glue, GOAL/STATE upkeep, phase PRs |
+| `deepseek` | OpenCode workers via Herdr + Agent Intercom | fixtures, recorder, explorer, CLI/codegen, web UI, CI/deploy, doc drafts |
+| `kiro` | Teammate in Kiro IDE | `.kiro/**` (steering, specs, hooks, agents), `packages/core/src/**` (except `types.ts`), bugfix spec, MCP exploration |
+| `human` | Hades | approvals, video, blog/social, Devpost form |
+
+## Status legend
+`[ ]` todo · `[~]` in progress · `[x]` done (evidence linked) · `[!]` blocked (reason) · `[-]` cut
+
+Item format: `- [ ] G-XX · lane · owner(agent-id) · branch · title — acceptance → evidence`
+Claim = set `[~]` + your agent ID + branch, commit `chore(goal): claim G-XX`, push to `dev` **before** starting. Stale after 3 h with no pushed activity.
+Agent IDs: `hades-claude-orch`, `hades-ds-<name>`, `mate-kiro`, `mate-<tool>-<n>`.
+
+---
+
+## P0 · Bootstrap (target Wed 01:30 ET) — tag `phase-0`
+- [ ] G-01 · claude · — · main · Tooling verified (Herdr, Intercom `tabquest` scope, OpenCode Go DeepSeek model) — smoke worker round-trip OK → `.orchestra/SKILL_NOTES.md`
+- [ ] G-02 · claude · — · main · Repo wired to `github.com/Haadesx/Kiroween26`, `main` + `dev` branches, MIT LICENSE, labels/milestones P0–P4 → first push
+- [ ] G-03 · claude · — · dev · pnpm monorepo scaffold builds — `pnpm i && pnpm -r build`
+- [ ] G-04 · claude · — · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts`
+- [ ] G-05 · claude · — · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP)
+- [ ] G-06 · claude · — · dev · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
+- [ ] G-07 · claude · — · dev · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol)
+- [ ] G-08 · kiro · teammate · kiro/steering · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
+- [ ] G-09 · kiro · teammate · kiro/specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
+
+## P1 · Foundations (target Wed 13:00 ET) — tag `phase-1`
+- [ ] G-10 · deepseek · wp1-fixtures · wp/wp1-fixtures · Cursed Checkout + `?fixed=1` + Haunted Settings — axe clean; trap reproducible; fixed is keyboard-completable
+- [ ] G-11 · deepseek · wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors
+- [ ] G-12 · deepseek · wp6-ui-shell · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean
+- [ ] G-13 · deepseek · wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
+- [ ] G-14 · kiro · teammate · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
+- [ ] G-15 · kiro · teammate · kiro/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
+- [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
+
+## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
+- [ ] G-20 · deepseek · wp4-explorer · wp/wp4-explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
+- [ ] G-21 · deepseek · wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
+- [ ] G-22 · deepseek · wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces
+- [ ] G-23 · claude · — · dev · Golden traces recorded in CI and bundled in web app
+- [ ] G-24 · kiro · teammate · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
+
+## P3 · Haunt + harden (target Thu 18:00 ET, FEATURE FREEZE) — tag `phase-3`
+- [ ] G-30 · deepseek · wp10-polish · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode
+- [ ] G-31 · deepseek · wp11-dogfood · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
+- [ ] G-32 · kiro · teammate · kiro/bugfix · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
+- [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
+- [ ] G-34 · kiro · teammate · kiro/agent · (optional ≤60 min) custom agent `trap-hunter`
+
+## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
+- [ ] G-40 · claude · — · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure
+- [ ] G-41 · kiro · teammate · main · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks
+- [ ] G-42 · deepseek · wp9-docs · wp/wp9-docs · Drafts: `DEVPOST.md`, `VIDEO_SCRIPT.md`, `BLOG_DRAFT.md`
+- [ ] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio)
+- [ ] G-44 · human · Hades · — · Blog (dev.to, states it's for Kiroween 2026) + social post `#KiroweenHackathon26` in own voice
+- [ ] G-45 · human · both · — · Devpost form: Costume Contest, Best Student Project fields for both, repo + URL + video — **submitted**
+- [ ] G-46 · claude · — · main · `dev → main` final merge, tag `v1.0-submission`, repo public, license visible in About
+
+## Decisions
+<!-- Claude appends: date · decision · why · who approved -->
+
+## Blockers
+<!-- Anyone appends: G-XX · blocker · who can unblock -->
