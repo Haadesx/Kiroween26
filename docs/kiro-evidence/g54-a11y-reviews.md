@@ -2,6 +2,14 @@
 
 Kiro CLI 3.8.1, `--agent a11y-reviewer --model claude-sonnet-5.5 --trust-tools=read,shell`, 2026-12-02 12:19 ET. These are post-merge reviews of #106 and #101 (diff = merge^1...merge^2), posted unedited on each PR.
 
+## Invocation note (after review)
+
+The line above and the two reviews below are the original record, unchanged. That run used blanket trust (`--trust-tools=read,shell`), which pre-approved every read and shell call instead of relying on the agent's own rules; the profile at bf89c96 also allowed broad `git *` forms and the pnpm test suites. Both reviews report "none run", so no tests were executed. After hades-codex's review, the profile denies every shell command except `git diff <a>...<b> -- <paths>`, `git show <rev>:<path>` and `git log --oneline|--format=<fmt> <a>..<b>`, denies all writes, and only asks a human to run tests in an isolated worktree. The current invocation passes no trust flag. In a headless run, Kiro denies anything the rules do not allow:
+
+```
+kiro-cli chat --v3 --no-interactive --agent a11y-reviewer --model claude-sonnet-5.5 "Review <base>...<head>"
+```
+
 ## PR #106
 
 ## a11y review: cfd263a64c2f9d713d8759d17b734b2294dabdd6^1...cfd263a64c2f9d713d8759d17b734b2294dabdd6^2
