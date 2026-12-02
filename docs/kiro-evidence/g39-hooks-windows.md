@@ -7,7 +7,7 @@ Probes were run as headless sessions (`kiro-cli chat --v3 --no-interactive`), wi
 STDIN payload, captured by a probe hook in a trusted workspace:
 
 ```json
-{"session_id":"sess_dacba078-…","hook_event_name":"PostFileSave","cwd":"D:\Projects\TabQuest\Kiroween26","file_path":"D:\Projects\TabQuest\Kiroween26\packages\core\src\scc.ts"}
+{"session_id": "sess_dacba078-7c5c-493d-9cf4-1d4a4eb61a83", "hook_event_name": "PostFileSave", "cwd": "D:\\Projects\\TabQuest\\Kiroween26", "file_path": "D:\\Projects\\TabQuest\\Kiroween26\\packages\\core\\src\\scc.ts"}
 ```
 
 `matcher` is an **unanchored regex tested against that absolute path**. Each probe ran from its own hook file:
@@ -16,8 +16,8 @@ STDIN payload, captured by a probe hook in a trusted workspace:
 |---|---|
 | `^packages/core/src/` (as merged in #63) | **no** |
 | `.*packages.core.src.*` | yes |
-| `packages\core` | yes |
-| `(^|[\/])packages[\/]core[\/]src[\/]` (this fix) | **yes**; the web probe `(^|[\/])apps[\/]web[\/]src[\/]` did not fire |
+| `packages\\core` | yes |
+| `(^|[\\/])packages[\\/]core[\\/]src[\\/]` (this fix, decoded from `.kiro/hooks/core-tests.json`) | **yes** — and the web probe `(^|[\\/])apps[\\/]web[\\/]src[\\/]` did not fire |
 
 Other findings:
 - One invalid regex in a hook file (for example `*packages*`) disables **every** hook in that file.
