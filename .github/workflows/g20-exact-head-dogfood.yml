@@ -1,4 +1,4 @@
-name: Exact-head scoped dogfood
+name: Scoped dogfood with merged G-20
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0c12b03b8601fbd4a01e7d3006b0547286fcf5c6
+          ref: 2db15f37f32b67fd7079ec8bccc76e834e9b73f7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -22,8 +22,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      - name: Run scoped dogfood on review head
+      - name: Verify the generic boundary and native modal in Chromium
+        run: pnpm --filter @tabquest/explorer exec vitest run src/hardening.test.ts src/explore.test.ts -t 'iframe|shadow-blur|native-trap' --reporter verbose
+      - name: Run the scoped top-level dogfood on merged G-20
         run: node scripts/dogfood.mjs
+      - name: Check whether dogfood CSS stays in the deployable output
+        if: always()
+        run: node -e 'const s = require("node:fs").readFileSync("apps/web/dist/index.html", "utf8"); console.log(`Scope CSS is present after dogfood: ${s.includes("data-dogfood-scope")}`);' 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
