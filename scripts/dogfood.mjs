@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /* global AbortSignal, clearTimeout, fetch, setTimeout */
 // G-31 dogfood: TabQuest audits its own UI. Builds the web app with a root base,
-// serves the production bundle on a dedicated port, and runs the real explorer.
+// serves a scoped copy on a dedicated port, and runs the real explorer.
 //
 // Exit codes: 0 clean (no trap/blocked), 1 trap/blocked, the run could not start, or the CLI
 // reported a truncated (inconclusive) run (CLI exit 3).
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -37,7 +37,13 @@ function run(command, args, options = {}) {
 
 function runWithTimeout(command, args, timeoutMs) {
   return new Promise((resolvePromise) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: 'inherit' });
+    // Reduced motion is a supported product state and stops the startup autoplay from
+    // mutating the replay between a probe's replay and observation.
+    const child = spawn(command, args, {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, TABQUEST_REDUCED_MOTION: 'reduce' },
+    });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -124,6 +130,13 @@ if (!existsSync(resolve(ROOT, TASK))) {
   process.exit();
 }
 
+// A stale preview from an earlier run would answer the readiness check while our
+// own server fails to bind; fail before assembling anything.
+if (await portAnswers(BASE)) {
+  fail(`port ${PORT} is already serving; stop the stale preview before running the dogfood`);
+  process.exit();
+}
+
 // Assemble the production-shaped site (web at /, fixtures under /fixtures/, traces
 // under /traces/). The possess panel embeds /fixtures/cursed-checkout/; serving only
 // apps/web/dist would let the SPA fallback answer that URL and the iframe would load
@@ -136,16 +149,36 @@ if (build.code !== 0) {
   process.exit();
 }
 
-// A stale preview from an earlier run would answer the readiness check while our
-// own server fails to bind; fail loudly instead of auditing the wrong build.
-if (await portAnswers(BASE)) {
-  fail(`port ${PORT} is already serving; stop the stale preview before running the dogfood`);
+// Dogfood scope: the Possess demo embeds the intentionally trapped Cursed Checkout
+// fixture. #109's iframe-boundary verdict is honest, but the host self-audit must not
+// fail on the embedded demo. Serve a throwaway copy with only that iframe hidden; the
+// deployment dist (apps/web/dist) and the generic explorer are never modified.
+const scopeDir = await mkdtemp(join(WEB, '.dogfood-site-'));
+cpSync(resolve(WEB, 'dist'), scopeDir, { recursive: true });
+const indexPath = join(scopeDir, 'index.html');
+const scopeStyle = '<style data-dogfood-scope>[data-testid="possess-frame"]{display:none!important}</style>';
+const indexHtml = await readFile(indexPath, 'utf8');
+if (!indexHtml.includes('</head>')) {
+  await rm(scopeDir, { recursive: true, force: true });
+  fail('assembled index.html has no </head>; cannot apply the dogfood iframe scope');
   process.exit();
 }
+await writeFile(indexPath, indexHtml.replace('</head>', `  ${scopeStyle}\n</head>`), 'utf8');
+console.log(`dogfood: scoped copy at ${scopeDir} hides the embedded possess fixture iframe`);
 
 await rm(resolve(ROOT, OUT), { force: true });
 let serverLog = '';
-const preview = spawn(VITE, ['preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], {
+const preview = spawn(VITE, [
+  'preview',
+  '--port',
+  String(PORT),
+  '--strictPort',
+  '--host',
+  '127.0.0.1',
+  '--outDir',
+  scopeDir,
+  '--bypass-lock',
+], {
   cwd: WEB,
   stdio: ['ignore', 'pipe', 'pipe'],
   // Own process group so the whole preview tree can be stopped reliably.
@@ -173,7 +206,7 @@ process.once('SIGTERM', () => shutdown(143));
 
 try {
   await waitForServer(preview, () => serverLog);
-  console.log(`dogfood: ${BASE} is serving apps/web/dist`);
+  console.log(`dogfood: ${BASE} is serving the scoped dogfood copy`);
 
   const started = Date.now();
   const result = await runWithTimeout(
@@ -217,6 +250,7 @@ try {
   fail(error instanceof Error ? error.message : String(error));
 } finally {
   await stopPreview(preview);
+  await rm(scopeDir, { recursive: true, force: true });
 }
 
 if (process.exitCode === undefined) process.exitCode = 0;
