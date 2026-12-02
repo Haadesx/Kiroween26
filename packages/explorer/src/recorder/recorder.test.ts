@@ -409,6 +409,61 @@ describe('focusLog', () => {
   );
 });
 
+describe('navigation', () => {
+  it(
+    'recovers when the pressed key navigates and the new document swaps again',
+    async () => {
+      const page = await browser.newPage();
+      await installRecorder(page);
+      // Served by Playwright's own routing: real HTTP navigations, no listening server.
+      await page.route('**/*', async (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/start') {
+          await route.fulfill({ status: 200, contentType: 'text/html', body: '<a id="go" href="/next">Next</a>' });
+        } else if (pathname === '/next') {
+          // The second document replaces itself, so the recorder settles through two swaps.
+          await route.fulfill({
+            status: 200,
+            contentType: 'text/html',
+            body: '<meta http-equiv="refresh" content="0;url=/final"><p>One moment</p>',
+          });
+        } else {
+          await route.fulfill({
+            status: 200,
+            contentType: 'text/html',
+            body: '<h1>Arrived</h1><a id="again" href="/again">Again</a>',
+          });
+        }
+      });
+      await page.goto('http://tabquest.test/start');
+
+      expect((await pressKey(page, 'Tab')).selector).toBe('#go');
+
+      // Must not throw while the document under it is replaced; then the redirect completes.
+      await pressKey(page, 'Enter');
+      await page.waitForURL('**/final');
+
+      expect(page.url()).toBe('http://tabquest.test/final');
+      expect(await visibleText(page)).toContain('Arrived');
+      expect((await snapshotFocus(page)).isBody).toBe(true);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'still propagates failures that are not document swaps',
+    async () => {
+      const page = await browser.newPage();
+      await installRecorder(page);
+      await page.setContent('<button id="x">X</button>');
+      await page.close();
+      await expect(pressKey(page, 'Tab')).rejects.toThrow(/closed/i);
+    },
+    TEST_TIMEOUT,
+  );
+});
+
 describe('visibleText', () => {
   it(
     'returns document.body.innerText',
