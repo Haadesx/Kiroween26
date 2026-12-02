@@ -87,7 +87,9 @@ describe('replay controls', () => {
 
     fireEvent.click(showFix);
 
-    expect(screen.getByLabelText('Task to replay')).toHaveProperty('value', 'cursed-checkout-fixed');
+    expect(screen.getByLabelText('Task')).toHaveProperty('value', 'cursed-checkout-fixed');
+    expect(screen.getByTestId('task-title').textContent).toBe('Cursed Checkout (fixed)');
+    expect(screen.getByTestId('fix-panel')).toBeTruthy();
     // The fixed trace is Kiro's P2 output, so the pane says so instead of rendering an empty maze.
     expect(screen.getByText('Not recorded yet.')).toBeTruthy();
   });
@@ -106,7 +108,7 @@ describe('findings', () => {
   it('jumps the replay to the first step that reaches the finding', () => {
     render(<App />);
 
-    const jump = screen.getByRole('button', { name: 'Jump to step 6' });
+    const jump = screen.getByRole('link', { name: 'Jump to step 6' });
     fireEvent.click(jump);
 
     expect(traceItems()[5]?.getAttribute('aria-current')).toBe('step');
@@ -115,7 +117,7 @@ describe('findings', () => {
   it('announces a finding in the live region when its step is reached', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Jump to step 6' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Jump to step 6' }));
 
     const live = screen.getByTestId('live-region').textContent ?? '';
     expect(live).toContain('Finding (Keyboard trap):');
@@ -126,9 +128,10 @@ describe('task picker', () => {
   it('switches tasks and says when one has no trace yet', () => {
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Task to replay'), { target: { value: 'haunted-settings' } });
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'haunted-settings' } });
 
-    expect(screen.getByLabelText('Task to replay')).toHaveProperty('value', 'haunted-settings');
+    expect(screen.getByLabelText('Task')).toHaveProperty('value', 'haunted-settings');
+    expect(screen.getByTestId('task-title').textContent).toBe('Haunted Settings');
     expect(screen.getByText('Not recorded yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Step forward' })).toBeNull();
   });
@@ -136,8 +139,8 @@ describe('task picker', () => {
   it('accepts the cursed checkout from the picker after switching away', () => {
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Task to replay'), { target: { value: 'haunted-settings' } });
-    fireEvent.change(screen.getByLabelText('Task to replay'), { target: { value: 'cursed-checkout' } });
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'haunted-settings' } });
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'cursed-checkout' } });
 
     expect(traceItems()).toHaveLength(9);
   });

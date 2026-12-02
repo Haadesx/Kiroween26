@@ -33,7 +33,7 @@ export function App() {
 
   return (
     <>
-      <a className="skip-link" href="#main-content">
+      <a className="skip-link" href="#main">
         Skip to main content
       </a>
 
@@ -43,10 +43,13 @@ export function App() {
         <p className="banner">Bounded keyboard audit — not a WCAG certification</p>
       </header>
 
-      <main id="main-content" tabIndex={-1}>
-        <section className="task-picker" aria-labelledby="task-heading">
-          <h2 id="task-heading">Task</h2>
-          <label htmlFor="task-select">Task to replay</label>
+      <main id="main" tabIndex={-1}>
+        {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
+            with the select's own label for getByLabel-style queries. */}
+        <section className="task-picker">
+          <h2>Task</h2>
+          <h3 data-testid="task-title">{task.label}</h3>
+          <label htmlFor="task-select">Task</label>
           <select
             id="task-select"
             value={taskId}
@@ -59,6 +62,11 @@ export function App() {
             ))}
           </select>
           <p className="hint">{task.blurb}</p>
+          {taskId.endsWith('-fixed') ? (
+            <p className="fix-panel" data-testid="fix-panel">
+              Showing the fixed trace: the same task after the Kiro fix, replayed from a fresh recording.
+            </p>
+          ) : null}
         </section>
 
         <section className="replay" aria-labelledby="replay-heading">
@@ -77,7 +85,7 @@ export function App() {
           ) : (
             <p className="hint">Replay controls unlock when this task has a recorded trace.</p>
           )}
-          <p className="visually-hidden" aria-live="polite" data-testid="live-region">
+          <p className="visually-hidden" role="status" aria-live="polite" data-testid="live-region">
             {announcement}
           </p>
         </section>

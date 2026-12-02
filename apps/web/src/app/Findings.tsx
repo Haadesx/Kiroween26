@@ -8,13 +8,14 @@ interface FindingsProps {
 
 /**
  * Findings are prose first: an <h3> per finding, the explanation from the trace, then a
- * "Jump to step" control that cues the replay at the first step that reaches the finding.
+ * "Jump to step" link. The link targets the step's own id so it also scrolls there; the click
+ * cues the replay, which sets aria-current="step" on that list item.
  */
 export function Findings({ trace, onJumpToStep }: FindingsProps) {
   const findings = trace?.findings ?? [];
 
   return (
-    <section className="findings" aria-labelledby="findings-heading">
+    <section className="findings" aria-labelledby="findings-heading" data-testid="findings">
       <h2 id="findings-heading">Findings</h2>
       {findings.length === 0 ? (
         <p className="hint">No findings recorded for this task.</p>
@@ -26,9 +27,9 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
               <li key={`${finding.kind}-${index}`} className="finding">
                 <h3>{findingHeading(finding)}</h3>
                 <p>{finding.explanation}</p>
-                <button type="button" className="link-button" onClick={() => onJumpToStep(step)}>
+                <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>
                   Jump to step {step}
-                </button>
+                </a>
               </li>
             );
           })}

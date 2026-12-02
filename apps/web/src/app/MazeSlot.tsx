@@ -14,7 +14,7 @@ export interface MazeSlotProps {
  */
 export function MazeSlot({ trace, step, reducedMotion }: MazeSlotProps) {
   return (
-    <figure className="maze" data-reduced-motion={reducedMotion ? 'true' : 'false'}>
+    <figure className="maze" data-testid="maze" data-reduced-motion={reducedMotion ? 'true' : 'false'}>
       <p className="maze-placeholder" aria-hidden="true">
         Room map pending
       </p>
