@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
 import { MazeSlot } from './MazeSlot';
+import { PossessPanel } from '../possess';
 import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
@@ -122,6 +123,8 @@ export function App() {
         </div>
 
         <Findings trace={trace} onJumpToStep={replay.goToStep} />
+
+        <PossessPanel />
 
         <section className="export" aria-labelledby="export-heading">
           <h2 id="export-heading">Export test</h2>
