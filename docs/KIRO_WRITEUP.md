@@ -1,13 +1,13 @@
 # How we used Kiro to build TabQuest
 
-> **Draft (G-41).** Every claim points to a file, a PR or a row in [`docs/KIRO_LOG.md`](KIRO_LOG.md). Lines marked **⏳ pending** are planned but not done yet, and we will delete any of them that doesn't happen. Provenance is honest by design. Each commit carries `Built-With:` naming the tool that actually wrote it. TabQuest was built by a two-person team. One person ran Kiro. The other ran Claude Code with OpenCode/DeepSeek workers and Codex as a reviewer. This document covers only the Kiro part.
+> **Draft (G-41).** Every claim points to a file, a PR or a row in [`docs/KIRO_LOG.md`](KIRO_LOG.md). Lines marked **⏳ pending** are planned but not done yet, and we will delete any of them that doesn't happen. Provenance is honest by design. Every commit from the Kiro lane, and every commit Kiro wrote, carries `Built-With:` naming the tool that actually wrote it; `node scripts/check-provenance.mjs` reports 0 failures and counts 14 Kiro-authored commits. Not every commit in the repo has a parseable trailer block: early commits from all agents put the three values outside one, and some merges have none. The script lists them as warnings. TabQuest was built by a two-person team. One person ran Kiro. The other ran Claude Code with OpenCode/DeepSeek workers and Codex as a reviewer. This document covers only the Kiro part.
 
 ## TL;DR
 
 | Kiro feature | What we did with it | Evidence |
 |---|---|---|
 | **Spec-driven development** | Two features built end to end, spec → review → revision → tasks: `backwards-wisp` in TabQuest and the whole `tabquest-patrol` Crew app | `.kiro/specs/backwards-wisp/`, [tabquest-patrol `.kiro/specs/`](https://github.com/MuditxGarg/tabquest-patrol/tree/main/.kiro/specs/tabquest-patrol), PR #75 |
-| **Property-based testing** | 10 fast-check properties at 200 runs for the focus-order detector, plus 17 Hypothesis properties for the patrol core. PBT caught a real bug that example tests missed | `apps/web/src/trace/backwardsFocus.test.ts`, [`backend/tests/properties/`](https://github.com/MuditxGarg/tabquest-patrol/tree/main/backend/tests/properties) |
+| **Property-based testing** | 10 fast-check properties (11 property tests; Property 9 has a staggered-rows case 9b) at 200 runs for the focus-order detector, plus 17 Hypothesis properties for the patrol core. PBT caught a real bug that example tests missed | `apps/web/src/trace/backwardsFocus.test.ts`, [`backend/tests/properties/`](https://github.com/MuditxGarg/tabquest-patrol/tree/main/backend/tests/properties) |
 | **MCP** | Kiro drove a real browser through the Playwright MCP, keyboard only, and got stuck in our cursed checkout | `docs/kiro-evidence/k2-mcp-transcript.md`, `k2-mcp-trap.png` |
 | **Custom agents** | `trap-hunter` walked Haunted Settings and cross-checked TabQuest's explorer | `.kiro/agents/trap-hunter.json`, `docs/kiro-evidence/g39-trap-hunter.md` |
 | **Agent hooks** | Running the hooks in real sessions showed they never fired on Windows. We diagnosed the cause and Kiro fixed it | `.kiro/hooks/`, `docs/kiro-evidence/g39-hooks-windows.md`, PR #90 |
@@ -21,11 +21,11 @@
 - **Kiro CLI (V3) was the workhorse.**
   - We ran headless sessions (`kiro-cli chat --v3 --no-interactive`) so each Kiro task was one scoped, reproducible command: `--mode spec` to write specs, normal mode to execute `tasks.md`.
   - `--trust-tools` kept every run to the capabilities it needed (`@playwright` for MCP walks, `read,write` for specs, `read,write,shell` for implementation).
-  - Every session id is in `KIRO_LOG.md`.
+  - Every Kiro session that produced a committed artefact is logged with its session id: 14 in TabQuest's `docs/KIRO_LOG.md` and 7 in tabquest-patrol's `docs/KIRO_LOG.md`. Short probe and check sessions that produced no commit are described in the evidence files (`docs/kiro-evidence/`), not logged as rows.
 - **Model choice per job.**
   - `auto` (1.0×) for specs and implementation.
   - `claude-haiku-5.5` (0.06× credits) for routine runs such as hook probes and power activation checks.
-  - Across about 40 sessions we used a small fraction of our hackathon credits.
+  - The whole effort used a small fraction of our hackathon credits.
 - **Kiro Crew.** We built a Crew app (section 9) and used a real Crew 0.14.0 install, including its built-in apps, to settle design questions the docs didn't answer.
 - **Kiro IDE.** ⏳ pending: the on-camera bugfix spec → red → green with hooks (section 4).
 - **How they differed.**
@@ -37,7 +37,7 @@
 
 **`backwards-wisp`**, a new TabQuest feature that flags Tab presses where focus jumps visually backwards (a WCAG 2.4.3 *hint*):
 
-1. Kiro (`--mode spec`) wrote `requirements.md` (EARS), `design.md` (8 numbered correctness properties) and `tasks.md`.
+1. Kiro (`--mode spec`) wrote `requirements.md` (EARS), `design.md` (8 numbered correctness properties at first; 10 after the two review fixes) and `tasks.md`.
 2. **Review caught a design bug before any code existed.** Every Tab ring wraps from its last element back to its first, so Join → Email in the "Join the Coven" dialog would have been flagged as "backwards", and so would every page wrap. Kiro revised the spec: wrap-around is never flagged, and the tile lookup changed after Kiro read the real `layout.ts`.
 3. Kiro executed tasks 1–8: a pure detector, step text, a maze sigil, a findings summary, and end-to-end tests for keyboard use, reduced motion and axe in both themes.
 4. Our independent reviewer (Codex) then found two more edge cases. In both, **Kiro updated the spec first and the code second**:
