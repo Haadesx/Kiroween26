@@ -28,7 +28,8 @@ jobs:
         run: node scripts/dogfood.mjs
       - name: Check whether dogfood CSS stays in the deployable output
         if: always()
-        run: node -e 'const s = require("node:fs").readFileSync("apps/web/dist/index.html", "utf8"); console.log(`Scope CSS is present after dogfood: ${s.includes("data-dogfood-scope")}`);' 
+        run: |
+          node -e 'const s = require("node:fs").readFileSync("apps/web/dist/index.html", "utf8"); console.log(`Scope CSS is present after dogfood: ${s.includes("data-dogfood-scope")}`);'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
