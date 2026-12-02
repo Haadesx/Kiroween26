@@ -138,11 +138,12 @@ test('parseResults: reads rows and rejects a malformed line', () => {
   assert.throws(() => parseResults('a.json\tonly-two'), /results line 1/);
 });
 
-test('collect: exit 2 and unreadable traces become errors, exit 0/1 load the trace', () => {
+test('collect: exit 2 and unreadable traces become errors, exit 0/1/3 load the trace', () => {
   const rows = [
     { task: 'crash.json', trace: 'x', exploreExit: 2, codegenExit: null },
     { task: 'missing.json', trace: 'nope', exploreExit: 1, codegenExit: null },
     { task: 'ok.json', trace: 'ok', exploreExit: 1, codegenExit: 0 },
+    { task: 'truncated.json', trace: 'ok', exploreExit: 3, codegenExit: 0 },
   ];
   const entries = collect(rows, (path) => {
     if (path === 'ok') return trace('ok', [finding('trap', { container: 'Join the Coven' })]);
@@ -152,6 +153,9 @@ test('collect: exit 2 and unreadable traces become errors, exit 0/1 load the tra
   assert.match(entries[1].error, /no readable trace/);
   assert.equal(entries[2].id, 'ok');
   assert.equal(entries[2].findings[0].container, 'Join the Coven');
+  // Exit 3 is a produced trace: it loads, and evaluate() marks it inconclusive from stats.truncated.
+  assert.equal(entries[3].id, 'ok');
+  assert.equal(entries[3].error, undefined);
 });
 
 test('cell: escapes pipes, newlines, backslashes and HTML so a finding cannot break the table', () => {

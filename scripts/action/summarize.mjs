@@ -8,7 +8,8 @@
 //   node summarize.mjs id <task.json>          print the task id (used to name the trace file)
 //
 // results.tsv has one line per task: <task file> TAB <trace file> TAB <explore exit> TAB <codegen exit>
-// The explore exit code is the CLI's own: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash.
+// The explore exit code is the CLI's own: 0 no trap/blocked, 1 trap or blocked, 2 usage error or
+// crash, 3 truncated without a verdict (the gate marks that trace INCONCLUSIVE).
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { argv, env, exit, stderr, stdout } from 'node:process';
@@ -65,7 +66,7 @@ export function parseResults(text) {
  */
 export function collect(rows, loadTrace) {
   return rows.map((row) => {
-    if (row.exploreExit !== 0 && row.exploreExit !== 1) {
+    if (row.exploreExit !== 0 && row.exploreExit !== 1 && row.exploreExit !== 3) {
       return { task: row.task, error: `tabquest explore exited ${row.exploreExit} (usage error or crash); see the step log` };
     }
     let trace;

@@ -8,9 +8,9 @@
 #   TQ_ACTION_PATH checkout of TabQuest with packages/cli/dist built
 #
 # This script never fails the job itself. It records each explore/codegen exit code in
-# results.tsv (the CLI's 0 = no trap/blocked, 1 = trap or blocked, 2 = usage error or crash) and
-# summarize.mjs makes the pass/fail decision from the traces. No exploration is simulated: every
-# trace comes from the real CLI driving real Chromium.
+# results.tsv (the CLI's 0 = no trap/blocked, 1 = trap or blocked, 2 = usage error or crash,
+# 3 = truncated without a verdict) and summarize.mjs makes the pass/fail decision from the traces.
+# No exploration is simulated: every trace comes from the real CLI driving real Chromium.
 set -uo pipefail
 shopt -s globstar nullglob
 
@@ -55,7 +55,7 @@ for task in "${files[@]}"; do
   echo "::endgroup::"
 
   codegen_code=""
-  if [ "$explore_code" -le 1 ] && [ -f "$trace" ]; then
+  if [ "$explore_code" -eq 0 ] || [ "$explore_code" -eq 1 ] || [ "$explore_code" -eq 3 ]; then
     echo "::group::tabquest codegen $trace"
     node "$cli" codegen "$trace" --out "$TQ_OUT_DIR/tests"
     codegen_code=$?

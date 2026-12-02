@@ -87,7 +87,8 @@ TABQUEST_TASK_URL='http://localhost:4173/cursed-checkout/?fixed=1' \
   pnpm exec playwright test tests/generated
 ```
 
-Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` usage error or crash.
+Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` usage error or crash ·
+`3` truncated without a verdict (an incomplete run is reported as INCONCLUSIVE, never as clean).
 `pnpm tabquest --help` lists the commands (`explore`, `replay`, `codegen`); `tabquest replay <trace|dir>
 --fail-on-diff` re-runs each trace's task and compares node sets, edge sets, findings and step order, ignoring only
 timings.
