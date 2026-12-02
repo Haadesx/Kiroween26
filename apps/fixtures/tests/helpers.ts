@@ -46,6 +46,18 @@ export async function focusIsInside(scope: Locator): Promise<boolean> {
 }
 
 /**
+ * True when focus reached a control outside `scope`. A native modal dialog's ring wraps through
+ * <body> for one Tab stop (Chromium hands focus to the browser chrome), which is not an escape —
+ * so body counts as "still contained" here. Use `focusIsInside` when body must not appear at all.
+ */
+export async function focusLeftDialog(scope: Locator): Promise<boolean> {
+  return scope.evaluate((el) => {
+    const active = document.activeElement;
+    return active !== null && active !== document.body && !el.contains(active);
+  });
+}
+
+/**
  * The promo modal's dismiss control. The cursed page hides it as a mouse-only element and the
  * fixed page exposes it as a real button, so match on what both variants share.
  */
