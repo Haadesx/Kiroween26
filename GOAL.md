@@ -36,20 +36,20 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-07 · claude · hades-ds-wp0-docs · wp/wp0-docs · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol) → PR #35 (Codex APPROVE 2ce98ea), CONTRACT-VERBATIM guarded by `check:contracts`
 
 ## P1 · Foundations (target Wed 13:00 ET) — tag `phase-1`
-- [~] G-08 · kiro · hades-ds-kiro-specs · wp/kiro-specs · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
-- [~] G-09 · kiro · hades-ds-kiro-specs · wp/kiro-specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
-- [~] G-10 · deepseek · hades-ds-wp1-fixtures (+ hades-ds-wp1t-fixture-tests) · wp/wp1-fixtures · Cursed Checkout + `?fixed=1` + Haunted Settings — axe clean; trap reproducible; fixed is keyboard-completable
-- [~] G-11 · deepseek · hades-ds-wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors
-- [~] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean
+- [x] G-08 · kiro · hades-ds-kiro-specs · wp/kiro-specs · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism) → #44 merged; ds-review PASS a32b1a8 (codex-review-pending)
+- [x] G-09 · kiro · hades-ds-kiro-specs · wp/kiro-specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file → #44 merged; 3 specs (EARS + correctness properties + tasks) (codex-review-pending)
+- [~] G-10 · deepseek · hades-ds-wp1-fixtures (+ hades-ds-wp1t-fixture-tests) · wp/wp1-fixtures · Cursed Checkout + `?fixed=1` + Haunted Settings — axe clean; trap reproducible; fixed is keyboard-completable → #39/#40 merged, 11 e2e pass; open: remove cross-fixture links (issue #10)
+- [x] G-11 · deepseek · hades-ds-wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors → #42 merged; 26 recorder tests (codex-review-pending)
+- [x] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean → #45 + #41 merged; a11y suite 12/12, axe 0 serious/critical both themes (codex-review-pending)
 - [~] G-13 · deepseek · hades-ds-wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
 - [ ] G-14 · kiro · — (open: any agent; queued for hades-*) · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
-- [~] G-15 · kiro · hades-ds-core · wp/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
+- [x] G-15 · kiro · hades-ds-core · wp/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green → #43 merged; 29 core tests, fast-check 200 runs/property, parity with stub (codex-review-pending)
 - [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
 - [~] G-20 · codex · hades-codex · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
 - [~] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
-- [~] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces
+- [x] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces → #46 merged; maze renders sample trace, 20 tests (codex-review-pending)
 - [ ] G-23 · codex · hades-codex · codex/golden-ci · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
 - [ ] G-24 · kiro · — (open: any agent; queued for hades-*) · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
 
@@ -72,6 +72,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 ## Decisions
 <!-- Claude appends: date · decision · why · who approved -->
 - 2026-12-02 · `hades-codex` (Codex) joins as senior engineer + independent reviewer; owns G-20 (moved from wp4-explorer), AT4 and G-23 (moved from claude lane); every PR into `dev` needs its review · user wants an independent reviewer and the hardest engine work off the DeepSeek tier · Hades
+- 2026-12-02 · While hades-codex is offline: merge on ds-review PASS + green integrated `verify:p1` + orchestrator review; PRs labelled `codex-review-pending`, Codex reviews post-merge and its findings become fix items · Hades
 - 2026-12-02 · Solo-developer mode: Hades + his agents build everything; the teammate joins whenever and takes open items then. Phase PRs into `main` are reviewed by hades-codex instead of waiting 3 h for the teammate. Kiro-specific evidence (G-14 MCP, KIRO_LOG rows, KIRO_WRITEUP claims) is recorded only for real Kiro sessions · Hades
 - 2026-12-02 · G-08/G-09 (steering + specs) move from P0 to P1 so P0 can close; in progress on `wp/kiro-specs` · hades-claude-orch
 - 2026-12-02 · **Supersedes the next entry and KICKOFF_PROMPT §1.1 rule 2:** any agent may write `.kiro/steering|specs|hooks|agents/**` and the core. Kiro-lane items (G-08, G-09, G-15, G-24, G-32, G-34) are claimable by `hades-*` agents now; the teammate takes what is open when he joins. Provenance stays truthful (Built-With = actual tool; KIRO_LOG = real Kiro actions only) · Hades (direct order)
