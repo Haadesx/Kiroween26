@@ -27,9 +27,8 @@ Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixt
 
 The same walkthrough sits inside the app behind a "For judges: 60-second tour" disclosure, so the page guides itself.
 
-**Also in the submission build, not on the deployed site yet:** a **Possess the wisp** panel that embeds the same shop and
-renders your own keyboard trail live (Shift+Escape leaves it even from inside the trap), and one control in the cursed
-cart with no visible focus indicator.
+**Not on the deployed site yet:** a **Possess the wisp** panel that embeds the same shop and renders your own keyboard
+trail live — "your path, not an audit".
 
 The hosted page replays traces recorded by real Playwright runs (see *Honest limits*); live exploration of an arbitrary URL is the local CLI. Until CI has published a task's trace, that task says "Not recorded yet", and Cursed Checkout falls back to the hand-written sample in `traces/sample/`, which the UI labels as demo data.
 
@@ -104,6 +103,8 @@ graph LR
 | Hollow Hunters Supply — Haunted Settings | `/haunted-settings/` | axe: 0 violations | `intentional-loop`: Escape closes and restores focus |
 
 All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web fonts.
+The cursed cart also carries one real checkbox, "Gift-wrap in cobwebs", with **no visible focus indicator**
+(`outline: none` on `:focus` and `:focus-visible`): the one thing a recorder sees and axe never does.
 
 ## How Kiro was used
 
@@ -133,7 +134,9 @@ Against the three fixtures on this machine, driven by `tabquest explore` (AT1–
 | Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **50.3 s**, not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
 | Haunted Settings | exit 0: **`intentional-loop`** for the native dialog plus **`completed`** in two keys, 4.8 s. No traps. |
 
-The exported test is red on the cursed page and green on the fixed one; the demonstration is in [#52](https://github.com/Haadesx/Kiroween26/pull/52). `pnpm verify` runs the unit suites, both Playwright suites and the contract/schema checks, and `scripts/smoke-deployed.mjs` checks the live site — app, three fixtures, axe and the export download — after every deploy.
+The exported test is red on the cursed page and green on the fixed one; the demonstration is in [#52](https://github.com/Haadesx/Kiroween26/pull/52). `pnpm verify` runs the unit suites, both Playwright suites and the contract/schema checks. `scripts/smoke-deployed.mjs`
+checks the live site — app, all three fixtures, axe and the export download — and `.github/workflows/smoke.yml` runs it
+whenever a Pages deploy finishes.
 
 ## Honest limits
 

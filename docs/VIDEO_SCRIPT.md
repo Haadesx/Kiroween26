@@ -32,8 +32,8 @@ same static build.
   **trap in dialog "Join the Coven"**.
 - **VO:** "TabQuest does. I pick a task — reach 'Order placed' — and press Summon. These are real keystrokes, recorded
   in a real browser. The will-o'-the-wisp is focus, walking room to room. One room turns blood-red: no keyboard exit.
-  And the trace tells the story in text: step nine, Escape, focus stays on the Email textbox in the dialog Join the
-  Coven."
+  And the trace tells the story in text: the Escape step, where focus stays on the Email textbox inside the Join the
+  Coven dialog."
 
 ## Shot 4 — 1:00–1:18 · The modal that is allowed to loop
 
