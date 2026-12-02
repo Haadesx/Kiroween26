@@ -160,17 +160,17 @@ On the cursed URL the promo's ring is a `trap` under the canonical definition in
 ring, and it has no qualifying exit (Escape is swallowed, the close control is not a button or link) and no
 path to the goal.
 
-Status, first hand on `dev` `ebcf270` (2026-12-02, fixtures previewed on 4173):
-`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` produced `completed`
-in **7 key presses** with **no `trap` and no `blocked`** finding — 17 macro states, 81 nodes, 371 edges,
+Status, first hand on `dev` `823f04a` (2026-12-02, my own fixtures build previewed on 4275):
+`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4275` produced `completed`
+in **7 key presses** with **no `trap` and no `blocked`** finding — 17 macro states, 80 nodes, 1701 presses,
 7 findings (5 `intentional-loop`, 1 `completed`, 1 `focus-lost`) — but it stopped on the 90 s bound
-(`stats.truncated: true`, 90006 ms). The "no trap" half of AT3 is therefore observed and the "not truncated"
+(`stats.truncated: true`, 90009 ms). The "no trap" half of AT3 is therefore observed and the "not truncated"
 half is not, and a truncated run cannot prove the absence of a trap. AT3 stays open until the fixed task's
-bounds are raised or the task is narrowed; `wp5-cli` independently got 17 macro states, 83 nodes, 1846
-presses and the same 90 s truncation from a scratch worktree, so it is the page, not one machine. The
-node and press counts differ between those two truncated runs (81/1828 here, 83/1846 there) because a run
-that stops on a clock bound cuts exploration at a different point each time — which is one more reason the
-AT4 golden trace has to be untruncated, not merely bounded.
+bounds are raised or the task is narrowed. Three independent runs agree: `wp5-cli` (17 macro states, 83
+nodes, 1846 presses) and my earlier run on `ebcf270` (81 nodes, 1828 presses) each hit the same 90 s bound,
+so it is the page, not one machine. The node and press counts differ between them precisely because a run
+that stops on a clock bound cuts exploration at a different point each time — one more reason the AT4 golden
+trace has to be untruncated, not merely bounded.
 
 **AT5 — the exported spec goes red then green.** `tabquest codegen <trace>.trace.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with
@@ -207,13 +207,12 @@ the HTML and the module disagree, and the fixture should fail immediately.
 ## The red → green demo moment
 
 1. `tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173` → AT1 wants exactly one
-   `trap`, container "Join the Coven", plus the `blocked` on Place order. On `dev` `ebcf270` the run takes
-   32 s, is not truncated (8 macro states, 32 nodes, 623 presses) and reports 8 findings: 4 `trap` in
-   "Join the Coven", 3 `trap` on the page's own tab order (Checkout, body, skip link, logo), 1 `blocked`.
-   The page-level ones are the top-level ring, which the canonical definition excludes from `trap`, so the
-   demo's "exactly one trap" line needs that G-20 classifier defect fixed first — recorded here because the
-   demo script depends on it. The dialog trap's own replay is 5 keys: Shift+Tab, Shift+Tab, Enter, Enter,
-   Enter.
+   `trap`, container "Join the Coven", plus the `blocked` on Place order. On `dev` `823f04a` the run takes
+   38 s, is not truncated (8 macro states, 32 nodes, 623 presses) and reports 5 findings: 4 `trap`, all of
+   them the same "Join the Coven" ring counted once per state, plus 1 `blocked`. The three page-level traps
+   that `ebcf270` reported are gone (`3414b16`), so only the deduplication is left before "exactly one trap"
+   is literally true — recorded here because the demo script depends on it. The dialog trap's own replay is
+   5 keys: Shift+Tab, Shift+Tab, Enter, Enter, Enter.
 2. The maze UI replays the same trace; the wisp circles the promo's three controls and never leaves.
 3. `tabquest codegen` on that trace, run against the cursed URL → red.
 4. Same spec, `TABQUEST_TASK_URL=…?fixed=1` → green; the browser finishes on "Order placed", keyboard only.
