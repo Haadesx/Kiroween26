@@ -592,6 +592,18 @@ function Room({
           <text x={room.x + ROOM_PAD + 16} y={foldedTop + 18} className={styles.foldedText}>
             +{room.hiddenVariants} variants · {room.hiddenNodes} tiles folded
           </text>
+          {/* Folded nodes still get a title, so every recorded focus position keeps its text
+              identity even when its tile is not drawn. */}
+          <desc>
+            {room.folded.length === 0
+              ? ''
+              : `Folded focus positions: ${room.folded.map((entry) => entry.title).join('; ')}.`}
+          </desc>
+          {room.folded.map((entry) => (
+            <g key={entry.node} data-testid="maze-folded-node" data-node={entry.node}>
+              <title>{entry.title}</title>
+            </g>
+          ))}
         </g>
       ) : null}
       {markers.map((marker, index) => (

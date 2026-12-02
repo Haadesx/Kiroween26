@@ -83,6 +83,8 @@ export interface RoomLayout extends Rect {
   /** Variants folded into the "+N variants" badge. */
   hiddenVariants: number;
   hiddenNodes: number;
+  /** Every node folded away, with the same title its tile would have carried. */
+  folded: { node: NodeId; title: string }[];
   /** True when the last Tab of a drawn variant leads back to its first tile. */
   closesRing: boolean;
 }
@@ -523,6 +525,21 @@ function connectorGeometry(
   return { d: `M${fromX} ${startY} V${gapY} H${toX} V${endY}`, glyphX: (fromX + toX) / 2, glyphY: gapY };
 }
 
+/** A passage between two variants of one room: a bow from the source tile to the target tile. */
+function intraRoomGeometry(fromTile: Rect, toTile: Rect): { d: string; glyphX: number; glyphY: number } {
+  const goingDown = toTile.y >= fromTile.y;
+  const fromX = fromTile.x + fromTile.w / 2;
+  const fromY = goingDown ? fromTile.y + fromTile.h : fromTile.y;
+  const toX = toTile.x + toTile.w / 2;
+  const toY = goingDown ? toTile.y : toTile.y + toTile.h;
+  const bow = goingDown ? 26 : -26;
+  return {
+    d: `M${fromX} ${fromY} C${fromX + bow} ${fromY + bow}, ${toX + bow} ${toY - bow}, ${toX} ${toY}`,
+    glyphX: (fromX + toX) / 2 + bow / 2,
+    glyphY: (fromY + toY) / 2,
+  };
+}
+
 function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[], folded: number): string {
   const tileCount = rooms.reduce((total, room) => total + room.tiles.length, 0);
   const ghostCount = rooms.reduce((total, room) => total + room.tiles.filter((tile) => tile.ghost).length, 0);
@@ -663,12 +680,22 @@ export function layoutMaze(trace: Trace): MazeLayout {
       Math.max(1, Math.ceil(nodesOfMacro(trace, variant.macro).length / plan.cols)),
     );
     const tilesH = sum(variantRows.map((rows) => rows * TILE_H + Math.max(0, rows - 1) * TILE_GAP));
+    // Bands are separated by a TILE_GAP when they are placed, so the planned height must include
+    // those gaps or the badges eat into the last variant.
+    const bandGaps = Math.max(0, plan.drawn.length - 1) * TILE_GAP;
     const variantHeader = plan.drawn.length > 1 ? VARIANT_HEADER * plan.drawn.length : 0;
     const badgeSpace = plan.badges.length === 0 ? 0 : BADGE_GAP + sum(plan.badges.map((badge) => badge.height));
     const foldedSpace = plan.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
     plan.width = Math.max(MIN_ROOM_W, ROOM_PAD * 2 + plan.contentW);
     plan.height =
-      ROOM_PAD * 2 + ROOM_HEADER + variantHeader + tilesH + badgeSpace + foldedSpace + (plan.trapSigil ? SIGIL_H : 0);
+      ROOM_PAD * 2 +
+      ROOM_HEADER +
+      variantHeader +
+      tilesH +
+      bandGaps +
+      badgeSpace +
+      foldedSpace +
+      (plan.trapSigil ? SIGIL_H : 0);
   }
 
   const gridCols = Math.min(MAX_ROOM_COLS, Math.max(1, Math.ceil(Math.sqrt(plans.length))));
@@ -713,6 +740,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
       kinds: [],
       hiddenVariants: plan.hiddenVariants,
       hiddenNodes: plan.hiddenNodes,
+      folded: [],
       closesRing: false,
     };
 
@@ -768,6 +796,19 @@ export function layoutMaze(trace: Trace): MazeLayout {
       room.variants.push(variantLayout);
       bandTop = variantLayout.y + bandHeight + TILE_GAP;
     });
+
+    const hiddenMacros = new Set(
+      plans[index]?.variants
+        .filter((variant) => !plan.drawn.some((drawn) => drawn.macro === variant.macro))
+        .map((variant) => variant.macro) ?? [],
+    );
+    for (const macro of hiddenMacros) {
+      for (const entry of ringOrder(trace, macro)) {
+        const focus = trace.nodes[entry.node]?.focus;
+        if (focus === undefined) continue;
+        room.folded.push({ node: entry.node, title: tileText(focus, plan.dialog, entry.leftover).title });
+      }
+    }
 
     rooms.push(room);
   });
@@ -900,7 +941,10 @@ export function layoutMaze(trace: Trace): MazeLayout {
     if (fromTile === undefined || toTile === undefined) continue;
     const fromRoom = roomOfMacro.get(fromTile.macro);
     const toRoom = roomOfMacro.get(toTile.macro);
-    if (fromRoom === undefined || toRoom === undefined || fromRoom === toRoom) continue;
+    if (fromRoom === undefined || toRoom === undefined) continue;
+    // A macro change that stays in the same room is a variant hand-off (a control appeared or a
+    // dialog opened); it still needs a connector or the two rings read as disconnected.
+    if (fromRoom === toRoom && fromTile.macro === toTile.macro) continue;
     const key = `${edge.from}->${edge.to}`;
     const existing = grouped.get(key);
     if (existing === undefined) grouped.set(key, { from: edge.from, to: edge.to, keys: [edge.key] });
@@ -913,7 +957,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const fromRoom = fromTile === undefined ? undefined : roomOfMacro.get(fromTile.macro);
     const toRoom = toTile === undefined ? undefined : roomOfMacro.get(toTile.macro);
     if (fromTile === undefined || toTile === undefined || fromRoom === undefined || toRoom === undefined) continue;
-    const geometry = connectorGeometry(fromRoom, fromTile, toRoom, toTile);
+    const geometry =
+      fromRoom === toRoom ? intraRoomGeometry(fromTile, toTile) : connectorGeometry(fromRoom, fromTile, toRoom, toTile);
     const label =
       group.keys.length === 1 ? KEY_SHORT[group.keys[0] ?? 'Enter'] : group.keys.map((key) => KEY_GLYPH[key]).join(' ');
     connectors.push({

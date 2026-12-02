@@ -374,6 +374,40 @@ describe('scaling to real traces', () => {
     expect(svg.querySelector('#maze-title')?.textContent).toContain('2 near-duplicate variants folded');
   });
 
+  it('keeps a <title> for every node, including the folded ones', () => {
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: null,
+          variants: [
+            { macro: 'a', names: ['Logo', 'Checkout'] },
+            { macro: 'b', names: ['Logo', 'Checkout', 'Promo'] },
+            { macro: 'c', names: ['Logo', 'Checkout', 'Promo', 'Close'] },
+          ],
+        },
+      ],
+      ['a#0', 'a#1'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+
+    for (const node of Object.keys(trace.nodes)) {
+      const group = svg.querySelector(`[data-node="${node}"]`);
+      expect(group, `node ${node} must be present in the drawing`).toBeTruthy();
+      expect(group?.querySelector('title')?.textContent?.trim().length, `node ${node} needs a title`).toBeGreaterThan(
+        0,
+      );
+    }
+    // The folded variant is drawn as a badge plus one described group per hidden node.
+    const layout = layoutMaze(trace);
+    const foldedNodes = layout.rooms.reduce((total, room) => total + room.hiddenNodes, 0);
+    expect(foldedNodes).toBeGreaterThan(0);
+    expect(svg.querySelectorAll('[data-testid="maze-folded-node"]')).toHaveLength(foldedNodes);
+    const folded = svg.querySelector('[data-testid="maze-folded"]');
+    expect(folded?.querySelector('desc')?.textContent).toContain('Folded focus positions');
+  });
+
   it('keeps the wisp on the step node across rooms on a multi-screen trace', () => {
     const trace = syntheticTrace(
       [

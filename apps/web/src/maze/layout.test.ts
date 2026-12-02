@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Edge, NodeId, Trace } from '@tabquest/core';
-import { findStartNode, layoutMaze, nodeAtStep, orderMacros, ringOrder, ROOM_PAD, trailNodes } from './layout';
+import { BADGE_H, findStartNode, layoutMaze, nodeAtStep, orderMacros, ringOrder, ROOM_PAD, trailNodes } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
@@ -324,6 +324,64 @@ describe('scaling to real recorded traces', () => {
     expect(markers[0]?.label).toContain('×3');
     expect(markers[0]?.title).toContain('3 warded loops');
     expect(layout.summary).toContain('3 warded loops');
+  });
+
+  it('connects two variants of the same room when a key changes the focusable set', () => {
+    const trace = groupedTrace({
+      url: '/checkout/',
+      dialog: null,
+      variants: 2,
+      nodesPerVariant: 3,
+      stepsInVariant: [0, 1],
+    });
+    const withEnter: Trace = {
+      ...trace,
+      edges: [...trace.edges, { from: 'v0#0', key: 'Enter', to: 'v1#0' }],
+    };
+    const layout = layoutMaze(withEnter);
+    const room = layout.rooms[0];
+
+    expect(room?.variants).toHaveLength(2);
+    expect(layout.connectors).toHaveLength(1);
+    expect(layout.connectors[0]?.from).toBe('v0#0');
+    expect(layout.connectors[0]?.to).toBe('v1#0');
+    expect(layout.connectors[0]?.title).toContain('Enter');
+  });
+
+  it('keeps every badge and the folded row clear of the tiles in a multi-variant room', () => {
+    const trace = groupedTrace({
+      url: '/checkout/',
+      dialog: null,
+      variants: 4,
+      nodesPerVariant: 5,
+      stepsInVariant: [0, 1],
+    });
+    const looped: Trace = {
+      ...trace,
+      findings: [
+        {
+          kind: 'intentional-loop',
+          nodes: ['v0#0', 'v0#1'],
+          container: null,
+          replay: [],
+          explanation: 'loop',
+        },
+      ],
+    };
+    const layout = layoutMaze(looped);
+    const room = layout.rooms[0];
+    expect(room).toBeDefined();
+    if (room === undefined) return;
+
+    const tileBottom = Math.max(...room.tiles.map((tile) => tile.y + tile.h));
+    const markers = layout.markers.filter((marker) => marker.room === room.macro);
+    const foldedTop = room.y + room.h - ROOM_PAD - BADGE_H + 2;
+
+    for (const marker of markers) {
+      expect(marker.y, 'a badge must start below the last tile').toBeGreaterThanOrEqual(tileBottom);
+    }
+    expect(foldedTop).toBeGreaterThanOrEqual(tileBottom);
+    expect(room.y + room.h).toBeGreaterThan(foldedTop);
   });
 
   it('stays deterministic and fast: 100 nodes in under 50 ms', () => {
