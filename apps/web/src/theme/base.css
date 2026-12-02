@@ -3,9 +3,10 @@
  *
  * Structure is unchanged from G-12: same custom-property contract, same class hooks. What changed
  * is the paint. Colours are still chosen for contrast first and mood second: body text is >= 7:1
- * on its surface in the default theme, pure white on black in high contrast, and every UI border
- * clears 3:1. High contrast strips all texture, gradients and shadows — it is a reading mode, not
- * a dimmer version of the dark theme.
+ * on its surface in the default theme, pure white on black in high contrast, and every component
+ * border clears 3:1. The ornamental hairlines (--hairline) are decorative at ~2.4:1 by design and
+ * never carry meaning or mark an interactive edge. High contrast strips all texture, gradients and
+ * shadows — it is a reading mode, not a dimmer version of the dark theme.
  *
  * No fonts are downloaded: headings use the system serif stack (Iowan Old Style / Palatino /
  * Georgia), body copy the system sans stack. Nothing here is an image except one inline-SVG wisp
@@ -330,6 +331,39 @@ main {
   padding: 1.6rem 1.5rem 2.5rem;
 }
 
+/* Wide screens: task and replay share one row so the maze starts near the fold. */
+@media (min-width: 1080px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    column-gap: 1.75rem;
+    align-items: start;
+  }
+
+  main > section {
+    margin-bottom: 1.35rem;
+  }
+
+  main > .task-picker {
+    grid-column: 1;
+  }
+
+  main > .replay {
+    grid-column: 2;
+  }
+
+  main > .replay::before {
+    content: none;
+  }
+
+  main > .panes,
+  main > .findings,
+  main > .export,
+  main > .how {
+    grid-column: 1 / -1;
+  }
+}
+
 /* The skip link lands on <main tabindex="-1">, so the focus ring must stay: it is the only
    confirmation a keyboard user gets that focus moved. [tabindex]:focus-visible above draws it,
    and a mouse click on a tabindex="-1" element never matches :focus-visible. */
@@ -524,14 +558,15 @@ button[aria-pressed='true'] {
 
 /* ── The two panes ──────────────────────────────────────────────────────── */
 
+/* The maze is the hero: it takes every pixel the trace column does not need. */
 .panes {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
   gap: 1.35rem;
   align-items: start;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 980px) {
   .panes {
     grid-template-columns: minmax(0, 1fr);
   }
