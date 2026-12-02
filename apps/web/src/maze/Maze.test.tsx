@@ -330,7 +330,7 @@ describe('warded loop exits', () => {
 });
 
 describe('scaling to real traces', () => {
-  it('wraps the drawing in a focusable scroll viewport and never shrinks the type', () => {
+  it('owns the focusable scroll region and never shrinks the type', () => {
     const { svg } = renderMaze(0);
     const viewport = screen.getByTestId('maze-viewport');
     const layout = layoutMaze(sample);
