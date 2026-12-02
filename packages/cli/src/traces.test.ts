@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BOUNDS } from '@tabquest/core';
 import type { FindingKind, Trace } from '@tabquest/core';
-import { exitCodeFor, readTask, UsageError } from './traces.js';
+import { exitCodeFor, readTask, readTrace, UsageError } from './traces.js';
 
 const dirs: string[] = [];
 
@@ -55,6 +55,10 @@ describe('readTask bounds', () => {
     await expect(readTask(path)).rejects.toThrow(UsageError);
     await expect(readTask(path)).rejects.toThrow(/bounds\.timeoutMs must be a positive whole number/);
   });
+
+  it('rejects an array as bounds instead of treating it as an empty object', async () => {
+    await expect(readTask(await taskFile({ ...baseTask, bounds: [] }))).rejects.toThrow(/bounds must be an object/);
+  });
 });
 
 describe('readTask keys and goal', () => {
@@ -87,6 +91,43 @@ describe('readTask keys and goal', () => {
     const task = await readTask(await taskFile({ ...baseTask, extra: 'ignored' }));
     expect(task).toEqual({ ...baseTask, bounds: DEFAULT_BOUNDS });
     expect((task as unknown as Record<string, unknown>).extra).toBeUndefined();
+  });
+});
+
+const traceWithTask = (task: unknown) => ({
+  schema: 'tabquest.trace/v1',
+  task,
+  recordedAt: '2026-12-02T00:00:00.000Z',
+  engine: 'playwright',
+  browser: 'chromium test',
+  nodes: {},
+  macros: {},
+  edges: [],
+  steps: [],
+  findings: [],
+  stats: { macroStates: 0, nodes: 0, presses: 0, ms: 0, truncated: false },
+});
+
+async function traceFile(task: unknown): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'tabquest-trace-'));
+  dirs.push(dir);
+  const path = join(dir, 't.trace.json');
+  await writeFile(path, JSON.stringify(traceWithTask(task)), 'utf8');
+  return path;
+}
+
+describe('readTrace validates the embedded task', () => {
+  it('fills absent bounds from the defaults, so replay uses a real deadline', async () => {
+    const loaded = await readTrace(await traceFile({ ...baseTask, bounds: {} }));
+    expect(loaded.task.bounds).toEqual(DEFAULT_BOUNDS);
+  });
+
+  it('rejects an embedded task with invalid bounds, keys or goal, so replay cannot bypass validation', async () => {
+    await expect(readTrace(await traceFile({ ...baseTask, bounds: [] }))).rejects.toThrow(/bounds must be an object/);
+    await expect(readTrace(await traceFile({ ...baseTask, keys: ['tab'] }))).rejects.toThrow(/keys\[0\]/);
+    await expect(readTrace(await traceFile({ ...baseTask, goal: { type: 'textvisible' } }))).rejects.toThrow(
+      /goal\.type/,
+    );
   });
 });
 

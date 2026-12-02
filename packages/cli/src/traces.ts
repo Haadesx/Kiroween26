@@ -17,7 +17,8 @@ const KEY_NAMES: readonly Key[] = ['Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape
 const BOUND_NAMES = ['maxMacroStates', 'maxTabRing', 'maxDepth', 'timeoutMs'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  // Arrays are objects; a bounds/goal/task array must not pass a shape check by accident.
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function validatePredicate(value: unknown, path: string): Predicate {
@@ -70,12 +71,10 @@ async function readJson(path: string): Promise<unknown> {
 }
 
 /**
- * Load and validate a task file. This is deliberately stricter than the schema check: the CLI is
- * handed tasks a judge wrote by hand, and a bad bound (a missing timeout becomes NaN) or a lowercase
- * key would otherwise produce a confident, wrong verdict instead of an error.
+ * Validate a task value. Shared by `readTask` (a task file) and `readTrace` (the task embedded in a
+ * trace), so `replay` cannot pass a malformed embedded task to the explorer and bypass these bounds.
  */
-export async function readTask(path: string): Promise<TaskSpec> {
-  const value = await readJson(path);
+export function validateTask(value: unknown, path: string): TaskSpec {
   if (
     !isRecord(value) ||
     typeof value.id !== 'string' ||
@@ -118,15 +117,21 @@ export async function readTask(path: string): Promise<TaskSpec> {
   };
 }
 
-/** Load and shape-check a trace file. */
+/**
+ * Load and validate a task file. This is deliberately stricter than the schema check: the CLI is
+ * handed tasks a judge wrote by hand, and a bad bound (a missing timeout becomes NaN) or a lowercase
+ * key would otherwise produce a confident, wrong verdict instead of an error.
+ */
+export async function readTask(path: string): Promise<TaskSpec> {
+  return validateTask(await readJson(path), path);
+}
+
+/** Load and validate a trace file, including its embedded task (so replay never bypasses bounds). */
 export async function readTrace(path: string): Promise<Trace> {
   const value = await readJson(path);
   if (
     !isRecord(value) ||
     value.schema !== 'tabquest.trace/v1' ||
-    !isRecord(value.task) ||
-    typeof value.task.id !== 'string' ||
-    typeof value.task.startUrl !== 'string' ||
     !isRecord(value.nodes) ||
     !Array.isArray(value.edges) ||
     !Array.isArray(value.findings) ||
@@ -134,7 +139,8 @@ export async function readTrace(path: string): Promise<Trace> {
   ) {
     throw new UsageError(`${path} is not a tabquest.trace/v1 trace`);
   }
-  return value as unknown as Trace;
+  const task = validateTask(value.task, `${path}.task`);
+  return { ...(value as unknown as Trace), task };
 }
 
 /** A file, or every `*.trace.json` under a directory (sorted, so diffs are stable). */
