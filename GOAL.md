@@ -47,7 +47,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green → #43 merged; index.ts exports the production core, stub removed, stub behaviour pinned as fixtures
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
-- [~] G-20 · codex · hades-codex (acceptance stand-in: hades-ds-explorer-at, wp/explorer-at) · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
+- [~] G-20 · codex · hades-codex (acceptance stand-in: hades-ds-explorer-at, wp/explorer-at) · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4 → #38 #53 #55 + core #58 merged; Codex integrated real-fixture run passed AT1–AT4
 - [~] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
 - [x] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces → #46 merged; maze renders sample trace, 20 tests (codex-review-pending)
 - [~] G-23 · codex · hades-ds-explorer-at (stand-in for hades-codex) · wp/explorer-at · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
