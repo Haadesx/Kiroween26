@@ -59,6 +59,11 @@ describe('readTask bounds', () => {
   it('rejects an array as bounds instead of treating it as an empty object', async () => {
     await expect(readTask(await taskFile({ ...baseTask, bounds: [] }))).rejects.toThrow(/bounds must be an object/);
   });
+
+  it('rejects a misspelled bound name instead of silently using the default', async () => {
+    const path = await taskFile({ ...baseTask, bounds: { maxTabRng: 10 } });
+    await expect(readTask(path)).rejects.toThrow(/bounds\.maxTabRng is not a known bound/);
+  });
 });
 
 describe('readTask keys and goal', () => {

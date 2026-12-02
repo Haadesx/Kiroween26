@@ -94,10 +94,18 @@ export function validateTask(value: unknown, path: string): TaskSpec {
       );
     }
   }
-  // Absent bounds mean the documented defaults; a present one must be a positive whole number.
+  // Absent bounds mean the documented defaults; a present one must be a positive whole number, and
+  // a misspelled bound name is an error rather than a silent fallback to the default.
   const bounds: ExploreBounds = { ...DEFAULT_BOUNDS };
   if (value.bounds !== undefined) {
     if (!isRecord(value.bounds)) throw new UsageError(`${path}.bounds must be an object`);
+    for (const name of Object.keys(value.bounds)) {
+      if (!BOUND_NAMES.includes(name as (typeof BOUND_NAMES)[number])) {
+        throw new UsageError(
+          `${path}.bounds.${name} is not a known bound (expected ${BOUND_NAMES.join(', ')})`,
+        );
+      }
+    }
     for (const name of BOUND_NAMES) {
       const raw = value.bounds[name];
       if (raw === undefined) continue;
