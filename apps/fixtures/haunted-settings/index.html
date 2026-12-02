@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account settings — Hollow Hunters Supply</title>
+  </head>
+  <body class="page page--gear">
+    <a class="skip-link" href="#settings">Skip to settings</a>
+
+    <header class="site-header">
+      <!-- Logo links to this page's own settings section: a fixture keeps the keyboard explorer
+           inside its own flow, never across to another page. -->
+      <a class="logo" id="logo" href="#settings" data-testid="logo">Hollow Hunters Supply</a>
+      <p class="tagline">Gear for the things that go bump.</p>
+    </header>
+
+    <main>
+      <div class="ward" aria-hidden="true"></div>
+
+      <h1>Account settings</h1>
+
+      <section id="settings" data-testid="settings" tabindex="-1" aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Your hunting profile</h2>
+        <p>Signed in as <strong>Mora Quill</strong> — field agent, grade 3.</p>
+
+        <div class="field-row">
+          <label class="field" for="gear-tier">Gear tier</label>
+          <select class="input" id="gear-tier" data-testid="gear-tier">
+            <option>Apprentice</option>
+            <option selected>Journeyman</option>
+            <option>Master</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label class="field" for="salt-alerts">Salt supply alerts</label>
+          <input type="checkbox" id="salt-alerts" data-testid="salt-alerts" checked />
+        </div>
+
+        <div class="field-row">
+          <label class="field" for="ward-radius">Nightly ward radius (metres)</label>
+          <input
+            class="input"
+            id="ward-radius"
+            data-testid="ward-radius"
+            type="number"
+            min="1"
+            max="99"
+            value="12"
+          />
+        </div>
+
+        <p class="current">
+          Current familiar: <strong id="current-familiar" data-testid="current-familiar">Black cat (Morticia)</strong>
+        </p>
+
+        <div class="cart-actions">
+          <button
+            class="button"
+            id="change-familiar"
+            data-testid="change-familiar"
+            type="button"
+            aria-haspopup="dialog"
+          >
+            Change familiar
+          </button>
+          <button class="button button--primary" id="save-settings" data-testid="save-settings" type="button">
+            Save settings
+          </button>
+        </div>
+
+        <p class="status" id="settings-status" data-testid="settings-status" role="status"></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Hollow Hunters Supply · a TabQuest keyboard fixture</p>
+    </footer>
+
+    <dialog class="dialog" id="familiar-dialog" data-testid="familiar-dialog" aria-labelledby="familiar-title">
+      <h2 id="familiar-title">Choose your familiar</h2>
+      <p>Familiars are assigned for life, or until they eat the paperwork.</p>
+
+      <label class="field" for="familiar-select">Familiar</label>
+      <select class="input" id="familiar-select" data-testid="familiar-select">
+        <option>Black cat (Morticia)</option>
+        <option>Raven (Edgar)</option>
+        <option>Ghost hound (Biscuit)</option>
+      </select>
+
+      <div class="dialog__actions">
+        <button class="button button--primary" id="familiar-confirm" data-testid="familiar-confirm" type="button">
+          Confirm
+        </button>
+        <button class="button" id="familiar-cancel" data-testid="familiar-cancel" type="button">Cancel</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/haunted-settings/main.ts"></script>
+  </body>
+</html>

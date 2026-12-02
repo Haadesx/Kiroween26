@@ -1,0 +1,109 @@
+// TabQuest worker agent, loaded by every OpenCode worker started in a worktree of this repo.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "tabquest-worker",
+  "agents": {
+    "tabquest-worker": {
+      "mode": "primary",
+      "description": "TabQuest DeepSeek worker: implements one brief inside its owned paths.",
+      "system": "You are a TabQuest worker. Implement only your brief. Edit only your owned paths. Never edit packages/core/src/types.ts, .kiro/**, root configs, GOAL.md. Never push to main or dev. Run the acceptance commands and report real output via Intercom. Ask your orchestrator via Intercom before any contract change.",
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "list",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "apply_patch",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "bash",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "todowrite",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "agent_intercom_check_inbox",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "agent_intercom_list_peers",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "agent_intercom_message_peer",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "agent_intercom_acknowledge_messages",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "exec",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "execute",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "terminal",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "command",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    }
+  }
+}

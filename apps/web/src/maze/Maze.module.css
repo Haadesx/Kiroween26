@@ -1,0 +1,303 @@
+/*
+ * Haunted maze styling (G-22).
+ *
+ * Colours come from the shell's theme variables (src/theme/base.css) with literal fallbacks, so the
+ * maze renders on its own before wp6's stylesheet loads and follows `data-theme="high-contrast"`.
+ * Contrast: body text on every room fill is >= 10:1, tile borders are >= 3:1 against the room fill,
+ * and each finding carries an icon shape plus a text label, so nothing means colour alone.
+ */
+
+.maze {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  background: var(--bg, #14101c);
+  border-radius: var(--radius, 10px);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+
+  --maze-room: var(--surface, #1f1930);
+  --maze-tile: var(--surface-strong, #2a2140);
+  --maze-edge: var(--border, #6f5f96);
+  /* Tile outlines need 3:1 on BOTH halves of the stroke: on the tile fill and on the room fill.
+     The shell's --border clears 3.03:1 on the room but only 2.70:1 on the tile, so one step lighter. */
+  --maze-tile-edge: #7a68a4;
+  --maze-ink: var(--text, #f4efff);
+  --maze-muted: var(--muted, #cdc2e4);
+  --maze-accent: var(--accent, #cfaaff);
+  --maze-focus: var(--focus-ring, #ffd76a);
+  --maze-trap: var(--trap, #ff8f8f);
+  --maze-trap-fill: #3b0f1c;
+  --maze-loop: var(--loop, #d0b0ff);
+  --maze-loop-fill: #2a1d44;
+  --maze-ok: var(--ok, #8ce8b0);
+  --maze-ok-fill: #10261b;
+  --maze-trail: #a99ad4;
+}
+
+/* High contrast: flat black rooms, pure white ink, thick white edges. */
+:global([data-theme='high-contrast']) .maze {
+  --maze-room: #000000;
+  --maze-tile: #000000;
+  --maze-edge: #ffffff;
+  --maze-tile-edge: #ffffff;
+  --maze-ink: #ffffff;
+  --maze-muted: #ffffff;
+  --maze-trail: #ffffff;
+  --maze-trap-fill: #000000;
+  --maze-loop-fill: #000000;
+  --maze-ok-fill: #000000;
+}
+
+.room {
+  fill: var(--maze-room);
+  stroke: var(--maze-edge);
+  stroke-width: 2;
+}
+
+.roomTrap {
+  fill: var(--maze-trap-fill);
+  stroke: var(--maze-trap);
+  stroke-width: 3;
+}
+
+.roomLoop {
+  fill: var(--maze-loop-fill);
+  stroke: var(--maze-loop);
+  stroke-width: 3;
+}
+
+.roomBlocked {
+  fill: var(--maze-room);
+  stroke: var(--maze-trap);
+  stroke-width: 3;
+  stroke-dasharray: 10 6;
+}
+
+.roomCompleted {
+  fill: var(--maze-ok-fill);
+  stroke: var(--maze-ok);
+  stroke-width: 3;
+}
+
+.roomFog {
+  fill: var(--maze-room);
+  stroke: var(--maze-muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+}
+
+.roomLabel {
+  fill: var(--maze-ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.roomMeta {
+  fill: var(--maze-muted);
+  font-size: 11px;
+}
+
+.corridor {
+  fill: none;
+  stroke: var(--maze-edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ringEnd {
+  fill: var(--maze-muted);
+  font-size: 10px;
+}
+
+.tile {
+  fill: var(--maze-tile);
+  stroke: var(--maze-tile-edge);
+  stroke-width: 1.5;
+}
+
+.tileLeftover {
+  stroke-dasharray: 5 4;
+}
+
+.tileCurrent {
+  stroke: var(--maze-focus);
+  stroke-width: 3;
+}
+
+.tileName {
+  fill: var(--maze-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tileMeta {
+  fill: var(--maze-muted);
+  font-size: 10.5px;
+}
+
+.trail {
+  fill: var(--maze-trail);
+  opacity: 0.5;
+}
+
+.wisp .halo {
+  fill: var(--maze-focus);
+  opacity: 0.22;
+}
+
+.wisp .core {
+  fill: var(--maze-ink);
+}
+
+.wisp .flame {
+  fill: var(--maze-focus);
+}
+
+/* The only motion in the maze. [data-animated="false"] (reducedMotion) leaves a static glow. */
+.wisp[data-animated='true'] .halo {
+  animation: wispPulse 2.6s ease-in-out infinite;
+}
+
+.wisp[data-animated='true'] .flame {
+  animation: wispFlicker 1.6s ease-in-out infinite;
+}
+
+.connector {
+  fill: none;
+  stroke: var(--maze-accent);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+
+.keyGlyph {
+  fill: var(--maze-room);
+  stroke: var(--maze-accent);
+  stroke-width: 1.5;
+}
+
+.keyText {
+  fill: var(--maze-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.badge {
+  stroke-width: 2;
+}
+
+.badgeTrap {
+  fill: var(--maze-trap-fill);
+  stroke: var(--maze-trap);
+}
+
+.badgeLoop {
+  fill: var(--maze-loop-fill);
+  stroke: var(--maze-loop);
+}
+
+.badgeBlocked {
+  fill: var(--maze-trap-fill);
+  stroke: var(--maze-trap);
+}
+
+.badgeCompleted {
+  fill: var(--maze-ok-fill);
+  stroke: var(--maze-ok);
+}
+
+.badgeFog {
+  fill: var(--maze-room);
+  stroke: var(--maze-muted);
+}
+
+.badgeText {
+  fill: var(--maze-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.iconStroke {
+  fill: none;
+  stroke: var(--maze-trap);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.iconLoop {
+  fill: none;
+  stroke: var(--maze-loop);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.iconDoor {
+  fill: none;
+  stroke: var(--maze-ok);
+  stroke-width: 2;
+}
+
+.iconFog {
+  fill: none;
+  stroke: var(--maze-muted);
+  stroke-width: 2;
+}
+
+.loopWard {
+  fill: none;
+  stroke: var(--maze-loop);
+  stroke-width: 3;
+  stroke-dasharray: 12 8;
+}
+
+.fogPatch {
+  fill: var(--maze-muted);
+  opacity: 0.28;
+}
+
+.lanternPath {
+  fill: none;
+  stroke: var(--maze-ok);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+}
+
+.exitDoor {
+  fill: var(--maze-ok-fill);
+  stroke: var(--maze-ok);
+  stroke-width: 2;
+}
+
+@keyframes wispPulse {
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.34;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes wispFlicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wisp[data-animated='true'] .halo,
+  .wisp[data-animated='true'] .flame {
+    animation: none;
+  }
+}

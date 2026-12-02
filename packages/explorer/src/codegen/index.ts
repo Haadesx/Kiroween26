@@ -1,0 +1,342 @@
+// Findings → @playwright/test regression tests (G-21, wp5-cli).
+//
+// The generated tests assert the DESIRED behaviour, not the bug: a `trap` finding becomes a
+// test that leaves the dialog and checks focus came back out, so the spec is red on the cursed
+// fixture and green once the page is fixed (AT5). Generation is pure — same trace in, same
+// bytes out: no timestamps, no Map iteration order, no clock.
+import type { Finding, Key, Predicate, TaskSpec, Trace } from '@tabquest/core';
+
+/** Must match the CLI and the tasks' repo-relative startUrl rule. */
+const DEFAULT_BASE_URL = 'http://localhost:4173/';
+
+/** Helpers are emitted only when a test needs them, in this fixed order. */
+const HELPER_ORDER = [
+  'replayKeys',
+  'byRole',
+  'focusInsideDialog',
+  'expectDialogLeft',
+  'tabToControl',
+  'isFocused',
+] as const;
+
+type HelperName = (typeof HELPER_ORDER)[number];
+
+const HELPERS: Record<HelperName, string> = {
+  replayKeys: `/** Replay traced keys. Playwright names the space bar ' '. */
+async function replayKeys(page: Page, keys: string[]): Promise<void> {
+  for (const key of keys) {
+    await page.keyboard.press(key === 'Space' ? ' ' : key);
+  }
+}`,
+  byRole: `/** Role + accessible name lookup, using the role names the trace records. */
+function byRole(page: Page, role: string, name: string): Locator {
+  return page.getByRole(role as Parameters<Page['getByRole']>[0], { name, exact: true });
+}`,
+  focusInsideDialog: `/** True while focus sits inside a dialog that is still on screen. */
+function focusInsideDialog(page: Page): Promise<boolean> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('dialog, [role="dialog"], [aria-modal="true"]'))
+      .filter((dialog) => dialog.getClientRects().length > 0)
+      .some((dialog) => dialog.contains(document.activeElement)),
+  );
+}`,
+  expectDialogLeft: `/** The desired outcome for a trap: the dialog is gone and focus is out of it. */
+async function expectDialogLeft(page: Page, name?: string): Promise<void> {
+  await expect(page.getByRole('dialog', name === undefined ? {} : { name })).toBeHidden();
+  await expect.poll(() => focusInsideDialog(page)).toBe(false);
+}`,
+  tabToControl: `/** Tab until the named control has focus — no mouse, no fixed sleeps. */
+async function tabToControl(page: Page, role: string, name: string, maxPresses: number): Promise<void> {
+  const control = byRole(page, role, name);
+  for (let press = 0; press < maxPresses; press += 1) {
+    if ((await control.count()) > 0 && (await control.evaluate((el) => el === document.activeElement))) {
+      return;
+    }
+    await page.keyboard.press('Tab');
+  }
+  throw new Error(\`Focus never reached the \${role} "\${name}" after \${maxPresses} Tab presses.\`);
+}`,
+  isFocused: `/** Immediate focus check, for composing \`any\` goals. */
+async function isFocused(page: Page, role: string, name: string): Promise<boolean> {
+  const control = byRole(page, role, name);
+  return (await control.count()) > 0 && control.evaluate((el) => el === document.activeElement);
+}`,
+};
+
+/** Tab presses the close-control test may spend looking for the control. */
+const CLOSE_CONTROL_TAB_LIMIT = 12;
+
+const js = (value: unknown): string => JSON.stringify(value);
+
+/** Single-quoted string literal when that is unambiguous (keeps the generated file readable). */
+const quote = (value: string): string => (/^[^'\\\n\r]*$/.test(value) ? `'${value}'` : js(value));
+
+/** `['Tab', 'Enter']` */
+const keysLiteral = (keys: readonly Key[]): string => `[${keys.map(quote).join(', ')}]`;
+
+/** `<task-id>.spec.ts`, with path separators flattened so a trace can never escape the out dir. */
+export function specFileName(taskId: string): string {
+  return `${taskId.replace(/[^\w.-]+/g, '-')}.spec.ts`;
+}
+
+/** A finding is a keyboard-trap report worth a regression test. */
+function isTrap(finding: Finding): boolean {
+  return finding.kind === 'trap';
+}
+
+/**
+ * A control inside the trapped container that closes it. The cursed fixture's close "×" is a
+ * `<div>`, so it never shows up here and no close-control test is generated for that page.
+ */
+function findCloseControl(finding: Finding, trace: Trace): { role: string; name: string } | null {
+  if (finding.container === null) return null;
+  for (const nodeId of finding.nodes) {
+    const node = trace.nodes[nodeId];
+    if (node === undefined) continue;
+    const { focus } = node;
+    if (focus.inDialog !== finding.container || focus.isBody) continue;
+    if ((focus.role === 'button' || focus.role === 'link') && /^(close|dismiss|cancel)\b/i.test(focus.name)) {
+      return { role: focus.role, name: focus.name };
+    }
+  }
+  return null;
+}
+
+/**
+ * The page-level control that opened the trapped dialog, as a selector the trace recorded.
+ * Deterministic: of the Enter/Space edges pointing into the container, the lowest NodeId wins.
+ */
+function openerSelector(finding: Finding, trace: Trace): string | null {
+  const inside = new Set(finding.nodes);
+  const candidates: { from: string; selector: string }[] = [];
+  for (const edge of trace.edges) {
+    if (edge.key !== 'Enter' && edge.key !== 'Space') continue;
+    if (!inside.has(edge.to)) continue;
+    const opener = trace.nodes[edge.from];
+    if (opener === undefined || opener.focus.isBody || opener.focus.inDialog !== null) continue;
+    candidates.push({ from: edge.from, selector: opener.focus.selector });
+  }
+  candidates.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  return candidates[0]?.selector ?? null;
+}
+
+/** The shortest completed replay, or null when the goal was never reached. */
+function completedReplay(trace: Trace): Key[] | null {
+  let best: Key[] | null = null;
+  for (const finding of trace.findings) {
+    if (finding.kind !== 'completed') continue;
+    if (best === null || finding.replay.length < best.length) best = [...finding.replay];
+  }
+  return best;
+}
+
+/** Human-readable form of a predicate, for test names. */
+function predicateLabel(predicate: Predicate): string {
+  switch (predicate.type) {
+    case 'textVisible':
+      return `text ${quote(predicate.text)} is visible`;
+    case 'urlMatches':
+      return `URL matches /${predicate.pattern}/`;
+    case 'focused':
+      return `${predicate.role} ${quote(predicate.name)} is focused`;
+    case 'all':
+      return predicate.of.map(predicateLabel).join(' and ');
+    case 'any':
+      return predicate.of.map(predicateLabel).join(' or ');
+  }
+}
+
+/**
+ * Boolean expression that is true when the predicate holds right now. Native matchers carry the
+ * nice failure messages, so this is only used to compose `any` (where there is no single matcher).
+ */
+function immediateExpression(predicate: Predicate, helpers: Set<HelperName>): string {
+  switch (predicate.type) {
+    case 'textVisible':
+      return `await page.getByText(${quote(predicate.text)}).isVisible()`;
+    case 'urlMatches':
+      return `new RegExp(${quote(predicate.pattern)}).test(page.url())`;
+    case 'focused':
+      helpers.add('byRole');
+      helpers.add('isFocused');
+      return `await isFocused(page, ${quote(predicate.role)}, ${quote(predicate.name)})`;
+    case 'all':
+      return predicate.of.length === 0
+        ? 'true'
+        : `(${predicate.of.map((p) => immediateExpression(p, helpers)).join(') && (')})`;
+    case 'any':
+      return predicate.of.length === 0
+        ? 'false'
+        : `(${predicate.of.map((p) => immediateExpression(p, helpers)).join(') || (')})`;
+  }
+}
+
+/** Assertion lines for the goal predicate: native matchers, composed for `all`/`any`. */
+function assertionLines(predicate: Predicate, helpers: Set<HelperName>, indent: string): string[] {
+  switch (predicate.type) {
+    case 'textVisible':
+      return [`${indent}await expect(page.getByText(${quote(predicate.text)})).toBeVisible();`];
+    case 'urlMatches':
+      return [`${indent}await expect(page).toHaveURL(new RegExp(${quote(predicate.pattern)}));`];
+    case 'focused':
+      helpers.add('byRole');
+      return [`${indent}await expect(byRole(page, ${quote(predicate.role)}, ${quote(predicate.name)})).toBeFocused();`];
+    case 'all':
+      return predicate.of.flatMap((child) => assertionLines(child, helpers, indent));
+    case 'any':
+      return [
+        `${indent}await expect`,
+        `${indent}  .poll(async () => {`,
+        `${indent}    return ${immediateExpression(predicate, helpers)};`,
+        `${indent}  })`,
+        `${indent}  .toBe(true);`,
+      ];
+  }
+}
+
+interface GeneratedTest {
+  title: string;
+  body: string[];
+}
+
+/** A block that is only a comment: used when a trace cannot justify a goal test. */
+interface CommentBlock {
+  comment: string[];
+}
+
+type Block = GeneratedTest | CommentBlock;
+
+const isComment = (block: Block): block is CommentBlock => 'comment' in block;
+
+function indentLines(lines: string[], indent: string): string[] {
+  return lines.map((line) => (line.length === 0 ? line : `${indent}${line}`));
+}
+
+function renderBlock(block: Block): string {
+  if (isComment(block)) return block.comment.map((line) => `// ${line}`).join('\n');
+  const call = `test(${js(block.title)}`;
+  return [`${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
+}
+
+/** The trap test: replay the finding's keys, then require a keyboard exit that un-focuses the dialog. */
+function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): GeneratedTest[] {
+  const container = finding.container;
+  const dialog =
+    container === null ? `page.getByRole('dialog')` : `page.getByRole('dialog', { name: ${quote(container)} })`;
+  const leftCall = container === null ? 'expectDialogLeft(page);' : `expectDialogLeft(page, ${quote(container)});`;
+  helpers.add('replayKeys');
+  helpers.add('focusInsideDialog');
+  helpers.add('expectDialogLeft');
+
+  const open = [
+    `await page.goto(TASK_URL);`,
+    `await replayKeys(page, ${keysLiteral(finding.replay)});`,
+    `await expect(${dialog}).toBeVisible();`,
+  ];
+  // The docs promise the close control restores focus to the opener; assert that too, because
+  // "focus left the dialog" is also true when focus is lost to <body>.
+  const opener = openerSelector(finding, trace);
+  const restoreFocus = opener === null ? [] : [`await expect(page.locator(${quote(opener)})).toBeFocused();`];
+
+  const tests: GeneratedTest[] = [
+    {
+      title: `trap: dialog ${container === null ? '(unnamed)' : quote(container)} can be left with Escape`,
+      body: [...open, `await page.keyboard.press('Escape');`, `await ${leftCall}`, ...restoreFocus],
+    },
+  ];
+
+  const closeControl = findCloseControl(finding, trace);
+  if (closeControl !== null) {
+    helpers.add('tabToControl');
+    tests.push({
+      title: `trap: dialog ${quote(container ?? '')} can be left with its close control`,
+      body: [
+        ...open,
+        `await tabToControl(page, ${quote(closeControl.role)}, ${quote(closeControl.name)}, ${CLOSE_CONTROL_TAB_LIMIT});`,
+        `await page.keyboard.press('Enter');`,
+        `await ${leftCall}`,
+        ...restoreFocus,
+      ],
+    });
+  }
+  return tests;
+}
+
+/**
+ * The goal test: replay the recorded keyboard path and assert the goal predicate.
+ *
+ * Only a `completed` finding justifies one. Without it there is no path to replay, so a goal test
+ * would either fail on every page (noise) or be marked `test.fail` (a false green on the broken page),
+ * so nothing is emitted except a comment pointing at the fixed trace. The trap test already carries
+ * the fail-on-cursed / pass-on-fixed polarity (decision: claude-orch, 2026-12-02).
+ */
+function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>): GeneratedTest | CommentBlock {
+  if (replay === null) {
+    return {
+      comment: [
+        `goal: ${predicateLabel(task.goal)} — not exported`,
+        'no keyboard path to the goal was recorded; regenerate from the fixed trace',
+        'a `completed` finding turns this into a goal test.',
+      ],
+    };
+  }
+  helpers.add('replayKeys');
+  const lines = [
+    `await page.goto(TASK_URL);`,
+    ...(replay.length > 0 ? [`await replayKeys(page, ${keysLiteral(replay)});`] : []),
+    ...assertionLines(task.goal, helpers, ''),
+  ];
+  return { title: `goal: ${predicateLabel(task.goal)}`, body: lines };
+}
+
+/** Two traps in the same dialog would otherwise produce identical titles. */
+function uniqueTitles(blocks: Block[]): Block[] {
+  const seen = new Map<string, number>();
+  return blocks.map((block) => {
+    if (isComment(block)) return block;
+    const count = seen.get(block.title) ?? 0;
+    seen.set(block.title, count + 1);
+    return count === 0 ? block : { ...block, title: `${block.title} (${count + 1})` };
+  });
+}
+
+/** Generate the full `@playwright/test` file for one trace. Pure and byte-stable. */
+export function generateSpec(trace: Trace): string {
+  const helpers = new Set<HelperName>();
+  const blocks: Block[] = [];
+
+  for (const finding of trace.findings.filter(isTrap)) {
+    blocks.push(...trapTests(finding, trace, helpers));
+  }
+
+  const replay = completedReplay(trace);
+  blocks.push(goalTest(trace.task, replay, helpers));
+
+  const orderedBlocks = uniqueTitles(blocks);
+  const helperBlock = HELPER_ORDER.filter((name) => helpers.has(name)).map((name) => HELPERS[name]);
+  const typeImports: string[] = [];
+  if (helpers.size > 0) typeImports.push('Page');
+  if (helpers.has('byRole')) typeImports.push('Locator');
+
+  const header = [
+    `// Generated by \`tabquest codegen\` from the ${quote(trace.task.id)} trace — do not edit by hand.`,
+    '// Every test asserts the DESIRED behaviour: red on a page with the reported problem,',
+    '// green once the page is fixed. TABQUEST_BASE_URL points the default URL at another base',
+    '// path; TABQUEST_TASK_URL overrides it outright, e.g. ".../cursed-checkout/?fixed=1".',
+    '/// <reference lib="dom" />',
+    `import { expect, test } from '@playwright/test';`,
+    ...(typeImports.length > 0 ? [`import type { ${typeImports.join(', ')} } from '@playwright/test';`] : []),
+  ];
+
+  const taskUrl = [
+    `const TASK_URL =`,
+    `  process.env.TABQUEST_TASK_URL ??`,
+    `  new URL(`,
+    `    ${quote(trace.task.startUrl.replace(/^\//, ''))},`,
+    `    (process.env.TABQUEST_BASE_URL ?? ${quote(DEFAULT_BASE_URL)}).replace(/\\/?$/, '/'),`,
+    `  ).toString();`,
+  ];
+
+  const output = [header.join('\n'), taskUrl.join('\n'), ...helperBlock, ...orderedBlocks.map(renderBlock)];
+  return `${output.join('\n\n')}\n`;
+}

@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import type { Trace } from '@tabquest/core';
+import { stepAnnouncement } from './stepText';
+
+/**
+ * A trace whose finding spans two non-adjacent steps (2 and 4) so "entering" and "continuing"
+ * can be told apart: step 3 leaves the span, step 4 re-enters it.
+ */
+const trace = {
+  schema: 'tabquest.trace/v1',
+  task: {
+    id: 'cursed-checkout',
+    title: 'Cursed Checkout',
+    startUrl: '/cursed-checkout/',
+    goal: { type: 'textVisible', text: 'Order placed' },
+    keys: ['Tab'],
+    bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+  },
+  recordedAt: '2026-12-02T00:00:00.000Z',
+  engine: 'playwright',
+  browser: 'hand-written',
+  nodes: Object.fromEntries(
+    [0, 1, 2, 3].map((n) => [
+      `abc#${n}`,
+      {
+        macro: 'abc',
+        focus: {
+          selector: `#n${n}`,
+          role: 'button',
+          name: `Button ${n}`,
+          tag: 'button',
+          inDialog: null,
+          rect: null,
+          visibleFocus: true,
+          isBody: false,
+        },
+      },
+    ]),
+  ),
+  macros: { abc: { url: '/cursed-checkout/', openDialogs: [], expanded: [], focusableHash: 'deadbeef' } },
+  edges: [],
+  steps: [0, 1, 2, 3].map((n) => ({ i: n + 1, key: 'Tab' as const, node: `abc#${n}`, t: n * 120 })),
+  findings: [
+    {
+      kind: 'trap' as const,
+      nodes: ['abc#1', 'abc#3'],
+      container: null,
+      replay: [],
+      explanation: 'span finding',
+    },
+  ],
+  stats: { macroStates: 1, nodes: 4, presses: 4, ms: 480, truncated: false },
+} satisfies Trace;
+
+describe('stepAnnouncement', () => {
+  it('announces the finding on the step that first enters it', () => {
+    expect(stepAnnouncement(trace, 2)).toContain('Finding (Keyboard trap): span finding');
+  });
+
+  it('stays quiet while the replay continues inside the span, and on steps outside it', () => {
+    expect(stepAnnouncement(trace, 3)).not.toContain('Finding (');
+  });
+
+  it('announces again when a later step re-enters the span from outside', () => {
+    expect(stepAnnouncement(trace, 4)).toContain('Finding (Keyboard trap): span finding');
+  });
+
+  it('returns nothing for a cursor past the end of the trace', () => {
+    expect(stepAnnouncement(trace, 9)).toBe('');
+  });
+});

@@ -1,0 +1,8 @@
+{
+  "id": "cursed-checkout-fixed",
+  "title": "Cursed Checkout (fixed): reach 'Order placed'",
+  "startUrl": "/cursed-checkout/?fixed=1",
+  "goal": { "type": "textVisible", "text": "Order placed" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}

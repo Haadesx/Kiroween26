@@ -1,0 +1,13 @@
+{
+  "name": "@tabquest/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "tabquest": "./dist/bin.js" },
+  "scripts": { "build": "tsc -p tsconfig.build.json", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" },
+  "dependencies": {
+    "@tabquest/core": "workspace:*",
+    "@tabquest/explorer": "workspace:*",
+    "playwright": "^1.65.2"
+  }
+}

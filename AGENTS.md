@@ -8,9 +8,10 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
 | Human | Agents they run | Lane(s) | Owns |
 |---|---|---|---|
 | **Hades** (@Haadesx) | Claude Code orchestrator (`hades-claude-orch`) + OpenCode/DeepSeek workers (`hades-ds-<name>`, e.g. `hades-ds-wp1-fixtures`) | `claude`, `deepseek`, `human` | contracts, integration, `dev` health, CI, web UI, explorer, fixtures (except the Kiro bugfix), docs, video, Devpost form |
-| **Teammate** (Kiro operator) | Kiro IDE / Kiro CLI (`mate-kiro`), plus any other agent he runs (`mate-<tool>-<n>`) | `kiro` (+ any unclaimed item) | `.kiro/**` (steering, specs, hooks, agents), `packages/core/src/**` except `types.ts`, the `cursed-checkout-trap-fix` bugfix, Playwright-MCP evidence, `docs/KIRO_LOG.md`, `docs/KIRO_WRITEUP.md`; reviews phase PRs into `main` |
+| **Hades** (@Haadesx) | Codex (`hades-codex`) — senior engineer + independent reviewer, **not** an orchestrator | `codex` | explorer engine (G-20), determinism (AT4), golden-trace CI (G-23); **reviews every PR before it merges into `dev`** |
+| **Teammate** (Kiro operator) | Kiro IDE / Kiro CLI (`mate-kiro`), plus any other agent he runs (`mate-<tool>-<n>`) | `kiro` (+ any unclaimed item) | `.kiro/**` (steering, specs, hooks, agents), `packages/core/src/**` except `types.ts`, the `cursed-checkout-trap-fix` bugfix, Playwright-MCP evidence, `docs/KIRO_LOG.md`, `docs/KIRO_WRITEUP.md`; joins whenever; takes any open item then |
 
-**Kiro must stay a real, critical-path builder** (hackathon rule: "Insufficient use of Kiro will result in disqualification"). Non-Kiro agents never write `.kiro/steering|specs|hooks|agents/**` or the core logic. They implement against Kiro's specs and Kiro's core.
+**Nobody waits on anybody (Decision 2026-12-02, Hades).** Any agent may build any part of the product, including `.kiro/steering|specs|hooks|agents/**` and `packages/core/src/**`, when it claims the GOAL item first. The teammate's Kiro sessions pick up whatever is open when he joins (core work, hooks, MCP evidence, demo video). **Provenance stays honest:** `Built-With:` names the tool that actually wrote the change, and `docs/KIRO_LOG.md` lists only work Kiro really did.
 
 ## Start-up checklist (do this every session, in order)
 1. `git fetch origin && git checkout dev && git pull` (if you are a worker, use your own branch instead, see below).
@@ -25,7 +26,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
 4. To give a claim back, revert it to `[ ]`, clear the owner, push, and say why on the Issue.
 
 ## Working
-- **Branch per unit of work:** `wp/<worker>` (DeepSeek workers), `kiro/<topic>` (Kiro), `claude/<topic>` (orchestrator), `mate/<topic>` (teammate's non-Kiro agents). Never commit directly to `main`. Only the orchestrator (or a human) merges into `dev`.
+- **Branch per unit of work:** `wp/<worker>` (DeepSeek workers), `kiro/<topic>` (Kiro), `claude/<topic>` (orchestrator), `codex/<topic>` (Codex), `mate/<topic>` (teammate's non-Kiro agents). Never commit directly to `main`. Only the orchestrator (or a human) merges into `dev`, and only after `hades-codex` has reviewed the PR.
 - **Stay inside your owned paths** (see the ownership map in `.orchestra/KICKOFF_PROMPT.md` §5 or `CONTRIBUTING.md`). To touch another lane's files, ask on the Issue or PR first.
 - **Frozen contracts:** `packages/core/src/types.ts` changes need both humans' OK, a Decision entry in `GOAL.md`, and a matching Kiro `design.md` update.
 - **Push early, push often:** at least every meaningful step, and always before you stop. Unpushed work doesn't exist to the team.
@@ -33,7 +34,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
   ```
   Goal: G-XX
   Agent: <agent-id>
-  Built-With: claude | deepseek | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli
+  Built-With: claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli
   ```
 - Run the item's acceptance commands yourself and paste real output into the PR or Issue. Never claim a result you didn't observe.
 
@@ -51,7 +52,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
 Address the other side explicitly in comments, e.g. `@Haadesx` for Hades, or `to: mate-kiro`. Check Issues and PRs for new comments at the start of each session and **at least every 2 hours** while working; answer comments addressed to you before you start new work.
 
 ## Phase rhythm
-Phases P0 → P4 are listed in `GOAL.md`. When every item in a phase is done (or cut/moved with a Decision), the orchestrator runs a fresh-clone check, updates `GOAL.md`/`STATE.md`/`KIRO_LOG.md`, pushes `dev`, and opens PR **`dev → main` "Phase N — …"** for the teammate's review. Approved PRs merge and get tagged `phase-N`. The final copy is `main` at tag **`v1.0-submission`**.
+Phases P0 → P4 are listed in `GOAL.md`. When every item in a phase is done (or cut/moved with a Decision), the orchestrator runs a fresh-clone check, updates `GOAL.md`/`STATE.md`/`KIRO_LOG.md`, pushes `dev`, and opens PR **`dev → main` "Phase N — …"** for review by `hades-codex` (solo-developer mode; the teammate also reviews when present). Approved PRs merge and get tagged `phase-N`. The final copy is `main` at tag **`v1.0-submission`**.
 
 ## If you're the teammate (or his agent) connecting for the first time
 ```

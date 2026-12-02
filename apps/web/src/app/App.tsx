@@ -1,0 +1,155 @@
+import { useMemo, useState } from 'react';
+import { Findings } from './Findings';
+import { HowItWorks } from './HowItWorks';
+import { MazeSlot } from './MazeSlot';
+import { ReplayControls } from '../controls/ReplayControls';
+import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
+import { useHighContrast } from '../controls/useHighContrast';
+import { useReplay } from '../controls/useReplay';
+import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '../trace/loadTraces';
+import { StepList } from '../trace/StepList';
+import { stepAnnouncement } from '../trace/stepText';
+import { usePrefersReducedMotion } from '../trace/usePrefersReducedMotion';
+
+const REPO_URL = 'https://github.com/Haadesx/Kiroween26';
+const FIXTURES_URL = `${import.meta.env.BASE_URL}fixtures/`;
+
+/**
+ * Single page shell. State lives here and nowhere else: the selected task, the replay clock,
+ * the theme, and the reduced-motion preference. Everything below it is presentational.
+ */
+export function App() {
+  const [taskId, setTaskId] = useState<TaskId>('cursed-checkout');
+  const trace = useMemo(() => getTrace(taskId), [taskId]);
+  const replay = useReplay(trace);
+  const reducedMotion = usePrefersReducedMotion();
+  const [highContrast, toggleHighContrast] = useHighContrast();
+
+  useGlobalReplayKeys({ toggle: replay.toggle, next: replay.next, prev: replay.prev });
+
+  const task = getTask(taskId);
+  const fixedTask = getFixedTask(taskId);
+  const announcement = trace ? stepAnnouncement(trace, replay.cursor) : '';
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to main content
+      </a>
+
+      <header className="site-header">
+        <h1 className="logo">TabQuest</h1>
+        <p className="tagline">Find where keyboard users get lost — before they do</p>
+        <p className="banner">Bounded keyboard audit — not a WCAG certification</p>
+        {/* A reading preference, not a replay control: it stays reachable whatever task is
+            selected, including tasks whose trace is not bundled yet. */}
+        <p className="prefs">
+          <button type="button" aria-pressed={highContrast} onClick={toggleHighContrast}>
+            High contrast
+          </button>
+        </p>
+      </header>
+
+      <main id="main" tabIndex={-1}>
+        {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
+            with the select's own label for getByLabel-style queries. */}
+        <section className="task-picker">
+          <h2>Task</h2>
+          <h3 data-testid="task-title">{task.label}</h3>
+          <label htmlFor="task-select">Task</label>
+          <select
+            id="task-select"
+            value={taskId}
+            onChange={(event) => {
+              // A native select hands back a string; the trace lookup needs the narrowed id.
+              const value = event.target.value;
+              if (isTaskId(value)) setTaskId(value);
+            }}
+          >
+            {TASKS.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p className="hint">{task.blurb}</p>
+          {taskId.endsWith('-fixed') ? (
+            <p className="fix-panel" data-testid="fix-panel">
+              Showing the fixed trace: the same task after the Kiro fix, replayed from a fresh recording.
+            </p>
+          ) : null}
+        </section>
+
+        <section className="replay" aria-labelledby="replay-heading">
+          <h2 id="replay-heading">Replay</h2>
+          <ReplayControls
+            trace={trace}
+            replay={replay}
+            fixedTask={fixedTask}
+            onShowFix={() => fixedTask && setTaskId(fixedTask.id)}
+            fixtureHref={`${FIXTURES_URL}${task.fixturePath}`}
+            fixtureLabel={task.label}
+          />
+          <p className="visually-hidden" role="status" aria-live="polite" data-testid="live-region">
+            {announcement}
+          </p>
+        </section>
+
+        <div className="panes">
+          <section className="maze-pane" aria-labelledby="maze-heading">
+            <h2 id="maze-heading">Maze</h2>
+            {trace ? (
+              <MazeSlot trace={trace} step={replay.cursor} reducedMotion={reducedMotion} />
+            ) : (
+              <p className="hint">No maze map yet for this task.</p>
+            )}
+          </section>
+
+          <section className="trace-pane" aria-labelledby="trace-heading">
+            <h2 id="trace-heading">Trace</h2>
+            {trace ? (
+              <>
+                <p className="trace-meta">
+                  {trace.steps.length} steps · {Object.keys(trace.nodes).length} focus positions ·{' '}
+                  {trace.findings.length} findings · recorded {trace.recordedAt.slice(0, 10)}
+                </p>
+                <StepList trace={trace} currentStep={replay.cursor} />
+              </>
+            ) : (
+              <p className="hint">Not recorded yet.</p>
+            )}
+          </section>
+        </div>
+
+        <Findings trace={trace} onJumpToStep={replay.goToStep} />
+
+        <section className="export" aria-labelledby="export-heading">
+          <h2 id="export-heading">Export test</h2>
+          <button type="button" disabled>
+            Export test
+          </button>
+          <p className="hint" id="export-note">
+            Disabled for now: the Playwright code generator ships in phase 2, so there is no test file to download
+            yet.
+          </p>
+        </section>
+
+        <HowItWorks />
+      </main>
+
+      <footer>
+        <ul className="footer-links">
+          <li>
+            <a href={REPO_URL}>Source on GitHub</a>
+          </li>
+          <li>
+            <a href={`${REPO_URL}/blob/main/docs/KIRO_WRITEUP.md`}>Kiro write-up</a>
+          </li>
+          <li>
+            <a href={FIXTURES_URL}>Fixtures</a>
+          </li>
+        </ul>
+      </footer>
+    </>
+  );
+}

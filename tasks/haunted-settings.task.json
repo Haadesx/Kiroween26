@@ -1,0 +1,8 @@
+{
+  "id": "haunted-settings",
+  "title": "Haunted Settings: reach 'Settings saved'",
+  "startUrl": "/haunted-settings/",
+  "goal": { "type": "textVisible", "text": "Settings saved" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}
