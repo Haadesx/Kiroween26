@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import type { Key } from '@tabquest/core';
 import { backwardsFocusSteps, isBackwardsStep, ROW_TOLERANCE_PX } from './backwardsFocus';
 import { syntheticTrace, type SyntheticFocus } from './syntheticTrace';
+import { RUNS } from './traceArbitrary';
 
 const box = (x: number, y: number) => ({ x, y, w: 80, h: 30 });
 
@@ -189,8 +190,6 @@ describe('isBackwardsStep', () => {
 });
 
 // --- property tests -------------------------------------------------------------------------
-
-const RUNS = { numRuns: 200 };
 
 const rectArb = fc.record({
   x: fc.integer({ min: 0, max: 600 }),

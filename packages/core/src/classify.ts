@@ -120,7 +120,7 @@ export function classify(
         nodes: component,
         container: dialog,
         replay: shortestReplay(g, start, first) ?? [],
-        explanation: `Focus loops inside dialog '${dialog}', but ${exit.key} on ${label(nodes, exit.from)} gives a route to page-level focus or the goal.`,
+        explanation: `Focus loops inside dialog '${dialog}', but ${exit.key} on ${label(nodes, exit.from)} gives a route to page-level focus or the goal — a focus loop isn't a trap if you can leave.`,
       });
     }
   }

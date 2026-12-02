@@ -617,7 +617,7 @@
         "Shift+Tab",
         "Enter"
       ],
-      "explanation": "Focus loops inside dialog 'Choose your familiar', but Escape on 'Familiar' combobox gives a route to page-level focus or the goal."
+      "explanation": "Focus loops inside dialog 'Choose your familiar', but Escape on 'Familiar' combobox gives a route to page-level focus or the goal — a focus loop isn't a trap if you can leave."
     },
     {
       "kind": "completed",
