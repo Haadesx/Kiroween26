@@ -43,7 +43,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [~] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean
 - [~] G-13 · deepseek · hades-ds-wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
 - [ ] G-14 · kiro · — (open: any agent; queued for hades-*) · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
-- [ ] G-15 · kiro · — (open: any agent; queued for hades-*) · kiro/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
+- [ ] G-15 · kiro · queued: hades-ds-core (next free slot) · wp/core · kiro/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green
 - [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
