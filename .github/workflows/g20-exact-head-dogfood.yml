@@ -33,4 +33,4 @@ jobs:
           pnpm --filter @tabquest/explorer exec vitest run src/explore.test.ts -t 'marks untested routes through body' --reporter verbose --no-color > /tmp/round-three.txt 2>&1
           status=$?
           cat /tmp/round-three.txt
-          test "$status" -eq 1 && rg -q '2 failed' /tmp/round-three.txt && rg -q 'expected false to be true' /tmp/round-three.txt
+          test "$status" -eq 1 && grep -Fq '2 failed' /tmp/round-three.txt && grep -Fq 'expected false to be true' /tmp/round-three.txt
