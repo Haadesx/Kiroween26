@@ -26,13 +26,13 @@ Agent IDs: `hades-claude-orch`, `hades-ds-<name>`, `mate-kiro`, `mate-<tool>-<n>
 ---
 
 ## P0 · Bootstrap (target Wed 01:30 ET) — tag `phase-0`
-- [ ] G-01 · claude · — · main · Tooling verified (Herdr, Intercom `tabquest` scope, OpenCode Go DeepSeek model) — smoke worker round-trip OK → `.orchestra/SKILL_NOTES.md`
-- [ ] G-02 · claude · — · main · Repo wired to `github.com/Haadesx/Kiroween26`, `main` + `dev` branches, MIT LICENSE, labels/milestones P0–P4 → first push
-- [ ] G-03 · claude · — · dev · pnpm monorepo scaffold builds — `pnpm i && pnpm -r build`
-- [ ] G-04 · claude · — · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts`
-- [ ] G-05 · claude · — · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP)
-- [ ] G-06 · claude · — · dev · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
-- [ ] G-07 · claude · — · dev · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol)
+- [~] G-01 · claude · hades-claude-orch · main · Tooling verified (Herdr, Intercom `tabquest` scope, OpenCode Go DeepSeek model) — smoke worker round-trip OK → `.orchestra/SKILL_NOTES.md`
+- [~] G-02 · claude · hades-claude-orch · main · Repo wired to `github.com/Haadesx/Kiroween26`, `main` + `dev` branches, MIT LICENSE, labels/milestones P0–P4 → first push
+- [~] G-03 · claude · hades-claude-orch · dev · pnpm monorepo scaffold builds — `pnpm i && pnpm -r build`
+- [~] G-04 · claude · hades-claude-orch · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts`
+- [~] G-05 · claude · hades-claude-orch · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP)
+- [~] G-06 · claude · hades-claude-orch · dev · CI skeleton: build, typecheck, `.kiro` not ignored, schema validation
+- [~] G-07 · claude · hades-claude-orch · dev · `docs/KIRO_BRIEF.md` (product brief the teammate feeds to Kiro) + `docs/KIRO_LOG.md` + `CONTRIBUTING.md` (git protocol)
 - [ ] G-08 · kiro · teammate · kiro/steering · Steering files generated + edited in Kiro (product, tech, structure, a11y-ui, explorer-determinism)
 - [ ] G-09 · kiro · teammate · kiro/specs · Specs `focus-graph-core`, `keyboard-explorer`, `haunted-ui` (EARS + correctness properties) → task IDs mapped into this file
 
