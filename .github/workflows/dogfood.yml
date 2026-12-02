@@ -1,0 +1,53 @@
+name: Dogfood
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+
+concurrency:
+  group: dogfood-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dogfood:
+    name: TabQuest audits its own UI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          # Version comes from package.json "packageManager" (single source of truth).
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      - name: Dogfood the web UI
+        run: node scripts/dogfood.mjs
+
+      - name: Upload dogfood trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dogfood-trace
+          path: traces/dogfood/
+          if-no-files-found: warn
+          retention-days: 14
