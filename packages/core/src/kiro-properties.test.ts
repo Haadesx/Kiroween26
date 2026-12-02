@@ -14,7 +14,7 @@ import {
   type RandomGraph,
 } from './test-arbitraries.js';
 
-// Kiro-authored property suite (spec focus-graph-core, Requirement 14, Properties 11-16). The
+// Kiro-authored property suite (spec focus-graph-core, Requirement 16, Properties 11-16). The
 // oracles below (walkers, reachability, BFS) are written here and deliberately do not call
 // scc.ts, replayPlan.ts or classify.ts, so agreement with the implementation is real evidence.
 

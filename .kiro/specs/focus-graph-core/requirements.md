@@ -263,7 +263,7 @@ stub scenarios are not the only cases we trust.
    as the real-world regression set; only their import moves from `stub.ts` to the real core object,
    never their assertions.
 
-### Requirement 14 - Independent property suite (AT8)
+### Requirement 16 - Independent property suite (AT8)
 
 **User Story:** As a judge reading the Kiro evidence, I want a property suite written separately from
 the implementation and its first tests, so that agreement between them is not a single author checking
