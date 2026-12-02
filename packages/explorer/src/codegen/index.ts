@@ -116,14 +116,18 @@ interface Entry {
  * trap that is only reached by pressing more keys inside the dialog is still reproduced. That is the
  * whole point of asserting the opener: the split is an observation, not a shortcut.
  *
- * Returns null when no walk crosses from the page into the container (the replay and the edges
- * disagree), and then the test replays the whole sequence and does not claim focus restoration.
+ * Returns null when no walk follows the whole replay and lands inside the trapped ring (the replay and
+ * the edges disagree), and then the test replays the whole sequence and does not claim focus restoration.
  */
 function replayEntry(finding: Finding & { container: string }, trace: Trace): Entry | null {
   const container = finding.container;
   const nodeIds = Object.keys(trace.nodes);
+  const trapped = new Set(finding.nodes);
   const inContainer = (id: string): boolean => trace.nodes[id]?.focus.inDialog === container;
-  const onPage = (id: string): boolean => trace.nodes[id]?.focus.inDialog === null;
+  // "Outside" means a different dialog context, so a nested dialog's opener can itself be a control
+  // inside another dialog. Requiring a page-level focus would make an inside control look like the
+  // opener of a nested dialog.
+  const outside = (id: string): boolean => trace.nodes[id]?.focus.inDialog !== container;
   // A replay always begins on a fresh page, so it always starts on <body>. Any other start would
   // produce a prefix that does not replay from where the generated test actually begins.
   // The initial macro is the one the recorded steps begin in: several body vertices can exist (one per
@@ -136,17 +140,25 @@ function replayEntry(finding: Finding & { container: string }, trace: Trace): En
   });
   for (const start of bodyStarts) {
     let current = start;
+    let entry: Entry | null = null;
+    let walkable = true;
     for (let index = 0; index < finding.replay.length; index += 1) {
       const key = finding.replay[index]!;
       const edge = trace.edges.find((candidate) => candidate.from === current && candidate.key === key);
-      if (edge === undefined) break;
+      if (edge === undefined) {
+        // A partial walk vouches for nothing: a prefix it produced would not replay from a fresh page.
+        walkable = false;
+        break;
+      }
       const focus = trace.nodes[current]?.focus;
-      // The opener is a real page-level control that moves focus into the dialog.
-      if (focus !== undefined && !focus.isBody && onPage(current) && inContainer(edge.to)) {
-        return { opener: focus.selector, before: finding.replay.slice(0, index), after: finding.replay.slice(index) };
+      // The opener is the control whose activation moves focus into this dialog from another context.
+      if (entry === null && focus !== undefined && !focus.isBody && outside(current) && inContainer(edge.to)) {
+        entry = { opener: focus.selector, before: finding.replay.slice(0, index), after: finding.replay.slice(index) };
       }
       current = edge.to;
     }
+    // Only trust the derivation when the whole replay, tail included, ends inside the trapped ring.
+    if (walkable && entry !== null && trapped.has(current)) return entry;
   }
   return null;
 }
@@ -373,7 +385,9 @@ export function generateSpec(trace: Trace): string {
 
   // A trace with only blocked/focus-lost findings has nothing to assert. Say so in the file:
   // an empty spec makes Playwright exit 1 with "No tests found", which reads like a generator bug.
+  let placeholder = false;
   if (!blocks.some((block) => !isComment(block))) {
+    placeholder = true;
     blocks.push({
       title: 'no testable finding in this trace',
       body: ['// The trace reported no trap and no completed goal, so there is nothing to assert yet.'],
@@ -392,6 +406,12 @@ export function generateSpec(trace: Trace): string {
     '// Every test asserts the DESIRED behaviour: red on a page with the reported problem,',
     '// green once the page is fixed. TABQUEST_BASE_URL points the default URL at another base',
     '// path; TABQUEST_TASK_URL overrides it outright, e.g. ".../cursed-checkout/?fixed=1".',
+    ...(placeholder
+      ? [
+          '// NOTE: this trace had nothing testable, so the only test below is SKIPPED. It proves',
+          '// nothing about the page until a trap or a completed goal is recorded.',
+        ]
+      : []),
     '/// <reference lib="dom" />',
     `import { expect, test } from '@playwright/test';`,
     ...(typeImports.length > 0 ? [`import type { ${typeImports.join(', ')} } from '@playwright/test';`] : []),

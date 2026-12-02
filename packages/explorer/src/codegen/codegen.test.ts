@@ -161,6 +161,53 @@ describe('generateSpec', () => {
     expect(spec).toContain(`await expect(page.locator('#checkout')).toBeFocused();`);
   });
 
+  it("takes a nested dialog's opener from the dialog that contains it, not from the page", async () => {
+    const trace = await variant((it) => {
+      // A second dialog opens from inside "Join the Coven", and the trap lives in that inner dialog.
+      it.macros['1nner01'] = {
+        url: '/cursed-checkout/',
+        openDialogs: ['Join the Coven', 'Inner dialog'],
+        expanded: [],
+        focusableHash: 'c0ffee01',
+      };
+      it.nodes['1nner01#0'] = {
+        macro: '1nner01',
+        focus: {
+          selector: '#inner-ok',
+          role: 'button',
+          name: 'Continue',
+          tag: 'button',
+          inDialog: 'Inner dialog',
+          rect: { x: 400, y: 300, w: 100, h: 40 },
+          visibleFocus: true,
+          isBody: false,
+        },
+      };
+      // #coven-join (the Join button, inside "Join the Coven") opens the inner dialog. The sample's
+      // self-loop on that key is replaced, because a real trace has one observation per (node, key).
+      it.edges = it.edges.filter((edge) => !(edge.from === '5544bfb9#1' && edge.key === 'Enter'));
+      it.edges.push({ from: '5544bfb9#1', key: 'Enter', to: '1nner01#0' });
+      it.findings = [
+        {
+          kind: 'trap',
+          nodes: ['1nner01#0'],
+          container: 'Inner dialog',
+          // body -> Tab -> Shift+Tab (#checkout) -> Enter (Join dialog) -> Tab (Join) -> Enter (inner)
+          replay: ['Tab', 'Shift+Tab', 'Enter', 'Tab', 'Enter'],
+          explanation: "Keyboard trap in dialog 'Inner dialog': no key leaves.",
+        },
+      ];
+    });
+    const spec = generateSpec(trace);
+    // The opener is the Join button inside the outer dialog, not #checkout and not #inner-ok.
+    expect(spec).toContain(`await expect(page.locator('#coven-join')).toBeFocused();`);
+    expect(spec).not.toContain(`page.locator('#checkout')`);
+    expect(spec).not.toContain(`page.locator('#inner-ok')`);
+    // The whole replay is still replayed, split at the transition into the inner dialog.
+    expect(spec).toContain(`await replayKeys(page, ['Tab', 'Shift+Tab', 'Enter', 'Tab']);`);
+    expect(spec).toContain(`await replayKeys(page, ['Enter']);`);
+  });
+
   it('picks the opener the finding replay actually used, not the lowest-id inbound edge', async () => {
     const trace = await variant((it) => {
       // A second control also opens the same dialog, and its NodeId sorts before #checkout's.
