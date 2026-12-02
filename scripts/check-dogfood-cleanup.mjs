@@ -118,8 +118,8 @@ async function eisdirCase() {
   return true;
 }
 
-let signalOk = false;
-let eisdirOk = false;
+let signalOk;
+let eisdirOk;
 try {
   signalOk = await signalCase();
   eisdirOk = await eisdirCase();
