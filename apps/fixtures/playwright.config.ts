@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+// Dedicated e2e port: 4173 is the manual/explorer preview port and other agents may hold it.
+const PORT = 4273;
 const BASE_URL = `http://localhost:${PORT}`;
 
 // The suite pins one port because the fixture app is built with a relative base (`./`), so the
@@ -23,7 +24,7 @@ export default defineConfig({
   webServer: {
     // `--filter` keeps this correct whether playwright is launched from the repo root or from
     // `apps/fixtures`, and every script still runs with the package as its working directory.
-    command: 'pnpm --filter @tabquest/fixtures build && pnpm --filter @tabquest/fixtures preview',
+    command: `pnpm --filter @tabquest/fixtures build && pnpm --filter @tabquest/fixtures exec vite preview --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

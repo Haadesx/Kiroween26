@@ -108,8 +108,12 @@ test('cursed: Place order is visible but unreachable by keyboard', async ({ page
 });
 
 test('cursed: two fresh contexts produce the same focus sequence', async ({ browser }) => {
+  // Contexts created by hand bypass Playwright's managed `context` fixture, so pass the base URL
+  // through explicitly instead of relying on `use.baseURL` being inherited.
+  const { baseURL } = test.info().project.use;
+
   const runOnce = async () => {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ baseURL });
     const page = await context.newPage();
     try {
       await page.goto(CURSED);

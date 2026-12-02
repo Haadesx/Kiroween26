@@ -115,8 +115,10 @@ jump link, so that I can go straight to the evidence.
 
 1. WHEN findings exist, THEN each SHALL render as an `<h3>` heading naming the kind and container,
    followed by the trace's `explanation` as body text.
-2. WHEN a finding has a `replay`, THEN the system SHALL offer a "Jump to step" link that moves the
-   cursor to a step visiting that finding and pauses playback.
+2. WHEN a finding is rendered, THEN the system SHALL offer a "Jump to step" link that moves the
+   cursor to the first step visiting one of its nodes and pauses playback; WHEN no step visits any of
+   its nodes (start-state findings such as `blocked`, which points at the initial focus position),
+   THEN the link SHALL target step 1, so it never resolves to a missing anchor.
 3. WHEN a finding's paragraph renders, THEN it SHALL be reachable by a link or heading navigation,
    not only by colour or position.
 4. WHEN there are no findings, THEN the panel SHALL say so in a sentence, not render an empty region.
