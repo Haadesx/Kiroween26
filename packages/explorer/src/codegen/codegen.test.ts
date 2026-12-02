@@ -165,6 +165,12 @@ describe('generateSpec', () => {
     expect(spec).toContain(`replace(/\\/?$/, '/')`);
   });
 
+  it('lets TABQUEST_TASK_URL point the same spec at the fixed fixture', async () => {
+    const spec = generateSpec(await readSample());
+    // AT5: one generated file, run against /cursed-checkout/ and then ?fixed=1.
+    expect(spec).toContain(['const TASK_URL =', '  process.env.TABQUEST_TASK_URL ??', '  new URL('].join('\n'));
+  });
+
   it('names the file after the task id', async () => {
     expect(specFileName('cursed-checkout')).toBe('cursed-checkout.spec.ts');
     expect(specFileName('../escape')).toBe('..-escape.spec.ts');

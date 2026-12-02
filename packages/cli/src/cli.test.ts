@@ -130,6 +130,11 @@ describe('explore', () => {
     expect(result.explored[0]?.startUrl).toBe('http://localhost:4173/Kiroween26/fixtures/cursed-checkout/');
   });
 
+  it('accepts --base (the documented name) as well as --base-url', async () => {
+    const short = await run(['explore', taskUrl.pathname, '--base', 'http://localhost:4173/Kiroween26/fixtures/']);
+    expect(short.explored[0]?.startUrl).toBe('http://localhost:4173/Kiroween26/fixtures/cursed-checkout/');
+  });
+
   it('defaults to the local fixture server and honours TABQUEST_BASE_URL', async () => {
     const fallback = await run(['explore', taskUrl.pathname]);
     expect(fallback.explored[0]?.startUrl).toBe('http://localhost:4173/cursed-checkout/');
