@@ -1,5 +1,6 @@
 import type { Trace } from '@tabquest/core';
 import { findingLabel } from './findings';
+import { isBackwardsStep, type BackwardsStep } from './backwardsFocus';
 import { hasInvisibleFocus } from './invisibleFocus';
 
 export interface StepDescription {
@@ -10,6 +11,8 @@ export interface StepDescription {
   inDialog: string | null;
   /** True when the focused control was drawn without a visible focus indicator (WCAG 2.4.7). */
   invisibleFocus: boolean;
+  /** True when this step is in the backwards set passed to describeStep. */
+  backwardsFocus: boolean;
   text: string;
 }
 
@@ -21,8 +24,15 @@ export interface StepDescription {
  * A control with no visible focus indicator gets the clause appended here, so every consumer of
  * the sentence says the same thing. The ghost glyph next to it is decoration: this clause is its
  * text alternative, which is why the icon itself is aria-hidden.
+ *
+ * `backwards` is the output of `backwardsFocusSteps(trace)`; a step in it gets the reading-order
+ * hint appended. Omitting it leaves the sentence exactly as before.
  */
-export function describeStep(trace: Trace, step: Trace['steps'][number]): StepDescription {
+export function describeStep(
+  trace: Trace,
+  step: Trace['steps'][number],
+  backwards: BackwardsStep[] = [],
+): StepDescription {
   const focus = trace.nodes[step.node]?.focus;
   const name = focus ? focus.name || focus.tag : step.node;
   const role = focus ? (focus.role ?? focus.tag) : 'unknown';
@@ -30,13 +40,19 @@ export function describeStep(trace: Trace, step: Trace['steps'][number]): StepDe
   const invisibleFocus = hasInvisibleFocus(focus);
   const dialog = inDialog ? ` in dialog '${inDialog}'` : '';
   const gap = invisibleFocus ? ' — no visible focus indicator' : '';
+  // Backwards steps are keyed by 0-based index into trace.steps; the recorder writes `i` dense and
+  // 1-based, so `i - 1` is the fallback when the step object is not the one in the trace.
+  const found = trace.steps.indexOf(step);
+  const backwardsFocus = isBackwardsStep(backwards, found === -1 ? step.i - 1 : found);
+  const jump = backwardsFocus ? ' — focus jumped backwards' : '';
   return {
     i: step.i,
     name,
     role,
     inDialog,
     invisibleFocus,
-    text: `Step ${step.i}: ${step.key} → focus on '${name}' ${role}${dialog}${gap}`,
+    backwardsFocus,
+    text: `Step ${step.i}: ${step.key} → focus on '${name}' ${role}${dialog}${gap}${jump}`,
   };
 }
 

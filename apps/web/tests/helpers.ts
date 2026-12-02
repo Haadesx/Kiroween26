@@ -7,6 +7,23 @@ export async function gotoApp(page: Page): Promise<void> {
   await expect(page.getByRole('main')).toBeVisible();
 }
 
+/**
+ * The bundled sample trace has no backwards focus step (its Email → Join dialog ring only wraps),
+ * so the backwards-wisp UI would never render. This rewrites the sample's third Tab target
+ * ("Remove Ghost Lantern", node 5061ba0a#3) in the served bundle so it sits above the logo: the
+ * Tab from the logo (step 3) then moves against reading order. Call before `gotoApp`; a test that
+ * relies on it fails on its own assertions if the sample ever changes and the rect is not found.
+ */
+export async function withBackwardsStep(page: Page): Promise<void> {
+  await page.route('**/*.js', async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    // Matches `y:180`, `"y":180` and the escaped `\"y\":180` of a JSON.parse string.
+    const patched = body.replace(/(\\?["']?)y\1:\s*180(?![\d.])/, '$1y$1:10');
+    await route.fulfill({ response, body: patched });
+  });
+}
+
 export function skipLink(page: Page): Locator {
   return page.getByRole('link', { name: /skip/i }).first();
 }

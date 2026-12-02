@@ -12,20 +12,23 @@ export interface SyntheticFocus {
   visibleFocus?: boolean;
   isBody?: boolean;
   inDialog?: string | null;
+  rect?: { x: number; y: number; w: number; h: number } | null;
+  /** Macro state the node belongs to; defaults to 'synthetic'. */
+  macro?: string;
 }
 
-export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Trace {
+export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[], keys?: Key[]): Trace {
   const nodes: Trace['nodes'] = {};
   focuses.forEach((focus, index) => {
     nodes[`synthetic#${index}`] = {
-      macro: 'synthetic',
+      macro: focus.macro ?? 'synthetic',
       focus: {
         selector: `#node-${index}`,
         role: focus.role === undefined ? 'button' : focus.role,
         name: focus.name ?? `Control ${index}`,
         tag: focus.tag ?? 'button',
         inDialog: focus.inDialog ?? null,
-        rect: null,
+        rect: focus.rect ?? null,
         visibleFocus: focus.visibleFocus ?? true,
         isBody: focus.isBody ?? false,
       },
@@ -33,9 +36,9 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Tra
   });
 
   const visited = visit ?? focuses.map((_, index) => index);
-  const steps: Trace['steps'] = visited.map((nodeIndex) => ({
+  const steps: Trace['steps'] = visited.map((nodeIndex, stepIndex) => ({
     i: 0,
-    key: 'Tab' as Key,
+    key: keys?.[stepIndex] ?? ('Tab' as Key),
     node: `synthetic#${nodeIndex}`,
     t: 0,
   }));
@@ -57,7 +60,12 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[]): Tra
     engine: 'playwright',
     browser: 'synthetic',
     nodes,
-    macros: { synthetic: { url: '/cursed-checkout/', openDialogs: [], expanded: [], focusableHash: 'deadbeef' } },
+    macros: Object.fromEntries(
+      [...new Set(['synthetic', ...focuses.map((focus) => focus.macro ?? 'synthetic')])].map((macro) => [
+        macro,
+        { url: '/cursed-checkout/', openDialogs: [], expanded: [], focusableHash: 'deadbeef' },
+      ]),
+    ),
     edges: [],
     steps,
     findings: [],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Trace } from '@tabquest/core';
+import { backwardsFocusSteps } from './backwardsFocus';
 import { describeStep, stepAnnouncement } from './stepText';
 import { syntheticTrace } from './syntheticTrace';
 
@@ -68,6 +69,40 @@ describe('stepAnnouncement', () => {
 
   it('returns nothing for a cursor past the end of the trace', () => {
     expect(stepAnnouncement(trace, 9)).toBe('');
+  });
+});
+
+describe('backwards focus in the step sentence', () => {
+  const rect = (x: number, y: number) => ({ x, y, w: 80, h: 30 });
+  const spatial = syntheticTrace(
+    [
+      { name: 'A', rect: rect(10, 10) },
+      { name: 'B', rect: rect(100, 10) },
+      { name: 'C', rect: rect(10, 100) },
+    ],
+    [0, 1, 0],
+  );
+  const backwards = backwardsFocusSteps(spatial);
+
+  it('appends the hint to a backwards step', () => {
+    const description = describeStep(spatial, spatial.steps[2]!, backwards);
+
+    expect(description.backwardsFocus).toBe(true);
+    expect(description.text).toBe("Step 3: Tab → focus on 'A' button — focus jumped backwards");
+  });
+
+  it('leaves a step outside the backwards set unchanged', () => {
+    const description = describeStep(spatial, spatial.steps[1]!, backwards);
+
+    expect(description.backwardsFocus).toBe(false);
+    expect(description.text).toBe("Step 2: Tab → focus on 'B' button");
+  });
+
+  it('behaves identically with no third argument and with an empty list', () => {
+    const step = spatial.steps[2]!;
+
+    expect(describeStep(spatial, step)).toEqual(describeStep(spatial, step, []));
+    expect(describeStep(spatial, step).text).not.toContain('focus jumped backwards');
   });
 });
 

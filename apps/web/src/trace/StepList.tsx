@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import type { Trace } from '@tabquest/core';
+import { backwardsFocusSteps } from './backwardsFocus';
 import styles from './StepList.module.css';
 import { describeStep } from './stepText';
 
@@ -13,10 +15,11 @@ import { describeStep } from './stepText';
  * indicator", so that clause is the icon's text alternative and a screen reader hears it once.
  */
 export function StepList({ trace, currentStep }: { trace: Trace; currentStep: number }) {
+  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   return (
     <ol className="trace-list" id="trace-list" aria-labelledby="trace-heading" data-testid="trace-steps">
       {trace.steps.map((step, index) => {
-        const description = describeStep(trace, step);
+        const description = describeStep(trace, step, backwards);
         return (
           <li key={step.i} id={`step-${step.i}`} aria-current={index + 1 === currentStep ? 'step' : undefined}>
             {description.invisibleFocus ? (

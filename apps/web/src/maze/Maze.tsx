@@ -11,6 +11,7 @@ import {
   type RoomLayout,
   type TileLayout,
 } from './layout';
+import { backwardsFocusSteps, type BackwardsStep } from '../trace/backwardsFocus';
 import styles from './Maze.module.css';
 
 export interface MazeProps {
@@ -363,7 +364,21 @@ function MarkerDecorOver({ marker }: { marker: MarkerLayout }) {
   );
 }
 
-function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
+/**
+ * Marks a focus position that was the source or destination of a backwards focus jump. Decorative
+ * for assistive tech (aria-hidden): the step list carries the same fact as text. The arrow shape
+ * and its colour are two signals, and the base class has no motion.
+ */
+function BackwardsArrow() {
+  return (
+    <g className={styles.backwardsArrow} aria-hidden="true">
+      <title>Focus jumped backwards</title>
+      <path d="M10 2 L2 10 L10 18 M2 10 H20" />
+    </g>
+  );
+}
+
+function Tile({ tile, current, backwards }: { tile: TileLayout; current: boolean; backwards: BackwardsStep[] }) {
   const lineHeight = 15;
   const firstLineY = tile.y + 30;
   return (
@@ -399,6 +414,11 @@ function Tile({ tile, current }: { tile: TileLayout; current: boolean }) {
           <circle cx={2.4} cy={-1} r={1.2} />
         </g>
       ) : null}
+      {backwards.some((entry) => entry.fromNode === tile.node || entry.toNode === tile.node) ? (
+        <g transform={`translate(${tile.x + tile.w - 34} ${tile.y + 54})`}>
+          <BackwardsArrow />
+        </g>
+      ) : null}
       {tile.labelLines.map((line, index) => (
         <text key={line + index} x={tile.x + 12} y={firstLineY + index * lineHeight} className={styles.tileName}>
           {line}
@@ -415,10 +435,12 @@ function Room({
   room,
   markers,
   current,
+  backwards,
 }: {
   room: RoomLayout;
   markers: MarkerLayout[];
   current: TileLayout | undefined;
+  backwards: BackwardsStep[];
 }) {
   const tilesTop = room.y + ROOM_PAD + 38;
   const tilesBottom = room.tiles.reduce((bottom, tile) => Math.max(bottom, tile.y + tile.h), tilesTop);
@@ -491,7 +513,7 @@ function Room({
       <path d={corridorPath(room.tiles)} className={styles.corridor} aria-hidden="true" />
       <Sconce x={room.x + room.w - ROOM_PAD - 6} y={room.y + ROOM_PAD + 10} />
       {room.tiles.map((tile) => (
-        <Tile key={tile.node} tile={tile} current={tile.node === current?.node} />
+        <Tile key={tile.node} tile={tile} current={tile.node === current?.node} backwards={backwards} />
       ))}
       {markers
         .filter((marker) => marker.lanterns !== undefined || marker.escDoor !== undefined || marker.door !== undefined)
@@ -542,6 +564,7 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
  */
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const layout = useMemo(() => layoutMaze(trace), [trace]);
+  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   const currentNode = nodeAtStep(trace, step);
   const current = currentNode === null ? undefined : layout.tiles.get(currentNode);
   const trail = useMemo(
@@ -578,6 +601,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           room={room}
           markers={layout.markers.filter((marker) => marker.room === room.macro)}
           current={current}
+          backwards={backwards}
         />
       ))}
 

@@ -10,27 +10,27 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
 
 ## Tasks
 
-- [ ] 1. Create `backwardsFocus.ts` — the pure detection module
-  - [ ] 1.1 Add `ROW_TOLERANCE_PX = 8` as a named exported constant; implement the internal
+- [x] 1. Create `backwardsFocus.ts` — the pure detection module
+  - [x] 1.1 Add `ROW_TOLERANCE_PX = 8` as a named exported constant; implement the internal
     `isBefore(a, b, tolerance)` helper using the row-then-column reading-order rule
     - _Requirements: 1.4, 1.5, 1.6, 1.7_
-  - [ ] 1.2 Implement `backwardsFocusSteps(trace: Trace): BackwardsStep[]` applying all seven
+  - [x] 1.2 Implement `backwardsFocusSteps(trace: Trace): BackwardsStep[]` applying all seven
     skip conditions (no preceding step, absent node, `isBody`, null rect, macro change,
     `inDialog` change, ring wrap-around) then flagging `Tab` and `Shift+Tab` steps against
     `isBefore`; the wrap-around skip (step 7a in the flag logic) collects all co-macro,
     co-dialog nodes, sorts them by `isBefore`, and skips a `Tab` step when source is
     reading-order-last and destination is reading-order-first (mirror for `Shift+Tab`)
     - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
-  - [ ] 1.3 Export `isBackwardsStep(backwards: BackwardsStep[], stepIndex: number): boolean`
+  - [x] 1.3 Export `isBackwardsStep(backwards: BackwardsStep[], stepIndex: number): boolean`
     as a convenience look-up wrapper
     - _Requirements: 1.1_
 
-- [ ] 2. Unit and property tests — `backwardsFocus.test.ts`
-  - [ ] 2.1 Extend `syntheticTrace` (or add a local test helper) to accept `rect` overrides
+- [x] 2. Unit and property tests — `backwardsFocus.test.ts`
+  - [x] 2.1 Extend `syntheticTrace` (or add a local test helper) to accept `rect` overrides
     and a per-step `key` parameter, so fixtures can produce spatial arrangements and mixed
     keys without duplicating boilerplate
     - _Requirements: 8.1, 8.2_
-  - [ ] 2.2 Write explicit example tests: a forward-ordered three-element ring returns `[]`;
+  - [x] 2.2 Write explicit example tests: a forward-ordered three-element ring returns `[]`;
     step 2 moves backwards (Tab from x=100 to x=10, same row) → exactly one entry with
     `i === 2`; a step with null rect is excluded; a macro change is excluded; an `inDialog`
     change is excluded; a step keyed `'Enter'` is excluded; Shift+Tab that moves forward in
@@ -38,103 +38,103 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     the Email → Join → Email dialog ring (two nodes, same macro and inDialog): neither the
     forward step Email → Join nor the wrap-around step Join → Email is flagged (zero flags total)
     - _Requirements: 1.2, 1.3, 2.1, 2.3, 2.4, 2.6, 8.2_
-  - [ ]* 2.3 Write property test for Property 1 — Determinism: generate arbitrary traces,
+  - [x]* 2.3 Write property test for Property 1 — Determinism: generate arbitrary traces,
     assert two successive calls return structurally equal arrays (fast-check, `numRuns: 200`)
     - **Property 1: Determinism**
     - **Validates: Requirements 8.4**
-  - [ ]* 2.4 Write property test for Property 2 — Empty on forward-ordered input: generate
+  - [x]* 2.4 Write property test for Property 2 — Empty on forward-ordered input: generate
     traces with rects in strictly ascending reading order, assert result is `[]`
     - **Property 2: Empty on forward-ordered input**
     - **Validates: Requirements 1.2, 1.3, 3.4, 8.5**
-  - [ ]* 2.5 Write property test for Property 3 — Skip null rects: generate traces with at
+  - [x]* 2.5 Write property test for Property 3 — Skip null rects: generate traces with at
     least one null-rect step, assert that step index is absent from the result
     - **Property 3: Skip null rects**
     - **Validates: Requirements 2.1**
-  - [ ]* 2.6 Write property test for Property 4 — Skip body nodes: generate traces with at
+  - [x]* 2.6 Write property test for Property 4 — Skip body nodes: generate traces with at
     least one `isBody: true` endpoint, assert that step is absent from the result
     - **Property 4: Skip body nodes**
     - **Validates: Requirements 2.2**
-  - [ ]* 2.7 Write property test for Property 5 — Skip macro changes: generate traces with
+  - [x]* 2.7 Write property test for Property 5 — Skip macro changes: generate traces with
     two macro ids and steps that cross between them, assert crossing steps absent from result
     - **Property 5: Skip macro-state changes**
     - **Validates: Requirements 2.3, 8.6**
-  - [ ]* 2.8 Write property test for Property 6 — Skip dialog changes: generate traces where
+  - [x]* 2.8 Write property test for Property 6 — Skip dialog changes: generate traces where
     source and destination differ in `inDialog`, assert those steps absent from result
     - **Property 6: Skip dialog changes**
     - **Validates: Requirements 2.4, 8.7**
-  - [ ]* 2.9 Write property test for Property 7 — Reversal flags all non-wrap steps; wrap-around is never flagged: generate N ≥ 3 nodes with rects in strictly forward reading order (p_1 … p_N), all sharing the same macro and inDialog; (a) produce Tab steps in reverse visit order p_N → … → p_1 and assert all N-1 steps are flagged; (b) append the wrap-around step p_1 → p_N and assert it is not flagged
+  - [x]* 2.9 Write property test for Property 7 — Reversal flags all non-wrap steps; wrap-around is never flagged: generate N ≥ 3 nodes with rects in strictly forward reading order (p_1 … p_N), all sharing the same macro and inDialog; (a) produce Tab steps in reverse visit order p_N → … → p_1 and assert all N-1 steps are flagged; (b) append the wrap-around step p_1 → p_N and assert it is not flagged
     - **Property 7: Reversal flags all non-wrap steps; wrap-around is never flagged**
     - **Validates: Requirements 1.2, 2.7, 8.7**
-  - [ ]* 2.10 Write property test for Property 8 — Translation invariance: generate arbitrary
+  - [x]* 2.10 Write property test for Property 8 — Translation invariance: generate arbitrary
     traces with non-null rects, apply a random `{dx, dy}` offset to all rects, assert the
     set of flagged step indices is unchanged
     - **Property 8: Translation invariance**
     - **Validates: Requirements 1.4, 1.5, 1.6**
 
-- [ ] 3. Checkpoint — ensure all detection tests pass
+- [x] 3. Checkpoint — ensure all detection tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Step-text integration — extend `stepText.ts`
-  - [ ] 4.1 Add `backwardsFocus: boolean` to the `StepDescription` interface and add an
+- [x] 4. Step-text integration — extend `stepText.ts`
+  - [x] 4.1 Add `backwardsFocus: boolean` to the `StepDescription` interface and add an
     optional third parameter `backwards?: BackwardsStep[]` (defaults to `[]`) to
     `describeStep`; when the step's 0-based index is in `backwards`, append
     `' — focus jumped backwards'` to the `text` field
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  - [ ]* 4.2 Extend the existing `describeStep` unit tests (or add new cases in a colocated
+  - [x]* 4.2 Extend the existing `describeStep` unit tests (or add new cases in a colocated
     test file) to cover: a backwards step carries the annotation; a non-backwards step does
     not; calling with no third argument behaves identically to passing `[]`
     - _Requirements: 3.1, 3.2, 3.4_
 
-- [ ] 5. Findings panel integration — extend `Findings.tsx`
-  - [ ] 5.1 Import `backwardsFocusSteps` and derive `backwards` at render time; when
+- [x] 5. Findings panel integration — extend `Findings.tsx`
+  - [x] 5.1 Import `backwardsFocusSteps` and derive `backwards` at render time; when
     `backwards.length > 0` render the `<section className="backwards-hint">` block
     (`data-testid="backwards-focus-summary"`, `aria-labelledby="backwards-hint-heading"`)
     with the singular/plural count sentence and the word "hint"; render nothing when
     `backwards.length === 0`
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 7.1, 7.3_
-  - [ ]* 5.2 Add two cases to the existing `Findings.test.tsx` describe block: when
+  - [x]* 5.2 Add two cases to the existing `Findings.test.tsx` describe block: when
     `backwardsFocusSteps` returns N > 0 results, `[data-testid="backwards-focus-summary"]`
     is in the DOM and its text includes both the count and the word "hint"; when it returns
     `[]`, that element is absent
     - _Requirements: 5.1, 5.2_
 
-- [ ] 6. Maze integration — extend `Maze.tsx`
-  - [ ] 6.1 Inside `Maze`, compute `const backwards = useMemo(() => backwardsFocusSteps(trace), [trace])`
+- [x] 6. Maze integration — extend `Maze.tsx`
+  - [x] 6.1 Inside `Maze`, compute `const backwards = useMemo(() => backwardsFocusSteps(trace), [trace])`
     and pass it as a prop to `Tile`
     - _Requirements: 4.1_
-  - [ ] 6.2 Implement the `BackwardsArrow` component: a `<g className={styles.backwardsArrow} aria-hidden="true">` containing `<title>Focus jumped backwards</title>` and an SVG `<path>` arrow; apply `styles.backwardsArrow` for the distinct colour + shape signal
+  - [x] 6.2 Implement the `BackwardsArrow` component: a `<g className={styles.backwardsArrow} aria-hidden="true">` containing `<title>Focus jumped backwards</title>` and an SVG `<path>` arrow; apply `styles.backwardsArrow` for the distinct colour + shape signal
     - _Requirements: 4.2, 4.3, 6.3_
-  - [ ] 6.3 Update `Tile` to accept `backwards: BackwardsStep[]` and conditionally render
+  - [x] 6.3 Update `Tile` to accept `backwards: BackwardsStep[]` and conditionally render
     `<BackwardsArrow />` when `backwards.some(b => b.fromNode === tile.node || b.toNode === tile.node)` is true; `tile.focusIndex` is the DOM focus-order index from the NodeId's `#N` suffix and is NOT a step index — look up by `NodeId` instead; no animation or transition on the base `.backwardsArrow` class (the reduced-motion guard need only suppress any future motion added in CSS)
     - _Requirements: 4.1, 4.4, 4.5, 6.4_
-  - [ ] 6.4 Add a `.backwardsArrow` rule to `Maze.module.css` that pairs the arrow colour
+  - [x] 6.4 Add a `.backwardsArrow` rule to `Maze.module.css` that pairs the arrow colour
     with no `transition` or `animation` property, so the reduced-motion invariant holds
     without JS inspection
     - _Requirements: 4.2, 4.4, 6.3_
-  - [ ]* 6.5 Extend `Maze.test.tsx` with two unit cases: a tile whose step index is in the
+  - [x]* 6.5 Extend `Maze.test.tsx` with two unit cases: a tile whose step index is in the
     backwards set renders a child with `<title>Focus jumped backwards</title>`; a tile not
     in the set does not
     - _Requirements: 4.1, 4.5_
 
-- [ ] 7. Checkpoint — ensure all unit and component tests pass
+- [x] 7. Checkpoint — ensure all unit and component tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Playwright e2e evidence
-  - [ ] 8.1 Extend `keyboard.pw.ts`: navigate to a step tile flagged as backwards and assert
+- [x] 8. Playwright e2e evidence
+  - [x] 8.1 Extend `keyboard.pw.ts`: navigate to a step tile flagged as backwards and assert
     it contains a `<title>` with text `"Focus jumped backwards"`; assert the
     `backwards-focus-summary` section is reachable by Tab from the last finding entry;
     assert no element introduced by this feature carries a positive `tabindex`
     - _Requirements: 5.3, 6.2, 8.2_
-  - [ ] 8.2 Extend `reduced-motion.pw.ts`: with `reducedMotion: 'reduce'`, assert no
+  - [x] 8.2 Extend `reduced-motion.pw.ts`: with `reducedMotion: 'reduce'`, assert no
     `transition` or `animation` computed-style property is set on any `.backwardsArrow`
     element
     - _Requirements: 4.4, 6.4_
-  - [ ] 8.3 Confirm the existing `a11y.pw.ts` axe sweep (both themes) covers the new
+  - [x] 8.3 Confirm the existing `a11y.pw.ts` axe sweep (both themes) covers the new
     elements; run it and confirm zero serious/critical violations remain
     - _Requirements: 6.1_
 
 - [ ] 9. Smoke-test script — run the detector over real traces
-  - [ ] 9.1 Create `apps/web/scripts/smoke-backwards.mjs`: import the compiled `backwardsFocusSteps`
+  - [x] 9.1 Create `apps/web/scripts/smoke-backwards.mjs`: import the compiled `backwardsFocusSteps`
     (or run via `tsx`), read every `*.trace.json` from `traces/sample/` and (when present)
     `traces/golden/`, call `backwardsFocusSteps` on each, and print one line per file:
     `"<filename>: N steps flagged"`. Exit non-zero if any exception is thrown.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { gotoApp, highContrast, keyboardActivate } from './helpers';
+import { gotoApp, highContrast, keyboardActivate, withBackwardsStep } from './helpers';
 
 /**
  * Returns one human-readable line per serious/critical violation. Rule IDs and
@@ -18,6 +18,26 @@ async function seriousOrCritical(page: Page): Promise<string[]> {
         violation.nodes.map((node) => node.target.join(' ')).join(' | '),
     );
 }
+
+test('axe: the backwards-focus hint and arrow add no serious/critical violations (both themes)', async ({
+  page,
+}) => {
+  await withBackwardsStep(page);
+  await gotoApp(page);
+  // Guard: axe must actually be looking at the new elements.
+  await expect(page.locator('[data-testid="backwards-focus-summary"]')).toBeVisible();
+  await expect(page.locator('[data-testid="maze-tile"] title', { hasText: 'Focus jumped backwards' })).not.toHaveCount(0);
+
+  const defaultTheme = await seriousOrCritical(page);
+  expect(defaultTheme, `Serious/critical axe violations:\n${defaultTheme.join('\n')}`).toEqual([]);
+
+  const toggle = highContrast(page);
+  await keyboardActivate(page, toggle);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'high-contrast');
+
+  const contrast = await seriousOrCritical(page);
+  expect(contrast, `Serious/critical axe violations (high contrast):\n${contrast.join('\n')}`).toEqual([]);
+});
 
 test('axe: no serious/critical violations in the default theme', async ({ page }) => {
   await gotoApp(page);
