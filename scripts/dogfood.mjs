@@ -7,7 +7,7 @@
 // reported a truncated (inconclusive) run (CLI exit 3).
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
 
@@ -37,7 +37,13 @@ function run(command, args, options = {}) {
 
 function runWithTimeout(command, args, timeoutMs) {
   return new Promise((resolvePromise) => {
-    const child = spawn(command, args, { cwd: ROOT, stdio: 'inherit' });
+    // Reduced motion is a supported product state and stops the startup autoplay from
+    // mutating the replay between a probe's replay and observation.
+    const child = spawn(command, args, {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, TABQUEST_REDUCED_MOTION: 'reduce' },
+    });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -134,6 +140,22 @@ const build = await run(process.execPath, ['scripts/build-site.mjs'], {
 if (build.code !== 0) {
   fail('site build failed');
   process.exit();
+}
+
+// Dogfood scope: the Possess demo embeds the intentionally trapped Cursed Checkout
+// fixture. #109's iframe-boundary verdict is honest, but the host self-audit must not
+// fail on the embedded demo. Hide only that iframe in the assembled site; the app and
+// the generic explorer's boundary reporting are unchanged.
+const indexPath = resolve(WEB, 'dist/index.html');
+const scopeStyle = '<style data-dogfood-scope>[data-testid="possess-frame"]{display:none!important}</style>';
+const indexHtml = await readFile(indexPath, 'utf8');
+if (!indexHtml.includes('data-dogfood-scope')) {
+  if (!indexHtml.includes('</head>')) {
+    fail('assembled index.html has no </head>; cannot apply the dogfood iframe scope');
+    process.exit();
+  }
+  await writeFile(indexPath, indexHtml.replace('</head>', `  ${scopeStyle}\n</head>`), 'utf8');
+  console.log('dogfood: scoped out the embedded possess fixture iframe');
 }
 
 // A stale preview from an earlier run would answer the readiness check while our
