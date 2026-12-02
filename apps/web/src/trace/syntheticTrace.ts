@@ -17,6 +17,8 @@ export interface SyntheticFocus {
   macro?: string;
   /** URL recorded for that macro. */
   url?: string;
+  /** Override the recorded selector, e.g. to model one control seen in several DOM states. */
+  selector?: string;
 }
 
 export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[], keys?: Key[]): Trace {
@@ -33,7 +35,7 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[], keys
     nodes[`synthetic#${index}`] = {
       macro,
       focus: {
-        selector: `#node-${index}`,
+        selector: focus.selector ?? `#node-${index}`,
         role: focus.role === undefined ? 'button' : focus.role,
         name: focus.name ?? `Control ${index}`,
         tag: focus.tag ?? 'button',
