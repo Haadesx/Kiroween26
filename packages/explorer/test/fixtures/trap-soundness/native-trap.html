@@ -1,0 +1,12 @@
+<!doctype html><title>nativetrap</title>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<dialog id="d" aria-label="Offer"><button>Join</button><button>Later</button></dialog>
+<script>
+  const d = document.getElementById('d');
+  d.addEventListener('cancel', (e) => e.preventDefault());
+  d.showModal();
+  d.querySelector('button').focus();
+</script>

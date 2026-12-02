@@ -194,6 +194,7 @@ const trapRegressionFiles = [
   'reset-blur.html',
   'rerender-blur.html',
   'shadow-blur.html',
+  'native-trap.html',
   'nav-blur.html',
   'nav-blur2.html',
   'skiplink-ring.html',
@@ -379,6 +380,7 @@ describe('explore on a local trap fixture', () => {
   it.each([
     ['nav-blur', 'completed', 0],
     ['skiplink-ring', 'completed', 0],
+    ['native-trap', 'blocked', 1],
     ['showmodal-close', 'completed', 0],
     ['anchor-exit', 'completed', 0],
     ['spa-push', 'completed', 0],

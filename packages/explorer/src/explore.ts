@@ -453,6 +453,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const directions = (['Tab', 'Shift+Tab'] as const).filter((key) => allowed.has(key));
     const bodyArrivals = new Map<NodeId, Edge[]>();
     for (const edge of edges) {
+      // Native modal rings can pass through body in both directions during ordinary Tab navigation.
+      if (edge.key === 'Tab' || edge.key === 'Shift+Tab') continue;
       if (edge.from === edge.to || !nodes.get(edge.to)?.focus.isBody) continue;
       const arrivals = bodyArrivals.get(edge.to) ?? [];
       arrivals.push(edge);
