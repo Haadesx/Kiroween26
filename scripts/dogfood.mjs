@@ -86,11 +86,15 @@ if (!existsSync(resolve(ROOT, TASK))) {
   process.exit();
 }
 
-const build = await run(PNPM, ['--filter', '@tabquest/web', 'build'], {
+// Assemble the production-shaped site (web at /, fixtures under /fixtures/, traces
+// under /traces/). The possess panel embeds /fixtures/cursed-checkout/; serving only
+// apps/web/dist would let the SPA fallback answer that URL and the iframe would load
+// a second copy of the app instead of the fixture.
+const build = await run(process.execPath, ['scripts/build-site.mjs'], {
   env: { ...process.env, BASE: '/' },
 });
 if (build.code !== 0) {
-  fail('web build failed');
+  fail('site build failed');
   process.exit();
 }
 
