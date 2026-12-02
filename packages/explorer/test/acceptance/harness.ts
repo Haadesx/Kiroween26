@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Ajv } from 'ajv';
 import type { TaskSpec, Trace } from '@tabquest/core';
 
 /** Repo root: packages/explorer/test/acceptance → ../../../.. */
@@ -22,6 +23,14 @@ export async function readTask(id: string): Promise<TaskSpec> {
  */
 export function navigable(task: TaskSpec, base = baseUrl): TaskSpec {
   return { ...task, startUrl: new URL(task.startUrl.replace(/^\//, ''), base).toString() };
+}
+
+/** Throws with ajv's message when a trace does not validate against trace.v1.json (Requirement 7.6). */
+export async function assertSchemaValid(trace: Trace): Promise<void> {
+  const schema: unknown = JSON.parse(await readFile(resolve(repoRoot, 'packages/core/schema/trace.v1.json'), 'utf8'));
+  const ajv = new Ajv({ allErrors: true });
+  const validate = ajv.compile(schema as object);
+  if (!validate(trace)) throw new Error(`trace fails trace.v1.json: ${ajv.errorsText(validate.errors)}`);
 }
 
 /**

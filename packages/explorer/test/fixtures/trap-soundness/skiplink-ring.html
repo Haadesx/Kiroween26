@@ -1,0 +1,24 @@
+<!doctype html><title>skipring</title>
+<div id="c"><a id="s" href="#main">Skip to content</a><button id="l">Settings</button></div>
+<main id="main">
+  <p>Shop</p>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const s = document.getElementById('s'),
+    l = document.getElementById('l');
+  s.focus();
+  l.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && !e.shiftKey) {
+      e.preventDefault();
+      s.focus();
+    }
+  });
+  s.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && e.shiftKey) {
+      e.preventDefault();
+      l.focus();
+    }
+  });
+</script>

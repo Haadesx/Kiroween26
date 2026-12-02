@@ -100,7 +100,8 @@ TABQUEST_TASK_URL='http://localhost:4173/cursed-checkout/?fixed=1' \
   pnpm exec playwright test tests/generated
 ```
 
-Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` usage error or crash.
+Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` usage error or crash ·
+`3` truncated without a verdict (an incomplete run is reported as INCONCLUSIVE, never as clean).
 `pnpm tabquest --help` lists the commands (`explore`, `replay`, `codegen`); `tabquest replay <trace|dir>
 --fail-on-diff` re-runs each trace's task and compares node sets, edge sets, findings and step order, ignoring only
 timings.
@@ -239,6 +240,8 @@ says so rather than implying it.
   Tab/Shift+Tab/Enter/Space/Escape, so it is reported as `blocked`, which is honest but not the same as a real trap.
 - **Focus moved on a timer can be missed.** The recorder settles after the page's own paint, so focus that jumps on a
   later `setTimeout`/animation is not attributed to the key that triggered it.
+- **Hidden JavaScript state can change a route.** Two visits with the same observed focus and page state can respond
+  differently to the next key when the application keeps additional state outside the recorded DOM.
 - **No arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted demo replays
   traces recorded by CI.
 - **The export is the generated spec, not a live generator in the browser.** The button downloads the spec that

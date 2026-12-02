@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { test, type Locator, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 /** The possess panel embeds the built fixture, so the suite needs `apps/fixtures/dist` on disk. */
 const FIXTURES_DIST = fileURLToPath(new URL('../../fixtures/dist', import.meta.url));
@@ -46,10 +46,15 @@ export async function serveFixtures(page: Page): Promise<void> {
   });
 }
 
-/** Serious/critical axe violations as one line each, with rule id and DOM target. */
-export async function seriousViolations(page: Page): Promise<string[]> {
+/**
+ * Serious/critical axe violations as one line each, with rule id and DOM target.
+ * `legacyMode` runs `axe.run` in the page itself instead of finishing in a blank page; a test on
+ * Playwright's fake clock needs it, since the clock is per context and would drive that page too.
+ */
+export async function seriousViolations(page: Page, { legacyMode = false } = {}): Promise<string[]> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .setLegacyMode(legacyMode)
     .analyze();
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
@@ -58,14 +63,4 @@ export async function seriousViolations(page: Page): Promise<string[]> {
         `${violation.id} [${violation.impact}] ${violation.help} :: ` +
         violation.nodes.map((node) => node.target.join(' ')).join(' | '),
     );
-}
-
-/** Skip the current test with a readable reason when a feature is absent from this base. */
-export async function skipUnlessPresent(locator: Locator, reason: string): Promise<void> {
-  if ((await locator.count()) === 0) test.skip(true, reason);
-}
-
-/** Skip the current test when the control exists but is still disabled on this base. */
-export async function skipIfDisabled(locator: Locator, reason: string): Promise<void> {
-  if (await locator.isDisabled()) test.skip(true, reason);
 }

@@ -239,7 +239,8 @@ explorer existed).
   `TaskSpec.startUrl` is a path: resolve it **under** the base path, e.g.
   `new URL(startUrl.replace(/^\//, ''), base.endsWith('/') ? base : base + '/')`, which keeps any query string
   (`?fixed=1`). Never `new URL('/cursed-checkout/', base)` — it drops a deployed base path such as
-  `/Kiroween26/fixtures/`. Exit codes: 0 when there are no traps/blocked findings, 1 when there are, 2 on error.
+  `/Kiroween26/fixtures/`. Exit codes: 0 when there are no traps/blocked findings, 1 when there are, 2 on error,
+  3 when the run was truncated without a verdict (reported as INCONCLUSIVE).
 
 ---
 

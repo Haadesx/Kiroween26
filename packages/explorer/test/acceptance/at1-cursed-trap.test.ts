@@ -1,6 +1,6 @@
 // AT1 — Cursed Checkout must report exactly one trap, in "Join the Coven", within 90 s and without
 // truncation, and that trap's replay must reproduce it from a fresh context. The explorer also finds
-// the unreachable "Place order" control as `blocked`; AT1 allows that, so it is asserted, not banned.
+// a separate `blocked` finding because the goal was not reached.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, type Browser } from 'playwright';
 import { explore } from '../../src/explore.js';
@@ -34,13 +34,9 @@ describe('AT1 — Cursed Checkout', () => {
       expect(trace.stats.truncated).toBe(false);
       expect(trace.stats.ms).toBeLessThanOrEqual(90_000);
 
-      // AT1 allows whatever blocked finding the explorer reaches (today: the fake "Place order").
-      // Do not pin the count to the current cart: a fixture change could legitimately add another.
-      const blocked = trace.findings.filter((finding) => finding.kind === 'blocked');
-      expect(blocked.length).toBeLessThanOrEqual(1);
-      if (blocked[0] !== undefined) {
-        expect(blocked[0].explanation).toContain('target is likely not keyboard-focusable');
-      }
+      expect(trace.findings.filter((finding) => finding.kind === 'blocked')).toEqual([
+        expect.objectContaining({ explanation: expect.stringMatching(/tested keys.*reachable focus positions/) }),
+      ]);
 
       // Replay the trap in a fresh context: it must land inside the dialog and stay there.
       const context = await browser.newContext();

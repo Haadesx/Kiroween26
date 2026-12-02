@@ -1,0 +1,10 @@
+<!doctype html><title>spa</title>
+<main id="app">
+  <button id="help">Help</button><button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  document.getElementById('help').onclick = () => {
+    document.getElementById('app').innerHTML = '<h1>Help</h1><button>Print</button><button>Share</button>';
+  };
+</script>

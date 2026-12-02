@@ -339,7 +339,8 @@ for (const file of files) {
   document.hooks.forEach((hook, index) => {
     hookCount += 1;
     validateHook(`${path} hooks[${index}]`, hook, packages, rootScripts);
-    if (isObject(hook)) checkMatcherSamples(file, hook, `${path} hooks[${index}]`);
+    // Only file-save hooks match a path; Stop and the like fire without one, so no sample table applies.
+    if (isObject(hook) && hook.trigger === 'PostFileSave') checkMatcherSamples(file, hook, `${path} hooks[${index}]`);
   });
 }
 

@@ -1,0 +1,21 @@
+<!doctype html><title>shadowblur</title>
+<div id="host"></div>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const r = document.getElementById('host').attachShadow({ mode: 'open' });
+  r.innerHTML = '<div role="region" aria-label="Promo"><button>Accept</button><button>Settings</button></div>';
+  const bs = [...r.querySelectorAll('button')];
+  r.addEventListener('keydown', (e) => {
+    const i = bs.indexOf(r.activeElement);
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      bs[(i + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus();
+    } else if (e.key === 'Escape' && i >= 0) {
+      r.activeElement.blur();
+    }
+  });
+  bs[0].focus();
+</script>

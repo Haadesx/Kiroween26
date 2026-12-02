@@ -22,7 +22,7 @@
       "timeoutMs": 90000
     }
   },
-  "recordedAt": "2026-12-02T16:43:38.592Z",
+  "recordedAt": "2026-12-02T19:39:08.998Z",
   "engine": "playwright",
   "browser": "chromium 159.0.8154.6",
   "nodes": {
@@ -2125,10 +2125,20 @@
     },
     {
       "from": "12bd43e0#9",
+      "key": "Shift+Tab",
+      "to": "12bd43e0#7"
+    },
+    {
+      "from": "12bd43e0#9",
       "key": "Space",
       "to": "12bd43e0#9"
     },
     {
+      "from": "12bd43e0#9",
+      "key": "Tab",
+      "to": "12bd43e0#1"
+    },
+    {
       "from": "1710cc15#0",
       "key": "Enter",
       "to": "1710cc15#0"
@@ -2405,10 +2415,20 @@
     },
     {
       "from": "393801e1#5",
+      "key": "Shift+Tab",
+      "to": "393801e1#3"
+    },
+    {
+      "from": "393801e1#5",
       "key": "Space",
       "to": "393801e1#5"
     },
     {
+      "from": "393801e1#5",
+      "key": "Tab",
+      "to": "393801e1#4"
+    },
+    {
       "from": "4a1b2b12#0",
       "key": "Enter",
       "to": "c3d73f70#0"
@@ -2645,8 +2665,18 @@
     },
     {
       "from": "4a1b2b12#9",
+      "key": "Shift+Tab",
+      "to": "4a1b2b12#7"
+    },
+    {
+      "from": "4a1b2b12#9",
       "key": "Space",
       "to": "4a1b2b12#9"
+    },
+    {
+      "from": "4a1b2b12#9",
+      "key": "Tab",
+      "to": "4a1b2b12#1"
     },
     {
       "from": "4b83082d#0",
@@ -2935,8 +2965,18 @@
     },
     {
       "from": "5eaef0fc#8",
+      "key": "Shift+Tab",
+      "to": "5eaef0fc#6"
+    },
+    {
+      "from": "5eaef0fc#8",
       "key": "Space",
       "to": "5eaef0fc#8"
+    },
+    {
+      "from": "5eaef0fc#8",
+      "key": "Tab",
+      "to": "5eaef0fc#7"
     },
     {
       "from": "5f273b64#0",
@@ -3075,8 +3115,18 @@
     },
     {
       "from": "60f79d35#10",
+      "key": "Shift+Tab",
+      "to": "60f79d35#6"
+    },
+    {
+      "from": "60f79d35#10",
       "key": "Space",
       "to": "60f79d35#10"
+    },
+    {
+      "from": "60f79d35#10",
+      "key": "Tab",
+      "to": "60f79d35#7"
     },
     {
       "from": "60f79d35#2",
@@ -3515,10 +3565,20 @@
     },
     {
       "from": "a03f3313#6",
+      "key": "Shift+Tab",
+      "to": "a03f3313#5"
+    },
+    {
+      "from": "a03f3313#6",
       "key": "Space",
       "to": "a03f3313#6"
     },
     {
+      "from": "a03f3313#6",
+      "key": "Tab",
+      "to": "a03f3313#0"
+    },
+    {
       "from": "add82523#0",
       "key": "Enter",
       "to": "add82523#0"
@@ -3755,10 +3815,20 @@
     },
     {
       "from": "b32e055b#6",
+      "key": "Shift+Tab",
+      "to": "b32e055b#5"
+    },
+    {
+      "from": "b32e055b#6",
       "key": "Space",
       "to": "b32e055b#6"
     },
     {
+      "from": "b32e055b#6",
+      "key": "Tab",
+      "to": "b32e055b#0"
+    },
+    {
       "from": "b3f1abbf#0",
       "key": "Enter",
       "to": "b3f1abbf#0"
@@ -3945,8 +4015,18 @@
     },
     {
       "from": "b3f1abbf#7",
+      "key": "Shift+Tab",
+      "to": "b3f1abbf#2"
+    },
+    {
+      "from": "b3f1abbf#7",
       "key": "Space",
       "to": "b3f1abbf#7"
+    },
+    {
+      "from": "b3f1abbf#7",
+      "key": "Tab",
+      "to": "b3f1abbf#3"
     },
     {
       "from": "c3d73f70#0",
@@ -4104,43 +4184,43 @@
       "i": 1,
       "key": "Shift+Tab",
       "node": "b3f1abbf#6",
-      "t": 32.32675200000085
+      "t": 31.79274499999883
     },
     {
       "i": 2,
       "key": "Enter",
       "node": "f55a9329#0",
-      "t": 66.17943799999921
+      "t": 64.67882699999609
     },
     {
       "i": 3,
       "key": "Escape",
       "node": "60f79d35#0",
-      "t": 98.86223900000186
+      "t": 97.97347700000682
     },
     {
       "i": 4,
       "key": "Tab",
       "node": "60f79d35#1",
-      "t": 131.66955700000108
+      "t": 131.43409700000484
     },
     {
       "i": 5,
       "key": "Tab",
       "node": "60f79d35#2",
-      "t": 164.8332240000018
+      "t": 164.86475000000792
     },
     {
       "i": 6,
       "key": "Tab",
       "node": "60f79d35#3",
-      "t": 198.00322900000174
+      "t": 210.13666200000443
     },
     {
       "i": 7,
       "key": "Enter",
       "node": "38b62b2c#0",
-      "t": 231.81050700000196
+      "t": 265.2831390000065
     }
   ],
   "findings": [
@@ -4156,7 +4236,7 @@
         "Shift+Tab",
         "Enter"
       ],
-      "explanation": "Focus loops inside dialog 'Join the Coven', but Escape on 'Email' textbox leaves it — a focus loop isn't a trap if you can leave."
+      "explanation": "Focus loops inside dialog 'Join the Coven', but Escape on 'Email' textbox gives a route to page-level focus or the goal — a focus loop isn't a trap if you can leave."
     },
     {
       "kind": "completed",
@@ -4179,8 +4259,8 @@
   "stats": {
     "macroStates": 17,
     "nodes": 95,
-    "presses": 2589,
-    "ms": 55149.994021,
+    "presses": 2731,
+    "ms": 68030.57459399999,
     "truncated": false
   }
 }
