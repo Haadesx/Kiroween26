@@ -102,6 +102,9 @@ describe('explorer hardening', () => {
       expect(trace.findings.filter((finding) => finding.kind === 'blocked')).toHaveLength(0);
       const boundary = trace.findings.find((finding) => finding.kind === 'focus-lost');
       expect(boundary?.explanation).toContain('shadow-root boundary');
+      expect(boundary?.explanation).toContain('indeterminate');
+      // The witness reaches the host and ends with the key that crossed the boundary.
+      expect(['Tab', 'Shift+Tab']).toContain(boundary?.replay.at(-1));
     },
     TEST_TIMEOUT,
   );
@@ -115,20 +118,25 @@ describe('explorer hardening', () => {
       expect(trace.findings.filter((finding) => finding.kind === 'blocked')).toHaveLength(0);
       const boundary = trace.findings.find((finding) => finding.kind === 'focus-lost');
       expect(boundary?.explanation).toContain('iframe boundary');
+      expect(boundary?.explanation).toContain('indeterminate');
+      expect(['Tab', 'Shift+Tab']).toContain(boundary?.replay.at(-1));
     },
     TEST_TIMEOUT,
   );
 
   it(
-    'folds two dialog loops whose URLs differ only by a query string',
+    'keeps two dialog loops whose URLs differ only by a query string',
     async () => {
       const trace = await explore(browser, task('link-exit', `${baseUrl}/link-exit.html`));
       const loops = trace.findings.filter((finding) => finding.kind === 'intentional-loop');
-      expect(loops).toHaveLength(1);
-      expect(loops[0]?.container).toBe('Offer');
-      // Both variants were really reached: the trace has macros for the plain and ?left=1 URLs.
-      const urls = new Set(Object.values(trace.macros).map((macro) => macro.url.split('?')[0]));
-      expect(urls.size).toBe(1);
+      // The reviewer's rule: a query is part of the finding's identity unless there is positive
+      // evidence the two views are the same. Two independent witnesses beat one silently dropped.
+      expect(loops).toHaveLength(2);
+      expect(new Set(loops.map((loop) => loop.container))).toEqual(new Set(['Offer']));
+      const loopUrls = new Set(
+        loops.flatMap((loop) => loop.nodes.map((node) => trace.macros[trace.nodes[node]!.macro]!.url)),
+      );
+      expect(loopUrls).toEqual(new Set(['/link-exit.html', '/link-exit.html?left=1']));
     },
     TEST_TIMEOUT,
   );

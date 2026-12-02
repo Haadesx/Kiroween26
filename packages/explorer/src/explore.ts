@@ -57,6 +57,8 @@ interface ReverseMismatch {
 interface FocusBoundary {
   node: NodeId;
   kind: 'iframe' | 'shadowRoot';
+  /** The key that crossed the boundary, kept in the witness. */
+  key: 'Tab' | 'Shift+Tab';
   replay: Key[];
 }
 
@@ -241,7 +243,9 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         // the recorder. Stop and disclose the boundary; a trap/blocked verdict here would be a lie.
         const boundaryKind = focus.selector === previous.focus.selector ? await focusBoundary(page) : null;
         if (boundaryKind !== null) {
-          boundary = { node: next.node, kind: boundaryKind, replay: shortestTo(next.node) ?? [] };
+          if (boundaryNow() === null) {
+            boundary = { node: next.node, kind: boundaryKind, key: 'Tab', replay: [...(shortestTo(current) ?? []), 'Tab'] };
+          }
           truncated = true;
           return;
         }
@@ -295,7 +299,14 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         addEdge(current, 'Shift+Tab', next.node, previous.timeOrigin === observation.timeOrigin);
         const boundaryKind = focus.selector === previous.focus.selector ? await focusBoundary(page) : null;
         if (boundaryKind !== null) {
-          boundary = { node: next.node, kind: boundaryKind, replay: shortestTo(next.node) ?? [] };
+          if (boundaryNow() === null) {
+            boundary = {
+              node: next.node,
+              kind: boundaryKind,
+              key: 'Shift+Tab',
+              replay: [...(shortestTo(current) ?? []), 'Shift+Tab'],
+            };
+          }
           truncated = true;
           return;
         }
@@ -397,7 +408,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     for (const finding of findings) {
       if ((finding.kind === 'trap' || finding.kind === 'intentional-loop') && finding.container !== null) {
         const entries = finding.nodes.map((node) => nodes.get(node)!);
-        const urls = new Set(entries.map((entry) => macros.get(entry.macro)!.url.split('?')[0]!));
+        const urls = new Set(entries.map((entry) => macros.get(entry.macro)!.url));
         if (urls.size === 1) {
           const controls = entries.map(({ focus }) => JSON.stringify([focus.selector, focus.role, focus.name])).sort();
           const key = JSON.stringify([finding.kind, [...urls][0], finding.container, controls]);
@@ -509,6 +520,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       if (!state || state.walked) continue;
       state.walked = true;
       await walkRing(state, item.node);
+      // The recorder cannot see past an iframe/shadow boundary; further walks would only repeat it.
+      if (boundaryNow() !== null) continue;
       if (!timedOut) await walkReverse(state, item.node);
       if (!timedOut) await probeMacro(state);
     }
@@ -535,8 +548,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       replay: foundBoundary.replay,
       explanation:
         foundBoundary.kind === 'iframe'
-          ? 'Exploration stopped at an iframe boundary: Tab moved focus into the iframe, but the recorder only sees the iframe element, so a trap or blocked verdict there would be unproven.'
-          : 'Exploration stopped at a shadow-root boundary: Tab moved focus inside the shadow root, but document.activeElement stayed on its host, so a trap or blocked verdict there would be unproven.',
+          ? `Exploration stopped at an iframe boundary: ${foundBoundary.key} left focus on ${label(foundBoundary.node)}, but the recorder cannot see inside the iframe; whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.`
+          : `Exploration stopped at a shadow-root boundary: ${foundBoundary.key} left focus on ${label(foundBoundary.node)} (a shadow host), but the recorder cannot see inside the shadow root; whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.`,
     });
   }
   const steps = await recordSteps(findings);
