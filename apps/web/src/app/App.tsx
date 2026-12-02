@@ -171,7 +171,7 @@ export function App() {
 
         <Findings trace={trace} onJumpToStep={controls.goToStep} />
 
-        <ExportTest taskId={taskId} hasTrace={trace !== null} />
+        <ExportTest taskId={taskId} hasTrace={trace !== null} source={traceEntry?.source ?? null} />
 
         <HowItWorks />
       </main>

@@ -211,6 +211,7 @@ describe('export test', () => {
 
     const button = screen.getByRole('button', { name: 'Export test' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
+    expect(screen.getByText(/cursed-checkout\.spec\.ts/)).toBeTruthy();
 
     fireEvent.click(button);
 
