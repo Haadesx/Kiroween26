@@ -95,12 +95,14 @@ describe('generateSpec', () => {
     expect(spec).toContain(`await page.keyboard.press('Enter');`);
   });
 
-  it('keeps the goal test a real failure when the trace never completed', async () => {
+  it('emits no goal test when the trace never completed, only a comment', async () => {
     const spec = generateSpec(await readSample());
-    // test.fail() would report a broken page as passing (PR #47 review, P1).
+    // claude-orch, 2026-12-02: no goal test without a completed finding. test.fail would report a
+    // broken page as passing (Codex review, P1); a plain failing test would be permanent noise.
     expect(spec).not.toContain('test.fail');
-    expect(spec).toContain(`test("goal: text 'Order placed' is visible"`);
-    expect(spec).toContain('// No trace found a keyboard route to this goal');
+    expect(spec).not.toContain(`test("goal:`);
+    expect(spec).toContain("// goal: text 'Order placed' is visible — not exported");
+    expect(spec).toContain('// no keyboard path to the goal was recorded; regenerate from the fixed trace');
   });
 
   it('asserts that the close control restores focus to the opener', async () => {
@@ -122,6 +124,7 @@ describe('generateSpec', () => {
 
   it('renders every predicate type, including composed goals', async () => {
     const trace = await variant((it) => {
+      it.findings = [completedFinding(['Tab'])];
       it.task.goal = goal({
         type: 'any',
         of: [
@@ -146,6 +149,7 @@ describe('generateSpec', () => {
 
   it('asserts urlMatches and focused goals with native matchers', async () => {
     const urlGoal = await variant((it) => {
+      it.findings = [completedFinding(['Tab'])];
       it.task.goal = goal({ type: 'urlMatches', pattern: '/cursed-checkout/confirmation' });
     });
     expect(generateSpec(urlGoal)).toContain(
@@ -153,6 +157,7 @@ describe('generateSpec', () => {
     );
 
     const focusGoal = await variant((it) => {
+      it.findings = [completedFinding(['Tab'])];
       it.task.goal = goal({ type: 'focused', role: 'button', name: 'Place order' });
     });
     expect(generateSpec(focusGoal)).toContain(`await expect(byRole(page, 'button', 'Place order')).toBeFocused();`);

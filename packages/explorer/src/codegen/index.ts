@@ -201,14 +201,24 @@ interface GeneratedTest {
   note?: string[];
 }
 
+/** A block that is only a comment: used when a trace cannot justify a goal test. */
+interface CommentBlock {
+  comment: string[];
+}
+
+type Block = GeneratedTest | CommentBlock;
+
+const isComment = (block: Block): block is CommentBlock => 'comment' in block;
+
 function indentLines(lines: string[], indent: string): string[] {
   return lines.map((line) => (line.length === 0 ? line : `${indent}${line}`));
 }
 
-function renderTest(testCase: GeneratedTest): string {
-  const call = `test(${js(testCase.title)}`;
-  const note = (testCase.note ?? []).map((line) => `// ${line}`);
-  return [...note, `${call}, async ({ page }) => {`, ...indentLines(testCase.body, '  '), '});'].join('\n');
+function renderBlock(block: Block): string {
+  if (isComment(block)) return block.comment.map((line) => `// ${line}`).join('\n');
+  const call = `test(${js(block.title)}`;
+  const note = (block.note ?? []).map((line) => `// ${line}`);
+  return [...note, `${call}, async ({ page }) => {`, ...indentLines(block.body, '  '), '});'].join('\n');
 }
 
 /** The trap test: replay the finding's keys, then require a keyboard exit that un-focuses the dialog. */
@@ -256,55 +266,56 @@ function trapTests(finding: Finding, trace: Trace, helpers: Set<HelperName>): Ge
 }
 
 /**
- * The goal test: reach the goal with the recorded keyboard path and assert the predicate.
+ * The goal test: replay the recorded keyboard path and assert the goal predicate.
  *
- * A trace with no `completed` finding has no route to replay, so the test loads the task and asserts
- * the predicate anyway — and fails. That is deliberate: `test.fail()` here would report a broken page
- * as passing, and an accessible route added later would never be exercised.
+ * Only a `completed` finding justifies one. Without it there is no path to replay, so a goal test
+ * would either fail on every page (noise) or be marked `test.fail` (a false green on the broken page),
+ * so nothing is emitted except a comment pointing at the fixed trace. The trap test already carries
+ * the fail-on-cursed / pass-on-fixed polarity (decision: claude-orch, 2026-12-02).
  */
-function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>): GeneratedTest {
-  const lines = [`await page.goto(TASK_URL);`];
-  if (replay !== null && replay.length > 0) {
-    helpers.add('replayKeys');
-    lines.push(`await replayKeys(page, ${keysLiteral(replay)});`);
+function goalTest(task: TaskSpec, replay: Key[] | null, helpers: Set<HelperName>): GeneratedTest | CommentBlock {
+  if (replay === null) {
+    return {
+      comment: [
+        `goal: ${predicateLabel(task.goal)} — not exported`,
+        'no keyboard path to the goal was recorded; regenerate from the fixed trace',
+        'a `completed` finding turns this into a goal test.',
+      ],
+    };
   }
-  lines.push(...assertionLines(task.goal, helpers, ''));
-  return {
-    title: `goal: ${predicateLabel(task.goal)}`,
-    body: lines,
-    ...(replay === null
-      ? {
-          note: [
-            'No trace found a keyboard route to this goal, so there is no path to replay: the test',
-            'loads the task and asserts the goal, and stays red until such a route exists.',
-          ],
-        }
-      : {}),
-  };
+  helpers.add('replayKeys');
+  const lines = [
+    `await page.goto(TASK_URL);`,
+    ...(replay.length > 0 ? [`await replayKeys(page, ${keysLiteral(replay)});`] : []),
+    ...assertionLines(task.goal, helpers, ''),
+  ];
+  return { title: `goal: ${predicateLabel(task.goal)}`, body: lines };
 }
 
-function uniqueTitles(tests: GeneratedTest[]): GeneratedTest[] {
+/** Two traps in the same dialog would otherwise produce identical titles. */
+function uniqueTitles(blocks: Block[]): Block[] {
   const seen = new Map<string, number>();
-  return tests.map((testCase) => {
-    const count = seen.get(testCase.title) ?? 0;
-    seen.set(testCase.title, count + 1);
-    return count === 0 ? testCase : { ...testCase, title: `${testCase.title} (${count + 1})` };
+  return blocks.map((block) => {
+    if (isComment(block)) return block;
+    const count = seen.get(block.title) ?? 0;
+    seen.set(block.title, count + 1);
+    return count === 0 ? block : { ...block, title: `${block.title} (${count + 1})` };
   });
 }
 
 /** Generate the full `@playwright/test` file for one trace. Pure and byte-stable. */
 export function generateSpec(trace: Trace): string {
   const helpers = new Set<HelperName>();
-  const tests: GeneratedTest[] = [];
+  const blocks: Block[] = [];
 
   for (const finding of trace.findings.filter(isTrap)) {
-    tests.push(...trapTests(finding, trace, helpers));
+    blocks.push(...trapTests(finding, trace, helpers));
   }
 
   const replay = completedReplay(trace);
-  tests.push(goalTest(trace.task, replay, helpers));
+  blocks.push(goalTest(trace.task, replay, helpers));
 
-  const orderedTests = uniqueTitles(tests);
+  const orderedBlocks = uniqueTitles(blocks);
   const helperBlock = HELPER_ORDER.filter((name) => helpers.has(name)).map((name) => HELPERS[name]);
   const typeImports: string[] = [];
   if (helpers.size > 0) typeImports.push('Page');
@@ -329,6 +340,6 @@ export function generateSpec(trace: Trace): string {
     `  ).toString();`,
   ];
 
-  const blocks = [header.join('\n'), taskUrl.join('\n'), ...helperBlock, ...orderedTests.map(renderTest)];
-  return `${blocks.join('\n\n')}\n`;
+  const output = [header.join('\n'), taskUrl.join('\n'), ...helperBlock, ...orderedBlocks.map(renderBlock)];
+  return `${output.join('\n\n')}\n`;
 }
