@@ -66,13 +66,23 @@ jobs:
               if (text) assert.equal(await page.getByText(text, {exact: true}).isVisible(), false);
               for (const key of finding.replay) await page.keyboard.press(key === 'Space' ? ' ' : key);
               if (text) await page.getByText(text, {exact: true}).waitFor({state: 'visible'});
-              else await page.getByRole('dialog', {name: 'Join the Coven'}).waitFor({state: 'visible'});
+              else {
+                const dialog = page.getByRole('dialog', {name: 'Join the Coven'});
+                await dialog.waitFor({state: 'visible'});
+                for (const key of [...Array(finding.nodes.length).fill('Tab'), 'Escape']) {
+                  await page.keyboard.press(key);
+                  assert.ok(await dialog.evaluate((element) => element.contains(document.activeElement)), key);
+                }
+              }
               await page.close();
             }
           } finally {
             await browser.close();
           }
           const canonical = (trace) => JSON.stringify({nodes: Object.entries(trace.nodes).sort(([a], [b]) => a.localeCompare(b)), edges: trace.edges.map((edge) => JSON.stringify(edge)).sort(), findings: trace.findings.map((finding) => JSON.stringify(finding)).sort()});
-          for (let i = 1; i < 5; i++) assert.equal(canonical(fresh('cursed-checkout')), canonical(cursed));
+          for (const original of [cursed, settings, fixed]) {
+            for (let i = 1; i < 5; i++) assert.equal(canonical(fresh(original.task.id)), canonical(original));
+            console.log(`Five identical untruncated runs: ${original.task.id}`);
+          }
           console.log('AT1–AT4 passed against the real built fixtures');
           JS
