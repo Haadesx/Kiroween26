@@ -150,9 +150,12 @@ it is owned by the browser, never mirrored in a variable.
 
 **AT3 — exploration says `completed`.** `tasks/cursed-checkout-fixed.task.json` targets
 `/cursed-checkout/?fixed=1` with `goal.textVisible: "Order placed"` and the five keys.
-`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` (the manual preview
-port; the fixtures e2e suite uses 4273) must classify the run `completed` with zero `trap` and zero `blocked`
-findings and `stats.truncated === false`. This is the same predicate that fails on the cursed URL, which is
+`tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` must classify the run
+`completed` with zero `trap` and zero `blocked` findings and `stats.truncated === false`. 4173 is only the
+conventional manual preview port — the task's `startUrl` is a path, so any free port works (`--base
+http://localhost:<port>`), and the fixtures e2e suite uses 4273 by default (`E2E_FIXTURES_PORT` overrides it).
+On a busy machine 4173 is often taken: on 2026-12-02 another agent held it, so these numbers were taken with
+my own build on 4275. This is the same predicate that fails on the cursed URL, which is
 what makes the pair a before/after rather than two unrelated pages.
 
 On the cursed URL the promo's ring is a `trap` under the canonical definition in `GOAL.md` → Decisions,
