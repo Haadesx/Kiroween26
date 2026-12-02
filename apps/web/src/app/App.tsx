@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ExportTest } from './ExportTest';
 import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
@@ -70,14 +70,24 @@ export function App() {
   const backTask =
     trace === null ? (TASKS.find((option) => option.id !== taskId && getTrace(option.id) !== null) ?? null) : null;
 
+  // The task picker is the one control that survives every task change, so it is where focus goes
+  // when a button's own activation removes it (or disables it).
+  const taskSelectRef = useRef<HTMLSelectElement>(null);
+  const focusTaskPicker = () => taskSelectRef.current?.focus();
+
   const showFix = () => {
     if (fixedTask === null) return;
+    // The Show fix button becomes disabled on the next render (the fixed task has no twin), and a
+    // focused control that turns disabled drops focus to <body>. Park focus on the picker first.
+    focusTaskPicker();
     setNotice(`Showing the fixed trace for ${fixedTask.label}.`);
     setTaskId(fixedTask.id);
   };
 
   const goBackToRecordedTask = () => {
     if (backTask === null) return;
+    // This button unmounts as soon as the task changes, so focus must already be somewhere stable.
+    focusTaskPicker();
     setNotice(`Showing ${backTask.label}.`);
     setTaskId(backTask.id);
   };
@@ -116,6 +126,7 @@ export function App() {
           <label htmlFor="task-select">Task</label>
           <select
             id="task-select"
+            ref={taskSelectRef}
             value={taskId}
             onChange={(event) => {
               // A native select hands back a string; the trace lookup needs the narrowed id.

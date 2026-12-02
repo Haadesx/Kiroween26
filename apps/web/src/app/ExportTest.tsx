@@ -10,18 +10,24 @@ interface ExportTestProps {
   source: TraceSource | null;
 }
 
+interface DownloadStatus {
+  taskId: TaskId;
+  text: string;
+}
+
 /**
  * Downloads the @playwright/test spec that `tabquest codegen` produced for this trace at build
  * time. The spec is already in the bundle, so there is no request and no backend (AT7).
  *
- * Saving a file changes nothing in the DOM, so the click writes a visible, polite status line
- * ("Exported <file>."). That gives a sighted user confirmation, gives a screen-reader user an
- * announcement, and gives TabQuest's own dogfood run (G-31) something observable to assert
- * instead of only proving the button can be reached.
+ * Saving a file changes nothing in the DOM, so the click writes a polite status line. The line is
+ * always mounted (an announcement is only reliable when the live region already exists) and is
+ * scoped to the task that produced it, so switching tasks never shows one task's download as if it
+ * belonged to another. It also gives TabQuest's own dogfood run (G-31) something observable.
  */
 export function ExportTest({ taskId, hasTrace, source }: ExportTestProps) {
   const spec = getSpec(taskId);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState<DownloadStatus | null>(null);
+  const statusText = status !== null && status.taskId === taskId ? status.text : '';
 
   const note = !hasTrace
     ? 'No trace is recorded for this task yet, so there is no test to export.'
@@ -34,10 +40,8 @@ export function ExportTest({ taskId, hasTrace, source }: ExportTestProps) {
   const exportSpec = () => {
     const entry = getSpec(taskId);
     if (entry === null) return;
-    // Says the same thing whether or not the browser reports success: the spec text is bundled,
-    // so a failed download is a browser setting, and the file name is the useful part either way.
     downloadSpec(taskId);
-    setStatus(`Exported ${entry.fileName}.`);
+    setStatus({ taskId, text: `Download requested: ${entry.fileName}` });
   };
 
   return (
@@ -49,11 +53,9 @@ export function ExportTest({ taskId, hasTrace, source }: ExportTestProps) {
       <p className="hint" id="export-note">
         {note}
       </p>
-      {status === '' ? null : (
-        <p className="hint" role="status" data-testid="export-status">
-          {status}
-        </p>
-      )}
+      <p className="hint" role="status" data-testid="export-status">
+        {statusText}
+      </p>
     </section>
   );
 }

@@ -213,11 +213,12 @@ describe('export test', () => {
     expect(button.disabled).toBe(false);
     expect(screen.getByText(/cursed-checkout\.spec\.ts/)).toBeTruthy();
 
+    // The live region is always mounted and empty until a download is asked for.
+    expect(screen.getByTestId('export-status').textContent).toBe('');
     fireEvent.click(button);
-
+    expect(screen.getByTestId('export-status').textContent).toBe('Download requested: cursed-checkout.spec.ts');
+    expect(screen.getByTestId('export-status').getAttribute('role')).toBe('status');
     expect(downloaded).toEqual(['cursed-checkout.spec.ts']);
-    // A download changes nothing in the DOM, so the status line is what a dogfood goal can see.
-    expect(screen.getByTestId('export-status').textContent).toBe('Exported cursed-checkout.spec.ts.');
     const blob = createObjectURL.mock.calls[0]?.[0];
     expect(blob).toBeInstanceOf(Blob);
     expect(blob?.type).toContain('typescript');
@@ -305,5 +306,52 @@ describe('escape from a task with no recording', () => {
 
     expect(screen.getByLabelText('Task')).toHaveProperty('value', 'cursed-checkout-fixed');
     expect(screen.getByTestId('back-to-recorded-task')).toBeTruthy();
+  });
+});
+
+describe('focus survives a control that removes itself', () => {
+  it('moves focus to the task picker when the way back disappears', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'haunted-settings' } });
+
+    const back = screen.getByRole('button', { name: 'Back to Cursed Checkout' });
+    back.focus();
+    fireEvent.click(back);
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Task'));
+    expect(screen.queryByTestId('back-to-recorded-task')).toBeNull();
+  });
+
+  it('moves focus off Show fix before it turns disabled', () => {
+    render(<App />);
+
+    const showFix = screen.getByRole('button', { name: 'Show fix' });
+    showFix.focus();
+    fireEvent.click(showFix);
+
+    const picker = screen.getByLabelText('Task');
+    expect(picker).toHaveProperty('value', 'cursed-checkout-fixed');
+    expect(document.activeElement).toBe(picker);
+  });
+});
+
+describe('download status is scoped to its task', () => {
+  it("does not show one task's download while another task is selected", () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:spec');
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: createObjectURL });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export test' }));
+    expect(screen.getByTestId('export-status').textContent).toContain('Download requested: cursed-checkout.spec.ts');
+
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'haunted-settings' } });
+    expect(screen.getByTestId('export-status').textContent).toBe('');
+    expect(screen.getByTestId('export-status').isConnected).toBe(true);
+
+    vi.restoreAllMocks();
   });
 });
