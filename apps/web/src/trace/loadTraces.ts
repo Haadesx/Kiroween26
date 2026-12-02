@@ -31,7 +31,7 @@ export const TASKS: readonly TaskOption[] = [
   {
     id: 'cursed-checkout-fixed',
     label: 'Cursed Checkout (fixed)',
-    blurb: 'The same shop after the Kiro fix: the close button is reachable and Escape works.',
+    blurb: 'The same shop after the fix: the close button is reachable and Escape works.',
     fixturePath: 'cursed-checkout/?fixed=1',
   },
   {

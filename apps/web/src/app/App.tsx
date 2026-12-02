@@ -118,7 +118,7 @@ export function App() {
           <p className="hint">{task.blurb}</p>
           {taskId.endsWith('-fixed') ? (
             <p className="fix-panel" data-testid="fix-panel">
-              Showing the fixed trace: the same task after the Kiro fix, replayed from a fresh recording.
+              Showing the fixed trace: the same task after the fix, replayed from a fresh recording.
             </p>
           ) : null}
         </section>
