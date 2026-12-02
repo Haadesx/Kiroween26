@@ -27,7 +27,11 @@ export async function liveRegion(page: Page): Promise<Locator> {
 
 export async function taskPicker(page: Page): Promise<Locator> {
   const hooked = page.locator('[data-testid="task-picker"]');
-  if ((await hooked.count()) > 0) return hooked.first();
+  if ((await hooked.count()) > 0) {
+    const inner = hooked.first().locator('select, [role="radiogroup"]');
+    if ((await inner.count()) > 0) return inner.first();
+    return hooked.first();
+  }
   const select = page.getByRole('combobox', { name: /task/i });
   if ((await select.count()) > 0) return select.first();
   const group = page.getByRole('group', { name: /task/i });
@@ -52,7 +56,10 @@ export function showFix(page: Page): Locator {
 }
 
 export function tryItYourself(page: Page): Locator {
-  return page.getByRole('button', { name: /^try it yourself\b/i }).first();
+  return page
+    .getByRole('button', { name: /^try it yourself\b/i })
+    .or(page.getByRole('link', { name: /^try it yourself\b/i }))
+    .first();
 }
 
 export function highContrast(page: Page): Locator {
@@ -142,7 +149,7 @@ export async function collectTabOrder(page: Page, limit: number): Promise<FocusS
   return stops;
 }
 
-async function selectedOptionLabel(picker: Locator): Promise<string> {
+export async function selectedLabel(picker: Locator): Promise<string> {
   return picker.evaluate((el) => {
     if (el instanceof HTMLSelectElement) {
       return (el.options[el.selectedIndex]?.text ?? '').trim();
@@ -152,8 +159,9 @@ async function selectedOptionLabel(picker: Locator): Promise<string> {
 }
 
 /**
- * Switch the task picker using only the keyboard. Supports a native <select>
- * (the contract requested from wp6) and, as a fallback, a radio group.
+ * Switch the task picker using only the keyboard. Native selects are driven by
+ * type-ahead (Chromium's headless select ignores arrow keys on a closed list);
+ * radio groups use arrow keys; anything else is reached by Tab and activated.
  */
 export async function selectTaskByKeyboard(page: Page, label: string): Promise<void> {
   const picker = await taskPicker(page);
@@ -161,15 +169,8 @@ export async function selectTaskByKeyboard(page: Page, label: string): Promise<v
 
   if (tag === 'select') {
     await picker.focus();
-    await page.keyboard.press('Home');
-    const optionCount = await picker.evaluate((el) =>
-      el instanceof HTMLSelectElement ? el.options.length : 0,
-    );
-    for (let i = 0; i < optionCount; i += 1) {
-      if ((await selectedOptionLabel(picker)) === label) break;
-      await page.keyboard.press('ArrowDown');
-    }
-    await expect.poll(() => selectedOptionLabel(picker)).toBe(label);
+    await picker.pressSequentially(label);
+    await expect.poll(() => selectedLabel(picker)).toBe(label);
     return;
   }
 

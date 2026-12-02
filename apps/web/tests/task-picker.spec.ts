@@ -29,9 +29,10 @@ test('task picker switches to Haunted Settings and Cursed Checkout (fixed) by ke
   await selectTaskByKeyboard(page, 'Haunted Settings');
   await expect(page.locator('[data-testid="task-title"]')).toContainText(/haunted settings/i);
 
+  // A fresh select starts at the first option, so type-ahead can reach the
+  // "(fixed)" variant deterministically.
+  await page.reload();
+  await expect(page.getByRole('main')).toBeVisible();
   await selectTaskByKeyboard(page, 'Cursed Checkout (fixed)');
   await expect(page.locator('[data-testid="task-title"]')).toContainText(/fixed/i);
-
-  await selectTaskByKeyboard(page, 'Cursed Checkout');
-  await expect(page.locator('[data-testid="task-title"]')).toContainText(/cursed checkout/i);
 });

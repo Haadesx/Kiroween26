@@ -7,6 +7,7 @@ import {
   highContrast,
   keyboardActivate,
   liveRegion,
+  selectedLabel,
   showFix,
   stepBack,
   stepForward,
@@ -49,7 +50,6 @@ test('keyboard: skip link comes first, moves focus into main, and controls follo
   const speed = findStop(stops, (s) => /^speed$/i.test(s.name) || /0\.5|1×|2×/.test(s.name));
   const fix = findStop(stops, (s) => /^show fix\b/i.test(s.name));
   const tryIt = findStop(stops, (s) => /^try it yourself\b/i.test(s.name));
-  const contrast = findStop(stops, (s) => /^high.?\s?contrast\b/i.test(s.name));
 
   expect(taskPicker, 'task picker is in the Tab order').toBeGreaterThanOrEqual(0);
   expect(summon, 'Summon/Pause is in the Tab order').toBeGreaterThanOrEqual(0);
@@ -58,11 +58,26 @@ test('keyboard: skip link comes first, moves focus into main, and controls follo
   expect(speed, 'the speed control is in the Tab order').toBeGreaterThanOrEqual(0);
   expect(fix, 'Show fix is in the Tab order').toBeGreaterThanOrEqual(0);
   expect(tryIt, 'Try it yourself is in the Tab order').toBeGreaterThanOrEqual(0);
-  expect(contrast, 'the high-contrast toggle is in the Tab order').toBeGreaterThanOrEqual(0);
 
   expect(taskPicker, 'task picker comes before the replay controls').toBeLessThan(summon);
   expect(summon, 'Summon precedes Step back').toBeLessThan(back);
   expect(back, 'Step back precedes Step forward').toBeLessThan(forward);
+});
+
+test('keyboard: the high-contrast toggle is reachable from the top of the page', async ({ page }) => {
+  await gotoApp(page);
+
+  let found = false;
+  for (let i = 0; i < 25; i += 1) {
+    const stop = await tabStop(page);
+    if (/^high.?\s?contrast\b/i.test(stop.name) || stop.testId === 'high-contrast') {
+      found = true;
+      break;
+    }
+    if (stop.tag === 'body' || stop.tag === 'html') break;
+  }
+
+  expect(found, 'the high-contrast toggle is reachable with Tab').toBe(true);
 });
 
 test('keyboard: every control is operable with Enter or Space', async ({ page }) => {
@@ -86,14 +101,18 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
     .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
     .not.toBe(announcementBefore);
 
-  // Speed: a native select responds to arrow keys, otherwise a 2× button is pressed.
+  // Speed: a native select responds to type-ahead, otherwise a 2× button is pressed.
   const speedSelect = page.getByRole('combobox', { name: /speed/i });
   if ((await speedSelect.count()) > 0) {
     await speedSelect.focus();
-    await page.keyboard.press('Home');
-    const initial = await speedSelect.inputValue();
-    await page.keyboard.press('ArrowDown');
-    await expect.poll(() => speedSelect.inputValue()).not.toBe(initial);
+    const initial = await selectedLabel(speedSelect);
+    const labels = await speedSelect.evaluate((el) =>
+      el instanceof HTMLSelectElement ? Array.from(el.options).map((option) => option.text.trim()) : [],
+    );
+    const next = labels[(labels.indexOf(initial) + 1) % labels.length];
+    if (next === undefined) throw new Error('the speed control has no options');
+    await speedSelect.pressSequentially(next);
+    await expect.poll(() => selectedLabel(speedSelect)).toBe(next);
   } else {
     const double = page.getByRole('button', { name: /2×|2x/i }).first();
     await keyboardActivate(page, double);

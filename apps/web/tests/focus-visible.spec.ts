@@ -19,6 +19,7 @@ test('visible focus: every interactive element reached by Tab shows a focus indi
   let checked = 0;
 
   for (let i = 0; i < 60; i += 1) {
+    await page.keyboard.press('Tab');
     const info = await page.evaluate((): FocusInfo | null => {
       const el = document.activeElement;
       if (!(el instanceof HTMLElement)) return null;
@@ -57,8 +58,6 @@ test('visible focus: every interactive element reached by Tab shows a focus indi
       checked += 1;
       if (!info.focusVisible || !info.hasIndicator) failures.push(info.description);
     }
-
-    await page.keyboard.press('Tab');
   }
 
   expect(checked, 'the walk should have checked several interactive elements').toBeGreaterThanOrEqual(
