@@ -71,6 +71,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
   const edges: Edge[] = [];
   const edgesByKey = new Map<string, Edge>();
   const navigation = new Map<NodeId, Set<Key>>();
+  const bodyNavigation = new Map<Edge, Set<Key>>();
   const queuedNavigation = new Set<NodeId>();
   const sameDocumentEdges = new Set<Edge>();
   const states = new Map<MacroId, MacroState>();
@@ -129,8 +130,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     queue.push(item);
   }
 
-  function addEdge(from: NodeId, key: Key, to: NodeId, sameDocument: boolean): void {
-    const marker = `${from}\u0000${key}\u0000${to}`;
+  function edgeKey(from: NodeId, key: Key, to: NodeId): string {
+    return `${from}\u0000${key}\u0000${to}`;
+  }
+
+  function addEdge(from: NodeId, key: Key, to: NodeId, sameDocument: boolean): Edge {
+    const marker = edgeKey(from, key, to);
     let edge = edgesByKey.get(marker);
     if (edge === undefined) {
       edge = { from, key, to };
@@ -147,6 +152,14 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     if (sameDocument && !source.focus.isBody && target.focus.isBody && source.macro !== target.macro) {
       sameDocumentEdges.add(edge);
     }
+    return edge;
+  }
+
+  function markBodyNavigation(arrival: Edge | undefined, key: Key): void {
+    if (arrival === undefined || arrival.from === arrival.to || !nodes.get(arrival.to)?.focus.isBody) return;
+    const tested = bodyNavigation.get(arrival) ?? new Set<Key>();
+    tested.add(key);
+    bodyNavigation.set(arrival, tested);
   }
 
   function shortestTo(node: NodeId): Key[] | null {
@@ -236,6 +249,19 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return index === undefined ? null : `${id}#${index}`;
   }
 
+  async function replayNavigationEntry(page: Page, entry: NodeId, prefix: Key[]): Promise<Edge | undefined> {
+    const key = prefix.at(-1);
+    if (key === undefined || !nodes.get(entry)?.focus.isBody) {
+      await replayKeys(page, prefix);
+      return undefined;
+    }
+    // A collapsed body position does not identify the route. Read the real source of the last key.
+    await replayKeys(page, prefix.slice(0, -1));
+    const source = existingNode(await observe(page));
+    await replayKeys(page, [key]);
+    return source === null ? undefined : edgesByKey.get(edgeKey(source, key, entry));
+  }
+
   async function walkRing(state: MacroState, entry: NodeId): Promise<void> {
     if (!allowed.has('Tab') || navigation.get(entry)?.has('Tab')) return;
     if (outOfTime()) return;
@@ -245,7 +271,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       return;
     }
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
-      await replayKeys(page, prefix);
+      let arrival = await replayNavigationEntry(page, entry, prefix);
       let previous = await observe(page);
       if (existingNode(previous) !== entry) {
         truncated = true;
@@ -259,7 +285,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         const observation = await observe(page, focus);
         const next = locate(observation, state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
-        addEdge(current, 'Tab', next.node, previous.timeOrigin === observation.timeOrigin);
+        markBodyNavigation(arrival, 'Tab');
+        arrival = addEdge(current, 'Tab', next.node, previous.timeOrigin === observation.timeOrigin);
         // A Tab that stays on the same element but entered its iframe/shadow root is invisible to
         // the recorder. Stop and disclose the boundary; a trap/blocked verdict here would be a lie.
         const boundaryKind = focus.selector === previous.focus.selector ? await focusBoundary(page) : null;
@@ -307,7 +334,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       }
     }
     await withFreshPage(browser, task.startUrl, deadline, async (page) => {
-      await replayKeys(page, prefix);
+      let arrival = await replayNavigationEntry(page, entry, prefix);
       let previous = await observe(page);
       if (existingNode(previous) !== entry) {
         truncated = true;
@@ -322,7 +349,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         const observation = await observe(page, focus);
         const next = locate(observation, state.depth + 1, state.depth < bounds.maxDepth);
         if (next === null) return;
-        addEdge(current, 'Shift+Tab', next.node, previous.timeOrigin === observation.timeOrigin);
+        markBodyNavigation(arrival, 'Shift+Tab');
+        arrival = addEdge(current, 'Shift+Tab', next.node, previous.timeOrigin === observation.timeOrigin);
         const boundaryKind = focus.selector === previous.focus.selector ? await focusBoundary(page) : null;
         if (boundaryKind !== null) {
           if (boundaryNow() === null) {
@@ -419,6 +447,32 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       if (timedOut) return;
       for (const entry of newEntries) await walkNavigation(state, entry);
     }
+  }
+
+  function unresolvedBodyReachableFromTrap(findings: Finding[], graph: Graph): NodeId | undefined {
+    const directions = (['Tab', 'Shift+Tab'] as const).filter((key) => allowed.has(key));
+    const bodyArrivals = new Map<NodeId, Edge[]>();
+    for (const edge of edges) {
+      if (edge.from === edge.to || !nodes.get(edge.to)?.focus.isBody) continue;
+      const arrivals = bodyArrivals.get(edge.to) ?? [];
+      arrivals.push(edge);
+      bodyArrivals.set(edge.to, arrivals);
+    }
+    const unresolved = new Set<NodeId>();
+    for (const [body, arrivals] of bodyArrivals) {
+      if (arrivals.length < 2) continue;
+      if (arrivals.some((edge) => directions.some((key) => !bodyNavigation.get(edge)?.has(key)))) {
+        unresolved.add(body);
+      }
+    }
+
+    // A witnessed goal or page-level exit already rules out a trap. Inspect only tentative traps.
+    const reached = new Set(findings.filter(({ kind }) => kind === 'trap').flatMap(({ nodes: ring }) => ring));
+    for (const node of reached) {
+      if (unresolved.has(node)) return node;
+      for (const edge of graph.out.get(node) ?? []) reached.add(edge.to);
+    }
+    return undefined;
   }
 
   function label(node: NodeId): string {
@@ -580,13 +634,29 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) => {
+  let classified = core.classify(graph, startNode, goalNodes, table, truncated);
+  const unresolvedBody = unresolvedBodyReachableFromTrap(classified, graph);
+  if (unresolvedBody !== undefined) {
+    truncated = true;
+    classified = core.classify(graph, startNode, goalNodes, table, truncated);
+  }
+  const rawFindings = classified.flatMap((finding) => {
     if (finding.kind === 'focus-lost') return sameDocumentFocusLoss(finding, graph);
     // The top-level recorder cannot distinguish any two focus positions inside the same iframe.
     if (finding.kind === 'trap' && finding.nodes.every((node) => table[node]?.focus.tag === 'iframe')) return [];
     return [finding];
   });
   const findings = dedupeDialogRings(rawFindings);
+  if (unresolvedBody !== undefined) {
+    findings.push({
+      kind: 'focus-lost',
+      nodes: [unresolvedBody],
+      container: null,
+      replay: core.shortestReplay(graph, startNode, unresolvedBody) ?? [],
+      explanation:
+        'Exploration is inconclusive: several routes moved focus to the same page body position, and the allowed Tab directions were not tested after every route.',
+    });
+  }
   const foundBoundary = boundaryNow();
   if (foundBoundary !== null) {
     findings.push({
