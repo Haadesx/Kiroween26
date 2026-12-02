@@ -63,10 +63,23 @@ export function App() {
   const stepText = trace ? stepAnnouncement(trace, replay.cursor) : '';
   const announcement = notice || stepText;
 
+  // With no trace for the current task every replay control is disabled, which leaves the task
+  // select as the only way out — a dead end for a keyboard user with no arrow-key model (the
+  // G-31 dogfood explorer classifies it as a trap, and the shape is wrong even though the select
+  // can be operated). So that state always offers a real button back to a recorded task.
+  const backTask =
+    trace === null ? (TASKS.find((option) => option.id !== taskId && getTrace(option.id) !== null) ?? null) : null;
+
   const showFix = () => {
     if (fixedTask === null) return;
     setNotice(`Showing the fixed trace for ${fixedTask.label}.`);
     setTaskId(fixedTask.id);
+  };
+
+  const goBackToRecordedTask = () => {
+    if (backTask === null) return;
+    setNotice(`Showing ${backTask.label}.`);
+    setTaskId(backTask.id);
   };
 
   return (
@@ -140,6 +153,13 @@ export function App() {
           <p className="visually-hidden" role="status" aria-live="polite" data-testid="live-region">
             {announcement}
           </p>
+          {backTask === null ? null : (
+            <p>
+              <button type="button" onClick={goBackToRecordedTask} data-testid="back-to-recorded-task">
+                Back to {backTask.label}
+              </button>
+            </p>
+          )}
         </section>
 
         <div className="panes">

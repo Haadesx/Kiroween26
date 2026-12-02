@@ -281,3 +281,29 @@ describe('show fix announcement', () => {
     expect(screen.getByTestId('live-region').textContent).not.toContain('Showing the fixed trace');
   });
 });
+
+describe('escape from a task with no recording', () => {
+  it('offers a real button back to a recorded task instead of leaving only the select', () => {
+    render(<App />);
+
+    expect(screen.queryByTestId('back-to-recorded-task')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'haunted-settings' } });
+
+    const back = screen.getByRole('button', { name: 'Back to Cursed Checkout' });
+    fireEvent.click(back);
+
+    expect(screen.getByLabelText('Task')).toHaveProperty('value', 'cursed-checkout');
+    expect(screen.queryByTestId('back-to-recorded-task')).toBeNull();
+    expect(screen.getByTestId('live-region').textContent).toContain('Showing Cursed Checkout.');
+  });
+
+  it('offers the same way back after Show fix when the fixed trace is not bundled', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show fix' }));
+
+    expect(screen.getByLabelText('Task')).toHaveProperty('value', 'cursed-checkout-fixed');
+    expect(screen.getByTestId('back-to-recorded-task')).toBeTruthy();
+  });
+});
