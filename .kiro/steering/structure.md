@@ -42,9 +42,9 @@ between core and everything else, and `packages/core/schema/trace.v1.json` mirro
 disagree the schema check fails, and the type wins.
 
 `packages/core/src/index.ts` is the **single switch point**: it re-exports `types.ts` and exports
-`core: CoreApi`. Today that is `stubCore` from `stub.ts`; G-16 repoints it at the Kiro-authored
-object and deletes `stub.ts`. Never import `stub.ts` from another package, and never edit
-`index.ts`/`stub.ts` without the orchestrator's say-so.
+`core: CoreApi`. Today that is `stubCore` from `stub.ts`; G-16 repoints it at the real implementation
+(whatever tool wrote it — the trailer says which) and deletes `stub.ts`. Never import `stub.ts` from
+another package, and never edit `index.ts`/`stub.ts` without the orchestrator's say-so.
 
 ## Conventions
 

@@ -9,9 +9,9 @@ trace — no browser, no clock, no randomness — so that the same trace always 
 (AT4) and every finding can be replayed.
 
 Everything here implements `CoreApi` from `packages/core/src/types.ts`, which is frozen. `stub.ts`
-currently satisfies these requirements in the small; this spec is what the Kiro-authored
-implementation (G-15) has to satisfy in general, and what keeps the seven stub scenarios passing
-after the switch point in `packages/core/src/index.ts` moves (G-16).
+currently satisfies these requirements in the small; this spec is what the real implementation
+(G-15, claimed under GOAL.md like any other item) has to satisfy in general, and what keeps the seven
+stub scenarios passing after the switch point in `packages/core/src/index.ts` moves (G-16).
 
 ## Glossary
 
