@@ -3,7 +3,8 @@
 // G-31 dogfood: TabQuest audits its own UI. Builds the web app with a root base,
 // serves the production bundle on a dedicated port, and runs the real explorer.
 //
-// Exit codes: 0 clean (no trap/blocked), 1 trap/blocked or the run could not start.
+// Exit codes: 0 clean (no trap/blocked), 1 trap/blocked, the run could not start, or the CLI
+// reported a truncated (inconclusive) run (CLI exit 3).
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';

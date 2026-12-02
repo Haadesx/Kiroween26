@@ -22,6 +22,8 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
   const invisible = trace === null ? [] : invisibleFocusNodes(trace);
   const backwards = trace === null ? [] : backwardsFocusSteps(trace);
   const firstInvisibleStep = invisible.find((entry) => entry.firstStep !== null)?.firstStep ?? null;
+  // A trace with no steps renders an empty list, so "Jump to step 1" would point at a missing anchor.
+  const hasSteps = trace !== null && trace.steps.length > 0;
 
   return (
     <section className="findings" aria-labelledby="findings-heading" data-testid="findings">
@@ -55,14 +57,21 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
               <li key={`${finding.kind}-${index}`} className={`finding finding--${finding.kind}`}>
                 <h3>{findingHeading(finding)}</h3>
                 <p>{finding.explanation}</p>
-                <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>
-                  Jump to step {step}
-                </a>
+                {hasSteps ? (
+                  <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>
+                    Jump to step {step}
+                  </a>
+                ) : null}
               </li>
             );
           })}
         </ul>
       )}
+      {trace?.stats.truncated === true ? (
+        <p className="hint" data-testid="truncated-note">
+          This run hit its exploration bounds before it finished, so findings past those bounds are not covered.
+        </p>
+      ) : null}
       {backwards.length > 0 ? (
         <section className="backwards-hint" aria-labelledby="backwards-hint-heading" data-testid="backwards-focus-summary">
           <h3 id="backwards-hint-heading">Focus order hints</h3>

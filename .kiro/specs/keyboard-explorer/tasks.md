@@ -89,3 +89,19 @@ so their tasks stay open. Marked `[x]` = merged and verified on `dev` today.
     _Requirements: 8.1, 8.2, 8.4_
   - [ ] 9.3 Errors propagate with the key or selector in the message; nothing is swallowed to keep a run green _(G-11)_
     _Requirements: 9.1, 9.3, 9.4_
+
+- [x] 10. AT5 and bound tests in the acceptance suite (G-56, `mate-kiro`, branch `kiro/at5-bounds`)
+  - [x] 10.1 `test/acceptance/at5-codegen-polarity.test.ts`: explore Cursed Checkout, `generateSpec`, write the spec plus a minimal Playwright config into a temp dir inside the package (so `@playwright/test` resolves), run `@playwright/test/cli` twice with `TABQUEST_TASK_URL`, read the JSON report _(G-56)_
+    _Requirements: 11.1, 11.4; Property 11_
+  - [x] 10.2 Assert red on `/cursed-checkout/` (≥ 1 failure, only `trap:` tests, none on the `toBeVisible` premise) and green on `?fixed=1` (0 failed, 0 skipped, ≥ 1 passed) _(G-56)_
+    _Requirements: 11.2, 11.3; Property 11_
+  - [x] 10.3 `test/acceptance/bounds.test.ts`: default bounds not truncated; `maxMacroStates: 2`, `maxDepth: 1`, `maxTabRing: 3` each truncated, no `trap`, schema-valid _(G-56)_
+    _Requirements: 12.1, 12.5, 12.7; Property 12_
+  - [x] 10.4 Count checks per bound: macro count, 0-1 BFS macro-hop depth from an independently hashed start macro, nodes and distinct selectors per macro _(G-56)_
+    _Requirements: 12.2, 12.3, 12.4; Property 13_
+  - [x] 10.5 `timeoutMs`: advance `performance.now` past the deadline at the third fresh context; assert a truncated, trap-free, step-free, schema-valid trace _(G-56)_
+    _Requirements: 12.6; Property 14_
+  - [x] 10.6 Run `pnpm --filter @tabquest/explorer test:acceptance`, `pnpm --filter @tabquest/explorer test` and `pnpm lint`; new tests add < 3 min _(G-56)_
+    _Requirements: 10.5, 11.4_
+  - [x] 10.7 Review fixes on c7a5300 (`hades-codex`): AT5 red only when each Escape test's result is `failed` with one error on the generated `toBeHidden` postcondition line (JSON report `location`), no other failure; `maxDepth` check rewritten as a 0-1 BFS over focus node ids from the initial node, min per macro over reachable nodes _(G-56)_
+    _Requirements: 11.2, 12.3; Properties 11, 13_
