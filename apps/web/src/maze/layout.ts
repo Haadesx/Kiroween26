@@ -525,17 +525,18 @@ function connectorGeometry(
   return { d: `M${fromX} ${startY} V${gapY} H${toX} V${endY}`, glyphX: (fromX + toX) / 2, glyphY: gapY };
 }
 
-/** A passage between two variants of one room: a bow from the source tile to the target tile. */
-function intraRoomGeometry(fromTile: Rect, toTile: Rect): { d: string; glyphX: number; glyphY: number } {
-  const goingDown = toTile.y >= fromTile.y;
-  const fromX = fromTile.x + fromTile.w / 2;
-  const fromY = goingDown ? fromTile.y + fromTile.h : fromTile.y;
-  const toX = toTile.x + toTile.w / 2;
-  const toY = goingDown ? toTile.y : toTile.y + toTile.h;
-  const bow = goingDown ? 26 : -26;
+/**
+ * A passage between two variants of one room. Like the inter-room connectors it travels in the gap
+ * between bands rather than cutting across tiles, so the variant hand-off reads as a doorway.
+ */
+function intraRoomGeometry(room: Rect, fromTile: Rect, toTile: Rect): { d: string; glyphX: number; glyphY: number } {
+  const fromY = fromTile.y + fromTile.h / 2;
+  const toY = toTile.y + toTile.h / 2;
+  // Run down the room's right-hand gutter, which is padding: the route never cuts a tile.
+  const gutterX = room.x + room.w - 10;
   return {
-    d: `M${fromX} ${fromY} C${fromX + bow} ${fromY + bow}, ${toX + bow} ${toY - bow}, ${toX} ${toY}`,
-    glyphX: (fromX + toX) / 2 + bow / 2,
+    d: `M${fromTile.x + fromTile.w} ${fromY} H${gutterX} V${toY} H${toTile.x + toTile.w}`,
+    glyphX: gutterX,
     glyphY: (fromY + toY) / 2,
   };
 }
@@ -958,7 +959,9 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const toRoom = toTile === undefined ? undefined : roomOfMacro.get(toTile.macro);
     if (fromTile === undefined || toTile === undefined || fromRoom === undefined || toRoom === undefined) continue;
     const geometry =
-      fromRoom === toRoom ? intraRoomGeometry(fromTile, toTile) : connectorGeometry(fromRoom, fromTile, toRoom, toTile);
+      fromRoom === toRoom
+        ? intraRoomGeometry(fromRoom, fromTile, toTile)
+        : connectorGeometry(fromRoom, fromTile, toRoom, toTile);
     const label =
       group.keys.length === 1 ? KEY_SHORT[group.keys[0] ?? 'Enter'] : group.keys.map((key) => KEY_GLYPH[key]).join(' ');
     connectors.push({
