@@ -133,6 +133,14 @@ try {
     for (const finding of findings) {
       console.log(`dogfood: - ${finding.kind}: ${finding.explanation}`);
     }
+    // classify() suppresses trap/blocked on a truncated graph, so a truncated
+    // trace can exit 0 without ever proving the goal. Reject it explicitly.
+    if (trace.stats?.truncated === true) {
+      fail('exploration was truncated before the goal was proven; a truncated trace is not clean');
+    }
+    if (!findings.some((finding) => finding.kind === 'completed')) {
+      fail('no completed finding — the goal was never reached');
+    }
     if (blocking.length > 0) {
       fail(`${blocking.length} trap/blocked finding(s) in TabQuest's own UI`);
     }
