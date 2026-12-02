@@ -42,7 +42,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-11 · deepseek · hades-ds-wp2-recorder · wp/wp2-recorder · Focus recorder — 10×Tab → 10 FocusSnapshots, stable selectors → #42 merged; 26 recorder tests (codex-review-pending)
 - [x] G-12 · deepseek · hades-ds-wp6-ui-shell (+ hades-ds-a11y-audit) · wp/wp6-ui-shell · Web UI shell + nonvisual trace list + controls — keyboard-only operable, axe clean → #45 + #41 merged; a11y suite 12/12, axe 0 serious/critical both themes (codex-review-pending)
 - [~] G-13 · deepseek · hades-ds-wp8-ci · wp/wp8-ci · CI + static deploy (Pages/Vercel), fixtures under `/fixtures/` — live URL
-- [~] G-14 · kiro · mate-kiro · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png`
+- [x] G-14 · kiro · mate-kiro · kiro/mcp · Kiro + Playwright MCP gets stuck in Cursed Checkout → `docs/kiro-evidence/k2-mcp-trap.png` → #69 merged (real kiro-cli 3.8.1 + Playwright MCP session; Codex APPROVE 590ed99)
 - [x] G-15 · kiro · hades-ds-core · wp/core · Core implemented via Kiro spec tasks + PBT (stateHash, graph, SCC, classify, predicate, replayPlan) — PBT green → #43 merged; 29 core tests, fast-check 200 runs/property, parity with stub (codex-review-pending)
 - [x] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green → #43 merged; index.ts exports the production core, stub removed, stub behaviour pinned as fixtures
 
