@@ -59,11 +59,12 @@ export async function focusLeftDialog(scope: Locator): Promise<boolean> {
 
 /**
  * The promo modal's dismiss control. The cursed page hides it as a mouse-only element and the
- * fixed page exposes it as a real button, so match on what both variants share.
+ * fixed page exposes it as a real button, so match on what both variants share: testid and id
+ * before the visible glyph, and never on a class name (`closed-notice` would match those).
  */
 export function closeControl(scope: Locator): Locator {
   return scope
-    .locator('[aria-label*="close" i], [data-testid="close"], [class*="close" i]')
+    .locator('[data-testid*="close" i], [id*="close" i], [aria-label*="close" i]')
     .or(scope.getByText('×', { exact: true }))
     .first();
 }

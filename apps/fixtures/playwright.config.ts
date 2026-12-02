@@ -7,6 +7,9 @@ const BASE_URL = `http://localhost:${PORT}`;
 // same static output is served at `/` here and under a sub-path on Pages.
 export default defineConfig({
   testDir: './tests',
+  // `.e2e.ts`, not `.spec.ts`: `apps/fixtures` runs vitest, whose default glob also collects
+  // `*.spec.ts` and would execute these files as unit tests (`pnpm verify` fails on that).
+  testMatch: '**/*.e2e.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
