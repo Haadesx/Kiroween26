@@ -1,4 +1,5 @@
 import type { Trace } from '@tabquest/core';
+import styles from './StepList.module.css';
 import { describeStep } from './stepText';
 
 /**
@@ -6,15 +7,25 @@ import { describeStep } from './stepText';
  * step the replay is standing on; the marker is a thicker bar and bold text in CSS, never
  * colour alone. `id="step-N"` gives the findings' "Jump to step N" links a real target, and
  * `id="trace-list"` is the target wp7-maze's SVG points `aria-describedby` at.
+ *
+ * A ghost glyph sits before steps whose control had no visible focus indicator. It is drawn by
+ * CSS and marked aria-hidden on purpose: the sentence itself ends with "— no visible focus
+ * indicator", so that clause is the icon's text alternative and a screen reader hears it once.
  */
 export function StepList({ trace, currentStep }: { trace: Trace; currentStep: number }) {
   return (
     <ol className="trace-list" id="trace-list" aria-labelledby="trace-heading" data-testid="trace-steps">
-      {trace.steps.map((step, index) => (
-        <li key={step.i} id={`step-${step.i}`} aria-current={index + 1 === currentStep ? 'step' : undefined}>
-          {describeStep(trace, step).text}
-        </li>
-      ))}
+      {trace.steps.map((step, index) => {
+        const description = describeStep(trace, step);
+        return (
+          <li key={step.i} id={`step-${step.i}`} aria-current={index + 1 === currentStep ? 'step' : undefined}>
+            {description.invisibleFocus ? (
+              <span className={styles.ghost} aria-hidden="true" data-testid="ghost-icon" />
+            ) : null}
+            {description.text}
+          </li>
+        );
+      })}
     </ol>
   );
 }

@@ -1,26 +1,34 @@
 import type { FindingKind, FocusSnapshot, Key, MacroId, NodeId, Trace } from '@tabquest/core';
 
 /**
- * Deterministic geometry for the haunted maze (G-22). Pure: same trace in, same coordinates out.
- * Nothing here measures the DOM or uses randomness, so a layout snapshot is a real regression test.
+ * Deterministic geometry for the haunted maze (G-22, G-30).
  *
- * Coordinates are the SVG viewBox's user units. The component never sets width/height attributes,
- * so the drawing scales to its pane while the room grid stays legible at the 1280×720 demo size.
+ * Pure: same trace in, same coordinates out. Nothing here measures the DOM or uses randomness,
+ * so a layout snapshot is a real regression test.
+ *
+ * Sizing rule: rooms wrap at two tiles per row while they are short enough (<= 6 tiles), which
+ * keeps tiles ~130 user units wide. The SVG fills its pane, so that works out to ~130 px tiles at
+ * 1280 px and full labels instead of initials. Longer rings fall back to three per row so a room
+ * never becomes a tower.
  */
 
-export const TILE_W = 96;
-export const TILE_H = 64;
-export const TILE_GAP = 16;
-/** A corridor wraps after four tiles; more than that and a label stops being readable. */
-export const MAX_TILE_COLS = 3;
-export const ROOM_PAD = 16;
-export const ROOM_HEADER = 36;
-export const ROOM_GAP = 40;
-export const MARGIN = 20;
-export const BADGE_H = 24;
-export const BADGE_GAP = 8;
+export const TILE_W = 132;
+export const TILE_H = 92;
+export const TILE_GAP = 20;
+export const TILE_NAME_SIZE = 13;
+export const TILE_META_SIZE = 11;
+export const ROOM_PAD = 20;
+export const ROOM_HEADER = 52;
+export const ROOM_GAP = 56;
+export const MARGIN = 24;
+export const BADGE_H = 30;
+export const BADGE_GAP = 10;
+export const SIGIL_H = 118;
+export const MIN_ROOM_W = 300;
 export const MAX_ROOM_COLS = 3;
-export const MIN_ROOM_W = 260;
+/** Rooms up to this many tiles lay out two across; bigger rings use three. */
+export const WRAP_AT_TWO = 6;
+export const MAX_VIZ_BADGE_H = 64;
 
 export interface Rect {
   x: number;
@@ -35,10 +43,12 @@ export interface TileLayout extends Rect {
   /** True when the node is not reachable by following Tab edges from the ring's first tile. */
   leftover: boolean;
   isBody: boolean;
+  /** G-35: focus landed here but the page draws no visible focus indicator. */
+  ghost: boolean;
   name: string;
   role: string;
-  /** Visually truncated; the full text lives in `title` and the trace list. */
-  label: string;
+  /** Wrapped to at most two lines; the full name is always in `title`. */
+  labelLines: string[];
   meta: string;
   title: string;
 }
@@ -58,7 +68,6 @@ export interface ConnectorLayout {
   from: NodeId;
   to: NodeId;
   keys: Key[];
-  /** Short glyph text for the passage, e.g. "⏎" — the full keys are in `title`. */
   label: string;
   title: string;
   d: string;
@@ -70,16 +79,25 @@ export interface ConnectorLayout {
 export interface MarkerLayout extends Rect {
   kind: FindingKind;
   room: MacroId;
+  /** Primary line of visible text. */
   label: string;
+  /** Second, smaller line where a badge needs one (blocked). */
+  label2?: string;
   title: string;
-  /** Warded circle for `intentional-loop`. */
+  /** Warded circle for `intentional-loop`, drawn around the room's ring. */
   ellipse?: { cx: number; cy: number; rx: number; ry: number };
   /** Fog patch for `focus-lost`. */
   fog?: { cx: number; cy: number; rx: number; ry: number };
   /** Exit door for `completed`. */
   door?: Rect;
-  /** Lantern-lit path for `completed`. */
-  path?: string;
+  /** Lanterns along the replay tiles that reached the goal, for `completed`. */
+  lanterns?: { x: number; y: number }[];
+  /** Carved circle-slash rune for `trap`. */
+  rune?: { cx: number; cy: number; r: number };
+  /** Tombstone slab for `blocked`. */
+  stone?: Rect;
+  /** "Esc" door glyph on the warded circle. */
+  escDoor?: Rect;
 }
 
 export interface MazeLayout {
@@ -89,17 +107,23 @@ export interface MazeLayout {
   rooms: RoomLayout[];
   connectors: ConnectorLayout[];
   markers: MarkerLayout[];
-  /** Tile lookup for the wisp and the trail, keyed by NodeId. */
+  /** Tile lookup for the wisp, the trail and the lanterns, keyed by NodeId. */
   tiles: Map<NodeId, TileLayout>;
+  /** Nodes in the order the replay reached them, for the completed lantern path. */
+  replayNodes: NodeId[];
   summary: string;
 }
 
 const FINDING_LABEL: Record<FindingKind, string> = {
   trap: 'No keyboard exit',
   'intentional-loop': 'Warded loop — Esc door',
-  blocked: 'Blocked: goal not keyboard-reachable',
+  blocked: 'Goal unreachable',
   completed: 'Completed: lantern path to the exit',
   'focus-lost': 'Focus lost: no visible focus',
+};
+
+const FINDING_LABEL_2: Partial<Record<FindingKind, string>> = {
+  blocked: 'no keyboard route from the page start',
 };
 
 const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null) => string> = {
@@ -107,8 +131,8 @@ const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null) =
     `Keyboard trap in room "${room}": no keyboard exit from ${dialog ? `dialog "${dialog}"` : 'the page ring'}.`,
   'intentional-loop': (room) =>
     `Warded loop in room "${room}": focus cycles on purpose and an Esc door leaves it, so it is not a trap.`,
-  blocked: (room) => `Blocked goal: the tombstone marks room "${room}" where the keyboard route starts.`,
-  completed: (room) => `Completed: a lantern-lit path reaches the exit door in room "${room}".`,
+  blocked: (room) => `Goal unreachable: the tombstone marks room "${room}" where the keyboard route starts.`,
+  completed: (room) => `Completed: lanterns mark the replay path to the exit door in room "${room}".`,
   'focus-lost': (room) => `Focus lost: the fog patch in room "${room}" covers the node where the body has focus.`,
 };
 
@@ -144,12 +168,18 @@ const KEY_NAME: Record<Key, string> = {
   Escape: 'Escape',
 };
 
+interface PlannedBadge {
+  kind: FindingKind;
+  height: number;
+}
+
 interface RoomPlan {
   macro: MacroId;
   label: string;
   dialog: string | null;
   order: { node: NodeId; leftover: boolean }[];
-  badges: number;
+  badges: PlannedBadge[];
+  trapSigil: boolean;
   cols: number;
   rows: number;
   contentW: number;
@@ -173,11 +203,43 @@ function largest(values: readonly number[]): number {
   return values.reduce((best, value) => Math.max(best, value), 0);
 }
 
-/** One-line label for a tile: full text stays in `<title>` and in the trace list. */
-export function truncate(value: string, limit: number): string {
-  const collapsed = value.replace(/\s+/g, ' ').trim();
-  if (collapsed.length <= limit) return collapsed;
-  return `${collapsed.slice(0, limit - 1).trimEnd()}…`;
+/** Collapse whitespace; labels are drawn, so tabs and newlines in names become single spaces. */
+export function clean(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+/** Wraps a focus name to at most `maxLines` lines of `maxChars`, ellipsis only for real overflow. */
+export function wrapLabel(value: string, maxChars: number, maxLines = 2): string[] {
+  const words = clean(value)
+    .split(' ')
+    .filter((word) => word.length > 0);
+  const lines: string[] = [];
+  let index = 0;
+
+  while (index < words.length && lines.length < maxLines) {
+    let line = words[index] ?? '';
+    index += 1;
+    // A single word longer than the line is broken rather than dropped.
+    while (line.length > maxChars) {
+      lines.push(`${line.slice(0, maxChars - 1)}…`);
+      line = line.slice(maxChars - 1);
+      if (lines.length === maxLines) break;
+    }
+    if (lines.length === maxLines) break;
+    while (index < words.length) {
+      const candidate = `${line} ${words[index]}`;
+      if (candidate.length > maxChars) break;
+      line = candidate;
+      index += 1;
+    }
+    lines.push(line);
+  }
+
+  if (index < words.length && lines.length > 0) {
+    const last = lines[lines.length - 1] ?? '';
+    lines[lines.length - 1] = `${last.slice(0, Math.max(0, maxChars - 1)).trimEnd()}…`;
+  }
+  return lines.length === 0 ? ['…'] : lines.slice(0, maxLines);
 }
 
 function nodesOfMacro(trace: Trace, macro: MacroId): NodeId[] {
@@ -187,18 +249,22 @@ function nodesOfMacro(trace: Trace, macro: MacroId): NodeId[] {
 }
 
 function tileText(focus: FocusSnapshot, dialog: string | null, leftover: boolean) {
+  // G-35: focus landed on a control the page draws no indicator for. Kept local on purpose — it
+  // switches to wp6's invisibleFocusNodes(trace) once that helper lands on dev.
+  const ghost = focus.visibleFocus === false && !focus.isBody;
   const name = focus.isBody ? 'Page start' : focus.name || focus.tag;
   const role = focus.isBody ? 'body' : (focus.role ?? focus.tag);
-  const label = truncate(name, 12);
-  const meta = truncate(role, 14);
+  const labelLines = wrapLabel(name, 15, 2);
+  const meta = clean(role).slice(0, 22);
   const title = [
-    focus.isBody ? 'Page start (body has focus)' : `${focus.name || focus.tag} — ${role}`,
+    focus.isBody ? 'Page start (body has focus)' : `${clean(focus.name) || focus.tag} — ${role}`,
     dialog === null ? null : `in dialog "${dialog}"`,
+    ghost ? 'no visible focus indicator' : null,
     leftover ? 'not on the Tab ring' : null,
   ]
     .filter((part): part is string => part !== null)
     .join(', ');
-  return { name, role, label, meta, title, isBody: focus.isBody };
+  return { name, role, labelLines, meta, title, isBody: focus.isBody, ghost };
 }
 
 /** The node focus stands on before the first press: the source of the edge that recorded step 1. */
@@ -342,6 +408,7 @@ function connectorGeometry(
 
 function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[]): string {
   const tileCount = rooms.reduce((total, room) => total + room.tiles.length, 0);
+  const ghostCount = rooms.reduce((total, room) => total + room.tiles.filter((tile) => tile.ghost).length, 0);
   const counts = new Map<FindingKind, number>();
   for (const marker of markers) counts.set(marker.kind, (counts.get(marker.kind) ?? 0) + 1);
   const findings =
@@ -355,7 +422,8 @@ function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[]): 
           .join(', ');
   const roomWord = rooms.length === 1 ? 'room' : 'rooms';
   const tileWord = tileCount === 1 ? 'focus position' : 'focus positions';
-  return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}, ${findings}.`;
+  const ghostNote = ghostCount === 0 ? '' : `, ${ghostCount} with no visible focus indicator`;
+  return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}${ghostNote}, ${findings}.`;
 }
 
 export function layoutMaze(trace: Trace): MazeLayout {
@@ -373,7 +441,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
       label: seen === 1 ? base : `${base} (${seen})`,
       dialog,
       order: ringOrder(trace, macro),
-      badges: 0,
+      badges: [],
+      trapSigil: false,
       cols: 1,
       rows: 1,
       contentW: TILE_W,
@@ -383,7 +452,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
     };
   });
 
-  // Findings get one badge in the room of their first recorded node. Anything pointing at a node
+  // Findings get one marker in the room of their first recorded node. Anything pointing at a node
   // the trace never recorded is left to the text findings panel rather than floating in mid-air.
   const pending: { kind: FindingKind; primary: NodeId; roomIndex: number }[] = [];
   for (const finding of trace.findings) {
@@ -394,17 +463,20 @@ export function layoutMaze(trace: Trace): MazeLayout {
     if (roomIndex < 0) continue;
     pending.push({ kind: finding.kind, primary, roomIndex });
     const plan = plans[roomIndex];
-    if (plan !== undefined) plan.badges += 1;
+    if (plan === undefined) continue;
+    if (finding.kind === 'trap') plan.trapSigil = true;
+    else plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind) });
   }
 
   for (const plan of plans) {
     const count = plan.order.length;
-    plan.cols = Math.min(MAX_TILE_COLS, Math.max(1, count));
-    plan.rows = Math.max(1, Math.ceil(count / MAX_TILE_COLS));
+    plan.cols = count === 0 ? 1 : Math.min(count <= WRAP_AT_TWO ? 2 : MAX_ROOM_COLS, count);
+    plan.rows = Math.max(1, Math.ceil(count / Math.max(1, plan.cols)));
     plan.contentW = plan.cols * TILE_W + Math.max(0, plan.cols - 1) * TILE_GAP;
     plan.tilesH = plan.rows * TILE_H + Math.max(0, plan.rows - 1) * TILE_GAP;
+    const badgeSpace = plan.badges.length === 0 ? 0 : BADGE_GAP + sum(plan.badges.map((badge) => badge.height));
     plan.width = Math.max(MIN_ROOM_W, ROOM_PAD * 2 + plan.contentW);
-    plan.height = ROOM_PAD * 2 + ROOM_HEADER + plan.tilesH + (plan.badges > 0 ? BADGE_GAP + plan.badges * BADGE_H : 0);
+    plan.height = ROOM_PAD * 2 + ROOM_HEADER + plan.tilesH + badgeSpace + (plan.trapSigil ? SIGIL_H : 0);
   }
 
   const gridCols = Math.min(MAX_ROOM_COLS, Math.max(1, Math.ceil(Math.sqrt(plans.length))));
@@ -453,8 +525,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
       const focus = trace.nodes[entry.node]?.focus;
       if (focus === undefined) return;
       const text = tileText(focus, plan.dialog, entry.leftover);
-      const tileColumn = tileIndex % MAX_TILE_COLS;
-      const tileRow = Math.floor(tileIndex / MAX_TILE_COLS);
+      const tileColumn = tileIndex % plan.cols;
+      const tileRow = Math.floor(tileIndex / plan.cols);
       const tile: TileLayout = {
         node: entry.node,
         x: room.x + ROOM_PAD + tileColumn * (TILE_W + TILE_GAP),
@@ -479,68 +551,103 @@ export function layoutMaze(trace: Trace): MazeLayout {
     rooms.push(room);
   });
 
-  // Badge strips are bottom-aligned inside their room, in trace order.
-  const roomBadgeCount = new Map<number, number>();
-  const markers: MarkerLayout[] = pending.map((entry) => {
+  // Badge stacks are bottom-aligned inside their room, in trace order. The trap is not a badge:
+  // it gets its own band with a carved rune, so it is placed first and never joins a stack.
+  for (const entry of pending) {
     const room = rooms[entry.roomIndex];
-    const label = FINDING_LABEL[entry.kind];
-    const slot = roomBadgeCount.get(entry.roomIndex) ?? 0;
-    roomBadgeCount.set(entry.roomIndex, slot + 1);
-    const badge: Rect =
-      room === undefined
-        ? { x: 0, y: 0, w: 0, h: 0 }
-        : {
-            x: room.x + ROOM_PAD,
-            y: room.y + room.h - ROOM_PAD - (plans[entry.roomIndex]?.badges ?? 1) * BADGE_H + slot * BADGE_H,
-            w: room.w - ROOM_PAD * 2,
-            h: BADGE_H - 2,
-          };
-    return {
-      ...badge,
-      kind: entry.kind,
-      room: plans[entry.roomIndex]?.macro ?? '',
-      label,
-      title: FINDING_TITLE[entry.kind](plans[entry.roomIndex]?.label ?? '', plans[entry.roomIndex]?.dialog ?? null),
-    };
-  });
+    if (room !== undefined && !room.kinds.includes(entry.kind)) room.kinds.push(entry.kind);
+  }
 
-  // Decorative extras that only exist once tiles are placed.
+  const markers: MarkerLayout[] = [];
+  const markerPrimary: NodeId[] = [];
+  const slotUsed = new Map<MacroId, number>();
+  for (const entry of pending) {
+    const room = rooms[entry.roomIndex];
+    const roomPlan = plans[entry.roomIndex];
+    if (room === undefined || roomPlan === undefined) continue;
+    const base: MarkerLayout = {
+      x: room.x + ROOM_PAD,
+      y: room.y,
+      w: room.w - ROOM_PAD * 2,
+      h: badgeHeight(entry.kind),
+      kind: entry.kind,
+      room: room.macro,
+      label: FINDING_LABEL[entry.kind],
+      title: FINDING_TITLE[entry.kind](room.label, room.dialog),
+    };
+    const second = FINDING_LABEL_2[entry.kind];
+    if (second !== undefined) base.label2 = second;
+
+    if (entry.kind === 'trap') {
+      // The sigil sits above any badges the same room also carries (a trap and a blocked goal can
+      // share the page room when the trap is on the page itself).
+      const badgeStack = sum(roomPlan.badges.map((badge) => badge.height));
+      const bandTop = room.y + room.h - ROOM_PAD - badgeStack - SIGIL_H;
+      base.y = bandTop;
+      base.h = SIGIL_H;
+      base.rune = { cx: room.x + room.w / 2, cy: bandTop + 44, r: 33 };
+      markers.push(base);
+      markerPrimary.push(entry.primary);
+      continue;
+    }
+
+    const slot = slotUsed.get(room.macro) ?? 0;
+    slotUsed.set(room.macro, slot + 1);
+    const stackHeight = sum(roomPlan.badges.map((badge) => badge.height));
+    const offset = sum(roomPlan.badges.slice(0, slot).map((badge) => badge.height));
+    base.y = room.y + room.h - ROOM_PAD - stackHeight + offset;
+    if (entry.kind === 'blocked') base.stone = { x: base.x + 11, y: base.y + 7, w: 48, h: 50 };
+    markers.push(base);
+    markerPrimary.push(entry.primary);
+  }
+
+  // Extras that need the tiles: fog, warded circle + Esc door, lanterns + exit door.
   markers.forEach((marker, index) => {
-    const entry = pending[index];
     const room = rooms.find((candidate) => candidate.macro === marker.room);
-    if (entry === undefined || room === undefined) return;
-    if (!room.kinds.includes(marker.kind)) room.kinds.push(marker.kind);
+    const primary = markerPrimary[index];
+    if (room === undefined || primary === undefined) return;
+    const primaryTile = tiles.get(primary);
 
     if (marker.kind === 'intentional-loop' && room.tiles.length > 0) {
-      const left = Math.min(...room.tiles.map((tile) => tile.x)) - 8;
+      const left = Math.min(...room.tiles.map((tile) => tile.x)) - 10;
       const top = Math.min(...room.tiles.map((tile) => tile.y)) - 8;
-      const right = Math.max(...room.tiles.map((tile) => tile.x + tile.w)) + 8;
-      const bottom = Math.max(...room.tiles.map((tile) => tile.y + tile.h)) + 8;
+      const right = Math.max(...room.tiles.map((tile) => tile.x + tile.w)) + 10;
+      const bottom = Math.max(...room.tiles.map((tile) => tile.y + tile.h)) + 10;
       marker.ellipse = {
         cx: (left + right) / 2,
         cy: (top + bottom) / 2,
         rx: (right - left) / 2,
         ry: (bottom - top) / 2,
       };
+      if (primaryTile !== undefined) {
+        marker.escDoor = {
+          x: primaryTile.x + primaryTile.w - 12,
+          y: primaryTile.y + primaryTile.h / 2 - 14,
+          w: 26,
+          h: 28,
+        };
+      }
     }
-
-    const primaryTile = tiles.get(entry.primary);
 
     if (marker.kind === 'focus-lost' && primaryTile !== undefined) {
       marker.fog = {
         cx: primaryTile.x + primaryTile.w / 2,
         cy: primaryTile.y + primaryTile.h / 2,
-        rx: primaryTile.w / 2 + 4,
-        ry: primaryTile.h / 2 + 4,
+        rx: primaryTile.w / 2 + 6,
+        ry: primaryTile.h / 2 + 6,
       };
     }
 
     if (marker.kind === 'completed' && primaryTile !== undefined) {
-      // The lantern path stays on the goal tile so it can never cut across another room: a lit
-      // line along the tile's bottom edge leading into the exit door.
-      const doorX = primaryTile.x + primaryTile.w - 16;
-      marker.door = { x: doorX, y: primaryTile.y + 10, w: 14, h: 22 };
-      marker.path = `M${primaryTile.x + 8} ${primaryTile.y + primaryTile.h - 8} H${doorX - 2}`;
+      const doorX = primaryTile.x + primaryTile.w - 20;
+      marker.door = { x: doorX, y: primaryTile.y + 16, w: 18, h: 30 };
+      const goalIndex = trace.steps.findIndex((step) => step.node === primary);
+      const limit = goalIndex < 0 ? trace.steps.length : goalIndex + 1;
+      marker.lanterns = trace.steps
+        .slice(0, limit)
+        .map((step) => tiles.get(step.node))
+        .filter((tile): tile is TileLayout => tile !== undefined)
+        .map((tile) => ({ x: tile.x + tile.w - 26, y: tile.y + 2 }));
     }
   });
 
@@ -586,6 +693,11 @@ export function layoutMaze(trace: Trace): MazeLayout {
   const width = plans.length === 0 ? MARGIN * 2 : sum(colWidths) + (gridCols - 1) * ROOM_GAP + MARGIN * 2;
   const height = plans.length === 0 ? MARGIN * 2 : sum(rowHeights) + (gridRows - 1) * ROOM_GAP + MARGIN * 2;
 
+  const replayNodes: NodeId[] = [];
+  for (const step of trace.steps) {
+    if (!replayNodes.includes(step.node)) replayNodes.push(step.node);
+  }
+
   return {
     width,
     height,
@@ -594,6 +706,11 @@ export function layoutMaze(trace: Trace): MazeLayout {
     connectors,
     markers,
     tiles,
+    replayNodes,
     summary: summaryOf(trace, rooms, markers),
   };
+}
+
+function badgeHeight(kind: FindingKind): number {
+  return kind === 'blocked' ? 64 : BADGE_H;
 }
