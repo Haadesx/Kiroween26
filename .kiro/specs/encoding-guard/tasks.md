@@ -37,13 +37,13 @@
     M5 first survived: Property 3's generator filtered with `cp437Byte`, the function under test, so the
     mutant changed the generator too. The filter now reads `CP437_HIGH` directly, and M5 fails.
 
-- [ ] 4. Wiring (G-61)
-  - [ ] 4.1 `.kiro/hooks/encoding-guard.json` (`Stop` + `PostFileSave`), passing `check-hooks.mjs` _(G-61)_
+- [x] 4. Wiring (G-61)
+  - [x] 4.1 `.kiro/hooks/encoding-guard.json` (`Stop` + `PostFileSave`), passing `check-hooks.mjs` _(G-61)_
     _Requirements: 6.2, 6.3, 6.4_
-  - [ ] 4.2 Separate droppable commit: root `check:encoding` script and `verify:p0` _(G-61)_
+  - [x] 4.2 Separate droppable commit: root `check:encoding` script and `verify:p0` _(G-61)_
     _Requirements: 6.1_
 
-- [ ] 5. Evidence (G-61)
-  - [ ] 5.1 Run on `git show 357b172~1:docs/kiro-evidence/g54-a11y-reviews.md` (expect 26: 10 U+2014,
+- [x] 5. Evidence (G-61)
+  - [x] 5.1 Run on `git show 357b172~1:docs/kiro-evidence/g54-a11y-reviews.md` (expect 26: 10 U+2014,
     15 U+203A, 1 U+00D7) and on dev (expect 0); paste both outputs in the PR _(G-61)_
     _Requirements: 7.1, 7.2_
