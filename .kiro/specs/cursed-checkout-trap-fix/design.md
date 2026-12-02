@@ -18,8 +18,8 @@ The trap itself is deliberate. `cursed.ts` is the fixture, not a bug to be tidie
 
 ```
 apps/fixtures/cursed-checkout/index.html
-  <div data-slot="promo-close"></div>          ← empty slot, line 125
-  <div class="details-actions" data-slot="place-order"></div>   ← empty slot, line 105
+  <div data-slot="promo-close"></div>          ← empty slot, line 127
+  <div class="details-actions" data-slot="place-order"></div>   ← empty slot, line 107
 
 apps/fixtures/src/cursed-checkout/main.ts
   :9   const isFixed = new URLSearchParams(location.search).get('fixed') === '1'
@@ -31,7 +31,7 @@ apps/fixtures/src/cursed-checkout/main.ts
 Three properties fall out of this arrangement and all three are load-bearing:
 
 1. **The markup cannot drift between profiles.** Both branches build their controls into the same empty
-   slots, from the same `CursedPage` reference set (`page.ts:15-36`). There is no second HTML file to keep
+   slots, from the same `CursedPage` reference set (`page.ts:6-36`). There is no second HTML file to keep
    in sync, so "the fixed page looks the same" is structural, not a promise.
 2. **The axe result cannot differ.** `apps/fixtures/tests/axe.e2e.ts:13-19` scans both URLs and expects zero
    serious/critical violations. That is the point of the fixture: a static scan is blind to both defects.
@@ -124,11 +124,11 @@ Both mount functions return `void` and mutate the page; there is no framework an
 
 ## Data models
 
-`CursedPage` (`page.ts:15-27`) holds the ten element references both profiles use. Two of them are slots —
+`CursedPage` (`page.ts:6-18`) holds the ten element references both profiles use. Two of them are slots —
 `closeSlot` = `[data-slot="promo-close"]` and `placeOrderSlot` = `[data-slot="place-order"]` — which is why
 the same HTML serves both profiles: each mount function fills its own controls into an empty container.
 
-The page's only other state is visibility: `#promo` (hidden until Checkout, `index.html:114`) and `#details`
+The page's only other state is visibility: `#promo` (hidden until Checkout, `index.html:116`) and `#details`
 (hidden until the promo closes, `page.ts:44-47`). Focus is the third and most important piece of state, and
 it is owned by the browser, never mirrored in a variable.
 
@@ -143,17 +143,20 @@ it is owned by the browser, never mirrored in a variable.
   `bugfix.md` lists.
 - **P4 — Nothing new is focusable except the two fixed controls.** The fixed profile adds exactly two tab
   stops relative to the cursed one (the close button and Place order) and removes none.
-- **P5 — Markup parity.** Both profiles die on the same `index.html`; no element exists in one and not the
+- **P5 — Markup parity.** Both profiles live on the same `index.html`; no element exists in one and not the
   other beyond what the two mount functions insert into the same slots.
 
 ## How TabQuest verifies the fix
 
 **AT3 — exploration says `completed`.** `tasks/cursed-checkout-fixed.task.json` targets `/cursed-checkout/?fixed=1`
 with `goal.textVisible: "Order placed"` and the five keys. `tabquest explore tasks/cursed-checkout-fixed.task.json
---base http://localhost:4173` must classify the run `completed` with zero `trap` and zero `blocked`
+--base http://localhost:4173` (the manual preview port; the fixtures e2e suite uses 4273) must classify the run `completed` with zero `trap` and zero `blocked`
 findings. This is the same predicate that fails on the cursed URL, which is what makes the pair a
-before/after rather than two unrelated pages. Status: the explorer (G-20) and CLI (G-21) are landing on
-their own branches; until they are on `dev` the criterion is checked by the e2e below.
+before/after rather than two unrelated pages. On the cursed URL the promo's ring is a `trap` under the
+canonical definition in `GOAL.md:75`: the run is not truncated, the ring is not the page's top-level ring,
+and it has no qualifying exit (Escape is swallowed, the close control is not a button or link) and no path
+to the goal. Status: the explorer (G-20) and CLI (G-21) are landing on their own branches; until they are on
+`dev` the criterion is checked by the e2e below.
 
 **AT5 — the exported spec goes red then green.** `tabquest codegen traces/…/cursed-checkout.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with
@@ -176,7 +179,7 @@ Place order).
 moves a focus stop on the fixed page makes the hook fail instead of silently invalidating the trace the
 demo replays. The hook checks the page, the trace is the evidence.
 
-**Determinism.** `cursed-trap.e2e.ts:110-128` drives the cursed page twice in two fresh contexts and requires
+**Determinism.** `cursed-trap.e2e.ts:110-132` drives the cursed page twice in two fresh contexts and requires
 the 25 focus steps to be identical, so the trap finding AT1 rests on is reproducible.
 
 ## Error handling

@@ -11,7 +11,7 @@ because no rule in axe, Lighthouse or Pa11y detects a keyboard trap. The defect 
 
 The same page also serves a corrected variant behind `?fixed=1`. `apps/fixtures/src/cursed-checkout/main.ts:9`
 reads the flag and `main.ts:14-18` mounts either `mountCursed` or `mountFixed` into the same empty slots
-(`apps/fixtures/cursed-checkout/index.html:105` `data-slot="place-order"`, `:125` `data-slot="promo-close"`),
+(`apps/fixtures/cursed-checkout/index.html:107` `data-slot="place-order"`, `:127` `data-slot="promo-close"`),
 so the two variants differ only in behaviour — the markup, styling and axe result are shared.
 
 This document fixes that correction in writing, in three parts: what the page does today (**Current
@@ -116,7 +116,7 @@ focus is its own bug — but Escape and the close button are now real exits.
 2. WHEN "Place order" is activated with Space or Enter, THEN the browser navigates to
    `./confirmation/?fixed=1` (`fixed.ts:76-78`).
 3. WHEN the confirmation page loads, THEN the heading "Order placed"
-   (`apps/fixtures/cursed-checkout/confirmation/index.html:23`) is visible, which satisfies the task
+   (`apps/fixtures/cursed-checkout/confirmation/index.html:24`) is visible, which satisfies the task
    predicate in `tasks/cursed-checkout-fixed.task.json` and makes the run `completed` (AT3).
 
 ### Requirement 9 — The whole checkout completes with the keyboard alone
@@ -167,9 +167,9 @@ only the behaviour changes.
 
 1. WHEN the two variants are compared, THEN they render the same markup slots, the same CSS classes and the
    same visible content; the close glyph is still "×" and "Place order" still reads "Place order"
-   (`index.html:105,125`, `fixed.ts:33,75`).
+   (`index.html:107,127`, `fixed.ts:33,75`).
 2. WHEN the page loads, THEN the promo stays hidden until "Checkout" is activated
-   (`index.html:114`, `page.ts:38-41`).
+   (`index.html:116`, `page.ts:38-41`).
 
 ### Requirement 14 — The trap remains reproducible and deterministic
 
@@ -177,4 +177,4 @@ only the behaviour changes.
 finding is evidence rather than a one-off.
 
 1. WHEN the cursed page is driven twice in two fresh browser contexts, THEN the 25 recorded focus steps are
-   identical (`cursed-trap.e2e.ts:110-128`).
+   identical (`cursed-trap.e2e.ts:110-132`).

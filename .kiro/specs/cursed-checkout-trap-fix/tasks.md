@@ -10,10 +10,10 @@ AT3 (explore → `completed`) and AT5 (codegen spec red on cursed, green on fixe
 - [x] 1. Pin the defect before changing anything
   - [x] 1.1 Keep the cursed behaviour in `apps/fixtures/src/cursed-checkout/cursed.ts` (div close at `:24-32`, swallowed Escape at `:44-46`, Tab wrap at `:48-52`, valid-email notice at `:57-63`, div Place order at `:67-75`) _(Requirement 1.1, 2.1, 3.1, 4.1)_
   - [x] 1.2 Assert containment over 23 presses, the non-focusable close control and the unreachable Place order, so nobody can "fix" the trap by accident: `apps/fixtures/tests/cursed-trap.e2e.ts:23-43,45-46,95-98` _(Requirements 1, 2, 3, 4)_
-  - [x] 1.3 Assert the trap reproduces identically in two fresh contexts: `cursed-trap.e2e.ts:110-128` _(Requirement 14.1)_
+  - [x] 1.3 Assert the trap reproduces identically in two fresh contexts: `cursed-trap.e2e.ts:110-132` _(Requirement 14.1)_
 
 - [x] 2. Share one page between the two profiles
-  - [x] 2.1 Give both mount functions empty slots in the single HTML page: `apps/fixtures/cursed-checkout/index.html:105` (`place-order`), `:125` (`promo-close`), read by `page.ts:33-34` _(Requirements 13.1, 13.2)_
+  - [x] 2.1 Give both mount functions empty slots in the single HTML page: `apps/fixtures/cursed-checkout/index.html:107` (`place-order`), `:127` (`promo-close`), read by `page.ts:33-34` _(Requirements 13.1, 13.2)_
   - [x] 2.2 Select the profile from `?fixed=1` in `apps/fixtures/src/cursed-checkout/main.ts:9,14-18`; wire the already-correct cart once, before the branch (`main.ts:12`, `page.ts:72-92`) _(Requirement 11.1)_
   - [x] 2.3 Keep the shared modal lifecycle in `page.ts`: `openPromo` `:38-41`, `closePromo` `:44-47`, `showEmailError` `:54-60` _(Requirements 5.1, 10.2)_
 
@@ -35,7 +35,7 @@ AT3 (explore → `completed`) and AT5 (codegen spec red on cursed, green on fixe
   - [x] 5.2 `scripts/check-hooks.mjs` validates the hook files and resolves the command against the repo's pnpm scripts and the CLI's command registry
 
 - [ ] 6. TabQuest's verdict on the fixed page
-  - [ ] 6.1 AT3: `tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` → `completed`, zero `trap`/`blocked`, not truncated _(Requirement 9.2)_ — blocked on G-20/G-21 reaching `dev`
+  - [ ] 6.1 AT3: `tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4173` (manual preview port) → `completed`, zero `trap`/`blocked`, not truncated _(Requirement 9.2)_ — blocked on G-20/G-21 reaching `dev`
   - [ ] 6.2 AT5: `tabquest codegen` on the cursed trace, run with `TABQUEST_TASK_URL=…/cursed-checkout/` fails and with `…?fixed=1` passes _(Requirement 9.1)_ — blocked on G-21
   - [ ] 6.3 Run the fixture hook once for real, after G-23 records `traces/golden/` (today the validator warns that the directory does not exist yet)
 
