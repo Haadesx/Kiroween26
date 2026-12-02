@@ -22,6 +22,7 @@ import { ExplorationTimeout, withFreshPage } from './reset.js';
 
 type NodeEntry = Trace['nodes'][NodeId];
 type Steps = Trace['steps'];
+const MAX_PROBE_CONTEXTS = 4;
 
 interface MacroState {
   id: MacroId;
@@ -304,23 +305,29 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   async function probeMacro(state: MacroState): Promise<void> {
     const probeKeys = [...allowed].filter((key) => key === 'Enter' || key === 'Space' || key === 'Escape');
+    const sourcesPerBatch = Math.floor(MAX_PROBE_CONTEXTS / Math.max(1, probeKeys.length));
     const canAddMacro = state.depth < bounds.maxDepth;
-    // A probe can discover another focus position in this macro. The array iterator visits it too.
-    for (const source of state.nodeIds) {
+    // Follow the array as it grows. Probes replay independently; apply their observations in
+    // source and key order so browser completion order cannot affect node IDs or witnesses.
+    for (let cursor = 0; cursor < state.nodeIds.length; ) {
       if (outOfTime()) return;
-      if (queuedNavigation.delete(source)) await walkNavigation(state, source);
-      if (timedOut) return;
-      if (state.probed.has(source)) continue;
-      state.probed.add(source);
-      if (probeKeys.length === 0) continue;
-      const prefix = shortestTo(source);
-      if (prefix === null) {
-        truncated = true;
-        continue;
+      const sources = state.nodeIds.slice(cursor, cursor + sourcesPerBatch);
+      cursor += sources.length;
+      const jobs: { source: NodeId; prefix: Key[]; key: Key }[] = [];
+      for (const source of sources) {
+        if (queuedNavigation.delete(source)) await walkNavigation(state, source);
+        if (timedOut) return;
+        if (state.probed.has(source)) continue;
+        state.probed.add(source);
+        if (probeKeys.length === 0) continue;
+        const prefix = shortestTo(source);
+        if (prefix === null) {
+          truncated = true;
+          continue;
+        }
+        for (const key of probeKeys) jobs.push({ source, prefix, key });
       }
-      // Each key gets its own context. Apply observations in task order so completion order cannot
-      // affect node IDs, the macro queue or replay tie-breaking. Wait for every context to close.
-      const results = await Promise.allSettled(probeKeys.map((key) => probeKey(source, prefix, key)));
+      const results = await Promise.allSettled(jobs.map(({ source, prefix, key }) => probeKey(source, prefix, key)));
       const newEntries = new Set<NodeId>();
       for (const [index, result] of results.entries()) {
         if (result.status === 'rejected') {
@@ -335,7 +342,8 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
         }
         const after = locate(result.value.observation, state.depth + 1, canAddMacro);
         if (after === null) continue;
-        addEdge(source, probeKeys[index]!, after.node, result.value.sameDocument);
+        const { source, key } = jobs[index]!;
+        addEdge(source, key, after.node, result.value.sameDocument);
         if (after.macro !== state.id) {
           enqueue(after);
         } else if (!result.value.observation.goal && after.node !== source) {
