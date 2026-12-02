@@ -116,12 +116,19 @@ const INLINE_GOAL_FIXTURE = `<!doctype html>
 </script>`;
 
 const IFRAME_FIXTURE = `<!doctype html>
-<button aria-expanded="false" aria-controls="preview"
+<button id="open-preview" aria-expanded="false" aria-controls="preview"
   onclick="this.setAttribute('aria-expanded', 'true'); document.getElementById('preview').hidden = false">Open preview</button>
 <iframe id="preview" hidden title="Embedded preview"
   srcdoc="<button>First</button><button>Second</button><button>Third</button>"></iframe>
 <button onclick="document.getElementById('status').textContent = 'Settings saved'">Save</button>
-<p id="status" role="status"></p>`;
+<p id="status" role="status"></p>
+<script>
+  document.addEventListener('keydown', (event) => {
+    if (event.code === 'Space' && document.activeElement === document.body) {
+      document.getElementById('open-preview').setAttribute('aria-expanded', 'true');
+    }
+  });
+</script>`;
 
 const ONE_WAY_FIXTURE = `<!doctype html>
 <html lang="en">
@@ -280,8 +287,19 @@ describe('explore on a local trap fixture', () => {
       (edge) => edge.key === 'Tab' && edge.to === edge.from && trace.nodes[edge.from]?.focus.tag === 'iframe',
     );
     expect(hasFrameSelfEdge).toBe(true);
-    expect(trace.findings.map(({ kind }) => kind)).toContain('completed');
+    const changesWhileOnBody = trace.edges.some((edge) => {
+      const { from, to } = edge;
+      return (
+        edge.key === 'Space' && trace.nodes[from]!.focus.isBody && trace.nodes[to]!.focus.isBody &&
+        trace.nodes[from]!.macro !== trace.nodes[to]!.macro
+      );
+    });
+    expect(changesWhileOnBody).toBe(true);
+    const completed = trace.findings.find(({ kind }) => kind === 'completed');
+    expect(completed).toBeDefined();
+    expect(completed?.explanation).not.toContain('Reverse-ring mismatch');
     expect(trace.findings.map(({ kind }) => kind)).not.toContain('trap');
+    expect(trace.findings.map(({ kind }) => kind)).not.toContain('focus-lost');
   }, 120_000);
 
   it('records an inline goal at the focus position limit without adding a focus position', async () => {
