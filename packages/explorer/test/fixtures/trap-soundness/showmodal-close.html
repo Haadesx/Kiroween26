@@ -1,0 +1,21 @@
+<!doctype html><title>showmodal</title>
+<script src="trap.js"></script>
+<main>
+  <button id="open">Open offer</button
+  ><button id="buy" onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<dialog id="d" aria-label="Offer"><button>Join</button><button id="close">Close</button></dialog>
+<script>
+  const d = document.getElementById('d');
+  wrapTab(d);
+  d.addEventListener('cancel', (e) => e.preventDefault());
+  document.getElementById('open').onclick = () => {
+    d.showModal();
+    d.querySelector('button').focus();
+  };
+  document.getElementById('close').onclick = () => {
+    d.close();
+    document.getElementById('buy').focus();
+  };
+</script>

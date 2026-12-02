@@ -1,0 +1,18 @@
+<!doctype html><title>initial</title>
+<script src="trap.js"></script>
+<main>
+  <button id="buy" onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<div id="m" role="dialog" aria-modal="true" aria-label="Welcome">
+  <input aria-label="Email" /><button id="close">Close</button>
+</div>
+<script>
+  const m = document.getElementById('m');
+  wrapTab(m);
+  document.getElementById('close').onclick = () => {
+    m.hidden = true;
+    document.getElementById('buy').focus();
+  };
+  m.querySelector('input').focus();
+</script>

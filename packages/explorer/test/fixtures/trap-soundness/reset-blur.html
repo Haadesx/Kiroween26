@@ -1,0 +1,20 @@
+<!doctype html><title>resetblur</title>
+<script src="trap.js"></script>
+<div id="c"><button id="a">Accept</button><button id="b">Reset</button></div>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const c = document.getElementById('c');
+  wrapTab(c);
+  const a = document.getElementById('a');
+  a.focus();
+  document.getElementById('b').onclick = () => {
+    a.focus();
+    a.blur();
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && c.contains(document.activeElement)) document.activeElement.blur();
+  });
+</script>

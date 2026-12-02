@@ -240,6 +240,8 @@ says so rather than implying it.
   Tab/Shift+Tab/Enter/Space/Escape, so it is reported as `blocked`, which is honest but not the same as a real trap.
 - **Focus moved on a timer can be missed.** The recorder settles after the page's own paint, so focus that jumps on a
   later `setTimeout`/animation is not attributed to the key that triggered it.
+- **Hidden JavaScript state can change a route.** Two visits with the same observed focus and page state can respond
+  differently to the next key when the application keeps additional state outside the recorded DOM.
 - **No arbitrary-URL scanning from the hosted site.** Live exploration is the local CLI; the hosted demo replays
   traces recorded by CI.
 - **The export is the generated spec, not a live generator in the browser.** The button downloads the spec that

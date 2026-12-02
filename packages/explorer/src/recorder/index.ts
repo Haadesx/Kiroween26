@@ -19,9 +19,10 @@ const KEY_PRESS: Record<Key, string> = {
  * Calling it again is safe and simply restarts the log — which is what `page.setContent()` needs,
  * because replacing a document's content drops its listeners while keeping `window`.
  */
-export async function installRecorder(page: Page): Promise<void> {
-  await page.addInitScript<PageCommand>(pageRuntime, { kind: 'install' });
-  await page.evaluate<PageResult, PageCommand>(pageRuntime, { kind: 'install' });
+export async function installRecorder(page: Page, logFocus = true): Promise<void> {
+  const command = { kind: 'install', logFocus } as const;
+  await page.addInitScript<PageCommand>(pageRuntime, command);
+  await page.evaluate<PageResult, PageCommand>(pageRuntime, command);
 }
 
 /** Errors Playwright raises when the document under an `evaluate` is replaced by a navigation. */
@@ -67,7 +68,8 @@ export async function snapshotFocus(page: Page): Promise<FocusSnapshot> {
   return result.focus;
 }
 
-export async function pressKey(page: Page, key: Key): Promise<FocusSnapshot> {
+/** Deliver a real key and settle focus and layout before the next key. */
+export async function pressAndSettle(page: Page, key: Key): Promise<void> {
   try {
     await page.keyboard.press(KEY_PRESS[key]);
   } catch (error) {
@@ -78,6 +80,10 @@ export async function pressKey(page: Page, key: Key): Promise<FocusSnapshot> {
     if (key === 'Shift+Tab') await page.keyboard.up('Shift').catch(() => undefined);
   }
   await stabilize(page);
+}
+
+export async function pressKey(page: Page, key: Key): Promise<FocusSnapshot> {
+  await pressAndSettle(page, key);
   return retryOnDocumentSwap(page, () => snapshotFocus(page));
 }
 
@@ -98,4 +104,11 @@ export async function focusLog(page: Page): Promise<string[]> {
   const result = await page.evaluate<PageResult, PageCommand>(pageRuntime, { kind: 'log' });
   if (result.kind !== 'log') throw new Error(`recorder: focusLog got '${result.kind}'`);
   return result.log;
+}
+
+/** Read the explorer's state inputs together, in the same document. */
+export async function explorationState(page: Page): Promise<Extract<PageResult, { kind: 'state' }>> {
+  const result = await page.evaluate<PageResult, PageCommand>(pageRuntime, { kind: 'state' });
+  if (result.kind !== 'state') throw new Error(`recorder: explorationState got '${result.kind}'`);
+  return result;
 }
