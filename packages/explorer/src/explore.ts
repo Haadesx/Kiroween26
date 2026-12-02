@@ -17,7 +17,7 @@
 // whose replay misses its source node marks the trace truncated instead of inventing an edge.
 import type { Browser, Page } from 'playwright';
 import { core } from '@tabquest/core';
-import type { DomSignature, Edge, Finding, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
+import type { DomSignature, Edge, Finding, Graph, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
 import { domSignature, pressKey, snapshotFocus, visibleText } from './recorder/index.js';
 import { ExplorationTimeout, withFreshPage } from './reset.js';
 
@@ -341,16 +341,16 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     return findings;
   }
 
-  function dedupeTraps(findings: Finding[]): Finding[] {
+  function dedupeDialogRings(findings: Finding[]): Finding[] {
     const output: Finding[] = [];
     const byDialog = new Map<string, number>();
     for (const finding of findings) {
-      if (finding.kind === 'trap' && finding.container !== null) {
+      if ((finding.kind === 'trap' || finding.kind === 'intentional-loop') && finding.container !== null) {
         const entries = finding.nodes.map((node) => nodes.get(node)!);
         const urls = new Set(entries.map((entry) => macros.get(entry.macro)!.url));
         if (urls.size === 1) {
           const controls = entries.map(({ focus }) => JSON.stringify([focus.selector, focus.role, focus.name])).sort();
-          const key = JSON.stringify([[...urls][0], finding.container, controls]);
+          const key = JSON.stringify([finding.kind, [...urls][0], finding.container, controls]);
           const index = byDialog.get(key);
           if (index !== undefined) {
             if (finding.replay.length < output[index]!.replay.length) output[index] = finding;
@@ -362,6 +362,23 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
       output.push(finding);
     }
     return output;
+  }
+
+  function samePageFocusLoss(finding: Finding, graph: Graph): Finding[] {
+    const candidates = new Set(finding.nodes);
+    const lost = new Set<NodeId>();
+    let replay: Key[] | undefined;
+    for (const edge of edges) {
+      if (!candidates.has(edge.to)) continue;
+      const from = nodes.get(edge.from)!.macro;
+      const to = nodes.get(edge.to)!.macro;
+      if (from === to || macros.get(from)!.url !== macros.get(to)!.url) continue;
+      const prefix = core.shortestReplay(graph, startNode, edge.from);
+      if (prefix === null) continue;
+      lost.add(edge.to);
+      if (replay === undefined || prefix.length < replay.length - 1) replay = [...prefix, edge.key];
+    }
+    return replay === undefined ? [] : [{ ...finding, nodes: finding.nodes.filter((node) => lost.has(node)), replay }];
   }
 
   function tabCycleFrom(start: NodeId): Key[] {
@@ -453,7 +470,10 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const findings = dedupeTraps(attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated)));
+  const rawFindings = core.classify(graph, startNode, goalNodes, table, truncated).flatMap((finding) =>
+    finding.kind === 'focus-lost' ? samePageFocusLoss(finding, graph) : [finding],
+  );
+  const findings = dedupeDialogRings(attachReverseMismatches(rawFindings));
   const steps = await recordSteps(findings);
 
   const stats = {
