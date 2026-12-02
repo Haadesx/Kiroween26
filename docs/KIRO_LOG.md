@@ -53,3 +53,4 @@ Rows must match commit trailers `Built-With: kiro-*`, so this table and `git log
 | 2026-12-02 15:22-15:22 | CLI (mate-kiro-worker), session `sess_1831bafb` | G-41: KIRO_WRITEUP day-two section updated: merged PRs, #115 P12/P14 rework and review mutants, #124 post-#108 sync, #135 Windows test infra | docs/KIRO_WRITEUP.md | fc72384 |
 | 2026-12-02 15:24-15:25 | CLI (mate-kiro-worker), session `sess_1831bafb` | G-41: Corrected the guessed time range on this run's previous G-41 row to the commit timestamps | docs/KIRO_LOG.md | 192acf1 |
 | 2026-12-02 16:19-16:19 | CLI (mate-kiro-worker), session `unknown` | G-41: G-41: Kept the writeup's day-two section in step with merges (#115, #139) and #124's second review round | docs/KIRO_WRITEUP.md | 090ef88 |
+| 2026-12-02 16:20-16:20 | CLI (mate-kiro-worker), session `unknown` | G-41: G-41: Corrected the guessed time range on this run's G-41 row to the commit timestamp | docs/KIRO_LOG.md | 5815a37 |
