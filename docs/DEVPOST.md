@@ -93,7 +93,7 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 
 - The audit as measured on our own fixtures: the Cursed Checkout yields **exactly one trap** (container "Join the
   Coven"), reproduced by a two-key replay in about 20 seconds; the fixed page **completes with the keyboard alone** in
-  seven keys in under a minute with an untruncated trace; Haunted Settings is an **intentional loop plus a
+  seven keys in about a minute (56 s on a Mac, 60.7–61.7 s on the Linux CI runners) with an untruncated trace; Haunted Settings is an **intentional loop plus a
   completion**, never a trap.
 - A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
   properties that distinguish them.

@@ -152,7 +152,8 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 ```
 The audit as measured on our own fixtures: the Cursed Checkout yields exactly one trap (container "Join the Coven"),
 reproduced by a two-key replay in about 20 seconds; the fixed page completes with the keyboard alone in seven keys in
-under a minute with an untruncated trace; Haunted Settings is an intentional loop plus a completion, never a trap.
+about a minute — 56 s on my Mac, 60.7–61.7 s on the Linux CI runners, always inside the 90 s bound — with an untruncated
+trace; Haunted Settings is an intentional loop plus a completion, never a trap.
 
 A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
 properties that distinguish them. Three themed fixtures that pass axe and still trap, block or complete a real
@@ -202,13 +203,18 @@ Built-With trailer.
 
 Devpost asks for each student separately. Fill in and keep the wording short.
 
+The rules for Best Student Project ask for all five of these **per member**; leaving one out can make the team
+ineligible even if the rows look filled in.
+
 | Field | Team member 1 | Team member 2 |
 |---|---|---|
 | Full name | `<name>` | `<name>` |
-| Email | `<email>` | `<email>` |
-| School / university | `<school>` | `<school>` |
-| Expected graduation | `<month year>` | `<month year>` |
-| Country | `<country>` | `<country>` |
+| LinkedIn profile URL | `<linkedin.com/in/…>` | `<linkedin.com/in/…>` |
+| Student email | `<you@school.edu>` | `<you@school.edu>` |
+| Year **and** degree | `<e.g. 3rd year, BSc Computer Science>` | `<e.g. 3rd year, BSc Computer Science>` |
+| School / university | `<school>`, `<country>` | `<school>`, `<country>` |
+
+Use the school-issued address, not a personal one, and make sure the LinkedIn profile is public enough to open.
 
 If the form asks whether the project was built during the event: **yes** — the repository history starts on
 2026-12-01 (`git log --reverse` shows the bootstrap commit) and everything in it was written inside the event window.
@@ -225,9 +231,12 @@ whole thing in one take if you can; cut only between shots.
 - macOS: **Cmd+Shift+5** → "Record Selected Portion" → set 1280×720 → microphone on → Record.
 - Browser at 100% zoom, bookmarks bar off, one tab only. Close Slack, mail and any other app that pops notifications.
 - Have the terminal in a separate window at a readable font size (16 pt+) for Shots 5 and 6.
-- Kill stray servers first (`lsof -tiTCP:4173 | xargs kill`), because the terminal shot starts one.
-- Generate the trace the terminal shot uses, before recording (fixtures preview running in another tab):
-  `pnpm build && pnpm tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4173/ --out traces/cursed.json`
+- **Never kill a process you did not start.** Port 4173 can belong to another agent on this machine. Pick a free port
+  and use the same one for the whole session (4731 below); `--strictPort` fails immediately if it is taken, in which case
+  use 4732 and change every `4731` that follows:
+  `pnpm --filter @tabquest/fixtures exec vite preview --port 4731 --strictPort --bypass-lock`
+- Generate the trace the terminal shot uses, before recording (that preview running in another window):
+  `pnpm build && pnpm tabquest explore tasks/cursed-checkout.task.json --base http://localhost:4731/ --out traces/cursed.json`
   — it exits 1 on purpose (that is the trap), and `traces/cursed.json` is what `codegen` reads in Shot 5.
 - The fixture pages are keyboard-only: never show the mouse pointer except in Shot 2, where you hover the "x" and do
   **not** click it.
@@ -243,7 +252,7 @@ gift-wrap, Checkout).
 | 2 | 0:14–0:30 | same URL | Show the axe result for it (0 violations) as a screenshot/cutaway; back on the page hover the "×" (mouse only, do not click) |
 | 3 | 0:30–1:00 | `https://haadesx.github.io/Kiroween26/` | Task picker → **Cursed Checkout** → **Summon** (or Space) → let the wisp walk → cut to the trace list at the Escape step → findings panel "trap in dialog Join the Coven" |
 | 4 | 1:00–1:18 | same app | Picker → **Haunted Settings** (purple ward, intentional-loop) → **Try it yourself** → in the fixture, activate **Change familiar** (Enter) → **Escape** (focus returns to the button) |
-| 5 | 1:18–1:42 | `https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1` then terminal | Tab ×6 → Enter → Escape (focus back on Checkout) → Tab ×3 → Enter on "Place order" → "Order placed". Then terminal: `pnpm tabquest codegen traces/cursed.json --out tests/generated` → red run → same spec with `TABQUEST_TASK_URL='http://localhost:4173/cursed-checkout/?fixed=1'` → green |
+| 5 | 1:18–1:42 | `https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1` then terminal | Tab ×6 → Enter → Escape (focus back on Checkout) → Tab ×3 → Enter on "Place order" → "Order placed". Then terminal: `pnpm tabquest codegen traces/cursed.json --out tests/generated` → red run → same spec with `TABQUEST_TASK_URL='http://localhost:4731/cursed-checkout/?fixed=1'` → green |
 | 6 | 1:42–2:05 | terminal + the app | `pnpm tabquest replay traces/golden --fail-on-diff` if `traces/golden/` is populated (otherwise skip the command and show the maze while you say the line) |
 | 7 | 2:05–2:22 | `https://haadesx.github.io/Kiroween26/` | Skip link → task picker → controls → trace list (the current step has aria-current) → toggle **High contrast**; point at the banner "Bounded keyboard audit — not a WCAG certification" |
 | 8 | 2:22–2:45 | app → address bar → repo → title card | Back to the app mid-replay, show the URL, cut to `https://github.com/Haadesx/Kiroween26` with the MIT licence visible, end on the title card |
@@ -306,6 +315,9 @@ demo and the source are below. Built for Kiroween 2026. Find where keyboard user
 - Title: `The checkout that passes axe and still traps you`
 - Tags (dev.to allows four): `kiroweenhackathon26`, `a11y`, `testing`, `playwright`
 - The post must say it was built for Kiroween 2026 — the body below already does.
+- **The Bonus Blog rules want a post about both Kiro and the project.** The body carries a "What Kiro had to do with
+  it" section for exactly that: the `.kiro/` steering and specs, and the real Kiro CLI + Playwright MCP session that got
+  trapped in the shop. Do not cut that section.
 - Body: paste everything from `# The checkout that passes axe and still traps you` down to the end of the "Try it"
   section in [`docs/BLOG_DRAFT.md`](BLOG_DRAFT.md) (stop before "Social post"). It renders as-is: headings, bullet list
   and links are standard markdown.
@@ -313,13 +325,17 @@ demo and the source are below. Built for Kiroween 2026. Find where keyboard user
 If you prefer to copy from the terminal, run `sed -n '1,/^---$/p' docs/BLOG_DRAFT.md | sed '$d'` and copy the
 output — it starts at the post title and ends at its tag line, without the social block.
 
-### 3.2 Social post (270 characters, limit 280)
+### 3.2 Social post (272 characters, limit 280)
+
+The Bonus rules for the social post are specific: it must **start** with `#KiroweenHackathon26` and describe your
+favourite thing about Kiro and how it changed your development approach. This text does both; do not move the hashtag.
 
 ```
-A checkout can pass axe with zero violations and still trap a keyboard user. We built TabQuest for #KiroweenHackathon26: real keystrokes, a haunted focus maze, and a trap-vs-intentional-loop verdict with an exported Playwright test. https://haadesx.github.io/Kiroween26/
+#KiroweenHackathon26 My favourite thing about Kiro is spec-first thinking: writing requirements before code changed how I brief my agents. TabQuest turns keyboard-only navigation into a haunted maze and flags the traps axe cannot see. https://haadesx.github.io/Kiroween26/
 ```
 
-Post it wherever the rules ask (they accept any public social post with the hashtag). Keep the link clickable.
+Post it publicly (LinkedIn, X, Mastodon — whichever the rules allow), keep the link clickable, and copy the post URL
+into the checklist.
 
 ---
 
@@ -358,7 +374,7 @@ $ pnpm tabquest explore tasks/cursed-checkout.task.json --base http://localhost:
   exit 1 · findings: trap in dialog "Join the Coven" (replay Shift+Tab, Enter) + blocked · ≈20 s · not truncated
 
 $ pnpm tabquest explore tasks/cursed-checkout-fixed.task.json --base http://localhost:4730/ --out /tmp/fixed.json
-  exit 0 · completed in 7 keys (Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter) · ≈56 s · not truncated
+  exit 0 · completed in 7 keys (Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter) · ≈56 s here (60.7–61.7 s on Linux CI) · not truncated
 
 $ pnpm tabquest explore tasks/haunted-settings.task.json --base http://localhost:4730/ --out /tmp/settings.json
   exit 0 · intentional-loop + completed in 2 keys (Shift+Tab, Enter) · ≈5 s
@@ -368,4 +384,5 @@ Key counts on the deployed fixture: 6 × Tab → Checkout; after Enter, focus = 
 then Tab ×3 → Ship to, Ship method, Place order
 ```
 
-Tagline length: 51 characters. Social post: 270 characters. Both checked by script, not by eye.
+Tagline length: 51 characters. Social post: 272 characters, starting with the required hashtag. Both checked by
+script, not by eye.

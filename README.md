@@ -134,7 +134,7 @@ Against the three fixtures, driven by `tabquest explore` (wall-clock times vary 
 | Task | Result |
 |---|---|
 | Cursed Checkout | exit 1: **exactly one `trap`**, container `"Join the Coven"`, reproduced by a two-key replay (`Shift+Tab`, `Enter`) in **≈20 s**, not truncated — plus one `blocked` for the unreachable "Place order". |
-| Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **≈56 s**, not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
+| Cursed Checkout (`?fixed=1`) | exit 0: **`completed`** with a seven-key replay in **≈1 min** (56 s on the author's Mac, 60.7–61.7 s on the Linux CI runners), not truncated; the promo dialog is reported as an `intentional-loop`, never a trap. |
 | Haunted Settings | exit 0: **`intentional-loop`** for the native dialog plus **`completed`** in two keys, ≈5 s. No traps. |
 
 The exported test is red on the cursed page and green on the fixed one; the demonstration is in [#52](https://github.com/Haadesx/Kiroween26/pull/52). `pnpm verify` runs the unit suites, both Playwright suites and the contract/schema checks. `scripts/smoke-deployed.mjs`
