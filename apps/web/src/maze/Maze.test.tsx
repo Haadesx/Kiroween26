@@ -335,27 +335,11 @@ describe('scaling to real traces', () => {
     const viewport = screen.getByTestId('maze-viewport');
     const layout = layoutMaze(sample);
 
-    expect(viewport.getAttribute('data-scrollable')).toBe('true');
     expect(viewport.getAttribute('tabindex')).toBe('0');
     expect(viewport.getAttribute('role')).toBe('group');
     expect(viewport.getAttribute('aria-label')).toMatch(/scroll/i);
     // width:100% with min-width = the viewBox width means the scale never drops below 1:1.
     expect(svg.style.minWidth).toBe(`${layout.width}px`);
-  });
-
-  it('stands down when the shell already provides a scroll region', () => {
-    render(
-      <div data-testid="maze-scroll">
-        <Maze trace={sample} step={0} reducedMotion />
-      </div>,
-    );
-    const viewport = screen.getByTestId('maze-viewport');
-
-    // Exactly one focusable scroller: the shell's. Ours must not be a second tab stop.
-    expect(viewport.getAttribute('data-scrollable')).toBe('false');
-    expect(viewport.getAttribute('tabindex')).toBeNull();
-    expect(viewport.getAttribute('role')).toBeNull();
-    expect(viewport.getAttribute('aria-label')).toBeNull();
   });
 
   it('draws variant rings and folds near-duplicates behind a +N badge', () => {

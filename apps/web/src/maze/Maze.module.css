@@ -8,22 +8,19 @@
  * colour alone. High contrast drops every texture, glow and animation and keeps the shapes.
  */
 
-/* The maze owns its scroll region: the drawing keeps its designed type size and the pane scrolls.
-   If the shell already provides a region (wp6 #74), data-scrollable flips to false and this stays
-   a plain block, so the page never has two focusable scrollers for one drawing. */
+/* The maze owns the page's single scroll region (#74 removed the shell wrapper): the drawing keeps
+   its designed type size and this element scrolls instead. It is focusable so arrow keys and Space
+   scroll it, like any scroll region; the SVG keeps min-width = its viewBox. */
 .viewport {
   display: block;
-  border-radius: var(--radius, 12px);
-}
-
-.viewport[data-scrollable='true'] {
   max-height: min(76vh, 720px);
   overflow: auto;
+  border-radius: var(--radius, 12px);
   scrollbar-width: thin;
   scrollbar-color: var(--maze-edge, #7a6a97) transparent;
 }
 
-.viewport[data-scrollable='true']:focus-visible {
+.viewport:focus-visible {
   outline: 3px solid var(--maze-focus, #ffd479);
   outline-offset: 3px;
 }
