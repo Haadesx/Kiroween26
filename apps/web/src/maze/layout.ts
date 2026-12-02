@@ -867,7 +867,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const foldedSpace = room.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
     const offset = sum(plan.badges.slice(0, slot).map((badge) => badge.height));
     base.y = room.y + room.h - ROOM_PAD - foldedSpace - stackHeight + offset;
-    if (entry.kind === 'blocked') base.stone = { x: base.x + 11, y: base.y + 7, w: 48, h: 50 };
+    if (entry.kind === 'blocked') base.stone = { x: base.x + 11, y: base.y + 8, w: 70, h: 60 };
     markers.push(base);
     markerPrimary.push(entry.primary);
   }
@@ -999,5 +999,5 @@ export function layoutMaze(trace: Trace): MazeLayout {
 }
 
 function badgeHeight(kind: FindingKind): number {
-  return kind === 'blocked' ? 64 : BADGE_H;
+  return kind === 'blocked' ? 78 : BADGE_H;
 }

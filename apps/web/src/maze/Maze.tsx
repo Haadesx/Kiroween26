@@ -214,20 +214,20 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
             x1={stone.x + stone.w / 2}
             y1={stone.y + 12}
             x2={stone.x + stone.w / 2}
-            y2={stone.y + 26}
+            y2={stone.y + 28}
             className={styles.tombstoneCross}
           />
           <line
-            x1={stone.x + stone.w / 2 - 7}
-            y1={stone.y + 18}
-            x2={stone.x + stone.w / 2 + 7}
-            y2={stone.y + 18}
+            x1={stone.x + stone.w / 2 - 8}
+            y1={stone.y + 19}
+            x2={stone.x + stone.w / 2 + 8}
+            y2={stone.y + 19}
             className={styles.tombstoneCross}
           />
-          <text x={stone.x + stone.w / 2} y={stone.y + 36} textAnchor="middle" className={styles.tombstoneText}>
+          <text x={stone.x + stone.w / 2} y={stone.y + 42} textAnchor="middle" className={styles.tombstoneText}>
             GOAL
           </text>
-          <text x={stone.x + stone.w / 2} y={stone.y + 43} textAnchor="middle" className={styles.tombstoneText}>
+          <text x={stone.x + stone.w / 2} y={stone.y + 53} textAnchor="middle" className={styles.tombstoneText}>
             UNREACHABLE
           </text>
         </g>
@@ -659,16 +659,11 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     [layout, trace, step, currentNode],
   );
   const tail = trail.slice(-3);
-  const roomLabel = layout.rooms.length === 1 ? '1 room' : `${layout.rooms.length} rooms`;
 
   return (
-    <div
-      className={styles.viewport}
-      data-testid="maze-viewport"
-      tabIndex={0}
-      role="group"
-      aria-label={`Maze viewport, ${roomLabel}. The drawing is larger than the pane on small screens: scroll inside this region to see every room.`}
-    >
+    // Plain wrapper: the shell owns the single focusable scroll region (wp6 #74, data-testid
+    // "maze-scroll"). A second scroll container here would nest scrolls and add a tab stop.
+    <div className={styles.viewport} data-testid="maze-viewport" data-rooms={layout.rooms.length}>
       <svg
         className={styles.maze}
         viewBox={`0 0 ${layout.width} ${layout.height}`}
