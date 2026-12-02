@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Checkout — Potions &amp; Peril</title>
+  </head>
+  <body class="page page--potions">
+    <a class="skip-link" href="#cart">Skip to cart</a>
+
+    <header class="site-header">
+      <a class="logo" id="logo" href="./" data-testid="logo">Potions &amp; Peril</a>
+      <p class="tagline">Est. 1692 · open all hours, whatever the hour</p>
+    </header>
+
+    <main>
+      <h1>Your cart</h1>
+
+      <div class="bottles" aria-hidden="true">
+        <span class="bottle bottle--green"></span>
+        <span class="bottle bottle--amber"></span>
+        <span class="bottle bottle--violet"></span>
+      </div>
+
+      <section
+        class="cart"
+        id="cart"
+        data-testid="cart"
+        tabindex="-1"
+        aria-labelledby="cart-heading"
+      >
+        <h2 id="cart-heading">Two bottles, one destiny</h2>
+
+        <ul class="cart-list" id="cart-list">
+          <li class="cart-item" data-testid="cart-item" data-price="12">
+            <span class="item-name">Ghost Lantern</span>
+            <span class="item-price">12 galleons</span>
+            <button
+              class="link-button"
+              id="remove-ghost-lantern"
+              data-testid="remove-ghost-lantern"
+              data-remove
+              type="button"
+            >
+              Remove Ghost Lantern
+            </button>
+          </li>
+          <li class="cart-item" data-testid="cart-item" data-price="9">
+            <span class="item-name">Spirit Board</span>
+            <span class="item-price">9 galleons</span>
+            <button
+              class="link-button"
+              id="remove-spirit-board"
+              data-testid="remove-spirit-board"
+              data-remove
+              type="button"
+            >
+              Remove Spirit Board
+            </button>
+          </li>
+        </ul>
+
+        <p id="cart-empty" class="hint" hidden>
+          Your cart is empty. The shop is sorry, or possibly haunted.
+        </p>
+
+        <p class="cart-total">
+          Total:
+          <strong><span id="cart-total-amount" data-testid="cart-total">21</span> galleons</strong>
+        </p>
+
+        <div class="cart-actions">
+          <button class="button button--primary" id="checkout" data-testid="checkout" type="button">
+            Checkout
+          </button>
+        </div>
+      </section>
+
+      <section class="details" id="details" data-testid="details" hidden aria-labelledby="details-heading">
+        <h2 id="details-heading">Delivery details</h2>
+        <p class="hint">
+          Shipping is pre-filled from your last haunting. Read-only on purpose — no typing needed.
+        </p>
+
+        <label class="field" for="ship-to">Ship to</label>
+        <input
+          class="input"
+          id="ship-to"
+          data-testid="ship-to"
+          type="text"
+          value="13 Grave Lane, Hollowmoor, 4th crypt"
+          readonly
+        />
+
+        <label class="field" for="ship-method">Ship method</label>
+        <input
+          class="input"
+          id="ship-method"
+          data-testid="ship-method"
+          type="text"
+          value="Bat courier (2–3 nights)"
+          readonly
+        />
+
+        <div class="details-actions" data-slot="place-order"></div>
+        <p class="hint">Placing the order finalises your purchase.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a href="../" data-testid="fixtures-link">All TabQuest fixtures</a>
+    </footer>
+
+    <div class="modal" id="promo" data-testid="promo" hidden>
+      <div
+        class="modal__surface"
+        id="promo-dialog"
+        data-testid="promo-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="promo-title"
+      >
+        <div class="modal__header">
+          <h2 id="promo-title">Join the Coven</h2>
+          <div data-slot="promo-close"></div>
+        </div>
+
+        <p class="modal__lede">One email, and the coven will find you. It always finds you.</p>
+
+        <form class="promo-form" id="promo-form" novalidate>
+          <label class="field" for="promo-email">Email</label>
+          <input
+            class="input"
+            id="promo-email"
+            data-testid="promo-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+          />
+          <p class="error" id="promo-error" data-testid="promo-error" role="alert" hidden></p>
+          <button class="button button--primary" id="promo-join" data-testid="promo-join" type="submit">
+            Join
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/src/cursed-checkout/main.ts"></script>
+  </body>
+</html>

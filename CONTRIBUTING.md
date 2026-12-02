@@ -8,7 +8,7 @@ protocol; `GOAL.md` is the canonical plan and status. This file condenses the gi
 
 | Branch           | Who uses it                                      | How it lands                                                              |
 | ---------------- | ------------------------------------------------ | ------------------------------------------------------------------------- |
-| `main`           | —                                                | phase PRs only (`dev → main`), reviewed by the teammate, tagged `phase-N` |
+| `main`           | —                                                | phase PRs only (`dev → main`), reviewed by `hades-codex` (and the teammate when present), tagged `phase-N` |
 | `dev`            | integration branch                               | the orchestrator merges reviewed work here and keeps it green             |
 | `wp/<worker>`    | DeepSeek workers (`wp1-fixtures`, `wp0-docs`, …) | pushed by the worker, merged by the orchestrator                          |
 | `kiro/<topic>`   | the teammate's Kiro work                         | PR into `dev`; orchestrator reviews                                       |
@@ -28,7 +28,7 @@ comment review instead:
 - **Request changes:** same channel, body starts `[hades-codex] CHANGES <sha>`, followed by the findings.
 - **Merge condition:** the orchestrator merges only when the `APPROVE` sha equals the PR's current head sha. A new push
   invalidates the approval — request a fresh one.
-- **Phase PRs (`dev → main`):** the teammate reviews these from his own GitHub account with normal GitHub approvals.
+- **Phase PRs (`dev → main`):** solo-developer mode (GOAL.md Decision): `hades-codex` reviews them with the `[hades-codex] APPROVE <head sha>` comment and the orchestrator merges on that. When the teammate is active he also reviews with normal GitHub approvals from his own account.
   An approval never authorises merging into `main` for anything except a phase PR.
 
 ## Commits
@@ -70,7 +70,7 @@ picking a side. Ask on the item's Issue before touching another lane's file.
 | Path                                                                                                                                                 | Owner                                                                                    |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `LICENSE`, `README.md`, `GOAL.md`, `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc`, `.prettierignore` | `hades-claude-orch`                                                                      |
-| `.kiro/{steering,specs,hooks,agents}/`                                                                                                               | **kiro lane only** (never anyone else)                                                   |
+| `.kiro/{steering,specs,hooks,agents}/`                                                                                                               | claimed owner of the G-item (any agent; see AGENTS.md Decision)                                                   |
 | `.kiro/settings/mcp.json`, `.opencode/opencode.jsonc`                                                                                                | `hades-claude-orch`                                                                      |
 | `.orchestra/{SKILL_NOTES.md,STATE.md}` (committed; rest gitignored)                                                                                  | `hades-claude-orch`                                                                      |
 | `packages/core/src/types.ts`                                                                                                                         | `hades-claude-orch` — **FROZEN**                                                         |
