@@ -5,8 +5,10 @@
 //     [--base-url http://localhost:4173/] [--out traces/golden/cursed-checkout.trace.json]
 //
 // The task's repo-relative startUrl is joined under --base-url (query preserved), so the same task
-// file works against a local preview, CI, or a deployed prefix. Exit 0 when the trace was produced:
-// trap/blocked findings are data, not a failure. Exit 2 on a usage error or a crashed run.
+// file works against a local preview, CI, or a deployed prefix. Exit 0 when the trace was produced
+// and conclusive: trap/blocked findings are data, not a failure. Exit 3 when the CLI reports a
+// truncated (inconclusive) run, so a golden recording cannot silently publish a partial trace.
+// Exit 2 on a usage error or a crashed run.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -82,6 +84,6 @@ child.on('exit', (code, signal) => {
     process.stderr.write(`explore-task: explorer stopped by ${signal}\n`);
     process.exit(2);
   }
-  // 0 = no blocking findings, 1 = trap/blocked findings. Both produced a trace.
-  process.exit(code === 0 || code === 1 ? 0 : 2);
+  // 0 = no blocking findings, 1 = trap/blocked findings (data), 3 = truncated without a verdict.
+  process.exit(code === 0 || code === 1 ? 0 : code === 3 ? 3 : 2);
 });

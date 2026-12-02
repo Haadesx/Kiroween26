@@ -90,6 +90,24 @@ describe('exit codes', () => {
     expect(result.err).toContain('findings: none');
   });
 
+  it('exits 3 and prints INCONCLUSIVE when the run was truncated with no blocking finding', async () => {
+    const truncated = await readSample();
+    truncated.findings = truncated.findings.filter((finding) => finding.kind === 'completed');
+    truncated.stats.truncated = true;
+    const result = await run(['explore', taskUrl.pathname], { trace: truncated });
+    expect(result.code).toBe(3);
+    expect(result.err).toContain('INCONCLUSIVE');
+    expect(result.err).toContain('truncated');
+  });
+
+  it('exits 1, not 3, when a truncated run already found a trap', async () => {
+    const truncated = await readSample();
+    truncated.stats.truncated = true;
+    const result = await run(['explore', taskUrl.pathname], { trace: truncated });
+    expect(result.code).toBe(1);
+    expect(result.err).not.toContain('INCONCLUSIVE');
+  });
+
   it('exits 2 on a crash, with the engine error in the message', async () => {
     const result = await run(['explore', taskUrl.pathname], { fail: new Error('browser exploded') });
     expect(result.code).toBe(2);
