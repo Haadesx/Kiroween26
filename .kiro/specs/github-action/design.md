@@ -8,8 +8,8 @@ A composite action that glues existing pieces together and keeps the one piece o
 ```
 caller workflow
   uses: Haadesx/Kiroween26@ref
-    1 pnpm/action-setup (package_json_file = action_path/package.json)
-    2 actions/setup-node 22
+    1 read packageManager from action_path/package.json
+    2 actions/setup-node 22, then `npm install --global pnpm@<that version>` (no pnpm/action-setup)
     3 pnpm install --frozen-lockfile --filter "@tabquest/cli..." ; pnpm --filter "@tabquest/cli..." build
     4 pnpm exec playwright install --with-deps chromium        (cwd packages/cli)
     5 explore-all.sh    -> <out>/<id>.trace.json, <out>/tests/<id>.spec.ts, <out>/results.tsv
@@ -18,9 +18,22 @@ caller workflow
     8 gate: fail if failed=true or no verdict (if: always())
 ```
 
-Step 1 does not use `package_json_file`: in a composite action it does not resolve to the action's own
-`package.json`, so a step reads `packageManager` from `${{ github.action_path }}/package.json` and passes
-the version to `pnpm/action-setup` as `version`.
+### pnpm setup (why not `pnpm/action-setup`)
+
+`pnpm/action-setup@v4` reads `package.json` from `GITHUB_WORKSPACE`, the CONSUMER's checkout, even
+when `version` is passed (`src/install-pnpm/run.ts`): if that file pins another pnpm it fails
+before the audit. Options considered:
+
+| Option | Verdict |
+| --- | --- |
+| `package_json_file` pointing at the action manifest | needs a path relative to `GITHUB_WORKSPACE`; `github.action_path` is outside it on a runner (`/home/runner/work/_actions/...`), so the relative path is `../../_actions/...` and breaks on a different runner layout. Still couples us to action-setup internals. |
+| `corepack` scoped to `github.action_path` | corepack reads the nearest `packageManager`, and is experimental and not bundled in every Node line. |
+| `npm install --global pnpm@<version>` after `setup-node` | chosen: npm is always present with Node, the version comes only from the action's own `package.json`, and nothing reads the consumer's manifest. |
+
+The pnpm commands also run with `working-directory: ${{ github.action_path }}`, so pnpm's own
+`packageManager` check sees TabQuest's manifest. A step verifies `pnpm --version` equals the pinned
+version. `actions/setup-node@v4` is used without a `cache` input, so it does not read the consumer's
+manifest either.
 
 Installing with `--filter "@tabquest/cli..."` skips the web app and fixtures dependencies: the action
 only needs the CLI and what it depends on (`core`, `explorer`).
@@ -51,8 +64,8 @@ Pure functions, exported and unit-tested; `main` is the only code that touches f
 | `parseFailOn(text)` | split on commas/whitespace, lower-case, de-duplicate; throws on a value outside `FINDING_KINDS` |
 | `shouldFail(findings, failOn)` | `findings.some(f => failOn.includes(f.kind))` |
 | `parseResults(text)` | rows `{task, trace, exploreExit, codegenExit}`; throws on a malformed line |
-| `collect(rows, loadTrace)` | per task: `{error}` for explore exit other than 0/1 or an unreadable trace, else `{id, title, findings, stats, codegenError}` |
-| `evaluate(entries, failOn)` | `{traps, blocked, errors, failingKinds, failed}`; `failed = errors.length > 0 || shouldFail(all, failOn)`; zero entries is an error |
+| `collect(rows, loadTrace)` | per task: `{error}` for explore exit other than 0/1 or an unreadable trace, else `{id, title, findings, stats, truncated, codegenError}`; `truncated = stats.truncated === true` |
+| `evaluate(entries, failOn)` | `{traps, blocked, errors, inconclusive, failingKinds, failed}`; `inconclusive` lists one message per truncated task; `failed = errors.length > 0 || inconclusive.length > 0 || shouldFail(all, failOn)`; zero entries is an error |
 | `renderMarkdown(entries, failOn, verdict)` | the job summary |
 | `cell(value)` | escape one table cell |
 
@@ -66,8 +79,12 @@ a file name.
 
 ### Dogfood workflow
 
-Three jobs: `unit` (`node --test scripts/action/*-test.mjs`), `expect-fail` and `expect-pass`, using
-`uses: ./` against the deployed fixtures. `expect-fail` runs the action with `continue-on-error: true`
+Five jobs: `unit` (`node --test scripts/action/*-test.mjs`), `truncated-gate` (runs `summarize.mjs`
+on a truncated trace and asserts exit 1), `expect-fail`, `expect-pass`, and `consumer` (a temporary
+workspace whose root `package.json` pins `pnpm@9.15.0` and holds a copy of the fixed task, with the
+action checked out into `tabquest-action/` and used as `uses: ./tabquest-action`, because a `uses:`
+step cannot take a `working-directory`; asserts a pass). All but the first
+two use `uses: ./` against the deployed fixtures. `expect-fail` runs the action with `continue-on-error: true`
 and asserts `steps.audit.outcome == 'failure'` and `traps >= 1`. Artifact names differ per job
 because upload-artifact v4 rejects duplicate names within a run.
 
@@ -80,6 +97,7 @@ persistent format and no change to `types.ts` or the JSON schema.
 
 | Situation | Behaviour |
 | --- | --- |
+| trace has `stats.truncated: true` | INCONCLUSIVE message naming the task, gate fails, evidence still uploaded. A partial exploration cannot show that no trap exists, even with explore exit 0 |
 | explore exit 2 | error entry, annotation, other tasks still run, gate fails |
 | trace missing or not a trace | error entry, gate fails |
 | codegen non-zero | error entry, gate fails |

@@ -87,6 +87,8 @@ export function collect(rows, loadTrace) {
         explanation: typeof f.explanation === 'string' ? f.explanation : '',
       })),
       stats: trace.stats ?? null,
+      // A run that stopped at a bound explored only part of the maze; see evaluate().
+      truncated: trace.stats?.truncated === true,
       codegenError,
     };
   });
@@ -98,13 +100,21 @@ export function evaluate(entries, failOn) {
   const errors = entries.flatMap((entry) => (entry.error ? [`${entry.task}: ${entry.error}`] : entry.codegenError ? [`${entry.task}: ${entry.codegenError}`] : []));
   const noTasks = entries.length === 0;
   if (noTasks) errors.push('no task files matched the `tasks` input');
+  // A truncated trace is partial evidence: "no trap found" cannot be claimed, so it fails the gate
+  // whatever the explorer's exit code and `fail-on` say. The evidence is still uploaded.
+  const inconclusive = entries.flatMap((entry) =>
+    entry.truncated
+      ? [`${entry.task}: INCONCLUSIVE, exploration stopped at a bound (truncated trace), so a partial exploration cannot show the absence of a keyboard trap. Narrow the task or raise the explorer bounds.`]
+      : [],
+  );
   const failingKinds = [...new Set(all.filter((f) => failOn.includes(f.kind)).map((f) => f.kind))];
   return {
     traps: countKind(all, 'trap'),
     blocked: countKind(all, 'blocked'),
     errors,
+    inconclusive,
     failingKinds,
-    failed: errors.length > 0 || shouldFail(all, failOn),
+    failed: errors.length > 0 || inconclusive.length > 0 || shouldFail(all, failOn),
   };
 }
 
@@ -126,6 +136,7 @@ function statsText(stats) {
 
 function resultText(entry, failOn) {
   if (entry.error) return 'error';
+  if (entry.truncated) return 'inconclusive';
   if (shouldFail(entry.findings, failOn)) return 'fail';
   return entry.findings.length === 0 ? 'no findings' : 'pass';
 }
@@ -140,7 +151,8 @@ export function renderMarkdown(entries, failOn, verdict) {
     '',
   );
   for (const message of verdict.errors) lines.push(`- **Error:** ${cell(message)}`);
-  if (verdict.errors.length > 0) lines.push('');
+  for (const message of verdict.inconclusive ?? []) lines.push(`- **Inconclusive:** ${cell(message)}`);
+  if (verdict.errors.length > 0 || (verdict.inconclusive ?? []).length > 0) lines.push('');
 
   if (entries.length > 0) {
     lines.push('| Task | Result | Traps | Blocked | Findings | Explored |', '| --- | --- | ---: | ---: | ---: | --- |');
@@ -214,8 +226,9 @@ function main(args) {
       `traps=${verdict.traps}\nblocked=${verdict.blocked}\nsummary-path=${resolve(outPath)}\nfailed=${verdict.failed}\n`,
     );
   }
-  stderr.write(`tabquest action: traps=${verdict.traps} blocked=${verdict.blocked} errors=${verdict.errors.length} failed=${verdict.failed}\n`);
+  stderr.write(`tabquest action: traps=${verdict.traps} blocked=${verdict.blocked} errors=${verdict.errors.length} inconclusive=${verdict.inconclusive.length} failed=${verdict.failed}\n`);
   for (const message of verdict.errors) stderr.write(`  error: ${message}\n`);
+  for (const message of verdict.inconclusive) stderr.write(`  inconclusive: ${message}\n`);
   return verdict.failed && !args.includes('--no-exit-code') ? 1 : 0;
 }
 

@@ -47,8 +47,9 @@ outputs:
 runs:
   using: composite
   steps:
-    # In a composite action, pnpm/action-setup's package_json_file does not resolve to this
-    # action's package.json, so the pinned version is read here and passed in explicitly.
+    # Never pnpm/action-setup: it reads the CONSUMER's package.json (GITHUB_WORKSPACE) even when
+    # `version` is given, so a consumer pinning another pnpm would fail before the audit. The
+    # version comes only from this action's own manifest and is installed with npm.
     - name: Read pnpm version from TabQuest's package.json
       id: pnpm-version
       shell: bash
@@ -62,16 +63,25 @@ runs:
         esac
         echo "version=${pm#pnpm@}" >> "$GITHUB_OUTPUT"
 
-    - name: Set up pnpm
-      uses: pnpm/action-setup@v4
-      with:
-        version: ${{ steps.pnpm-version.outputs.version }}
-        run_install: false
-
+    # No `cache` input: setup-node would then read the consumer's manifest too.
     - name: Set up Node 22
       uses: actions/setup-node@v4
       with:
         node-version: 22
+
+    - name: Install the pinned pnpm
+      shell: bash
+      # Run inside the action: pnpm 10 switches to the packageManager of the directory it runs in.
+      working-directory: ${{ github.action_path }}
+      env:
+        TQ_PNPM_VERSION: ${{ steps.pnpm-version.outputs.version }}
+      run: |
+        npm install --global "pnpm@$TQ_PNPM_VERSION"
+        actual=$(pnpm --version)
+        if [ "$actual" != "$TQ_PNPM_VERSION" ]; then
+          echo "::error::Expected pnpm $TQ_PNPM_VERSION, found $actual"
+          exit 1
+        fi
 
     - name: Install and build TabQuest
       shell: bash
@@ -129,7 +139,7 @@ runs:
         TQ_SUMMARY: ${{ steps.summarize.outputs.summary-path }}
       run: |
         if [ "$TQ_FAILED" = "true" ]; then
-          echo "::error title=TabQuest keyboard audit::Failed (traps=$TQ_TRAPS, blocked=$TQ_BLOCKED, fail-on=$TQ_FAIL_ON). See the job summary; traces and generated Playwright tests are in the artifact. This is a bounded keyboard audit, not WCAG certification."
+          echo "::error title=TabQuest keyboard audit::Failed (traps=$TQ_TRAPS, blocked=$TQ_BLOCKED, fail-on=$TQ_FAIL_ON; an explorer error or a truncated, inconclusive exploration also fails). See the job summary; traces and generated Playwright tests are in the artifact. This is a bounded keyboard audit, not WCAG certification."
           exit 1
         fi
         if [ -z "$TQ_FAILED" ]; then

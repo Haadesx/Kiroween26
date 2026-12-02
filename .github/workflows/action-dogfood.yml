@@ -96,3 +96,79 @@ jobs:
         run: |
           echo "traps=$TRAPS blocked=$BLOCKED"
           test "$TRAPS" = "0" && test "$BLOCKED" = "0"
+
+  # Review fix (hades-codex): a truncated trace is partial evidence and must fail the gate even
+  # when the explorer exited 0 and the only finding is clean. Runs the real script, no browser.
+  truncated-gate:
+    name: Truncated trace must fail the gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write a truncated trace (explore exit 0, one completed finding)
+        run: |
+          mkdir -p "$RUNNER_TEMP/truncated"
+          cd "$RUNNER_TEMP/truncated"
+          cat > partial.trace.json <<'JSON'
+          {"task":{"id":"partial-task","title":"Partial"},"findings":[{"kind":"completed","container":null,"explanation":"Order placed"}],"stats":{"macroStates":40,"presses":80,"truncated":true}}
+          JSON
+          printf 'tasks/partial.task.json\t%s\t0\t0\n' "$PWD/partial.trace.json" > results.tsv
+
+      - name: Assert the gate fails and names the task
+        run: |
+          cd "$RUNNER_TEMP/truncated"
+          set +e
+          node "$GITHUB_WORKSPACE/scripts/action/summarize.mjs" --results results.tsv --out summary.md --fail-on trap,blocked 2> stderr.txt
+          code=$?
+          set -e
+          cat stderr.txt
+          if [ "$code" -ne 1 ]; then
+            echo "::error::Expected exit 1 for a truncated trace, got $code"
+            exit 1
+          fi
+          grep -q "tasks/partial.task.json: INCONCLUSIVE" stderr.txt
+          grep -q "Inconclusive" summary.md
+          test -s summary.md
+
+  # Review fix (hades-codex): pnpm/action-setup read the CONSUMER's package.json and failed when it
+  # pinned another pnpm. `uses:` cannot take a working-directory, so the realistic consumer layout is
+  # used: the action checked out into a subdirectory, and a consumer package.json at the workspace
+  # root (GITHUB_WORKSPACE), which is where the old setup step looked.
+  consumer:
+    name: Consumer repo pinning another pnpm must pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tabquest-action
+
+      - name: Create a consumer workspace pinning pnpm 9.15.0
+        run: |
+          cat > package.json <<'JSON'
+          {"name":"consumer-fixture","private":true,"packageManager":"pnpm@9.15.0"}
+          JSON
+          mkdir -p a11y
+          cp tabquest-action/tasks/cursed-checkout-fixed.task.json a11y/
+          ls -la . a11y
+
+      - name: Audit from the consumer workspace
+        id: audit
+        uses: ./tabquest-action
+        with:
+          tasks: a11y/*.task.json
+          base-url: ${{ env.FIXTURES_URL }}
+          output-dir: tabquest-consumer
+          artifact-name: tabquest-consumer
+
+      - name: Assert it passed with no traps and no blocked tasks
+        env:
+          TRAPS: ${{ steps.audit.outputs.traps }}
+          BLOCKED: ${{ steps.audit.outputs.blocked }}
+        run: |
+          echo "traps=$TRAPS blocked=$BLOCKED"
+          test "$TRAPS" = "0" && test "$BLOCKED" = "0"

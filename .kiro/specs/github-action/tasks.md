@@ -37,8 +37,17 @@ or pushed yet.
   - [x] 7.3 `explore-all.sh` and `summarize.mjs` run against real traces from `node packages/cli/dist/bin.js explore` on a locally served fixtures build: cursed = trap + blocked (exit 1), fixed and Haunted Settings = no trap/blocked; the crash (exit 2) and no-match paths fail _(G-48)_
     _Requirements: 2.2-2.4, 3.1, 3.2_
 
+- [x] 9. Review fixes (hades-codex, PR #95)
+  - [x] 9.1 Spec updated first: requirements 2.1, 3.1, 3.8, 4.2, 6.2, 7.5, 7.6; design pnpm section _(G-48)_
+  - [x] 9.2 Blocker 1: `collect` sets `truncated`, `evaluate` returns `inconclusive` and fails on it, `renderMarkdown` shows `inconclusive`; regression test (exit 0 + `completed` + `truncated: true` => failed) and the seeded property loop extended to "kind in fail-on OR truncated OR error" _(G-48)_
+    _Requirements: 3.1, 3.8, 4.2, 6.2_
+  - [x] 9.3 Blocker 2: drop `pnpm/action-setup`; `npm install --global pnpm@<pinned>` after `setup-node`, version check _(G-48)_
+    _Requirements: 1.3, 2.1_
+  - [x] 9.4 Dogfood: `truncated-gate` and `consumer` jobs _(G-48)_
+    _Requirements: 7.5, 7.6_
+
 - [ ] 8. Needs a real GitHub run (cannot be checked locally)
-  - [ ] 8.1 Run `action-dogfood.yml` via `workflow_dispatch` after the branch is pushed; confirm `pnpm/action-setup` with `package_json_file`, the artifact uploads and the assertions behave on a runner _(G-48)_
+  - [ ] 8.1 Run `action-dogfood.yml` via `workflow_dispatch` after the branch is pushed; confirm the npm-installed pnpm, the `consumer` job, the artifact uploads and the assertions behave on a runner _(G-48)_
     _Requirements: 7.1-7.3_
   - [ ] 8.2 Ask the README owner to link `docs/ACTION.md` _(G-48)_
     _Requirements: 8.2_

@@ -44,7 +44,8 @@ files and a URL, so that keyboard journeys are audited in my pipeline.
 
 1. The action SHALL set up Node 22 and pnpm (version taken from TabQuest's own `package.json`),
    run `pnpm install --frozen-lockfile`, build the CLI, and run `playwright install --with-deps
-   chromium`.
+   chromium`. No setup step SHALL read the caller's `package.json`, so a caller that pins a different
+   pnpm version (or none) does not affect, and is not broken by, the action.
 2. FOR EACH matched task file the action SHALL run `tabquest explore <task> --base <base-url> --out
    <output-dir>/<id>.trace.json`, where `<id>` is the task's `id`.
 3. WHEN `explore` exits 0 or 1 and wrote a trace, THEN the action SHALL run `tabquest codegen` on
@@ -63,7 +64,8 @@ trap cannot merge.
 #### Acceptance Criteria
 
 1. The action SHALL fail the step IF AND ONLY IF at least one finding in any trace has a kind listed
-   in `fail-on`, or at least one error occurred (Requirement 2.4, 2.5, 3.2, 3.3).
+   in `fail-on`, OR at least one trace is truncated (Requirement 3.8), OR at least one error occurred
+   (Requirement 2.4, 2.5, 3.2, 3.3).
 2. WHEN no task file matches `tasks`, THEN the action SHALL fail with the message "no task files
    matched".
 3. WHEN `codegen` exits non-zero or a trace cannot be read, THEN the action SHALL fail.
@@ -73,6 +75,11 @@ trap cannot merge.
 6. The action SHALL run the upload and the gate even when exploration found problems, so the
    artifact exists on a red run; the gate SHALL be the last step.
 7. IF the summary step produced no verdict, THEN the gate SHALL fail instead of passing.
+8. WHEN a trace has `stats.truncated` true (exploration stopped at a bound), THEN the task SHALL be
+   reported as INCONCLUSIVE and the gate SHALL fail, whatever `fail-on` is and even when the
+   explorer exited 0 and the findings are clean. The message SHALL name the task and say that a
+   partial exploration cannot show the absence of a trap. The traces, generated tests and summary
+   SHALL still be uploaded (3.6).
 
 ### Requirement 4 - Job summary and outputs
 
@@ -85,7 +92,7 @@ the run page, so that I do not have to open the log.
    traps, blocked, findings, states and presses from `stats`) and, per task, one row per finding with
    its kind, its dialog (or "page") and the trace's `explanation` text verbatim.
 2. WHEN a trace's `stats.truncated` is true, THEN the summary SHALL say the exploration stopped at a
-   bound.
+   bound and SHALL show the task's result as `inconclusive`.
 3. The summary SHALL state that the run is a bounded keyboard audit and not WCAG certification, and
    SHALL NOT claim coverage of pages or states the run did not reach.
 4. The summary script SHALL escape `|`, backslash, `<` and line breaks in every value it puts in a
@@ -113,9 +120,11 @@ the finding locally.
 
 1. The summary script SHALL use only Node built-ins and SHALL be testable with `node --test
    scripts/action/` using `node:test` only.
-2. FOR ALL randomised findings lists and `fail-on` sets, the fail decision SHALL equal "any finding
-   kind is in `fail-on`", and an error SHALL fail regardless of `fail-on` (property-style tests with a
-   seeded generator).
+2. FOR ALL randomised findings lists, `fail-on` sets, truncation flags and explorer errors, the fail
+   decision SHALL equal "any finding kind is in `fail-on` OR any trace is truncated OR any explorer
+   error", and an error SHALL fail regardless of `fail-on` (property-style tests with a seeded
+   generator). A regression test SHALL cover explore exit 0 + a `completed` finding + `truncated:
+   true` => failed.
 3. The test file SHALL NOT match vitest's default include patterns, so `pnpm test:scripts` is
    unaffected.
 4. The summary script SHALL NOT import from `packages/**`.
@@ -134,6 +143,15 @@ the finding locally.
 3. The job on `tasks/cursed-checkout-fixed.task.json` and `tasks/haunted-settings.task.json` SHALL
    pass with `traps` and `blocked` both 0.
 4. The workflow SHALL run the script unit tests.
+5. The workflow SHALL run the action as a consumer would: from a temporary consumer directory in the
+   runner workspace whose own `package.json` pins a different pnpm version (`pnpm@9.15.0`) and
+   holds a copy of `tasks/cursed-checkout-fixed.task.json`, and SHALL assert it passes. A `uses:`
+   step cannot take a `working-directory`, so the consumer manifest sits at `GITHUB_WORKSPACE` (where
+   `pnpm/action-setup` looked) and the action is checked out into a subdirectory (`uses:
+   ./tabquest-action`).
+6. The workflow SHALL feed a truncated trace (explore exit 0, a `completed` finding) to
+   `summarize.mjs` and SHALL assert the gate fails, the message names the task, and the summary
+   file exists.
 
 ### Requirement 8 - Documentation and ownership
 

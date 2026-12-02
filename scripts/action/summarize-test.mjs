@@ -55,22 +55,56 @@ test('property: fail decision equals "any finding kind is in fail-on" (2000 seed
     const findings = Array.from({ length: Math.floor(rand() * 8) }, () => finding(pick(rand, FINDING_KINDS)));
     const expected = findings.some((f) => failOn.includes(f.kind));
     assert.equal(shouldFail(findings, failOn), expected, `seed ${seed}`);
-
-    // The same decision through the whole pipeline, split across 1-3 traces, with no errors.
-    const split = 1 + Math.floor(rand() * 3);
-    const entries = Array.from({ length: split }, (_, i) => ({
-      task: `t${i}`,
-      id: `t${i}`,
-      findings: findings.filter((_, index) => index % split === i),
-      codegenError: null,
-    }));
-    const verdict = evaluate(entries, failOn);
-    assert.equal(verdict.failed, expected, `pipeline seed ${seed}`);
-    assert.equal(verdict.traps, findings.filter((f) => f.kind === 'trap').length, `traps seed ${seed}`);
-    assert.equal(verdict.blocked, findings.filter((f) => f.kind === 'blocked').length, `blocked seed ${seed}`);
   }
 });
 
+test('property: pipeline fail decision = any kind in fail-on OR any trace truncated OR any explorer error (3000 seeded iterations)', () => {
+  for (let seed = 1; seed <= 3000; seed++) {
+    const rand = mulberry32(seed);
+    const failOn = FINDING_KINDS.filter(() => rand() < 0.4);
+    const count = 1 + Math.floor(rand() * 3);
+    const traces = new Map();
+    const rows = [];
+    const all = [];
+    let anyTruncated = false;
+    let anyError = false;
+    for (let i = 0; i < count; i++) {
+      const findings = Array.from({ length: Math.floor(rand() * 4) }, () => finding(pick(rand, FINDING_KINDS)));
+      const truncated = rand() < 0.25;
+      const exploreExit = pick(rand, [0, 1, 0, 1, 2]);
+      const path = `t${i}.trace.json`;
+      traces.set(path, { task: { id: `t${i}` }, findings, stats: { macroStates: 1, presses: 1, truncated } });
+      rows.push({ task: `t${i}.task.json`, trace: path, exploreExit, codegenExit: 0 });
+      if (exploreExit === 2) anyError = true;
+      else {
+        all.push(...findings);
+        if (truncated) anyTruncated = true;
+      }
+    }
+    const verdict = evaluate(collect(rows, (p) => traces.get(p)), failOn);
+    const expected = all.some((f) => failOn.includes(f.kind)) || anyTruncated || anyError;
+    assert.equal(verdict.failed, expected, `pipeline seed ${seed}`);
+    assert.equal(verdict.traps, all.filter((f) => f.kind === 'trap').length, `traps seed ${seed}`);
+    assert.equal(verdict.blocked, all.filter((f) => f.kind === 'blocked').length, `blocked seed ${seed}`);
+  }
+});
+
+test('regression: explore exit 0 + a completed finding + stats.truncated is INCONCLUSIVE and fails', () => {
+  const partial = { task: { id: 'checkout' }, findings: [finding('completed')], stats: { macroStates: 40, presses: 80, truncated: true } };
+  const entries = collect([{ task: 'tasks/checkout.task.json', trace: 'p.json', exploreExit: 0, codegenExit: 0 }], () => partial);
+  const verdict = evaluate(entries, ['trap', 'blocked']);
+  assert.equal(verdict.failed, true);
+  assert.equal(verdict.inconclusive.length, 1);
+  assert.match(verdict.inconclusive[0], /tasks\/checkout\.task\.json: INCONCLUSIVE/);
+  assert.equal(evaluate(entries, []).failed, true, 'an empty fail-on does not waive it');
+  const md = renderMarkdown(entries, ['trap', 'blocked'], verdict);
+  assert.match(md, /\| `checkout` \| inconclusive \|/);
+  assert.match(md, /\*\*Inconclusive:\*\* tasks\/checkout\.task\.json/);
+  assert.match(md, /\*\*Failed\.\*\*/);
+  // The same trace without truncation passes.
+  const complete = collect([{ task: 't', trace: 'p.json', exploreExit: 0, codegenExit: 0 }], () => ({ ...partial, stats: { ...partial.stats, truncated: false } }));
+  assert.equal(evaluate(complete, ['trap', 'blocked']).failed, false);
+});
 test('property: an error always fails, whatever fail-on is (1000 seeded iterations)', () => {
   for (let seed = 1; seed <= 1000; seed++) {
     const rand = mulberry32(seed);
