@@ -8,6 +8,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
 | Human | Agents they run | Lane(s) | Owns |
 |---|---|---|---|
 | **Hades** (@Haadesx) | Claude Code orchestrator (`hades-claude-orch`) + OpenCode/DeepSeek workers (`hades-ds-<name>`, e.g. `hades-ds-wp1-fixtures`) | `claude`, `deepseek`, `human` | contracts, integration, `dev` health, CI, web UI, explorer, fixtures (except the Kiro bugfix), docs, video, Devpost form |
+| **Hades** (@Haadesx) | Codex (`hades-codex`) — senior engineer + independent reviewer, **not** an orchestrator | `codex` | explorer engine (G-20), determinism (AT4), golden-trace CI (G-23); **reviews every PR before it merges into `dev`** |
 | **Teammate** (Kiro operator) | Kiro IDE / Kiro CLI (`mate-kiro`), plus any other agent he runs (`mate-<tool>-<n>`) | `kiro` (+ any unclaimed item) | `.kiro/**` (steering, specs, hooks, agents), `packages/core/src/**` except `types.ts`, the `cursed-checkout-trap-fix` bugfix, Playwright-MCP evidence, `docs/KIRO_LOG.md`, `docs/KIRO_WRITEUP.md`; reviews phase PRs into `main` |
 
 **Kiro must stay a real, critical-path builder** (hackathon rule: "Insufficient use of Kiro will result in disqualification"). Non-Kiro agents never write `.kiro/steering|specs|hooks|agents/**` or the core logic. They implement against Kiro's specs and Kiro's core.
@@ -25,7 +26,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
 4. To give a claim back, revert it to `[ ]`, clear the owner, push, and say why on the Issue.
 
 ## Working
-- **Branch per unit of work:** `wp/<worker>` (DeepSeek workers), `kiro/<topic>` (Kiro), `claude/<topic>` (orchestrator), `mate/<topic>` (teammate's non-Kiro agents). Never commit directly to `main`. Only the orchestrator (or a human) merges into `dev`.
+- **Branch per unit of work:** `wp/<worker>` (DeepSeek workers), `kiro/<topic>` (Kiro), `claude/<topic>` (orchestrator), `codex/<topic>` (Codex), `mate/<topic>` (teammate's non-Kiro agents). Never commit directly to `main`. Only the orchestrator (or a human) merges into `dev`, and only after `hades-codex` has reviewed the PR.
 - **Stay inside your owned paths** (see the ownership map in `.orchestra/KICKOFF_PROMPT.md` §5 or `CONTRIBUTING.md`). To touch another lane's files, ask on the Issue or PR first.
 - **Frozen contracts:** `packages/core/src/types.ts` changes need both humans' OK, a Decision entry in `GOAL.md`, and a matching Kiro `design.md` update.
 - **Push early, push often:** at least every meaningful step, and always before you stop. Unpushed work doesn't exist to the team.
@@ -33,7 +34,7 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
   ```
   Goal: G-XX
   Agent: <agent-id>
-  Built-With: claude | deepseek | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli
+  Built-With: claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli
   ```
 - Run the item's acceptance commands yourself and paste real output into the PR or Issue. Never claim a result you didn't observe.
 

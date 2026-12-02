@@ -1,0 +1,7 @@
+{
+  "name": "@tabquest/fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview --port 4173 --strictPort", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" }
+}

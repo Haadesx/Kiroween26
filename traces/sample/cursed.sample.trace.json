@@ -1,0 +1,380 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "cursed-checkout",
+    "title": "Cursed Checkout: reach 'Order placed'",
+    "startUrl": "/cursed-checkout/",
+    "goal": {
+      "type": "textVisible",
+      "text": "Order placed"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-02T05:00:00.000Z",
+  "engine": "playwright",
+  "browser": "chromium (hand-written sample)",
+  "nodes": {
+    "5061ba0a#0": {
+      "macro": "5061ba0a",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "5061ba0a#1": {
+      "macro": "5061ba0a",
+      "focus": {
+        "selector": "#skip-to-cart",
+        "role": "link",
+        "name": "Skip to cart",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 8,
+          "y": 8,
+          "w": 120,
+          "h": 32
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "5061ba0a#2": {
+      "macro": "5061ba0a",
+      "focus": {
+        "selector": "[data-testid=\"logo\"]",
+        "role": "link",
+        "name": "Potions & Peril",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 24,
+          "y": 56,
+          "w": 180,
+          "h": 40
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "5061ba0a#3": {
+      "macro": "5061ba0a",
+      "focus": {
+        "selector": "[data-testid=\"remove-ghost-lantern\"]",
+        "role": "button",
+        "name": "Remove Ghost Lantern",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 620,
+          "y": 180,
+          "w": 160,
+          "h": 36
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "5061ba0a#4": {
+      "macro": "5061ba0a",
+      "focus": {
+        "selector": "[data-testid=\"remove-spirit-board\"]",
+        "role": "button",
+        "name": "Remove Spirit Board",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 620,
+          "y": 240,
+          "w": 160,
+          "h": 36
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "5061ba0a#5": {
+      "macro": "5061ba0a",
+      "focus": {
+        "selector": "#checkout",
+        "role": "button",
+        "name": "Checkout",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 620,
+          "y": 320,
+          "w": 160,
+          "h": 44
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "5544bfb9#0": {
+      "macro": "5544bfb9",
+      "focus": {
+        "selector": "#coven-email",
+        "role": "textbox",
+        "name": "Email",
+        "tag": "input",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 380,
+          "y": 260,
+          "w": 260,
+          "h": 36
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "5544bfb9#1": {
+      "macro": "5544bfb9",
+      "focus": {
+        "selector": "#coven-join",
+        "role": "button",
+        "name": "Join",
+        "tag": "button",
+        "inDialog": "Join the Coven",
+        "rect": {
+          "x": 380,
+          "y": 310,
+          "w": 100,
+          "h": 40
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    }
+  },
+  "macros": {
+    "5061ba0a": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "a1f3c9e2"
+    },
+    "5544bfb9": {
+      "url": "/cursed-checkout/",
+      "openDialogs": [
+        "Join the Coven"
+      ],
+      "expanded": [],
+      "focusableHash": "7b20d4f8"
+    }
+  },
+  "edges": [
+    {
+      "from": "5061ba0a#0",
+      "key": "Tab",
+      "to": "5061ba0a#1"
+    },
+    {
+      "from": "5061ba0a#1",
+      "key": "Tab",
+      "to": "5061ba0a#2"
+    },
+    {
+      "from": "5061ba0a#2",
+      "key": "Tab",
+      "to": "5061ba0a#3"
+    },
+    {
+      "from": "5061ba0a#3",
+      "key": "Tab",
+      "to": "5061ba0a#4"
+    },
+    {
+      "from": "5061ba0a#4",
+      "key": "Tab",
+      "to": "5061ba0a#5"
+    },
+    {
+      "from": "5061ba0a#5",
+      "key": "Tab",
+      "to": "5061ba0a#1"
+    },
+    {
+      "from": "5061ba0a#2",
+      "key": "Shift+Tab",
+      "to": "5061ba0a#1"
+    },
+    {
+      "from": "5061ba0a#3",
+      "key": "Shift+Tab",
+      "to": "5061ba0a#2"
+    },
+    {
+      "from": "5061ba0a#4",
+      "key": "Shift+Tab",
+      "to": "5061ba0a#3"
+    },
+    {
+      "from": "5061ba0a#5",
+      "key": "Shift+Tab",
+      "to": "5061ba0a#4"
+    },
+    {
+      "from": "5061ba0a#1",
+      "key": "Shift+Tab",
+      "to": "5061ba0a#5"
+    },
+    {
+      "from": "5061ba0a#5",
+      "key": "Enter",
+      "to": "5544bfb9#0"
+    },
+    {
+      "from": "5061ba0a#5",
+      "key": "Space",
+      "to": "5544bfb9#0"
+    },
+    {
+      "from": "5544bfb9#0",
+      "key": "Tab",
+      "to": "5544bfb9#1"
+    },
+    {
+      "from": "5544bfb9#1",
+      "key": "Tab",
+      "to": "5544bfb9#0"
+    },
+    {
+      "from": "5544bfb9#0",
+      "key": "Shift+Tab",
+      "to": "5544bfb9#1"
+    },
+    {
+      "from": "5544bfb9#1",
+      "key": "Shift+Tab",
+      "to": "5544bfb9#0"
+    },
+    {
+      "from": "5544bfb9#0",
+      "key": "Escape",
+      "to": "5544bfb9#0"
+    },
+    {
+      "from": "5544bfb9#1",
+      "key": "Escape",
+      "to": "5544bfb9#1"
+    },
+    {
+      "from": "5544bfb9#1",
+      "key": "Enter",
+      "to": "5544bfb9#1"
+    },
+    {
+      "from": "5544bfb9#1",
+      "key": "Space",
+      "to": "5544bfb9#1"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Tab",
+      "node": "5061ba0a#1",
+      "t": 120
+    },
+    {
+      "i": 2,
+      "key": "Tab",
+      "node": "5061ba0a#2",
+      "t": 240
+    },
+    {
+      "i": 3,
+      "key": "Tab",
+      "node": "5061ba0a#3",
+      "t": 360
+    },
+    {
+      "i": 4,
+      "key": "Tab",
+      "node": "5061ba0a#4",
+      "t": 480
+    },
+    {
+      "i": 5,
+      "key": "Tab",
+      "node": "5061ba0a#5",
+      "t": 600
+    },
+    {
+      "i": 6,
+      "key": "Enter",
+      "node": "5544bfb9#0",
+      "t": 720
+    },
+    {
+      "i": 7,
+      "key": "Tab",
+      "node": "5544bfb9#1",
+      "t": 840
+    },
+    {
+      "i": 8,
+      "key": "Tab",
+      "node": "5544bfb9#0",
+      "t": 960
+    },
+    {
+      "i": 9,
+      "key": "Escape",
+      "node": "5544bfb9#0",
+      "t": 1080
+    }
+  ],
+  "findings": [
+    {
+      "kind": "trap",
+      "nodes": [
+        "5544bfb9#0",
+        "5544bfb9#1"
+      ],
+      "container": "Join the Coven",
+      "replay": [
+        "Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves."
+    },
+    {
+      "kind": "blocked",
+      "nodes": [
+        "5061ba0a#0"
+      ],
+      "container": null,
+      "replay": [],
+      "explanation": "The goal was never reached in 8 reachable focus positions; the target is likely not keyboard-focusable."
+    }
+  ],
+  "stats": {
+    "macroStates": 2,
+    "nodes": 8,
+    "presses": 21,
+    "ms": 1080,
+    "truncated": false
+  }
+}
