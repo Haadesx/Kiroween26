@@ -16,6 +16,6 @@
     "maxMacroStates": 40,
     "maxTabRing": 80,
     "maxDepth": 25,
-    "timeoutMs": 700000
+    "timeoutMs": 300000
   }
 }
