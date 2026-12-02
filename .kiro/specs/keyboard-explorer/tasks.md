@@ -103,3 +103,5 @@ so their tasks stay open. Marked `[x]` = merged and verified on `dev` today.
     _Requirements: 12.6; Property 14_
   - [x] 10.6 Run `pnpm --filter @tabquest/explorer test:acceptance`, `pnpm --filter @tabquest/explorer test` and `pnpm lint`; new tests add < 3 min _(G-56)_
     _Requirements: 10.5, 11.4_
+  - [x] 10.7 Review fixes on c7a5300 (`hades-codex`): AT5 red only when each Escape test's result is `failed` with one error on the generated `toBeHidden` postcondition line (JSON report `location`), no other failure; `maxDepth` check rewritten as a 0-1 BFS over focus node ids from the initial node, min per macro over reachable nodes _(G-56)_
+    _Requirements: 11.2, 12.3; Properties 11, 13_

@@ -8,7 +8,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { chromium, type Browser } from 'playwright';
 import { core } from '@tabquest/core';
-import type { ExploreBounds, MacroId, TaskSpec, Trace } from '@tabquest/core';
+import type { ExploreBounds, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
 import { explore } from '../../src/explore.js';
 import { domSignature } from '../../src/recorder/index.js';
 import { withFreshPage } from '../../src/reset.js';
@@ -27,26 +27,66 @@ async function startMacro(browser: Browser, task: TaskSpec): Promise<MacroId> {
   return withFreshPage(browser, task.startUrl, deadline, async (page) => core.stateHash(await domSignature(page)));
 }
 
-/** Fewest macro-to-macro edges from `start` to each macro (0-1 BFS: an in-macro edge costs 0). */
-function macroDepths(trace: Trace, start: MacroId): Map<MacroId, number> {
-  const macroOf = (node: string): MacroId => trace.nodes[node]!.macro;
-  const depth = new Map<MacroId, number>([[start, 0]]);
-  const deque: MacroId[] = [start];
+/**
+ * The trace's initial focus node: the explorer registers the fresh-page observation first, so it is
+ * index 0 of the start macro (node ids are `${MacroId}#${focusIndex}`).
+ */
+function initialNode(trace: Trace, start: MacroId): NodeId {
+  const node: NodeId = `${start}#0`;
+  expect(trace.nodes[node], `initial node ${node} is missing from the trace`).toBeDefined();
+  expect(trace.nodes[node]!.focus.isBody, `initial node ${node} is not the fresh-page <body>`).toBe(true);
+  return node;
+}
+
+/**
+ * Fewest macro-to-macro hops from `start` to every reachable focus NODE (0-1 BFS: an edge that stays
+ * inside one macro costs 0, an edge into another macro costs 1). The search runs over node ids, not
+ * macros, so a route has to leave a macro from the control it actually arrived at (or one reachable
+ * from it inside that macro); collapsing to macros would let it arrive on one control and leave from
+ * another that was never reachable, inventing shorter routes.
+ */
+function nodeHops(trace: Trace, start: NodeId): Map<NodeId, number> {
+  const macroOf = (node: NodeId): MacroId => {
+    const entry = trace.nodes[node];
+    if (entry === undefined) throw new Error(`edge endpoint ${node} is not a node of the trace`);
+    return entry.macro;
+  };
+  const outgoing = new Map<NodeId, NodeId[]>();
+  for (const edge of trace.edges) {
+    const targets = outgoing.get(edge.from) ?? [];
+    targets.push(edge.to);
+    outgoing.set(edge.from, targets);
+  }
+  const hops = new Map<NodeId, number>([[start, 0]]);
+  const settled = new Set<NodeId>();
+  const deque: NodeId[] = [start];
   while (deque.length > 0) {
     const current = deque.shift()!;
-    const here = depth.get(current)!;
-    for (const edge of trace.edges) {
-      if (macroOf(edge.from) !== current) continue;
-      const target = macroOf(edge.to);
-      const cost = target === current ? 0 : 1;
-      const known = depth.get(target);
+    // A node can be queued more than once (once per improvement); expand only its first, final pop.
+    if (settled.has(current)) continue;
+    settled.add(current);
+    const here = hops.get(current)!;
+    for (const target of outgoing.get(current) ?? []) {
+      const cost = macroOf(target) === macroOf(current) ? 0 : 1;
+      const known = hops.get(target);
       if (known !== undefined && known <= here + cost) continue;
-      depth.set(target, here + cost);
+      hops.set(target, here + cost);
       if (cost === 0) deque.unshift(target);
       else deque.push(target);
     }
   }
-  return depth;
+  return hops;
+}
+
+/** Per macro, the fewest hops over the nodes of that macro that are actually reachable from the start. */
+function macroDepths(trace: Trace, start: NodeId): Map<MacroId, number> {
+  const depths = new Map<MacroId, number>();
+  for (const [node, hops] of nodeHops(trace, start)) {
+    const macro = trace.nodes[node]!.macro;
+    const known = depths.get(macro);
+    if (known === undefined || hops < known) depths.set(macro, hops);
+  }
+  return depths;
 }
 
 async function expectTruncatedWithoutTrap(trace: Trace): Promise<void> {
@@ -96,16 +136,17 @@ describe('Bounds - a tightened bound truncates and never asserts a trap', () => 
   );
 
   it(
-    'maxDepth: 1 - truncated, no trap, every macro within 1 macro hop of the start',
+    'maxDepth: 1 - truncated, no trap, every macro within 1 macro hop of the initial node',
     async () => {
       const bounds = { maxDepth: 1 };
       const trace = await explore(browser, tightened(task, bounds));
       await expectTruncatedWithoutTrap(trace);
       const start = await startMacro(browser, task);
-      const depths = macroDepths(trace, start);
+      const origin = initialNode(trace, start);
+      const depths = macroDepths(trace, origin);
       for (const macro of Object.keys(trace.macros)) {
         const depth = depths.get(macro);
-        expect(depth, `macro ${macro} is not reachable from the start macro ${start}`).toBeDefined();
+        expect(depth, `no node of macro ${macro} is reachable from the initial node ${origin}`).toBeDefined();
         expect(depth!).toBeLessThanOrEqual(bounds.maxDepth);
       }
       // The bound must actually allow a hop, or this case would only repeat maxMacroStates: 1.

@@ -231,9 +231,11 @@ test and not as a screenshot of the bug.
    default bounds against the fixture server that `test/acceptance/run.mjs` builds and serves, and
    SHALL generate the spec with `generateSpec` from that in-memory trace, not from a committed file.
 2. WHEN the generated spec runs under `@playwright/test` (Chromium) against `/cursed-checkout/`, THEN
-   at least one test SHALL fail, every failing test SHALL be a `trap:` test, and none SHALL fail on
-   the "dialog is visible" premise, so the red result comes from the trap and not from a broken
-   replay.
+   every exported Escape `trap:` test SHALL fail at its keyboard-exit postcondition (the
+   `toBeHidden` assertion right after Escape), with result status `failed`, exactly one error and
+   that error located on the postcondition line of the generated file, and no other test SHALL
+   fail, so the red result comes from the trap and not from setup, a navigation or browser error, a
+   timeout or another assertion.
 3. WHEN the same file runs against `/cursed-checkout/?fixed=1` (through `TABQUEST_TASK_URL`), THEN
    every test SHALL pass, at least one SHALL have run, and none SHALL be skipped.
 4. The AT5 test SHALL wait only on real signals (the server answering, a child process exiting, the
@@ -251,9 +253,10 @@ mark it truncated and withhold the `trap` verdict, so that a partial map is neve
    true and the trace SHALL contain no `trap` finding.
 2. WHEN `maxMacroStates` is tightened, THEN `stats.macroStates` and the number of `macros` SHALL be
    at most `maxMacroStates`.
-3. WHEN `maxDepth` is tightened, THEN every recorded macro SHALL be reachable from the start macro in
-   at most `maxDepth` macro-to-macro edges, counted over the trace's own edges (an edge whose ends
-   share a macro costs 0).
+3. WHEN `maxDepth` is tightened, THEN every recorded macro SHALL have a node reachable from the
+   trace's initial node in at most `maxDepth` macro-to-macro edges, counted over the trace's own
+   edges between focus nodes (an edge whose ends share a macro costs 0), never over macros collapsed
+   into single vertices.
 4. WHEN `maxTabRing` is tightened, THEN no macro SHALL hold more than `maxTabRing` nodes or distinct
    focus selectors.
 5. WHEN the same task runs with its default bounds, THEN `stats.truncated` SHALL be false, so the

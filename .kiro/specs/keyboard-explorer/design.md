@@ -200,9 +200,15 @@ cannot tell the state before the press from the state after it. A fixture test c
 generated, because it is a fact about the page rather than about the graph.
 
 **Property 11 - The exported test has the right polarity (AT5).** For the Cursed Checkout trace
-recorded with default bounds, the spec from `generateSpec(trace)` has at least one failing `trap:`
-test against `/cursed-checkout/`, none failing on its "dialog is visible" premise, and zero failing
-or skipped tests (with at least one run) against `/cursed-checkout/?fixed=1`.
+recorded with default bounds, the spec from `generateSpec(trace)` exports at least one Escape
+`trap:` test, and against `/cursed-checkout/` every one of them fails AT its keyboard-exit
+postcondition: the `await expect(dialog).toBeHidden();` line that codegen emits right after
+`page.keyboard.press('Escape')`. Each result has status `failed` (not `timedOut` or
+`interrupted`), exactly one error, located in the generated spec on that line (read from the
+Playwright JSON report's error `location`), and no failing step other than `toBeHidden`. A failure
+anywhere else (the opener `toBeFocused`, the `toBeVisible` premise, `page.goto`, a browser
+error) does not count as red, and no other test may fail. Against `/cursed-checkout/?fixed=1` the
+same file has zero failing or skipped tests, with at least one run.
 (`test/acceptance/at5-codegen-polarity.test.ts`, Requirement 11.)
 
 **Property 12 - A tightened bound truncates and withholds the trap.** For each of
@@ -212,11 +218,15 @@ bounds return `truncated === false`. (`test/acceptance/bounds.test.ts`, Requirem
 12.7.)
 
 **Property 13 - Counts respect the bound that was tightened.** `stats.macroStates ≤ maxMacroStates`
-and `|macros| ≤ maxMacroStates`; every macro's 0-1 BFS distance from the start macro over the trace's
-edges (cost 1 when the edge changes macro) is `≤ maxDepth`; each macro holds `≤ maxTabRing` nodes and
+and `|macros| ≤ maxMacroStates`; every macro is within `maxDepth` macro hops of the trace's initial node, measured by a 0-1 BFS
+over focus NODE ids along the trace's edges (cost 0 when both ends share a macro, 1 when the edge
+changes macro), taking per macro the minimum over its actually reachable nodes. The search runs on
+nodes, not macros, so a route cannot arrive at one control and leave by another control of the same
+macro that was never reached; each macro holds `≤ maxTabRing` nodes and
 distinct focus selectors. The start macro is computed independently by opening a fresh page with
 `withFreshPage` and hashing its `domSignature`, so the check does not trust the trace to name its own
-start. (Requirement 12.2-12.4.) Note that the "nodes per macro" form of Property 2 holds only while
+start; the initial node is that macro's index 0 (`<body>`), the first observation the explorer
+registers. (Requirement 12.2-12.4.) Note that the "nodes per macro" form of Property 2 holds only while
 the goal is false: a goal-true focus position on the same selector is a second node, which is why
 the explorer caps distinct selectors and the test checks both on a task whose goal is never reached.
 
