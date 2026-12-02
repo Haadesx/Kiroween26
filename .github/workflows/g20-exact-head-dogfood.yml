@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 54a67b1a4e4f0601d7b1f32fe627760982cebdf0
+          ref: 73f7dd975f48a5c43557e6ef3a80a8be7f3c0e2a
 
       - uses: pnpm/action-setup@v4
         with:
