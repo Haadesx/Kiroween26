@@ -61,8 +61,9 @@ describe('maze accessibility', () => {
     expect(room?.querySelector('[data-testid="finding-marker"]')?.getAttribute('data-kind')).toBe('trap');
 
     const blocked = svg.querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
-    expect(blocked?.querySelector('title')?.textContent).toContain('Blocked goal');
-    expect(blocked?.textContent).toContain('Blocked: goal not keyboard-reachable');
+    expect(blocked?.querySelector('title')?.textContent).toContain('Goal unreachable');
+    expect(blocked?.textContent).toContain('Goal unreachable');
+    expect(blocked?.textContent).toContain('no keyboard route from the page start');
   });
 });
 
@@ -75,7 +76,7 @@ describe('will-o-wisp', () => {
     expect(svg.querySelectorAll('[data-testid="maze-trail"] circle')).toHaveLength(0);
   });
 
-  it('sits on the step-9 node and leaves a trail of the earlier steps', () => {
+  it('sits on the step-9 node and leaves a trail plus a three-step tail', () => {
     const { svg } = renderMaze(9);
 
     expect(screen.getByTestId('wisp').getAttribute('data-node')).toBe('5544bfb9#0');
@@ -83,6 +84,13 @@ describe('will-o-wisp', () => {
     // Eight presses before step 9, but the trail is one dot per tile and the wisp already marks
     // the current tile, so six unique earlier tiles remain.
     expect(trail).toHaveLength(6);
+    expect(svg.querySelectorAll('[data-testid="wisp-tail"] circle')).toHaveLength(3);
+  });
+
+  it('has no tail before the first press', () => {
+    const { svg } = renderMaze(0);
+
+    expect(svg.querySelectorAll('[data-testid="wisp-tail"] circle')).toHaveLength(0);
   });
 
   it('animates only when motion is allowed', () => {
@@ -136,11 +144,38 @@ describe('finding markers', () => {
       expect(marker.querySelector('title')?.textContent?.trim().length).toBeGreaterThan(0);
     }
 
-    // Decorations the text labels point at: a warded circle, a lantern path with a door, a fog patch.
-    expect(svg.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"] ellipse')).toBeTruthy();
-    expect(svg.querySelector('[data-testid="finding-decor"][data-kind="completed"] path')).toBeTruthy();
-    expect(svg.querySelector('[data-testid="finding-decor"][data-kind="completed"] rect')).toBeTruthy();
+    // Decorations the text labels point at: a warded circle with an Esc door, lanterns and an exit
+    // door, a fog patch, and the trap's carved rune.
+    const loop = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+    expect(loop.some((group) => group.querySelector('ellipse') !== null)).toBe(true);
+    expect(loop.map((group) => group.textContent).join(' ')).toContain('Esc');
+    const completed = svg.querySelector('[data-testid="finding-decor"][data-kind="completed"]');
+    expect(completed?.querySelectorAll('circle').length).toBeGreaterThan(0);
+    expect(completed?.querySelector('rect')).toBeTruthy();
     expect(svg.querySelector('[data-testid="finding-decor"][data-kind="focus-lost"] ellipse')).toBeTruthy();
+
+    const trap = svg.querySelector('[data-testid="finding-marker"][data-kind="trap"]');
+    expect(trap?.querySelectorAll('circle').length).toBeGreaterThan(0);
+    expect(trap?.querySelector('line')).toBeTruthy();
+    expect(trap?.textContent).toContain('No keyboard exit');
+  });
+});
+
+describe('invisible focus ghosts (G-35)', () => {
+  it('draws a faded ghost tile and says so in the title, but never for the body', () => {
+    const ghosted = structuredClone(sample);
+    const target = ghosted.nodes['5061ba0a#3'];
+    expect(target).toBeDefined();
+    if (target !== undefined) target.focus.visibleFocus = false;
+    render(<Maze trace={ghosted} step={4} reducedMotion />);
+    const svg = screen.getByTestId('maze-svg');
+
+    const tile = svg.querySelector('[data-node="5061ba0a#3"]');
+    expect(tile?.getAttribute('data-ghost')).toBe('true');
+    expect(tile?.querySelector('title')?.textContent).toContain('no visible focus indicator');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 with no visible focus indicator');
+    // The body node also has visibleFocus:false in the sample; it is not a ghost.
+    expect(svg.querySelector('[data-node="5061ba0a#0"]')?.getAttribute('data-ghost')).toBe('false');
   });
 });
 
