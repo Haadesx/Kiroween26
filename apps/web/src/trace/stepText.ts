@@ -31,28 +31,28 @@ export function describeStep(trace: Trace, step: Trace['steps'][number]): StepDe
 }
 
 /**
- * Sentence for the polite live region: the step, plus the finding it first reaches.
- * A finding is announced once, on the first step that visits one of its nodes — the sample trap
- * spans two nodes and is visited by four steps, and repeating the same long sentence four times
- * is noise for a screen-reader user. Worded differently from the list item so it reads as a
- * sentence rather than a duplicate of the row.
+ * Sentence for the polite live region: the step, plus a finding the step *enters*.
+ * A finding is announced when this step visits one of its nodes and the previous step did not —
+ * so the sample trap (two nodes, four visiting steps) is said once instead of four times, while a
+ * step that lands in the middle of a span from outside still announces it.
+ * Worded differently from the list item so it reads as a sentence rather than a duplicate row.
  *
  * Steps are read positionally (`steps[cursor - 1]`): the recorder writes them dense, ordered and
  * 1-based, and `steps[].i` is displayed exactly as recorded.
  */
 export function stepAnnouncement(trace: Trace, cursor: number): string {
-  const step = trace.steps[cursor - 1];
+  const index = cursor - 1;
+  const step = trace.steps[index];
   if (!step) return '';
   const description = describeStep(trace, step);
   const dialog = description.inDialog ? `, in dialog '${description.inDialog}'` : '';
+  const previous = trace.steps[index - 1];
   const parts = [
     `Step ${description.i} of ${trace.steps.length}: ${step.key}. Focus is on '${description.name}', ${description.role}${dialog}.`,
   ];
   for (const finding of trace.findings) {
-    const firstVisit = trace.steps.findIndex((candidate) => finding.nodes.includes(candidate.node));
-    if (firstVisit === cursor - 1) {
-      parts.push(`Finding (${findingLabel(finding.kind)}): ${finding.explanation}`);
-    }
+    const enters = finding.nodes.includes(step.node) && !(previous && finding.nodes.includes(previous.node));
+    if (enters) parts.push(`Finding (${findingLabel(finding.kind)}): ${finding.explanation}`);
   }
   return parts.join(' ');
 }
