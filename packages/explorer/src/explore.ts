@@ -16,7 +16,7 @@
 // Everything is observed: an edge only exists if a real key press produced it, and a probe
 // whose replay misses its source node marks the trace truncated instead of inventing an edge.
 import type { Browser, Page } from 'playwright';
-import { classifyWithMacros, core } from '@tabquest/core';
+import { core } from '@tabquest/core';
 import type { DomSignature, Edge, Finding, Key, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
 import { domSignature, pressKey, snapshotFocus, visibleText } from './recorder/index.js';
 import { ExplorationTimeout, withFreshPage } from './reset.js';
@@ -453,11 +453,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
 
   const table = nodeTable();
   const graph = core.buildGraph(table, edges);
-  const findings = dedupeTraps(
-    attachReverseMismatches(
-      classifyWithMacros(graph, startNode, goalNodes, table, truncated, Object.fromEntries(macros)),
-    ),
-  );
+  const findings = dedupeTraps(attachReverseMismatches(core.classify(graph, startNode, goalNodes, table, truncated)));
   const steps = await recordSteps(findings);
 
   const stats = {
