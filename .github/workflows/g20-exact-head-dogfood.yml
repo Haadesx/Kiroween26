@@ -1,63 +1,35 @@
-name: G-20 exact-head dogfood
+name: G-20 exact-head blur baseline
 
 on:
   push:
     branches: [codex/trap-soundness-dogfood]
 
-concurrency:
-  group: dogfood-${{ github.sha }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
-  dogfood:
-    name: TabQuest audits its own UI
+  chromium-baseline:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: dev
-            commit: 671bf45df07a4425d9c4584c853216f64b84934a
-          - label: candidate
-            commit: 73f7dd975f48a5c43557e6ef3a80a8be7f3c0e2a
+    timeout-minutes: 10
     steps:
+      # This commit adds regression fixtures/tests only to the actual 3ae8ff4 source tree.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.commit }}
-
+          ref: f84407a33fbb2bc490ef7e0ffdd97f76741cfbc6
       - uses: pnpm/action-setup@v4
-        with:
-          # Version comes from package.json "packageManager" (single source of truth).
-          run_install: false
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Build
-        run: pnpm build
-
-      - name: Dogfood the web UI with a longer measurement window
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tabquest/core build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Confirm #109 handles the shadow case before the round-three code change
+        run: pnpm --filter @tabquest/explorer exec vitest run src/explore.test.ts -t 'reports shadow-blur' --reporter verbose
+      - name: Record unpatched reset-blur and rerender-blur behavior
         run: |
-          node -e 'const fs = require("node:fs"); const path = "tasks/tabquest-ui.task.json"; const task = JSON.parse(fs.readFileSync(path)); task.bounds.timeoutMs = 480000; fs.writeFileSync(path, JSON.stringify(task));'
-          node scripts/dogfood.mjs
-
-      - name: Upload dogfood trace
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dogfood-trace-${{ matrix.label }}
-          path: traces/dogfood/
-          if-no-files-found: warn
-          retention-days: 14
+          set +e
+          pnpm --filter @tabquest/explorer exec vitest run src/explore.test.ts -t 'marks untested routes through body' --reporter verbose --no-color > /tmp/round-three.txt 2>&1
+          status=$?
+          cat /tmp/round-three.txt
+          test "$status" -eq 1 && rg -q '2 failed' /tmp/round-three.txt && rg -q 'expected false to be true' /tmp/round-three.txt
