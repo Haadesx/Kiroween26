@@ -4,217 +4,461 @@
 
 `packages/explorer` is the only part of TabQuest that touches a browser. It records where keyboard
 focus really goes (`src/recorder/**`), explores a task's key space under explicit bounds
-(`explore.ts`, `reset.ts`), and writes a schema-valid `Trace` (`writeTrace.ts`). Its output is
-evidence: an edge exists only because a real Playwright key press produced it, and two runs of the
-same task on the same build must agree (AT4), or every claim TabQuest makes is unfounded.
+(`explore.ts`, `reset.ts`), writes a schema-shaped `Trace` (`writeTrace.ts`) and turns findings into
+`@playwright/test` files (`src/codegen/index.ts`). `packages/cli` wraps all of this as
+`tabquest explore | replay | codegen`. Its output is evidence: an edge exists only because a real
+Playwright key press produced it, and two runs of the same task on the same build must agree (AT4),
+or every claim TabQuest makes is unfounded.
 
 Requirements below use `Trace`, `TaskSpec`, `FocusSnapshot`, `DomSignature`, `ExploreBounds` and
 `Key` from `packages/core/src/types.ts` (frozen). Canonical form for the graph is
-`packages/core/schema/trace.v1.json`.
+`packages/core/schema/trace.v1.json`. This spec was audited against the shipped code on 2026-12-02
+(G-52, issue #114); each requirement names the implementing file and the covering test as paths.
+Where no test covers a criterion, the requirement says so.
 
 ## Glossary
 
-- **macro state** — one `DomSignature` (URL path, open dialogs, expanded controls, focusable hash);
-  its `MacroId` is `stateHash(signature)`.
-- **ring walk** — Tab presses from a macro's entry focus until a focus position repeats or
-  `maxTabRing` is reached.
-- **probe** — one `Enter`, `Space` or `Escape` press from a known focus position, executed in a fresh
+- **macro state**: one `DomSignature` (URL path and query, open dialogs, expanded controls,
+  focusable hash); its `MacroId` is `core.stateHash(signature)`.
+- **focus position**: one `NodeId` (`${MacroId}#${focusIndex}`). The explorer keys a position by the
+  pair (focus selector, goal reached), so a state where the goal first becomes true while focus has
+  not moved is its own position.
+- **ring walk**: Tab presses from a macro's entry focus until a focus position repeats, the macro
+  changes, or `maxTabRing` is reached.
+- **probe**: one `Enter`, `Space` or `Escape` press from a known focus position, executed in a fresh
   context to find the resulting macro state.
-- **truncated** — a bound stopped the exploration, so the trace is knowingly incomplete.
+- **truncated**: a bound stopped the exploration, or a replay missed its source node, so the trace is
+  knowingly incomplete (`stats.truncated`).
+- **trap** (canonical, GOAL.md Decision 2026-12-02): a Tab/Shift+Tab ring of a graph that is not
+  truncated, that is not the page's top-level ring, that has no qualifying exit (`Escape`, or `Enter`
+  or `Space` on a button or link) and from which no path reaches the start, the top-level ring or a
+  goal. The classifier is `core.classify`; the explorer only feeds it.
+- **same-document move**: a key press after which `performance.timeOrigin` is unchanged, so the
+  document was not replaced.
+- **Explorer**: `packages/explorer`. **Recorder**: `packages/explorer/src/recorder/**`.
+  **CLI**: `packages/cli`. **Codegen**: `packages/explorer/src/codegen/index.ts`.
 
-### Requirement 1 — Record only real keyboard focus
+## Requirements
+
+### Requirement 1: Record only real keyboard focus
 
 **User Story:** As a reviewer, I want every trace edge to come from a genuine key press, so that the
 audit describes a page a keyboard user could actually use.
 
 #### Acceptance Criteria
 
-1. WHEN the explorer moves focus, THEN the system SHALL use Playwright's `page.keyboard.press` with
+1. WHEN the Explorer moves focus, THE Recorder SHALL use Playwright's `page.keyboard.press` with
    `'Tab'`, `'Shift+Tab'`, `'Enter'`, `' '` (Space) or `'Escape'`, mapping `Key` to those names in one
-   table.
-2. The system SHALL NOT synthesise `KeyboardEvent`s or call `element.focus()` to reach a focus
-   position.
-3. WHEN a key press triggers a navigation, THEN the system SHALL treat the destroyed execution
-   context as a document swap, settle the new document and continue, and SHALL NOT press the same
-   key again.
-4. WHEN focus does not move after a press, THEN the system SHALL record the self-edge rather than
-   guessing that the press failed.
-5. The system SHALL expose the ordered `focusin` log so a caller can compare what the keys did with
-   what the explorer recorded.
+   table (`KEY_PRESS`).
+2. THE Explorer SHALL reach every focus position by key presses from a fresh page, without
+   synthesised `KeyboardEvent`s and without calling `element.focus()`.
+3. WHEN a key press triggers a navigation, THE Recorder SHALL treat the destroyed execution context as
+   a document swap, settle the new document and continue, and SHALL release `Shift` after a swapped
+   `Shift+Tab`.
+4. WHEN focus does not move after a press, THE Explorer SHALL record the self-edge rather than
+   assuming the press failed.
+5. THE Recorder SHALL expose the ordered `focusin` selector log (`focusLog`) so a caller can compare
+   what the keys did with what the Explorer recorded.
 
-### Requirement 2 — Stable focus snapshots
+Implemented in `packages/explorer/src/recorder/index.ts` (`pressKey`, `KEY_PRESS`, `focusLog`).
+Covered by `packages/explorer/src/recorder/recorder.test.ts` (ten Tab presses, Space as a real space
+key, `focusLog` order, "recovers when the pressed key navigates"). Criterion 2 has no test; it is
+enforced by review (`.kiro/steering/explorer-determinism.md`) and by the absence of `dispatchEvent` and
+`.focus(` calls in the non-test sources of `packages/explorer/src`. (The HTML fixtures inside
+`explore.test.ts` call `.focus()` in their own page scripts to build a trap; that is page code under
+test, not the Explorer.)
+
+### Requirement 2: Stable focus snapshots
 
 **User Story:** As the classifier, I want each snapshot to name the focused control the same way on
 every run, so that node IDs and findings are reproducible.
 
 #### Acceptance Criteria
 
-1. WHEN `snapshotFocus` runs, THEN the system SHALL return the focused element's selector, role,
-   accessible name, tag, enclosing dialog name, rect, `visibleFocus` and `isBody` as a
-   `FocusSnapshot`.
-2. WHEN the focused element has an `id`, THEN the system SHALL prefer `#id`; otherwise `[data-testid]`,
-   then a role+name selector that matches exactly one element, then a structural path — and SHALL
-   return a selector that resolves to that same element.
-3. WHEN the active element is the document body, THEN the system SHALL return the body snapshot with
-   `selector: 'body'`, `isBody: true`, `role: null` and `inDialog: null`.
-4. WHEN the focused element sits inside an open `<dialog>` or `[role=dialog][aria-modal=true]`, THEN
-   the system SHALL set `inDialog` to that container's accessible name, and `null` otherwise.
-5. WHEN computing `visibleFocus`, THEN the system SHALL require `:focus-visible` **and** a painted
-   indicator: a non-transparent outline with width > 0, or a box-shadow with a non-zero, non-fully
-   transparent shape.
-6. The system SHALL compute role and accessible name from ARIA attributes, then the computed role,
-   then the element's own text, so the snapshot does not depend on a library.
+1. WHEN `snapshotFocus` runs, THE Recorder SHALL return the focused element's selector, role,
+   accessible name, tag, enclosing dialog name, rect, `visibleFocus` and `isBody` as a `FocusSnapshot`.
+2. THE Recorder SHALL choose a selector in this order: `#id`, `[data-testid="…"]`, `role=…[name="…"]`
+   when exactly one element has that role and name, then an `nth-of-type` path from `body`, and SHALL
+   keep a candidate only if it resolves back to exactly the focused element.
+3. WHEN the active element is the document body or document element, THE Recorder SHALL return the
+   body snapshot with `selector: 'body'`, `tag: 'body'`, `name: ''`, `isBody: true`, `role: null`,
+   `rect: null`, `visibleFocus: false` and `inDialog: null`.
+4. WHEN the focused element is, or sits inside, a `dialog[open]` or `[role=dialog][aria-modal=true]`,
+   THE Recorder SHALL set `inDialog` to that container's accessible name, and `null` otherwise.
+5. THE Recorder SHALL set `visibleFocus` only when the element matches `:focus-visible` and paints an
+   indicator: an outline whose style is not `none`, width is above 0 and alpha is above 0, or a
+   box-shadow with a non-zero length and a non-transparent colour.
+6. THE Recorder SHALL derive the accessible name from `aria-labelledby`, then `aria-label`, then an
+   associated `<label>`, then `alt`, `title` or `placeholder`, then the element's own text, and SHALL
+   derive the role from the `role` attribute, then a fixed tag/type map, without a library.
 
-### Requirement 3 — DOM signatures
+Implemented in `packages/explorer/src/recorder/page-runtime.ts` (`selectorFor`, `accName`, `roleOf`,
+`hasVisibleFocus`, `snapshot`). Covered by `packages/explorer/src/recorder/recorder.test.ts`
+(`selector fallbacks`, `inDialog`, `isBody`, `visibleFocus`, `role`). Criterion 2's "resolves to
+exactly the focused element" is checked by selector-string equality in those tests, not by a query
+against the live page.
 
-**User Story:** As the explorer, I want one signature per visible state, so that a modal opening is a
+### Requirement 3: DOM signatures
+
+**User Story:** As the Explorer, I want one signature per visible state, so that a modal opening is a
 new room and a repaint is not.
 
 #### Acceptance Criteria
 
-1. WHEN `domSignature` runs, THEN the system SHALL return the URL, the accessible names of open
-   dialogs, the names of `[aria-expanded=true]` controls, and a hash of the ordered list of
-   focusable selectors.
-2. WHEN the focusable set changes order or content, THEN the focusable hash SHALL change.
-3. WHEN only the focused element changes within one focusable set, THEN the signature SHALL NOT
-   change, because focus position is a node inside the macro, not a new macro.
-4. The system SHALL compute the focusable hash deterministically from the document order of tabbable
-   elements, with no timing or identity input.
-5. The system SHALL return dialog and expanded names in the order they appear in the document.
+1. WHEN `domSignature` runs, THE Recorder SHALL return `url` as pathname plus search (no origin, no
+   hash), `openDialogs` as the accessible names of rendered `dialog[open]` and
+   `[role=dialog][aria-modal=true]` elements, `expanded` as the names of `[aria-expanded=true]`
+   elements, and `focusableHash` as an eight-digit lowercase hex FNV-1a hash.
+2. WHEN the set or tab order of tabbable controls changes, THE focusable hash SHALL change.
+3. WHILE only the focused element changes within one tabbable set, THE signature SHALL stay equal,
+   because a focus position is a node inside the macro, not a new macro.
+4. THE Recorder SHALL hash the selectors of the rendered tabbable elements in tab order (positive
+   `tabindex` ascending first, then native and `tabindex="0"` controls in source order), skipping
+   `inert`, disabled, `tabindex<0`, hidden, and non-tab-stop radio buttons, with no timing or identity
+   input.
+5. THE Recorder SHALL return `openDialogs` and `expanded` in document order.
 
-### Requirement 4 — Two-level, bounded exploration
+Implemented in `packages/explorer/src/recorder/page-runtime.ts` (`signature`, `tabbables`, `fnv1a`).
+Covered by `packages/explorer/src/recorder/recorder.test.ts` (`domSignature` describe block: dialog
+opens, expanded names, pathname plus search, eight hex digits, tab-order hash, radio tab stop, hidden
+modal). Criterion 3 has no dedicated assertion; it follows from `focus` not being an input to
+`signature()`.
+
+### Requirement 4: Two-level, bounded exploration
 
 **User Story:** As the demo operator, I want exploration that finishes inside 90 seconds and admits
 its limits, so that a partial run is never shown as a verdict.
 
 #### Acceptance Criteria
 
-1. WHEN exploring a macro state, THEN the system SHALL walk the Tab ring from the entry focus until a
-   node repeats or `maxTabRing` presses are spent, recording one edge per press.
-2. WHEN the Tab ring is walked, THEN the system SHALL walk `Shift+Tab` from the same entry focus,
-   record those presses as `Shift+Tab` edges, and compare the ring with the reverse of the Tab ring.
-   A mismatch SHALL fail the explorer's own suite and SHALL be named in a finding's `explanation`
-   (the only free-text field in the frozen `Trace`), never assumed away — the comparison is
-   derivable from `edges`, so no contract change is needed.
-3. WHEN probing `Enter`, `Space` or `Escape` from a focus position, THEN the system SHALL open a
-   fresh `BrowserContext`, replay the known shortest key prefix, confirm the replay landed on the
-   source node, and only then press the probe key.
-4. WHEN a replay misses its source node, THEN the system SHALL set `stats.truncated` and SHALL NOT
-   invent the edge.
-5. WHEN a probe yields an unseen signature, THEN the system SHALL enqueue that macro state in
-   breadth-first order.
-6. The system SHALL respect `maxMacroStates` (discovered states including the start state),
-   `maxTabRing` (presses per ring and focus positions stored per macro), `maxDepth` (macro-to-macro
-   transitions along a shortest path; ring presses do not count) and `timeoutMs` (whole run, wall
-   clock), and SHALL set `stats.truncated` when any of them stops the run.
-7. WHEN the deadline passes, THEN the system SHALL abort the current browser work, close its contexts
-   and return the trace collected so far with `truncated: true`.
-8. The system SHALL use one fixed context configuration (1280×720, DPR 1, `en-US`, UTC) for every
-   context it opens, so geometry is identical between runs.
+1. WHEN exploring a macro state, THE Explorer SHALL open a fresh context, replay the shortest known
+   key prefix to the entry focus, confirm the replay landed on the entry node, then press `Tab` until a
+   focus position repeats, the macro changes, or `maxTabRing` presses are spent, recording one edge
+   per press and marking the trace truncated when `maxTabRing` is hit without a repeat.
+2. WHEN the Tab ring is walked and `Shift+Tab` is in `task.keys`, THE Explorer SHALL walk `Shift+Tab`
+   from the same entry focus in its own fresh context, record those presses as `Shift+Tab` edges and
+   compare each landing with the node that the Tab ring predicts, and SHALL append
+   `Reverse-ring mismatch: …` to the `explanation` of each `trap` or `intentional-loop` finding whose
+   ring contains the mismatching node.
+3. WHEN probing `Enter`, `Space` or `Escape` from a focus position, THE Explorer SHALL open one fresh
+   context per key, replay the known shortest key prefix, confirm the replay landed on the source node,
+   and only then press the probe key; the three probes of one source node run concurrently and their
+   results are applied in `task.keys` order.
+4. IF a replay misses its source node, THEN THE Explorer SHALL set `stats.truncated` and SHALL NOT
+   add an edge for that press.
+5. WHEN a ring walk or probe yields an unseen macro state within the bounds, THE Explorer SHALL
+   enqueue it, and SHALL process the queue in first-in first-out order.
+6. THE Explorer SHALL respect `maxMacroStates` (discovered macro states including the start state),
+   `maxTabRing` (presses per ring walk and distinct focus selectors stored per macro), `maxDepth`
+   (macro-to-macro transitions on the shortest path; ring presses inside a macro do not count) and
+   `timeoutMs` (whole run, wall clock), and SHALL set `stats.truncated` and discard the observation
+   when any of them refuses new state.
+7. WHEN the deadline passes during exploration, THE Explorer SHALL close the open context, stop
+   exploring and return the trace collected so far with `stats.truncated: true`.
+8. THE Explorer SHALL open every context with the same options: viewport 1280×720, device scale
+   factor 1, locale `en-US`, timezone `UTC`, reduced motion `no-preference`.
+9. WHEN `task.keys` omits a key, THE Explorer SHALL NOT press that key during ring walks, probes or the
+   representative replay.
 
-### Requirement 5 — Waiting without sleeps
+Implemented in `packages/explorer/src/explore.ts` (`walkRing`, `walkReverse`, `probeMacro`, `locate`,
+`outOfTime`) and `packages/explorer/src/reset.ts` (`withFreshPage`, `CONTEXT_OPTIONS`). Covered by
+`packages/explorer/src/explore.test.ts` ("returns a partial trace and closes the context when a reset
+stalls", "discloses a one-way Tab ring inside the existing trap finding", "reports one escapable loop")
+and `packages/explorer/test/acceptance/at1-cursed-trap.test.ts` (not truncated, at most 90 000 ms).
+No test drives `maxMacroStates`, `maxDepth` or `maxTabRing` to their limit on purpose, and none asserts
+criterion 9 or the fixed context options directly.
+
+### Requirement 5: Waiting without sleeps
 
 **User Story:** As a reviewer, I want synchronisation on real browser signals, so that the suite is
 neither flaky nor slow.
 
 #### Acceptance Criteria
 
-1. WHEN a key press has been dispatched and before focus is snapshotted, THEN the system SHALL wait
-   for two `requestAnimationFrame` callbacks.
-2. The system SHALL NOT contain `waitForTimeout`, `setTimeout` used as a sleep, or any fixed-duration
-   delay for synchronisation, in source or tests.
-3. WHEN the document changes under an evaluation, THEN the system SHALL wait for the new document's
-   load state and take its animation frames there instead of failing.
-4. The system SHALL retry a document swap a bounded number of times and SHALL surface every other
-   error unchanged.
+1. WHEN a key press has been dispatched, THE Recorder SHALL wait for two `requestAnimationFrame`
+   callbacks before snapshotting focus.
+2. THE Explorer and Recorder source and their `*.test.ts` files SHALL NOT contain `waitForTimeout` or
+   a `setTimeout` used as a delay for synchronisation; the single deadline timer in `reset.ts` is the
+   only `setTimeout` in `packages/explorer/src`.
+3. WHEN the document changes under an evaluation, THE Recorder SHALL wait for `domcontentloaded` of
+   the new document and take its animation frames there.
+4. THE Recorder SHALL retry a document swap at most 4 attempts in total and SHALL propagate every
+   other error unchanged.
 
-### Requirement 6 — Evaluate the task and record goal nodes
+Implemented in `packages/explorer/src/recorder/index.ts` (`stabilize`, `retryOnDocumentSwap`,
+`MAX_DOCUMENT_SWAPS`). Covered by `packages/explorer/src/recorder/recorder.test.ts` ("recovers when
+the pressed key navigates…", "still propagates failures that are not document swaps"). Review:
+`packages/explorer/test/acceptance/run.mjs` polls the fixture server at 100 ms intervals with
+`setTimeout`; see Open questions in `design.md`.
+
+### Requirement 6: Evaluate the task and record goal nodes
 
 **User Story:** As the classifier, I want the goal nodes marked in the trace, so that `completed` is a
 fact from the recording, not a re-interpretation.
 
 #### Acceptance Criteria
 
-1. WHEN a node's page context is reachable after a press, THEN the system SHALL evaluate
-   `task.goal` with `core.evaluate` against that context (URL, visible text, focus snapshot).
-2. WHEN the predicate is true at a node, THEN the system SHALL record that node as a goal node before
-   classifying.
-3. The system SHALL pass the goal node set and `stats.truncated` into `core.classify` and SHALL store
-   the returned findings in the trace.
+1. WHEN the Explorer observes a page after any press, and in the initial state before any press, THE
+   Explorer SHALL evaluate `task.goal` with `core.evaluate` against the full page URL, the visible text
+   and the focus snapshot.
+2. WHEN the goal predicate is true at an observation, THE Explorer SHALL record that focus position as
+   a goal node before classifying.
+3. THE Explorer SHALL pass the goal node set and `stats.truncated` into `core.classify` and SHALL store
+   the returned findings, after the adjustments in Requirements 11 to 13, in the trace.
 4. WHEN the predicate first becomes true after a press that leaves the `DomSignature` and the focus
-   selector unchanged, THEN the system SHALL append that key to the `completed` finding's `replay`,
-   because `DomSignature` carries no visible text and the node alone cannot distinguish the state
-   before the press from the one after it. Re-pressing the stored replay SHALL satisfy the predicate.
-5. The system SHALL evaluate the predicate in the initial state too, before any press, so a task that
-   is already complete is reported with an empty replay rather than never found.
-6. WHEN a key is not listed in `task.keys`, THEN the system SHALL NOT press it.
+   selector unchanged, THE Explorer SHALL register a separate focus position for (same selector, goal
+   reached) in that macro, so that the shortest replay to the goal node ends with the completing key
+   and re-pressing it satisfies the predicate.
+5. WHEN the predicate holds in the initial state, THE Explorer SHALL report the `completed` finding
+   with an empty replay.
+6. IF `task.goal` contains an invalid `urlMatches` pattern, THEN THE core predicate evaluator SHALL
+   throw on its first evaluation, and THE Explorer SHALL propagate that error before any key is
+   pressed.
 
-### Requirement 7 — Trace output
+Implemented in `packages/explorer/src/explore.ts` (`observe`, `locate`: key `[selector, goal]`) and
+`packages/core/src/predicate.ts`. Covered by `packages/explorer/src/explore.test.ts` ("records an
+inline goal at the focus position limit without adding a focus position" expects replay
+`['Tab','Enter']`) and `packages/explorer/test/acceptance/at2-haunted-settings.test.ts` (the completed
+replay reveals "Settings saved" in a fresh context). Criteria 5 and 6 have no explorer-level test;
+`packages/cli/src/traces.ts` `readTask` shape-checks a task but does not validate the pattern.
 
-**User Story:** As the web app and the CLI, I want traces that validate against the published schema
-and diff cleanly between runs, so that golden traces can be committed.
+### Requirement 7: Trace output
 
-#### Acceptance Criteria
-
-1. WHEN writing a trace, THEN the system SHALL produce `JSON.stringify(trace, null, 2)` with a
-   trailing newline, creating parent directories.
-2. WHEN the explorer emits a trace, THEN `steps` SHALL be one continuous representative replay from
-   the start state — `i` starting at 1 and increasing by 1 per press, each step naming the key and
-   the node it landed on — not the union of exploration branches; `stats.presses` SHALL count every
-   real press.
-3. WHEN the explorer emits a trace, THEN `schema` SHALL be `'tabquest.trace/v1'`, `engine`
-   `'playwright'` and `browser` the recorded Chromium version.
-4. The system SHALL validate its own output against `packages/core/schema/trace.v1.json` in tests, and
-   `pnpm check:schema` SHALL validate every committed trace.
-5. WHEN two runs of the same task on the same build are compared, THEN `nodes`, `macros`, `edges` and
-   `findings` SHALL be equal; only `recordedAt` (and the timing numbers in `stats`) may differ.
-6. The system SHALL NOT write a trace that fails schema validation, even when the run was truncated.
-
-### Requirement 8 — Fixtures and deployment reality (guardrail 4)
-
-**User Story:** As a judge on the live site, I want the demo to replay real recordings, so that what
-I see is what the tool actually measured.
+**User Story:** As the web app and the CLI, I want traces that diff cleanly between runs, so that
+golden traces can be committed.
 
 #### Acceptance Criteria
 
-1. The system SHALL only produce traces by exploring a live page over Playwright; it SHALL NOT expose
+1. WHEN `writeTrace` runs, THE Explorer SHALL create parent directories and write
+   `JSON.stringify(trace, null, 2)` followed by a newline.
+2. WHEN the Explorer emits a trace, THE `steps` SHALL be one continuous representative replay in a
+   single fresh context, `i` starting at 1 and rising by 1 per press, each step naming the key, the
+   node and `t` (milliseconds since the replay began). The path SHALL be the `completed` replay if
+   present; otherwise a trap's replay, one Tab lap and `Escape` (when allowed); otherwise an
+   intentional loop's replay plus `Escape` (when allowed); otherwise a `blocked` finding's (empty)
+   replay.
+3. IF a representative step lands on a state the Explorer never registered, THEN THE Explorer SHALL end
+   the step list there, and IF the deadline has already passed, THEN THE Explorer SHALL return no steps
+   without changing `stats.truncated`.
+4. THE Explorer SHALL set `schema` to `'tabquest.trace/v1'`, `engine` to `'playwright'` and `browser`
+   to `<browser name> <browser version>`, and `stats.presses` SHALL count every real press including
+   probe replays and the representative replay.
+5. THE Explorer SHALL emit `nodes` and `macros` sorted by key and `edges` sorted by `from`, `key`, `to`.
+6. WHEN two runs of the same task on the same build are compared, THE `nodes` ids, `edges` and
+   `findings` (kind, nodes, container, replay, explanation) SHALL be equal; `recordedAt`, `stats.ms` and
+   `steps[].t` MAY differ.
+7. THE repository SHALL validate every committed or freshly recorded trace against
+   `packages/core/schema/trace.v1.json` with `pnpm check:schema` (`scripts/validate-traces.mjs`).
+
+Implemented in `packages/explorer/src/writeTrace.ts` and `packages/explorer/src/explore.ts`
+(`recordSteps`, `representativePath`, the return statement). Covered by
+`packages/explorer/src/explore.test.ts` (`writeTrace` block, "is reproducible: 5 runs…", step-index and
+step-node assertions), `packages/explorer/test/acceptance/at4-determinism.test.ts` (5 runs for each of
+cursed-checkout, haunted-settings, cursed-checkout-fixed, asserting not truncated) and
+`.github/workflows/golden.yml` (`pnpm check:schema`, `check-traces.mjs`, `stable-trace.mjs`). No
+explorer unit test runs `ajv`; macros and node bodies are not compared in AT4 beyond the explorer's
+own `canonical` in `explore.test.ts`. `writeTrace` does not validate before writing.
+
+### Requirement 8: Fixtures and deployment reality (guardrail 4)
+
+**User Story:** As a judge on the live site, I want the demo to replay real recordings, so that what I
+see is what the tool actually measured.
+
+#### Acceptance Criteria
+
+1. THE Explorer SHALL produce traces only by exploring a live page over Playwright and SHALL NOT expose
    an in-page code path that fabricates one.
-2. WHEN the hosted demo shows an exploration, THEN it SHALL play back a trace recorded by real
-   Playwright in CI.
-3. WHEN `TaskSpec.startUrl` is a path and a base URL is supplied, THEN the caller SHALL resolve it
-   under that base path, preserving any query string (`?fixed=1`).
-4. WHEN the explorer runs, THEN it SHALL stay inside the fixture under test: one page, one browser,
-   Chromium only, no iframes.
+2. WHEN the hosted demo shows an exploration, THE demo SHALL play back a trace recorded by real
+   Playwright in CI (`.github/workflows/golden.yml` commits `traces/golden/*.trace.json`).
+3. WHEN `TaskSpec.startUrl` is a path and a base URL is supplied, THE CLI SHALL resolve it under the
+   base path, adding a trailing slash to the base and preserving the query string, and SHALL write the
+   original repo-relative `startUrl` back into the trace.
+4. THE Explorer SHALL explore one page in one Chromium browser instance per run.
 
-### Requirement 9 — Error behaviour
+Implemented in `packages/cli/src/url.ts` (`resolveTaskUrl`, `baseUrlFrom`),
+`packages/cli/src/commands.ts` (`exploreTask`) and `packages/cli/src/engine.ts`. Covered by
+`packages/cli/src/url.test.ts`.
+
+### Requirement 9: Error behaviour
 
 **User Story:** As the person running the CLI, I want a failed exploration to say what broke, so I can
 fix the page or the task.
 
 #### Acceptance Criteria
 
-1. WHEN the browser closes, a selector is invalid, or the page throws, THEN the system SHALL propagate
-   the error with the key or selector in the message.
-2. WHEN a timeout occurs, THEN the system SHALL distinguish it from a page error (a distinct error
-   type) and SHALL still return a truncated trace.
-3. The system SHALL NOT swallow an error to make a run look successful, and SHALL NOT log from inside
-   the recorder.
-4. WHEN a task's goal references an invalid `urlMatches` pattern, THEN the failure SHALL surface at
-   task load, not silently as "goal never reached".
+1. IF the browser closes, a selector is invalid, or the page throws, THEN THE Recorder SHALL propagate
+   the Playwright error unchanged.
+2. WHEN the deadline passes after the initial state was recorded, THE Explorer SHALL return a
+   truncated trace; WHEN the deadline passes before the initial state is recorded, THE Explorer SHALL
+   throw `ExplorationTimeout`, and IF the initial state cannot be recorded within the bounds, THEN THE
+   Explorer SHALL throw an `Error` naming the initial state.
+3. WHEN a probe rejects with an error other than `ExplorationTimeout`, THE Explorer SHALL rethrow it.
+4. THE Recorder SHALL NOT write to `console`.
 
-### Requirement 10 — Testability
+Implemented in `packages/explorer/src/recorder/index.ts`, `packages/explorer/src/reset.ts`
+(`ExplorationTimeout`) and `packages/explorer/src/explore.ts` (`probeMacro`, initial-state guard).
+Covered by `packages/explorer/src/recorder/recorder.test.ts` ("still propagates failures…") and
+`packages/explorer/src/explore.test.ts` ("returns a partial trace…"). Initial-state timeouts and
+non-timeout probe errors have no test.
 
-**User Story:** As a reviewer, I want fast unit coverage of the snapshot and signature logic plus a
-real browser test, so that the recorder is trusted at both levels.
+### Requirement 10: Testability
+
+**User Story:** As a reviewer, I want fast unit coverage of the snapshot and signature logic plus
+real-browser tests, so that the recorder is trusted at both levels.
 
 #### Acceptance Criteria
 
-1. WHEN unit tests run, THEN they SHALL exercise `snapshotFocus`, `domSignature` and `pressKey` against
-   `page.setContent()` fixtures in Chromium, without a dev server.
-2. WHEN the recorder test runs, THEN 10 `Tab` presses SHALL yield 10 `FocusSnapshot`s with resolvable,
-   stable selectors, and repeated navigation to the same content SHALL produce identical signatures.
-3. The system SHALL include a test where a modal opens: the signature changes, `inDialog` is the
-   modal's name, and one `Escape` returns focus to the opener.
-4. The system SHALL run its browser tests in CI with `pnpm exec playwright install --with-deps
-   chromium` already provisioned.
-5. No test SHALL be skipped or marked todo; a failing recorder test blocks the merge.
+1. WHEN unit tests run, THE Recorder tests SHALL exercise `snapshotFocus`, `domSignature` and
+   `pressKey` against `page.setContent()` fixtures in Chromium without a dev server.
+2. WHEN the recorder test runs, THE Recorder SHALL yield ten `FocusSnapshot`s for ten Tab presses with
+   the expected selectors, and SHALL give identical snapshots, signatures and logs for the same content
+   recorded twice.
+3. WHEN a modal opens in a recorder test, THE signature SHALL change and `inDialog` SHALL equal the
+   modal's name.
+4. THE CI workflows SHALL run `pnpm exec playwright install --with-deps chromium` before the browser
+   tests.
+5. THE repository SHALL contain no skipped or todo tests in `packages/explorer` and `packages/cli`;
+   THE Codegen SHALL emit exactly one `test.skip` placeholder, in generated output only, when a trace has
+   nothing testable.
+6. THE acceptance suite (`pnpm --filter @tabquest/explorer test:acceptance`) SHALL assert AT1 to AT4
+   against the real fixtures and SHALL run before golden traces are published.
+
+Implemented in `packages/explorer/src/recorder/recorder.test.ts`, `.github/workflows/ci.yml`,
+`.github/workflows/golden.yml` and `packages/explorer/test/acceptance/*.test.ts`. The "one Escape
+returns focus to the opener" step of the original criterion 10.3 is not in
+`recorder.test.ts`.
+
+### Requirement 11: Findings the explorer adjusts after classification
+
+**User Story:** As a reviewer, I want findings that name the page's real problem once, so that I can
+trust each one.
+
+#### Acceptance Criteria
+
+1. THE Explorer SHALL classify with `core.classify(graph, start, goalNodes, nodes, truncated)` and SHALL
+   NOT assign `trap` itself.
+2. IF `stats.truncated` is true, THEN THE Explorer SHALL pass `truncated: true` so that no `trap` and no
+   `blocked` finding is produced.
+3. IF every node of a `trap` finding has `focus.tag === 'iframe'`, THEN THE Explorer SHALL drop that
+   finding, because the top-level recorder cannot tell two positions inside one iframe apart.
+4. WHEN the same dialog (same kind, URL path, container and control set) appears as a ring in several
+   macro states, THE Explorer SHALL report one finding with the shortest replay.
+5. THE Explorer SHALL replace each core `focus-lost` finding with one that lists only nodes reached by a
+   same-document move from a focused control (source `isBody` false, target `isBody` true, different
+   macro), and its replay SHALL be the shortest path to the moving node plus the moving key; WHEN no
+   such edge exists, THE Explorer SHALL emit no `focus-lost` finding.
+
+Implemented in `packages/explorer/src/explore.ts` (`dedupeDialogRings`, `sameDocumentFocusLoss`,
+the iframe filter in `rawFindings`, `addEdge`'s `sameDocumentEdges`). Covered by
+`packages/explorer/src/explore.test.ts` ("reports one trap with a complete replay when the same dialog
+opens over two page states", "reports one escapable loop and keeps same-page focus loss separate from
+navigation", "keeps focus loss when a same-document route change moves focus to the body", "retains
+iframe focus observations without calling them a keyboard trap") and, for truncation, in
+`packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`. `packages/explorer` has no test
+that a truncated exploration yields no `trap`.
+
+### Requirement 12: The classifications the acceptance tests pin
+
+**User Story:** As the demo operator, I want the three fixtures to produce the verdicts the video
+shows, so that the demo is true.
+
+#### Acceptance Criteria
+
+1. WHEN the Explorer runs `tasks/cursed-checkout.task.json`, THE trace SHALL contain exactly one `trap`
+   whose container is "Join the Coven", a replay of at most 15 keys, `stats.truncated` false,
+   `stats.ms` at most 90 000, and at most one `blocked` finding.
+2. WHEN the Explorer runs `tasks/haunted-settings.task.json`, THE trace SHALL contain no `trap`, at
+   least one `intentional-loop` in "Choose your familiar", and a `completed` replay that reveals
+   "Settings saved" in a fresh context.
+3. WHEN the Explorer runs `tasks/cursed-checkout-fixed.task.json`, THE trace SHALL contain no `trap`, no
+   `blocked`, a non-empty `completed` replay that reveals "Order placed" in a fresh context, and
+   `stats.truncated` false.
+4. WHEN a ring is a dialog loop that `Escape` or an `Enter`/`Space` on a button or link leaves, THE
+   Explorer SHALL report `intentional-loop`, not `trap`.
+
+Implemented by `packages/explorer/src/explore.ts` with `packages/core/src/classify.ts`. Covered by
+`packages/explorer/test/acceptance/at1-cursed-trap.test.ts`, `at2-haunted-settings.test.ts`,
+`at3-fixed-completed.test.ts` and `packages/explorer/test/acceptance/check-traces.mjs` (run on the
+published files in `.github/workflows/golden.yml`).
+
+### Requirement 13: Codegen
+
+**User Story:** As an engineer fixing a finding, I want an exported Playwright test that asserts the
+desired behaviour, so that the test is red before the fix and green after it.
+
+#### Acceptance Criteria
+
+1. WHEN `generateSpec(trace)` runs, THE Codegen SHALL return the same bytes for the same trace, using no
+   clock, random value or Map iteration order.
+2. WHEN a `trap` finding has a container, THE Codegen SHALL emit a test that replays the finding's keys,
+   asserts the dialog is visible, presses `Escape`, and requires the dialog to be hidden and focus to
+   leave it; WHEN the trace has a focusable button or link inside the container named like
+   close/dismiss/cancel, THE Codegen SHALL also emit a close-control test.
+3. WHEN a `trap` finding has no container, THE Codegen SHALL report it as a comment and emit no test
+   for it.
+4. WHEN the trace has a `completed` finding, THE Codegen SHALL emit a goal test that replays the
+   shortest completed replay and asserts the task's goal predicate; WHEN it has none, THE Codegen SHALL
+   emit only a comment.
+5. IF the trace yields no test and no comment-only goal block, THEN THE Codegen SHALL emit a single
+   `test.skip` placeholder with a stated reason, so that Playwright does not report "No tests found" and
+   the file claims nothing about the page.
+6. THE Codegen SHALL read the base URL from `TABQUEST_BASE_URL` (default `http://localhost:4173/`) and
+   let `TABQUEST_TASK_URL` override the whole task URL, so one spec runs against the cursed and the
+   `?fixed=1` page.
+7. THE generated file SHALL name its file `<task-id>.spec.ts` with path separators flattened
+   (`specFileName`).
+
+Implemented in `packages/explorer/src/codegen/index.ts`. Covered by
+`packages/explorer/src/codegen/codegen.test.ts` (byte stability, trap test shape, container-less trap
+comment, no close-control test without a focusable close control). AT5 (cursed spec fails, `?fixed=1`
+passes) is recorded in GOAL.md G-21 and is not asserted by a test in `packages/explorer` or
+`packages/cli`.
+
+### Requirement 14: CLI
+
+**User Story:** As a developer or CI job, I want `tabquest explore`, `replay` and `codegen` with stable
+exit codes, so that a pipeline can gate on keyboard traps.
+
+#### Acceptance Criteria
+
+1. WHEN `tabquest explore <task.json>` finishes, THE CLI SHALL print task, URL, stats and findings to
+   standard error, print the trace JSON to standard output unless `--out` is given, otherwise write it
+   via `writeTrace` with parent directories created, and exit `0` or `1`.
+2. THE CLI SHALL exit `1` WHEN the findings contain a `trap` or `blocked` finding, `0` otherwise, and
+   `2` WHEN a usage error or a crash occurs.
+3. WHEN `tabquest replay <trace|dir>` runs, THE CLI SHALL re-explore each trace's task, print a diff of
+   node set, edge set, findings and step order (ignoring `recordedAt`, `stats.ms`, `steps[].t`), and
+   exit `1` WHEN `--fail-on-diff` is set and any trace differs or any fresh run has a `trap` or
+   `blocked` finding, otherwise `0`.
+4. WHEN `tabquest codegen <trace> --out <dir>` runs, THE CLI SHALL write `<dir>/<task-id>.spec.ts`, report
+   test and comment counts on standard error, warn when the spec only holds a placeholder, and exit `0`.
+5. THE CLI SHALL take the base URL from `--base` (alias `--base-url`), else `TABQUEST_BASE_URL`, else
+   `http://localhost:4173/`.
+6. THE CLI SHALL be the only package that writes to `process.stdout` and `process.stderr`
+   (`packages/cli/src/bin.ts`).
+7. WHEN `explore` returns a truncated trace, THE CLI SHALL still exit by findings only; callers that need
+   a truncated gate use `stats.truncated` (`.github/workflows/action-dogfood.yml` `truncated-gate`).
+
+Implemented in `packages/cli/src/{cli,commands,traces,url,engine,bin}.ts`. Covered by
+`packages/cli/src/cli.test.ts` (exit codes 1, 0, 2, 2 on usage errors) and `packages/cli/src/url.test.ts`.
+`replay`, `diff.ts` and `codegen` command output have no test in `packages/cli/src`.
+
+### Requirement 15: Task files
+
+**User Story:** As a task author, I want task files that run unchanged locally, in CI and under a
+deployed prefix, so that one file describes one journey.
+
+#### Acceptance Criteria
+
+1. THE repository SHALL keep `tasks/cursed-checkout.task.json`, `tasks/cursed-checkout-fixed.task.json`
+   and `tasks/haunted-settings.task.json` with `startUrl` as a path (`/cursed-checkout/`,
+   `/cursed-checkout/?fixed=1`, `/haunted-settings/`), a `textVisible` goal ("Order placed", "Order
+   placed", "Settings saved"), all five keys, and the `DEFAULT_BOUNDS` values 40, 80, 25, 90 000.
+2. THE repository SHALL keep `tasks/tabquest-ui.task.json` for the TabQuest UI dogfood run, with keys
+   `Tab`, `Shift+Tab`, `Space`, `Escape` (no `Enter`) and `timeoutMs` 300 000.
+3. WHEN `tabquest explore` reads a task, THE CLI SHALL shape-check `id`, `title`, `startUrl`, `goal`,
+   `keys` and `bounds` and exit `2` with the file path when one is missing.
+
+Implemented in `tasks/*.task.json` and `packages/cli/src/traces.ts` (`readTask`). Covered by
+`packages/explorer/test/acceptance/harness.ts` (`readTask`, `navigable`) and
+`.github/workflows/dogfood.yml`.
