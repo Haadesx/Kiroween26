@@ -27,6 +27,7 @@ type Steps = Trace['steps'];
 interface MacroState {
   id: MacroId;
   depth: number;
+  selectors: Set<string>;
   indexByFocus: Map<string, number>;
   nodeIds: NodeId[];
   walked: boolean;
@@ -81,6 +82,7 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const state: MacroState = {
       id,
       depth,
+      selectors: new Set(),
       indexByFocus: new Map(),
       nodeIds: [],
       walked: false,
@@ -148,11 +150,12 @@ export async function explore(browser: Browser, task: TaskSpec): Promise<Trace> 
     const state = ensureState(id, depth);
     let index = state.indexByFocus.get(key);
     if (index === undefined) {
-      if (state.indexByFocus.size >= bounds.maxTabRing) {
+      if (!state.selectors.has(focus.selector) && state.selectors.size >= bounds.maxTabRing) {
         truncated = true;
         return null;
       }
       index = state.indexByFocus.size;
+      state.selectors.add(focus.selector);
       state.indexByFocus.set(key, index);
     }
     const node = `${id}#${index}`;
