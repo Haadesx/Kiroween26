@@ -47,3 +47,26 @@
   - [x] 5.1 Run on `git show 357b172~1:docs/kiro-evidence/g54-a11y-reviews.md` (expect 26: 10 U+2014,
     15 U+203A, 1 U+00D7) and on dev (expect 0); paste both outputs in the PR _(G-61)_
     _Requirements: 7.1, 7.2_
+
+- [x] 6. hades-codex CHANGES d301c00 on #141 (G-61)
+  - [x] 6.1 Candidate decoder keeps U+FEFF (`ignoreBOM: true`); U+FEFF added to the generator's weighted
+    constants; deterministic example `repairText(garble('x\uFEFFy'))` _(G-61)_
+    _Requirements: 1.5, 3.2_
+  - [x] 6.2 Symbolic links are skipped before any read or write, for git-listed and explicit paths;
+    regression test with a tracked symlink to a file outside the repo, run with `--fix`, `--fix <path>`
+    and no arguments, checks the target is unchanged _(G-61)_
+    _Requirements: 4.5, 4.6_
+  - [x] 6.3 Caution line after a check run with hits, header note, and an example pinning the
+    box-drawing false positive _(G-61)_
+    _Requirements: 3.4_
+  - [x] 6.4 SonarCloud on #141: `findMojibake` and `main` split into `sequenceAt`, `regularFiles` and
+    `readText` (cognitive complexity), `String.fromCodePoint`, and `// NOSONAR S4036` on the `git`
+    call with the reason in a comment (PATH lookup, same as `check-provenance.mjs`) _(G-61)_
+
+    Mutation check for 6.1-6.3 (2026-12-02, same command as 3.3):
+
+    | Mutant | Tests that fail |
+    |---|---|
+    | M7 candidate decoder without `ignoreBOM` | Properties 1, 2, 4 and the U+FEFF example |
+    | M8 caution line not printed | the CLI report example |
+    | M9 symlink treated as a regular file | the symlink regression, **on Linux only**: on this Windows machine `symlinkSync` fails with EPERM (no Developer Mode), the test skips, and M9 survives locally. CI (ubuntu-latest) runs it unmutated. |

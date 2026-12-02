@@ -47,6 +47,8 @@ have to spot a garbled `×` by eye.
 3. WHEN a text contains no lead character, THE Checker SHALL report nothing.
 4. FOR every string `s`, THE Checker SHALL find in `garble(s)` exactly one sequence per non-ASCII code
    point of `s`, in order, and each sequence's repair SHALL be that code point.
+5. WHEN a sequence's bytes are EF BB BF, THE Checker SHALL repair it to U+FEFF, wherever it is in the
+   text. A U+FEFF inside a text is a character, not a byte order mark (hades-codex on #141).
 
 ### Requirement 2: Say where and what
 
@@ -74,6 +76,10 @@ no other character changes.
 2. FOR every string `s`, repairing `garble(s)` SHALL give back `s`.
 3. WHEN `--fix` has repaired every reported sequence, THE Checker SHALL exit `0` and print how many
    it repaired.
+4. WHEN the Checker reports sequences without `--fix`, THE Checker SHALL print a caution that the
+   detection is heuristic: real text made of cp437 characters (for example the box-drawing pair
+   U+251C U+2502) matches the same pattern, and `--fix` would rewrite it (U+251C U+2502 becomes U+00F3).
+   The caution SHALL tell the user to inspect each reported line before running `--fix`.
 
 ### Requirement 4: Which files
 
@@ -88,6 +94,11 @@ what a fresh clone gets.
 3. IF a file contains a NUL byte, THEN THE Checker SHALL skip it as binary.
 4. IF a file is not valid UTF-8, THEN THE Checker SHALL report `<path>: not valid UTF-8` and count it
    as a failure.
+5. IF a path (listed by git or given as an argument) is a symbolic link, THEN THE Checker SHALL
+   neither read nor write it, and SHALL print `<path>: symbolic link, skipped`. Git lists a tracked
+   symlink as a path, and following it let `--fix` rewrite a file outside the repository (hades-codex
+   on #141).
+6. IF a path is not a regular file (for example a directory), THEN THE Checker SHALL skip it.
 
 ### Requirement 5: Exit codes
 

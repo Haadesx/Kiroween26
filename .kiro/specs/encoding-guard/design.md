@@ -29,7 +29,7 @@ while i < text.length:
   need = 1 if 0xC2<=b<=0xDF, 2 if 0xE0<=b<=0xEF, 3 if 0xF0<=b<=0xF4, else 0
   if need > 0 and the next `need` characters are all cp437 characters with bytes 0x80-0xBF:
       bytes = [b, ...their bytes]
-      repair = TextDecoder('utf-8', { fatal: true }).decode(bytes)   // throws on overlong/surrogate/>U+10FFFF
+      repair = TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)   // throws on overlong/surrogate/>U+10FFFF
       if it did not throw: record { index: i, length: need+1, repair }; i += need+1; continue
   i += 1
 ```
@@ -37,22 +37,36 @@ while i < text.length:
 Every cp437 character is a single UTF-16 unit (all are in the BMP), so indexing by UTF-16 unit is
 exact. The fatal decoder enforces the UTF-8 rules for the second byte (`E0` needs `A0`-`BF`, `ED`
 needs `80`-`9F`, `F0` needs `90`-`BF`, `F4` needs `80`-`8F`) without re-implementing them.
+`ignoreBOM: true` matters: each candidate is decoded on its own, so without it a candidate EF BB BF
+is taken as a byte order mark and decodes to the empty string, and `repairText(garble('x\uFEFFy'))`
+returned `'xy'` (found by hades-codex on #141; the random runs had not drawn U+FEFF). The file-level
+decoder keeps the default, so a real BOM at the start of a file is still dropped (Requirement 3.1).
 
 ### File selection and I/O
 
 No arguments: `git ls-files -z --cached --others --exclude-standard`, filtered to paths that exist.
+Every path, listed or given, is checked with `lstatSync` first. A symbolic link is reported as
+`<path>: symbolic link, skipped` and never read or written, because `readFileSync`/`writeFileSync`
+follow the link and `--fix` could rewrite a file outside the repository. Anything else that is not a
+regular file is skipped silently.
 Each file is read as bytes. A NUL byte means binary, so the file is skipped. Otherwise the file is
 decoded with a fatal UTF-8 decoder, and a decode error is a failure ("not valid UTF-8"). On dev
 (2026-12-02) no tracked file is invalid UTF-8 and none has a BOM, so this adds no noise.
 
 `--fix` writes `repairText(text)` back with `writeFileSync(path, text, 'utf8')`, which writes no BOM.
 
+The detection is a heuristic. Text that really is a run of cp437 characters (box drawing such as
+U+251C U+2502) has the same shape as mojibake and would be rewritten (to U+00F3). No such text is in
+the repository today, but a check run that reports hits ends with a caution line telling the user to
+inspect each reported line before `--fix` (Requirement 3.4), and the script header says the same.
+
 ## Correctness Properties
 
 **Property 1 - Garbling is always found.** For every string `s` (full Unicode, including astral code
 points and the cp437 characters themselves), `findMojibake(garble(s))` returns one sequence per
 non-ASCII code point of `s`, in order, and the repairs are those code points.
-_Validates: Requirements 1.1, 1.4._
+The generator includes U+FEFF among its weighted constants, so the BOM case is drawn often instead
+of by luck. _Validates: Requirements 1.1, 1.4, 1.5._
 
 **Property 2 - Repair is the exact inverse.** For every string `s`, `repairText(garble(s)) === s`.
 _Validates: Requirements 3.1, 3.2._
@@ -103,7 +117,9 @@ and sets exit code 2.
 `scripts/__tests__/check-encoding.test.mjs` runs under the existing `pnpm test:scripts` (Vitest,
 `--dir scripts`). It holds Properties 1-6, plus examples: the table compared code point by code point with Python's
 `cp437` codec (a second source next to .NET), the exact U+251C U+00F9 → `×` case Codex found, the
-U+0393 U+00C7 U+00F6 → `—` case, a 4-byte emoji, a clean string with `— › · × é`, and a `main` run against a temp
+U+0393 U+00C7 U+00F6 → `—` case, a 4-byte emoji, a clean string with `— › · × é`, an interior U+FEFF,
+the box-drawing false positive, a tracked symlink to a file outside the repository (skipped where the
+OS refuses to create symlinks, such as Windows without Developer Mode), and a `main` run against a temp
 git repository for exit codes 0 and 1 and for `--fix`. Requirement 7.1 is checked by a one-off
 command recorded in the PR, not by a test: the test suite should not depend on a historical commit
 being present in a shallow clone.
