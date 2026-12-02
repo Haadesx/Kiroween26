@@ -59,6 +59,15 @@ export function showEmailError(page: CursedPage): void {
   page.email.focus();
 }
 
+/** Even a perfectly good address does not get anyone out: this modal has no keyboard exit. */
+export function showCovenNotice(page: CursedPage): void {
+  page.error.textContent = 'The coven has your email. Someone will come for you.';
+  page.error.hidden = false;
+  page.email.removeAttribute('aria-invalid');
+  page.email.setAttribute('aria-describedby', 'promo-error');
+  page.email.focus();
+}
+
 /** Remove buttons are real buttons: removing an item keeps focus on the next control. */
 export function wireCart(page: CursedPage): void {
   page.list.addEventListener('click', (event) => {

@@ -14,6 +14,7 @@ import {
   closePromo,
   emailIsValid,
   openPromo,
+  showCovenNotice,
   showEmailError,
   type CursedPage,
 } from './page';
@@ -51,13 +52,12 @@ export function mountCursed(page: CursedPage): void {
     moveFocusWithin(page.dialog, event.shiftKey ? -1 : 1);
   });
 
-  // TabQuest never types, so "Join" always lands here with an empty field: inline error,
-  // modal stays open. A real visitor who types a valid address can still get out.
+  // Join never releases the user: an empty or invalid address gets the inline error, and a
+  // valid one still only gets a notice. TabQuest never types, but neither can a visitor.
   page.form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (emailIsValid(page.email.value)) {
-      closePromo(page);
-      page.checkout.focus();
+      showCovenNotice(page);
       return;
     }
     showEmailError(page);

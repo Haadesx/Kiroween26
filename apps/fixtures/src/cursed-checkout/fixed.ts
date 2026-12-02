@@ -45,6 +45,9 @@ export function mountFixed(page: CursedPage): void {
       return;
     }
     if (event.key === 'Escape') {
+      // Swallow the default too, so the handler keeps working if G-32 ever swaps the promo
+      // for a real <dialog> (where Escape would otherwise close it a second time).
+      event.preventDefault();
       closeAndRestoreFocus(page);
       return;
     }
