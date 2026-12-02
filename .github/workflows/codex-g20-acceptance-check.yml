@@ -1,0 +1,78 @@
+name: G-20 real-fixture verification
+on:
+  push:
+    branches: [codex/g20-acceptance-check]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Run real fixture CLI acceptance
+        run: |
+          pnpm --filter @tabquest/fixtures preview >/tmp/g20-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://localhost:4173/ -o /dev/null; then break; fi
+            sleep 0.25
+          done
+          curl -fsS http://localhost:4173/ -o /dev/null
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { spawnSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          import { chromium } from './packages/explorer/node_modules/playwright/index.mjs';
+          const base = 'http://localhost:4173/';
+          const fixtures = ['cursed-checkout', 'haunted-settings', 'cursed-checkout-fixed'];
+          const fresh = (id) => {
+            const path = `/tmp/${id}.trace.json`;
+            const result = spawnSync(process.execPath, ['packages/cli/dist/bin.js', 'explore', `tasks/${id}.task.json`, '--base', base, '--out', path], { encoding: 'utf8' });
+            assert.equal(result.status, id === 'cursed-checkout' ? 1 : 0, result.stderr || result.stdout);
+            const trace = JSON.parse(readFileSync(path, 'utf8'));
+            console.log(JSON.stringify({id, stats: trace.stats, findings: trace.findings.map(({kind, container, replay}) => ({kind, container, replay}))}));
+            assert.equal(trace.stats.truncated, false, id);
+            assert.ok(trace.stats.ms <= 90000, id);
+            return trace;
+          };
+          const [cursed, settings, fixed] = fixtures.map(fresh);
+          const traps = cursed.findings.filter(({kind}) => kind === 'trap');
+          assert.equal(traps.length, 1);
+          assert.equal(traps[0].container, 'Join the Coven');
+          assert.ok(traps[0].replay.length <= 15);
+          assert.ok(cursed.steps.length <= 15);
+          assert.ok(settings.findings.some(({kind}) => kind === 'intentional-loop'));
+          assert.ok(settings.findings.every(({kind}) => kind !== 'trap'));
+          const saved = settings.findings.find(({kind}) => kind === 'completed');
+          assert.ok(saved);
+          assert.ok(fixed.findings.every(({kind}) => kind !== 'trap' && kind !== 'blocked'));
+          const purchased = fixed.findings.find(({kind}) => kind === 'completed');
+          assert.ok(purchased);
+          const browser = await chromium.launch();
+          try {
+            for (const [trace, finding, text] of [[cursed, traps[0], null], [settings, saved, 'Settings saved'], [fixed, purchased, 'Order placed']]) {
+              const page = await browser.newPage();
+              await page.goto(new URL(trace.task.startUrl.replace(/^\//, ''), base).href);
+              if (text) assert.equal(await page.getByText(text, {exact: true}).isVisible(), false);
+              for (const key of finding.replay) await page.keyboard.press(key === 'Space' ? ' ' : key);
+              if (text) await page.getByText(text, {exact: true}).waitFor({state: 'visible'});
+              else await page.getByRole('dialog', {name: 'Join the Coven'}).waitFor({state: 'visible'});
+              await page.close();
+            }
+          } finally {
+            await browser.close();
+          }
+          const canonical = (trace) => JSON.stringify({nodes: Object.entries(trace.nodes).sort(([a], [b]) => a.localeCompare(b)), edges: trace.edges.map((edge) => JSON.stringify(edge)).sort(), findings: trace.findings.map((finding) => JSON.stringify(finding)).sort()});
+          for (let i = 1; i < 5; i++) assert.equal(canonical(fresh('cursed-checkout')), canonical(cursed));
+          console.log('AT1–AT4 passed against the real built fixtures');
+          JS
