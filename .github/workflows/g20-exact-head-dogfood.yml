@@ -1,6 +1,7 @@
 name: G-20 exact-head blur baseline
 
 on:
+  workflow_dispatch:
   push:
     branches: [codex/trap-soundness-dogfood]
 
