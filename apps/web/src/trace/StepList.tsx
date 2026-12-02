@@ -19,7 +19,7 @@ export function StepList({ trace, currentStep }: { trace: Trace; currentStep: nu
   return (
     <ol className="trace-list" id="trace-list" aria-labelledby="trace-heading" data-testid="trace-steps">
       {trace.steps.map((step, index) => {
-        const description = describeStep(trace, step, backwards);
+        const description = describeStep(trace, step, backwards, trace.steps[index - 1]);
         return (
           <li key={step.i} id={`step-${step.i}`} aria-current={index + 1 === currentStep ? 'step' : undefined}>
             {description.invisibleFocus ? (

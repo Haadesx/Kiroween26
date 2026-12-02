@@ -13,15 +13,25 @@ export interface SyntheticFocus {
   isBody?: boolean;
   inDialog?: string | null;
   rect?: { x: number; y: number; w: number; h: number } | null;
-  /** Macro state the node belongs to; defaults to 'synthetic'. */
+  /** Macro (DOM state) name, so a test can model a navigation into a different URL. Defaults to 'synthetic'. */
   macro?: string;
+  /** URL recorded for that macro. */
+  url?: string;
 }
 
 export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[], keys?: Key[]): Trace {
   const nodes: Trace['nodes'] = {};
+  const macros: Trace['macros'] = {};
   focuses.forEach((focus, index) => {
+    const macro = focus.macro ?? 'synthetic';
+    macros[macro] ??= {
+      url: focus.url ?? '/cursed-checkout/',
+      openDialogs: [],
+      expanded: [],
+      focusableHash: 'deadbeef',
+    };
     nodes[`synthetic#${index}`] = {
-      macro: focus.macro ?? 'synthetic',
+      macro,
       focus: {
         selector: `#node-${index}`,
         role: focus.role === undefined ? 'button' : focus.role,
@@ -60,12 +70,7 @@ export function syntheticTrace(focuses: SyntheticFocus[], visit?: number[], keys
     engine: 'playwright',
     browser: 'synthetic',
     nodes,
-    macros: Object.fromEntries(
-      [...new Set(['synthetic', ...focuses.map((focus) => focus.macro ?? 'synthetic')])].map((macro) => [
-        macro,
-        { url: '/cursed-checkout/', openDialogs: [], expanded: [], focusableHash: 'deadbeef' },
-      ]),
-    ),
+    macros,
     edges: [],
     steps,
     findings: [],
