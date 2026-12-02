@@ -1,0 +1,35 @@
+/* The judges' tour panel. Owned by the shell (src/app), not the theme: wp10-polish restyles
+   src/theme, so nothing here should move there without them. */
+
+.tour {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border, #6f5f96);
+  border-left: 5px solid var(--accent, #cfaaff);
+  border-radius: var(--radius, 10px);
+  background: var(--surface, #1f1930);
+}
+
+.summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.summary:focus-visible {
+  outline: 3px solid var(--focus-ring, #ffd76a);
+  outline-offset: 3px;
+}
+
+.steps {
+  margin: 0.75rem 0 0.5rem;
+  padding-left: 1.25rem;
+  max-width: 68ch;
+}
+
+.steps li {
+  margin-bottom: 0.35rem;
+}
+
+.links {
+  margin: 0;
+}
