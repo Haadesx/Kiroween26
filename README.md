@@ -150,9 +150,12 @@ draws such nodes as dashed "ghost" tiles whose title says _no visible focus indi
 | Web accessibility checks            | the web e2e suite (keyboard, focus visibility, axe in both themes, reduced motion) runs in CI on every PR                                    |
 | The deployed site works             | `scripts/smoke-deployed.mjs` in [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml)                                                 |
 
-TabQuest auditing its own UI with the real explorer (G-31, [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml))
-exists and runs on every PR, but it is **red at the 90 s budget** while the page keeps growing, so it is not cited as
-evidence here until that is fixed and the run is green again.
+TabQuest dogfoods its own UI with the real explorer (G-31, [`.github/workflows/dogfood.yml`](.github/workflows/dogfood.yml))
+on every push to `dev`. The run at `ad78a9c`
+([46867985453](https://github.com/Haadesx/Kiroween26/actions/runs/46867985453)) **failed**: the explorer used the whole
+180 s budget (180,016 ms; 8 macro states, 160 nodes, 5,106 presses) and the trace is marked `truncated`, which is not
+counted as clean even though it recorded one `completed` finding in 5 presses. The job took 3 m 49 s. This becomes a
+"TabQuest audits its own UI" row above as soon as a run is green.
 
 ## Verification and provenance
 
