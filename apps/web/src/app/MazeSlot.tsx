@@ -1,4 +1,5 @@
 import type { Trace } from '@tabquest/core';
+import { Maze } from '../maze/Maze';
 
 export interface MazeSlotProps {
   trace: Trace;
@@ -8,19 +9,19 @@ export interface MazeSlotProps {
 }
 
 /**
- * The maze slot. This is the only component allowed to import `../maze/Maze`; wp7-maze lands
- * there in P2 behind exactly `{ trace, step, reducedMotion }`. Until then the figure carries
- * the caption, so the two-pane layout and its text equivalent are already in place.
+ * The maze slot: the only place in the shell that imports `../maze/Maze` (wp7-maze, G-22).
+ * The drawing owns the accessible name of the SVG (`role="img"`, `aria-labelledby` its own
+ * <title>, `aria-describedby="trace-list"`), so the figure keeps a caption rather than
+ * repeating that description: the caption adds the replay position, which the SVG's summary
+ * deliberately leaves out.
  */
 export function MazeSlot({ trace, step, reducedMotion }: MazeSlotProps) {
   return (
     <figure className="maze" data-testid="maze" data-reduced-motion={reducedMotion ? 'true' : 'false'}>
-      <p className="maze-placeholder" aria-hidden="true">
-        Room map pending
-      </p>
+      <Maze trace={trace} step={step} reducedMotion={reducedMotion} />
       <figcaption>
-        Maze for “{trace.task.title}”, showing step {step} of {trace.steps.length}. The drawing arrives in phase 2;
-        until then this caption and the trace list are the full text equivalent.
+        Maze for “{trace.task.title}”, showing step {step} of {trace.steps.length}. The trace list is the full text
+        equivalent of this drawing.
       </figcaption>
     </figure>
   );
