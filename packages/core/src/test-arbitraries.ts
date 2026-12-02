@@ -264,8 +264,8 @@ export const stackedDialogRingsArb: fc.Arbitrary<StackedDialogCase> = fc
     for (let i = 0; i < count; i++) {
       const first = `d${i}a`;
       const second = `d${i}b`;
-      nodes[first] = { macro: `D${i}`, focus: focus(first, container, 'textbox') };
-      nodes[second] = { macro: `D${i}`, focus: focus(second, container, 'button') };
+      nodes[first] = { macro: `D${i}`, focus: focus('Email', container, 'textbox') };
+      nodes[second] = { macro: `D${i}`, focus: focus('Join', container, 'button') };
       rings.push([first, second]);
       edges.push(
         { from: 'p', key: 'Enter', to: first },

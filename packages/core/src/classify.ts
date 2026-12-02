@@ -34,19 +34,21 @@ export function classify(
   const firstTab = (g.out.get(start) ?? []).find((e) => e.key === 'Tab')?.to ?? start;
   const topRing = new Set(rings.find((component) => component.includes(firstTab)) ?? [start]);
 
-  // The same dialog is recorded once per macro state, so several Tab rings can share a container.
-  // The audit reports one trap per dialog, with the union of its nodes and the shortest replay.
-  const trapIndexByContainer = new Map<string, number>();
-  const explainTrap = (container: string | null, component: NodeId[]): string => {
-    const states = new Set(component.map((node) => nodes[node]?.macro ?? node)).size;
-    if (states === 1) {
-      return `Keyboard trap${container ? ` in dialog '${container}'` : ''}: focus cycles through ${component.length} control(s) (${component
-        .map((node) => label(nodes, node))
-        .join(', ')}) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.`;
-    }
-    const controls = [...new Set(component.map((node) => label(nodes, node)))];
-    return `Keyboard trap in dialog '${container}': focus cycles through ${controls.length} control(s) (${controls.join(', ')}) across ${states} recorded states, and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.`;
-  };
+  // The same dialog is recorded once per macro state, so several Tab rings can share a container
+  // and its controls. Report one trap per equivalent dialog, but keep the whole shortest-witness
+  // ring: explorer's representativePath cycles from finding.nodes[0], which must be the node the
+  // finding's replay lands in.
+  const trapIndexBySignature = new Map<string, number>();
+  const controlSelectors = (component: NodeId[]): string =>
+    component
+      .filter((node) => !nodes[node]?.focus.isBody)
+      .map((node) => nodes[node]?.focus.selector ?? node)
+      .sort()
+      .join('\u0000');
+  const explainTrap = (container: string | null, component: NodeId[]): string =>
+    `Keyboard trap${container ? ` in dialog '${container}'` : ''}: focus cycles through ${component.length} control(s) (${component
+      .map((node) => label(nodes, node))
+      .join(', ')}) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves.`;
 
   for (const component of rings) {
     if (!reach.has(component[0]!)) continue;
@@ -85,9 +87,10 @@ export function classify(
           explanation: explainTrap(null, component),
         });
       } else {
-        const existingIndex = trapIndexByContainer.get(dialog);
+        const signature = `${dialog}\u0000${controlSelectors(component)}`;
+        const existingIndex = trapIndexBySignature.get(signature);
         if (existingIndex === undefined) {
-          trapIndexByContainer.set(dialog, findings.length);
+          trapIndexBySignature.set(signature, findings.length);
           findings.push({
             kind: 'trap',
             nodes: component,
@@ -96,10 +99,17 @@ export function classify(
             explanation: explainTrap(dialog, component),
           });
         } else {
+          // Prefer the shortest witness, tie-breaking on node IDs so edge-array order cannot change
+          // which equivalent ring is reported. Replace the ring whole; never union across SCCs.
           const existing = findings[existingIndex]!;
-          existing.nodes = [...new Set([...existing.nodes, ...component])].sort();
-          if (replay.length < existing.replay.length) existing.replay = replay;
-          existing.explanation = explainTrap(dialog, existing.nodes);
+          const shorter = replay.length < existing.replay.length;
+          const sameLengthAndEarlier =
+            replay.length === existing.replay.length && component.join('\u0000') < existing.nodes.join('\u0000');
+          if (shorter || sameLengthAndEarlier) {
+            existing.nodes = component;
+            existing.replay = replay;
+            existing.explanation = explainTrap(dialog, component);
+          }
         }
       }
       continue;

@@ -278,8 +278,10 @@ describe('One trap per dialog container', () => {
 
         expect(traps).toHaveLength(1);
         expect(traps[0]!.container).toBe(stacked.container);
-        expect(traps[0]!.nodes).toEqual(stacked.rings.flat().sort());
+        // One whole witness ring, not a union across SCCs: nodes[0] is where the replay lands.
+        expect(stacked.rings.map((ring) => ring.join('\u0000'))).toContain(traps[0]!.nodes.join('\u0000'));
         expect(traps[0]!.replay).toEqual(['Tab', 'Enter']);
+        expect(kiroCore.shortestReplay(g, stacked.start, traps[0]!.nodes[0]!)).toEqual(traps[0]!.replay);
       }),
       { numRuns: NUM_RUNS },
     );

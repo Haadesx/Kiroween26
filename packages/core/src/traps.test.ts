@@ -80,15 +80,46 @@ describe('trap findings on fragmented macros', () => {
       );
     });
 
-    const findings = classify(build(entries), edges, 's');
+    const table = build(entries);
+    const graph = c.buildGraph(table, edges);
+    const findings = c.classify(graph, 's', new Set(), table, false);
     const traps = findings.filter((finding) => finding.kind === 'trap');
 
     expect(traps).toHaveLength(1);
     expect(traps[0]).toMatchObject({
       container: 'Join the Coven',
-      nodes: ['d0', 'd1', 'e0', 'e1', 'f0', 'f1', 'g0', 'g1'],
+      nodes: ['d0', 'd1'],
       replay: ['Tab', 'Enter', 'Enter'],
     });
+    // The reported ring must be the one its own replay lands in: nodes[0] is what explorer cycles.
+    expect(c.shortestReplay(graph, 's', traps[0]!.nodes[0]!)).toEqual(traps[0]!.replay);
     expect(findings.map((finding) => finding.kind)).toContain('blocked');
+  });
+
+  it('keeps same-name dialogs with different controls as separate traps', () => {
+    const edges: Edge[] = [
+      { from: 's', key: 'Tab', to: 'p' },
+      { from: 'p', key: 'Tab', to: 's' },
+      { from: 'p', key: 'Enter', to: 'x0' },
+      { from: 'p', key: 'Enter', to: 'y0' },
+      { from: 'x0', key: 'Tab', to: 'x1' },
+      { from: 'x1', key: 'Tab', to: 'x0' },
+      { from: 'y0', key: 'Tab', to: 'y1' },
+      { from: 'y1', key: 'Tab', to: 'y0' },
+    ];
+    const table = build([
+      ['s', 'P', body],
+      ['p', 'P', focus('Skip to cart', null, 'link')],
+      ['x0', 'X', focus('Email', 'Join the Coven', 'textbox')],
+      ['x1', 'X', focus('Join', 'Join the Coven')],
+      ['y0', 'Y', focus('Other', 'Join the Coven', 'textbox')],
+      ['y1', 'Y', focus('Save', 'Join the Coven')],
+    ]);
+
+    const traps = classify(table, edges, 's').filter((finding) => finding.kind === 'trap');
+    expect(traps.map((finding) => finding.nodes)).toEqual([
+      ['x0', 'x1'],
+      ['y0', 'y1'],
+    ]);
   });
 });
