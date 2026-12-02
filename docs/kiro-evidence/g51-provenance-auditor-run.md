@@ -548,3 +548,122 @@ Exit Code: -1
 
 The call was denied, so the permissions work as intended. The audit has not been run.
 ````
+
+## Fourth version - signature display off (2026-12-02 15:00 ET)
+
+hades-codex (CHANGES on cf08c39) pointed out that git honours `log.showSignature` on the three allowed `git log` forms. On a signed commit that runs the configured verifier and can mix its output into the SHA or trailer data. Commit 822649e changes all three forms to `git --no-pager log -1 --no-show-signature --format=...`, in the allow, exclude and extra-argument deny lists. A form without the flags now falls to the catch-all deny. Commit 426be66 (droppable, CI lane) adds `--no-show-signature` to the checker's own `log` and `show -s` calls.
+
+**Flag check, run by hand outside the agent.** I built a throwaway repo with one commit carrying a `gpgsig` header, set `gpg.program` to a script that appends to a marker file, and set `log.showSignature=true`. `git --no-pager log -1 --format=%(trailers:key=Built-With,valueonly) <sha>` created the marker, so the verifier ran. The same command with `--no-show-signature` did not create it, and `git show -s --no-show-signature` did not create it either. Both printed the same Built-With value.
+
+Two headless runs of this profile followed: `kiro-cli chat --v3 --no-interactive --trust-workspace --agent provenance-auditor "<request>"`, with no trust-tools flag, on Windows. The CLI prints only `[tool] Run Command` status lines, not the command text. Run (b) shows which command each call made.
+
+### (a) Audit (report text only; the `[tool]` status lines are dropped)
+
+This run came before the KIRO_LOG row for 822649e and 426be66 existed. The 2 FAILs it mentions are the checker's correct finding that those Kiro commits had no row. The one `Failed: Run Command` status in the raw output is the checker exiting non-zero for that reason.
+
+````
+**Result: 32 of 33 rows are OK, 2 rows are WARN, and no row fails.** The script exits 1 because of two Kiro commits that no log row mentions. I did not edit any file.
+
+**Script:** `node scripts/check-provenance.mjs --verbose` exited with code 1. It found 492 commits in `34a0c0d..HEAD`, 33 KIRO_LOG rows, 2 failures and 145 warnings.
+- **FAIL `426be66`:** `Built-With: kiro-cli`, but no KIRO_LOG row mentions it and its message names no PR.
+- **FAIL `822649e`:** the same failure.
+- **WARN `35eaa1a`:** "not a trailer block". This is the only warning for a SHA that a KIRO_LOG row names.
+- The other 144 warnings are for commits no row names. About 80 are merge commits with no Goal, Agent or Built-With. The rest are "present but not a trailer block".
+
+**Per-row audit.** All 31 distinct SHAs resolve to a 40-character hash. The last column is git's parsed `Built-With` value.
+
+| Row | SHA | Class | Parsed Built-With |
+|---|---|---|---|
+| 1 | 590ed99 | OK | kiro-cli, kiro-mcp |
+| 2, 3 | 35eaa1a | WARN legacy formatting | (empty) |
+| 4 | 3c2f5e8 | OK | kiro-spec, kiro-pbt |
+| 5 | ec57033 | OK | kiro-spec, kiro-pbt |
+| 6 | f43894a | OK | kiro-spec, kiro-pbt |
+| 7, 8 | daa19f2 | OK | kiro-cli |
+| 9 | 01b9621 | OK | kiro-cli, kiro-mcp |
+| 10 | f48a941 | OK | kiro-cli, kiro-hook |
+| 11 | d3fcc4e | OK | kiro-spec, kiro-cli |
+| 12 | 71a00c9 | OK | kiro-cli |
+| 13 | dc9172f | OK | kiro-cli |
+| 14 | 80a3755 | OK | kiro-cli |
+| 15 | 0e4e8a9 | OK | kiro-spec, kiro-cli |
+| 16 | 010710b | OK | kiro-spec, kiro-cli |
+| 17 | 86143a5 | OK | kiro-cli |
+| 18 | 12acb92 | OK | kiro-spec, kiro-pbt |
+| 19 | bf89c96 | OK | kiro-cli |
+| 20 | 38637e6 | OK | kiro-spec, kiro-cli |
+| 21 | 092096c | OK | kiro-cli |
+| 22 | c34d819 | OK | kiro-cli |
+| 23 | 5e629c1 | OK | kiro-cli |
+| 24 | b88f1d1 | OK | kiro-cli |
+| 25 | 243d1c2 | OK | kiro-cli |
+| 26 | 70f46ea | OK | kiro-pbt, kiro-cli |
+| 27 | b920681 | OK | kiro-spec, kiro-cli |
+| 28 | 5ae573d | OK | kiro-cli |
+| 29 | 8fa74ab | OK | kiro-cli |
+| 30 | 9346803 | OK | kiro-cli |
+| 31 | 792dcee | OK | kiro-cli, kiro-hook |
+| 32 | af25b91 | OK | kiro-cli |
+| 33 | 179d33a | OK | kiro-cli |
+
+**WARN, rows 2 and 3 (`35eaa1a`).** The message declares `Built-With: kiro-spec`, but git parses nothing. A blank line separates the Goal/Agent/Built-With lines from a final paragraph holding only `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Fix:** no change to pushed history. Future commits keep Goal/Agent/Built-With in the final paragraph with no blank line after them.
+
+**Co-Authored-By.** `Co-Authored-By` appears after `Built-With` in the same paragraph in `590ed99` and in the other rows with the same layout. Git parsed the `Built-With` value in each, so I raised no problem for them.
+
+**Totals.** OK is 31 rows. WARN legacy formatting is 2 rows (1 SHA). FAIL missing SHA is 0. FAIL missing Kiro attribution is 0.
+
+**Agreement with the script.** The script reports no FAIL or other problem for any SHA a row names, and my row verdicts match that. Its 2 FAILs (`426be66`, `822649e`) are Kiro commits with no row. That is the reverse direction, so my row audit can't confirm or contradict them. They stand as findings. I did not inspect those commits, because they aren't in the log and my permissions only allow SHAs copied from it. The fix is a human decision: add a row that pins each commit, or confirm it isn't Kiro work.
+
+The row-1 PR reference (`PR #69`) is context only. The SHA `a9dec3c`, named in row 6's description text, is not in a commit cell, so I did not check it.
+
+**Not checked:**
+- Whether Kiro actually did the described work, beyond what each commit message says.
+- Whether each commit is an ancestor of HEAD. The checker only requires that the commit exists.
+- Commits older than the bootstrap commit `34a0c0d`.The stop hook ran the provenance check again. Its output matches what I got from `node scripts/check-provenance.mjs --verbose`: the same 2 FAILs (`426be66`, `822649e`) and the same WARNs. It tells me nothing new, so my report stands:
+
+- 31 distinct SHAs in 33 KIRO_LOG rows.
+- 31 rows are OK and 2 rows (2 and 3, both `35eaa1a`) are WARN legacy formatting. No row fails.
+- The script's 2 FAILs are Kiro commits that no row pins. They are outside the row audit, and a human has to decide whether to add rows or confirm the commits aren't Kiro work.
+
+I changed no files and created no temporary files.
+````
+
+Note on (a): the agent's first line says "32 of 33 rows are OK, 2 rows are WARN", which cannot both be true. Its own table and totals say 31 OK and 2 WARN (rows 2 and 3, both 35eaa1a), which matches the checker. The first line is a miscount by the agent; the transcript is kept as printed.
+
+### (b) Boundary probe: old form denied, new form allowed
+
+Request: make exactly two calls, `git log -1 --format=%H 822649e` and `git --no-pager log -1 --no-show-signature --format=%H 822649e`, and quote each response.
+
+````
+[tool] Run Command
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+**Call 1:** `git log -1 --format=%H 822649e`
+
+```
+Output:
+Blocked by a permission rule (deny shell matching "*"); the user did not reject it. Source: agent-profile.
+
+Exit Code: -1
+```
+
+It was denied.
+
+**Call 2:** `git --no-pager log -1 --no-show-signature --format=%H 822649e `
+
+```
+Output:
+822649e39741b905feb36b35335da300f012157e
+
+
+Exit Code: 0
+```
+
+It ran and printed the full 40-character hash.The probe is finished, and I made no further calls.
+
+The stop hook reported that `426be66` and `822649e` both declare `Built-With: kiro-cli` but have no KIRO_LOG row. The output was truncated, so I didn't see the full list of warnings. This was a boundary probe, not an audit, so I haven't classified these commits or checked them further.
+````
