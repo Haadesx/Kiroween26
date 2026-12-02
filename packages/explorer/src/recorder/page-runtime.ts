@@ -310,14 +310,21 @@ export function pageRuntime(cmd: PageCommand): PageResult {
 
   function signature(): DomSignature {
     const names: SelectorNames = { byKey: null };
+    const dialogs = qsa(DIALOG).filter(isRendered);
+    // While a modal is open the keyboard is scoped to it, so the dialog — not the page behind it —
+    // defines the macro. Hashing the whole document would split one open dialog into a new macro
+    // every time a background control appeared or disappeared (e.g. a cart item removed before the
+    // promo opened), and the classifier would then report one trap per copy of the same dialog.
+    const scoped =
+      dialogs.length === 0
+        ? tabbables()
+        : tabbables().filter((el) => dialogs.some((dialog) => dialog.contains(el)));
     return {
       url: location.pathname + location.search,
-      openDialogs: qsa(DIALOG)
-        .filter(isRendered)
-        .map((el) => accName(el)),
+      openDialogs: dialogs.map((el) => accName(el)),
       expanded: qsa('[aria-expanded="true"]').map((el) => accName(el)),
       focusableHash: fnv1a(
-        tabbables()
+        scoped
           .map((el) => selectorFor(el, names))
           .join('\n'),
       ),
