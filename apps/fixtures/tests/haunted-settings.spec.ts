@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SETTINGS, focusIsInside, tabTo } from './helpers';
+import { SETTINGS, focusIsInside, focusLeftDialog, tabTo } from './helpers';
 
 test('haunted settings: the dialog loop is escapable and Save is announced', async ({ page }) => {
   await page.goto(SETTINGS);
@@ -16,7 +16,7 @@ test('haunted settings: the dialog loop is escapable and Save is announced', asy
   // A focus loop is fine here: it is native dialog containment, and Escape is a real way out.
   for (let i = 0; i < 10; i += 1) {
     await page.keyboard.press('Tab');
-    expect(await focusIsInside(dialog), `Tab ${i + 1} left the dialog`).toBe(true);
+    expect(await focusLeftDialog(dialog), `Tab ${i + 1} reached a control outside the dialog`).toBe(false);
   }
 
   await page.keyboard.press('Escape');
