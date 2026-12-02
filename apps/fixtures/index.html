@@ -1,5 +1,47 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>TabQuest fixtures</title></head>
-  <body><main><h1>TabQuest fixtures</h1><p>Pages arrive with G-10.</p></main></body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TabQuest fixtures</title>
+  </head>
+  <body class="page">
+    <a class="skip-link" href="#fixtures">Skip to fixtures</a>
+
+    <header class="site-header">
+      <a class="logo" href="./" data-testid="logo">TabQuest</a>
+      <p class="tagline">Find where keyboard users get lost — before they do.</p>
+    </header>
+
+    <main id="fixtures" tabindex="-1">
+      <h1>Fixture shops</h1>
+      <p>
+        Three haunted shops, three keyboard stories. All three pass a static accessibility scan; only
+        some of them can be finished without a mouse. That gap is the point.
+      </p>
+
+      <ul class="card-list">
+        <li class="card">
+          <h2><a href="./cursed-checkout/" data-testid="link-cursed">Cursed Checkout</a></h2>
+          <p>Potions &amp; Peril. A promo modal you cannot leave with the keyboard, and an order you cannot place.</p>
+        </li>
+        <li class="card">
+          <h2>
+            <a href="./cursed-checkout/?fixed=1" data-testid="link-cursed-fixed">Cursed Checkout (fixed)</a>
+          </h2>
+          <p>The same shop after the Kiro fix: Escape closes the promo, focus returns to the opener, and the order completes.</p>
+        </li>
+        <li class="card">
+          <h2><a href="./haunted-settings/" data-testid="link-settings">Haunted Settings</a></h2>
+          <p>Hollow Hunters Supply. A correctly built native dialog — a focus loop, not a trap, because you can leave.</p>
+        </li>
+      </ul>
+    </main>
+
+    <footer class="site-footer">
+      <p>Bounded keyboard audit — not a WCAG certification.</p>
+    </footer>
+
+    <script type="module" src="/src/index.ts"></script>
+  </body>
 </html>
