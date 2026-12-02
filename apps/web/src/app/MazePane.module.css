@@ -1,0 +1,23 @@
+/* The maze on a phone. The drawing has its own aspect ratio and fixed internal type sizes, so
+   shrinking it to a 320px pane turns tile labels into illegible specks. Instead it keeps a
+   readable width and scrolls sideways inside its own focusable region (the wrapper carries
+   tabindex=0 and a label), which a keyboard user can reach and a mouse or touch user can drag. */
+
+.mazeScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.mazeScroll:focus-visible {
+  outline: 3px solid var(--focus-ring, #ffd76a);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 700px) {
+  /* 680px keeps the tile labels at roughly their desktop size; below that the SVG scales down. */
+  .mazeScroll > figure {
+    min-width: 680px;
+  }
+}
