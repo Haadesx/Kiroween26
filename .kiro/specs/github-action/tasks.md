@@ -1,0 +1,42 @@
+# Implementation Plan
+
+Work items are `(G-48)`. `[x]` means done and verified in this working tree; nothing is committed
+or pushed yet.
+
+- [x] 1. Spec
+  - [x] 1.1 Write `requirements.md`, `design.md`, `tasks.md` in `.kiro/specs/github-action/` _(G-48)_
+    _Requirements: all_
+
+- [x] 2. Summary script
+  - [x] 2.1 `scripts/action/summarize.mjs`: `parseFailOn`, `shouldFail`, `parseResults`, `collect`, `evaluate`, `renderMarkdown`, `cell`, CLI with `id` subcommand, `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` writers _(G-48)_
+    _Requirements: 3.1, 3.4, 3.5, 4.1-4.6, 6.1, 6.4_
+  - [x] 2.2 `scripts/action/summarize-test.mjs` with `node:test` only, including the seeded property tests for the fail decision and for "an error always fails" _(G-48)_
+    _Requirements: 6.1, 6.2, 6.3_
+
+- [x] 3. Exploration script
+  - [x] 3.1 `scripts/action/explore-all.sh`: glob expansion, per-task explore + codegen, exit codes recorded in `results.tsv`, duplicate-id and exit-2 handling _(G-48)_
+    _Requirements: 1.2, 2.2-2.6_
+
+- [x] 4. Action
+  - [x] 4.1 `action.yml`: inputs, outputs, setup, install/build from `github.action_path`, Chromium, explore, summarize, upload, gate _(G-48)_
+    _Requirements: 1.1, 1.3, 1.4, 2.1, 3.1, 3.6, 3.7, 5.1, 5.2_
+
+- [x] 5. Dogfood workflow
+  - [x] 5.1 `.github/workflows/action-dogfood.yml`: `unit`, `expect-fail` (continue-on-error + assert outcome and `traps >= 1`), `expect-pass` _(G-48)_
+    _Requirements: 7.1-7.4_
+
+- [x] 6. Docs
+  - [x] 6.1 `docs/ACTION.md` "Use TabQuest in your CI" _(G-48)_
+    _Requirements: 8.1, 8.2_
+
+- [x] 7. Validation
+  - [x] 7.1 `node --test scripts/action/` passes; `eslint scripts/action` clean _(G-48)_
+  - [x] 7.2 `action.yml` and the workflow parse as YAML; the filtered install, build and `playwright --version` work from a clean clone _(G-48)_
+  - [x] 7.3 `explore-all.sh` and `summarize.mjs` run against real traces from `node packages/cli/dist/bin.js explore` on a locally served fixtures build: cursed = trap + blocked (exit 1), fixed and Haunted Settings = no trap/blocked; the crash (exit 2) and no-match paths fail _(G-48)_
+    _Requirements: 2.2-2.4, 3.1, 3.2_
+
+- [ ] 8. Needs a real GitHub run (cannot be checked locally)
+  - [ ] 8.1 Run `action-dogfood.yml` via `workflow_dispatch` after the branch is pushed; confirm `pnpm/action-setup` with `package_json_file`, the artifact uploads and the assertions behave on a runner _(G-48)_
+    _Requirements: 7.1-7.3_
+  - [ ] 8.2 Ask the README owner to link `docs/ACTION.md` _(G-48)_
+    _Requirements: 8.2_

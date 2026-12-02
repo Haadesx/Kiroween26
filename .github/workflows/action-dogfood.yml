@@ -1,0 +1,98 @@
+name: Action dogfood
+
+# G-48: run the reusable action (`uses: ./`) against the deployed fixtures. The cursed page must
+# make the action fail with at least one trap; the fixed page and Haunted Settings must pass.
+# Both jobs explore the live Pages site, so a red run can also mean the site is down: check the
+# step log before blaming the action.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - action.yml
+      - scripts/action/**
+      - .github/workflows/action-dogfood.yml
+
+concurrency:
+  group: action-dogfood-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FIXTURES_URL: https://haadesx.github.io/Kiroween26/fixtures/
+
+jobs:
+  unit:
+    name: Action script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Explicit file glob: unlike a bare directory, it behaves the same on every Node version.
+      - run: node --test scripts/action/*-test.mjs
+
+  expect-fail:
+    name: Cursed Checkout must fail
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit the cursed checkout
+        id: audit
+        uses: ./
+        # The failure is the expected result; the next step asserts it, so a pass here is the bug.
+        continue-on-error: true
+        with:
+          tasks: tasks/cursed-checkout.task.json
+          base-url: ${{ env.FIXTURES_URL }}
+          fail-on: trap,blocked
+          output-dir: tabquest-cursed
+          artifact-name: tabquest-cursed
+
+      - name: Assert the action failed with at least one trap
+        env:
+          OUTCOME: ${{ steps.audit.outcome }}
+          TRAPS: ${{ steps.audit.outputs.traps }}
+          SUMMARY: ${{ steps.audit.outputs.summary-path }}
+        run: |
+          echo "outcome=$OUTCOME traps=$TRAPS summary=$SUMMARY"
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "::error::Expected the action to fail on the cursed checkout, but its outcome was '$OUTCOME'."
+            exit 1
+          fi
+          if ! [[ "$TRAPS" =~ ^[0-9]+$ ]] || [ "$TRAPS" -lt 1 ]; then
+            echo "::error::Expected traps >= 1 on the cursed checkout, got '${TRAPS}'. The step may have failed before exploring."
+            exit 1
+          fi
+          test -s "$SUMMARY" || { echo "::error::summary-path output is empty or missing"; exit 1; }
+
+  expect-pass:
+    name: Fixed checkout and Haunted Settings must pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit the fixed checkout and the native-dialog settings page
+        id: audit
+        uses: ./
+        with:
+          tasks: |
+            tasks/cursed-checkout-fixed.task.json
+            tasks/haunted-settings.task.json
+          base-url: ${{ env.FIXTURES_URL }}
+          output-dir: tabquest-clean
+          artifact-name: tabquest-clean
+
+      - name: Assert no traps and no blocked tasks
+        env:
+          TRAPS: ${{ steps.audit.outputs.traps }}
+          BLOCKED: ${{ steps.audit.outputs.blocked }}
+        run: |
+          echo "traps=$TRAPS blocked=$BLOCKED"
+          test "$TRAPS" = "0" && test "$BLOCKED" = "0"
