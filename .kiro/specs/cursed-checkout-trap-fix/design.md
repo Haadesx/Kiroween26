@@ -173,13 +173,18 @@ bounds are raised or the task is narrowed. Three independent runs agree: `wp5-cl
 nodes, 1846 presses) and my earlier run on `ebcf270` (81 nodes, 1828 presses) each hit the same 90 s bound,
 so it is the page, not one machine. The node and press counts differ between them precisely because a run
 that stops on a clock bound cuts exploration at a different point each time — one more reason the AT4 golden
-trace has to be untruncated, not merely bounded.
+trace has to be untruncated, not merely bounded. Note what the bound does and does not threaten: `completed`
+lands at 7 keys while the bound is only reached at 17 macro states, so the demo's keyboard path exists well
+before the clock runs out. The truncation makes the run incomplete, not the completion doubtful.
 
 **AT5 — the exported spec goes red then green.** `tabquest codegen <trace>.trace.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with
 `TABQUEST_TASK_URL=http://localhost:4173/cursed-checkout/` and it fails; run it with `…?fixed=1` and it
 passes. The same file, one environment variable — that is the red→green proof, and it is the reason the
-fixed branch keeps the cursed branch's ids and accessible names.
+fixed branch keeps the cursed branch's ids and accessible names. Today the generated file carries one test
+per trap finding, so the four duplicate "Join the Coven" routes become four tests
+(`… Escape (2)(3)(4)`), each red on the cursed URL and green on `?fixed=1`; the red→green story holds either
+way and the count drops to one when `classify()` dedupes (tasks.md 6.4).
 
 **Keyboard e2e.** `apps/fixtures/tests/cursed-fixed.e2e.ts:4-29` presses only Tab, Enter, Escape and Space:
 Checkout → dialog → Escape → focus back on Checkout → Tab to Place order → Space → "Order placed". No
