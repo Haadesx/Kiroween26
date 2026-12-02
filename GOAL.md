@@ -28,7 +28,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 
 ## P0 · Bootstrap (target Wed 01:30 ET) — tag `phase-0`
 - [x] G-01 · claude · hades-claude-orch · main · Tooling verified (Herdr, Intercom `tabquest` scope, OpenCode Go DeepSeek model) — smoke worker round-trip OK → `.orchestra/SKILL_NOTES.md` → smoke 65 s round trip, `.orchestra/SKILL_NOTES.md`
-- [~] G-02 · claude · hades-claude-orch · main · Repo wired to `github.com/Haadesx/Kiroween26`, `main` + `dev` branches, MIT LICENSE, labels/milestones P0–P4 → first push
+- [x] G-02 · claude · hades-claude-orch · main · Repo wired to `github.com/Haadesx/Kiroween26`, `main` + `dev` branches, MIT LICENSE, labels/milestones P0–P4 → first push → `main`+`dev` pushed (34a0c0d); 12 labels, 5 milestones, Issues #1–#33, pinned #34, `main` PR-protected
 - [x] G-03 · claude · hades-claude-orch · dev · pnpm monorepo scaffold builds — `pnpm i && pnpm -r build` → `pnpm verify:p0` green (build, typecheck, lint, 4 tests)
 - [x] G-04 · claude · hades-claude-orch · dev · Frozen contracts `packages/core/src/types.ts` + JSON schema + `stub.ts` → `types.ts` (sha 3348fc16), `schema/trace.v1.json`, `stub.ts` + `traces/sample/cursed.sample.trace.json`
 - [x] G-05 · claude · hades-claude-orch · dev · `.opencode/opencode.jsonc` worker agent + `.kiro/settings/mcp.json` (Playwright MCP) → `opencode debug agents` lists `tabquest-worker`
