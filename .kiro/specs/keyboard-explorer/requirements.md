@@ -91,8 +91,11 @@ its limits, so that a partial run is never shown as a verdict.
 
 1. WHEN exploring a macro state, THEN the system SHALL walk the Tab ring from the entry focus until a
    node repeats or `maxTabRing` presses are spent, recording one edge per press.
-2. WHEN the Tab ring is walked, THEN the system SHALL verify the `Shift+Tab` ring is its reverse and
-   SHALL report a mismatch in the trace rather than silently trusting the Tab ring.
+2. WHEN the Tab ring is walked, THEN the system SHALL walk `Shift+Tab` from the same entry focus,
+   record those presses as `Shift+Tab` edges, and compare the ring with the reverse of the Tab ring.
+   A mismatch SHALL fail the explorer's own suite and SHALL be named in a finding's `explanation`
+   (the only free-text field in the frozen `Trace`), never assumed away — the comparison is
+   derivable from `edges`, so no contract change is needed.
 3. WHEN probing `Enter`, `Space` or `Escape` from a focus position, THEN the system SHALL open a
    fresh `BrowserContext`, replay the known shortest key prefix, confirm the replay landed on the
    source node, and only then press the probe key.
@@ -138,7 +141,13 @@ fact from the recording, not a re-interpretation.
    classifying.
 3. The system SHALL pass the goal node set and `stats.truncated` into `core.classify` and SHALL store
    the returned findings in the trace.
-4. WHEN a key is not listed in `task.keys`, THEN the system SHALL NOT press it.
+4. WHEN the predicate first becomes true after a press that leaves the `DomSignature` and the focus
+   selector unchanged, THEN the system SHALL append that key to the `completed` finding's `replay`,
+   because `DomSignature` carries no visible text and the node alone cannot distinguish the state
+   before the press from the one after it. Re-pressing the stored replay SHALL satisfy the predicate.
+5. The system SHALL evaluate the predicate in the initial state too, before any press, so a task that
+   is already complete is reported with an empty replay rather than never found.
+6. WHEN a key is not listed in `task.keys`, THEN the system SHALL NOT press it.
 
 ### Requirement 7 — Trace output
 
@@ -149,8 +158,10 @@ and diff cleanly between runs, so that golden traces can be committed.
 
 1. WHEN writing a trace, THEN the system SHALL produce `JSON.stringify(trace, null, 2)` with a
    trailing newline, creating parent directories.
-2. WHEN the explorer emits a trace, THEN `steps[].i` SHALL start at 1 and increase by 1 per recorded
-   press, and each step SHALL name the key and the node it landed on.
+2. WHEN the explorer emits a trace, THEN `steps` SHALL be one continuous representative replay from
+   the start state — `i` starting at 1 and increasing by 1 per press, each step naming the key and
+   the node it landed on — not the union of exploration branches; `stats.presses` SHALL count every
+   real press.
 3. WHEN the explorer emits a trace, THEN `schema` SHALL be `'tabquest.trace/v1'`, `engine`
    `'playwright'` and `browser` the recorded Chromium version.
 4. The system SHALL validate its own output against `packages/core/schema/trace.v1.json` in tests, and

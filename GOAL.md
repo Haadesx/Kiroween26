@@ -47,18 +47,18 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [ ] G-16 · claude · — · dev · Stub removed, Kiro core integrated, all packages green
 
 ## P2 · Engine end-to-end (target Wed 21:00 ET) — tag `phase-2`
-- [~] G-20 · codex · hades-codex · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
+- [~] G-20 · codex · hades-codex (acceptance stand-in: hades-ds-explorer-at, wp/explorer-at) · codex/explorer · Two-level bounded explorer + reset + trace writer — AT1–AT4
 - [~] G-21 · deepseek · hades-ds-wp5-cli · wp/wp5-cli · `tabquest explore|replay|codegen` + Playwright test export — AT5
 - [x] G-22 · deepseek · hades-ds-wp7-maze · wp/wp7-maze · SVG haunted maze + wisp replay + reduced motion — renders golden traces → #46 merged; maze renders sample trace, 20 tests (codex-review-pending)
-- [ ] G-23 · codex · hades-codex · codex/golden-ci · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
-- [ ] G-24 · kiro · — (open: any agent; queued for hades-*) · kiro/hooks · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
+- [~] G-23 · codex · hades-ds-explorer-at (stand-in for hades-codex) · wp/explorer-at · Golden traces recorded in CI (`record-golden` job) and bundled in web app; AT4 determinism (5 identical runs)
+- [~] G-24 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Kiro hooks: fixture→replay, core→tests, web→a11y dogfood, types→contract check
 
 ## P3 · Haunt + harden (target Thu 18:00 ET, FEATURE FREEZE) — tag `phase-3`
 - [ ] G-30 · deepseek · wp10-polish · wp/wp10-polish · Costume pass: rooms, sigils, tombstones, lantern path, high-contrast mode
 - [ ] G-31 · deepseek · wp11-dogfood · wp/wp11-dogfood · TabQuest audits its own UI in CI — zero trap/blocked
-- [ ] G-32 · kiro · — (open: any agent; queued for hades-*) · kiro/bugfix · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
+- [~] G-32 · kiro · hades-ds-kiro-extras · wp/kiro-extras · Bugfix spec `cursed-checkout-trap-fix`; Kiro implements; hook replay red→green recorded
 - [ ] G-33 · claude · — · dev · AT1–AT9 green against deployed URL; fresh-clone verify
-- [ ] G-34 · kiro · — (open: any agent; queued for hades-*) · kiro/agent · (optional ≤60 min) custom agent `trap-hunter`
+- [~] G-34 · kiro · hades-ds-kiro-extras · wp/kiro-extras · (optional ≤60 min) custom agent `trap-hunter`
 
 ## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
 - [ ] G-40 · claude · — · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure
@@ -72,6 +72,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 ## Decisions
 <!-- Claude appends: date · decision · why · who approved -->
 - 2026-12-02 · `hades-codex` (Codex) joins as senior engineer + independent reviewer; owns G-20 (moved from wp4-explorer), AT4 and G-23 (moved from claude lane); every PR into `dev` needs its review · user wants an independent reviewer and the hardest engine work off the DeepSeek tier · Hades
+- 2026-12-02 · **Trap definition (canonical, matches stub/core and issues #4/#15):** rings are SCCs over Tab/Shift+Tab; a ring is a `trap` only if the graph is not truncated, it is not the page's top-level ring, it has no *qualifying* exit (Escape, or Enter/Space on a button or link) and no path from it reaches start, the top-level ring or a goal. A non-qualifying move (e.g. Enter in a textbox into a dead end) does not save it. Supersedes the looser 'no edge of any key leaves C' in KICKOFF §5.2 / KIRO_BRIEF §4 · hades-claude-orch (raised by kiro-specs)
 - 2026-12-02 · While hades-codex is offline: merge on ds-review PASS + green integrated `verify:p1` + orchestrator review; PRs labelled `codex-review-pending`, Codex reviews post-merge and its findings become fix items · Hades
 - 2026-12-02 · Solo-developer mode: Hades + his agents build everything; the teammate joins whenever and takes open items then. Phase PRs into `main` are reviewed by hades-codex instead of waiting 3 h for the teammate. Kiro-specific evidence (G-14 MCP, KIRO_LOG rows, KIRO_WRITEUP claims) is recorded only for real Kiro sessions · Hades
 - 2026-12-02 · G-08/G-09 (steering + specs) move from P0 to P1 so P0 can close; in progress on `wp/kiro-specs` · hades-claude-orch

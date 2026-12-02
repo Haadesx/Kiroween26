@@ -39,7 +39,7 @@ today and verified there; `[ ]` means it is still open. The seven scenarios in
 - [ ] 5. `classify` — trap, intentional-loop, truncation (G-15)
   - [ ] 5.1 Reachability from `start`, Tab-only ring computation, and the top-level ring as the target of the first `Tab` from `start` _(G-15)_
     _Requirements: 4.1, 4.3, 4.4, 4.7_
-  - [ ] 5.2 Trap verdict: internal Tab edge, no leaving edge of any key, ring ∌ start, ring ≠ top-level, closure misses start/top ring/goal, not truncated; `container` from the shared non-`<body>` `inDialog` _(G-15)_
+  - [ ] 5.2 Trap verdict: internal Tab edge, no qualifying exit (Escape, or Enter/Space on a button/link), ring ∌ start, ring ≠ top-level, closure misses start/top ring/goal, not truncated; `container` from the shared non-`<body>` `inDialog` _(G-15)_
     _Requirements: 4.1, 4.2, 4.5_
   - [ ] 5.3 `intentional-loop`: qualifying exit via `Escape` or `Enter`/`Space` on a `button`/`link`, including to a dead-end macro; explanation names key and source control _(G-15)_
     _Requirements: 5.1, 5.2, 5.3, 5.5_
@@ -69,7 +69,7 @@ today and verified there; `[ ]` means it is still open. The seven scenarios in
     _Requirements: 4.5, 4.6_
   - [ ] 8.2 Classify the CI golden traces once recorded (G-23): cursed → trap; `?fixed=1` → `completed`, zero traps/blocked; haunted-settings → `intentional-loop`, zero traps (AT1–AT3) _(G-23)_
     _Requirements: 5.1, 7.1, 8.1_
-  - [ ] 8.3 Five identical classifications and one shuffled-edge classification deep-compare equal (AT4) _(G-15)_
+  - [ ] 8.3 Five identical classifications deep-compare equal, and a shuffled-edge classification gives the same verdicts up to finding order and replay choice — compare kind + container + sorted nodes + replay length, the canonical form the parity suite uses (AT4) _(G-15)_
     _Requirements: 11.4, 13.3_
 
 - [ ] 9. Guard the scope in writing and in code (G-15)

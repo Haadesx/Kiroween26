@@ -132,9 +132,12 @@ item carries `aria-current="step"` and it is the cursor's, and no item renders `
 changes only when the step changes, each announcement contains the current step sentence, and a
 finding is announced exactly once — on the first step that enters one of its nodes.
 
-**Property 4 — Findings always have prose and a target.** For all traces, every finding renders an
-`<h3>` and a non-empty paragraph equal to `finding.explanation`, and its jump link targets an
-existing `#step-N` whose step visits one of the finding's nodes.
+**Property 4 — Findings always have prose and a resolvable target.** For all traces, every finding
+renders an `<h3>` and a non-empty paragraph equal to `finding.explanation`, and its jump link targets
+an existing `#step-N`: the first step that visits one of the finding's nodes, or step 1 when none does
+(a `blocked` finding points at the initial focus position, which no press lands on — the committed
+sample trace has exactly this case). The link never points at a missing anchor, and a trace with zero
+steps renders no jump links at all.
 
 **Property 5 — Degenerate traces render.** For all traces with 0 steps, 1 node, no findings or
 `truncated: true`, the app renders without throwing, keeps the banner, and states the truncation next

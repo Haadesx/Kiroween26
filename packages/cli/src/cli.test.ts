@@ -102,6 +102,9 @@ describe('exit codes', () => {
     expect((await run(['explore'])).code).toBe(2);
     expect((await run(['explore', taskUrl.pathname, '--nope'])).code).toBe(2);
     expect((await run(['explore', taskUrl.pathname, '--out'])).code).toBe(2);
+    // A flag is never a value: `--out --headed` must not create a trace called "--headed".
+    expect((await run(['explore', taskUrl.pathname, '--out', '--headed'])).code).toBe(2);
+    expect((await run(['codegen', sampleUrl.pathname, '--out', '--help'])).code).toBe(2);
     expect((await run(['codegen', sampleUrl.pathname])).code).toBe(2);
     expect((await run(['replay', 'does-not-exist.trace.json'])).code).toBe(2);
   });

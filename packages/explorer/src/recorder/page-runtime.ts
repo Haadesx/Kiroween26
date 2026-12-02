@@ -245,6 +245,28 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     };
   }
 
+  function isRendered(el: Element): boolean {
+    if (el.closest('[hidden]')) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
+    return el.getClientRects().length > 0; // display:none anywhere on the ancestor chain
+  }
+
+  // One radio per group is a tab stop: the checked one, or the first when none is checked.
+  function isRadioTabStop(el: HTMLElement): boolean {
+    if (el.tagName !== 'INPUT' || (el.getAttribute('type') ?? '').toLowerCase() !== 'radio') return true;
+    const input = el as HTMLInputElement;
+    if (!input.name) return true; // a nameless radio is a group of one
+    const group = qsa('input').filter(
+      (other): other is HTMLInputElement =>
+        other instanceof HTMLInputElement &&
+        other.type === 'radio' &&
+        other.name === input.name &&
+        other.form === input.form,
+    );
+    return (group.find((radio) => radio.checked) ?? group[0]) === input;
+  }
+
   function isTabbable(el: HTMLElement): boolean {
     if (el.closest('[inert]')) return false;
     if (el.matches(':disabled')) return false;
@@ -256,22 +278,20 @@ export function pageRuntime(cmd: PageCommand): PageResult {
       return false;
     }
     if (el.tagName === 'INPUT' && (el.getAttribute('type') ?? '').toLowerCase() === 'hidden') return false;
-    if (el.closest('[hidden]')) return false;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
-    return el.getClientRects().length > 0; // display:none anywhere on the ancestor chain
+    if (!isRadioTabStop(el)) return false;
+    return isRendered(el);
   }
 
   function tabbables(): Element[] {
     const found = qsa(TABBABLE).filter((el) => el instanceof HTMLElement && isTabbable(el));
-    // Hash in tab order, not source order: positive tabindex first (ascending, ties by source order),
-    // then native / tabindex="0" controls in source order. Two pages with the same controls in the
-    // same source order but different tabindex values are different keyboard states.
+    // Hash in tab order, not source order: positive tabindex first (ascending, ties by source
+    // order), then native / tabindex="0" controls in source order. Two pages with the same controls
+    // in the same source order but different tabindex values are different keyboard states.
     const rank = (el: Element): number => {
       const raw = el.getAttribute('tabindex');
-      if (raw === null) return 0;
+      if (raw === null) return Number.POSITIVE_INFINITY;
       const n = Number.parseInt(raw, 10);
-      return n > 0 ? n : 0;
+      return n > 0 ? n : Number.POSITIVE_INFINITY;
     };
     return found
       .map((el, source) => ({ el, source, rank: rank(el) }))
@@ -292,7 +312,9 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     const names: SelectorNames = { byKey: null };
     return {
       url: location.pathname + location.search,
-      openDialogs: qsa(DIALOG).map((el) => accName(el)),
+      openDialogs: qsa(DIALOG)
+        .filter(isRendered)
+        .map((el) => accName(el)),
       expanded: qsa('[aria-expanded="true"]').map((el) => accName(el)),
       focusableHash: fnv1a(
         tabbables()
