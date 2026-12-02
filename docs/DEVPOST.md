@@ -36,8 +36,8 @@ tombstone. Everything the maze shows is also a text trace ("Escape → focus sta
 
 The build also adds the demo furniture: a "For judges: 60-second tour" disclosure, an **Export test** button that
 downloads the Playwright spec generated for the bundled trace, and a **Possess the wisp** panel that embeds the shop in
-an iframe so a visitor can watch their own keyboard trail — "your path, not an audit" — build up live, with its own
-documented way out. The CLI generates
+an iframe so a visitor can watch their own keyboard trail — "your path, not an audit" — build up live, with a
+documented way out: two Escape presses, the second one handled by the demo instead of the shop. The CLI generates
 Playwright tests for supported dialog traps (the Escape route, and the close-control route when the trace found one)
 and for completed goals. Each trace retains the full findings, so the report is complete even where the generator does
 not synthesise a test.
