@@ -21,9 +21,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
  */
 async function serveFixtures(page: Page): Promise<void> {
   if (!existsSync(FIXTURES_DIST)) {
-    throw new Error(
-      `no fixture build at ${FIXTURES_DIST}; run \`pnpm --filter @tabquest/fixtures build\` first`,
-    );
+    throw new Error(`no fixture build at ${FIXTURES_DIST}; run \`pnpm --filter @tabquest/fixtures build\` first`);
   }
 
   await page.route('**/fixtures/**', async (route) => {
@@ -109,9 +107,7 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
   // Two presses cycle Email -> Join -> Email inside the dialog: a loop, not progress.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
-  await expect(page.getByTestId('possess-status')).toHaveText(
-    "You're stuck in Join the Coven: no keyboard exit",
-  );
+  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no keyboard exit");
 
   await expect(list).toHaveAttribute('aria-live', 'polite');
   await expect(list.locator('li').last()).toContainText('in dialog "Join the Coven"');
@@ -129,4 +125,50 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
   await expect(list.locator('li')).toHaveCount(0);
   await expect(page.getByTestId('possess-armed')).toHaveCount(0);
   await expect(page.getByTestId('possess-status')).toHaveText('');
+});
+
+test('possess: switching task with the frame open clears the captured path', async ({ page }) => {
+  await serveFixtures(page);
+  await page.goto('/');
+
+  const panel = page.getByTestId('possess-panel');
+  const summary = panel.locator('summary');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel.locator('details')).toHaveAttribute('open', '');
+
+  const frame = page.frameLocator('[data-testid="possess-frame"]');
+  await expect(frame.locator('#cart')).toBeVisible();
+
+  const list = page.getByTestId('possess-path');
+  await page.keyboard.press('Tab'); // the Leave the fixture button
+  await page.keyboard.press('Tab'); // into the shop
+  await expect(list.locator('li')).toHaveCount(1);
+
+  // Switch the task with the frame open: the fixture changes, so the captured trail must not
+  // carry over, and no "stuck in …" status from the old shop may survive. Tab into the promo
+  // first so the stale state under test is the strong one: an escaped dialog, not an empty path.
+  for (let press = 0; press < 12; press += 1) {
+    const onCheckout = await page.evaluate(() => {
+      const frameElement = document.querySelector<HTMLIFrameElement>('[data-testid="possess-frame"]');
+      return frameElement?.contentDocument?.activeElement?.id === 'checkout';
+    });
+    if (onCheckout) {
+      break;
+    }
+    await page.keyboard.press('Tab');
+  }
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no keyboard exit");
+
+  await page.getByRole('combobox', { name: 'Task', exact: true }).selectOption('cursed-checkout-fixed');
+  await expect(list.locator('li')).toHaveCount(0);
+  await expect(page.getByTestId('possess-status')).toHaveText('');
+  await expect(panel).toContainText('This is the fixed shop');
+
+  // The panel is still open on the new fixture, so the demo continues rather than silently closing.
+  await expect(panel.locator('details')).toHaveAttribute('open', '');
+  await expect(frame.locator('#cart')).toBeVisible();
 });

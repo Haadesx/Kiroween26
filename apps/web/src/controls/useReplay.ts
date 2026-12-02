@@ -9,6 +9,8 @@ export interface Replay {
   playing: boolean;
   speed: Speed;
   toggle: () => void;
+  /** Start playing without toggling, so an autoplay cannot pause a running replay by accident. */
+  play: () => void;
   next: () => void;
   prev: () => void;
   goToStep: (step: number) => void;
@@ -62,16 +64,21 @@ export function useReplay(trace: Trace | null): Replay {
     setCursor((current) => Math.max(current - 1, 1));
   }, []);
 
+  const play = useCallback(() => {
+    if (count === 0) return;
+    // Summon at the end replays from the top instead of doing nothing.
+    setCursor((current) => (current >= count ? 1 : current));
+    setPlaying(true);
+  }, [count]);
+
   const toggle = useCallback(() => {
     if (count === 0) return;
     if (playing) {
       setPlaying(false);
       return;
     }
-    // Summon at the end replays from the top instead of doing nothing.
-    setCursor((current) => (current >= count ? 1 : current));
-    setPlaying(true);
-  }, [count, playing]);
+    play();
+  }, [count, playing, play]);
 
   const setSpeed = useCallback((value: Speed) => setSpeedState(value), []);
 
@@ -81,11 +88,14 @@ export function useReplay(trace: Trace | null): Replay {
       setPlaying(false);
       return;
     }
-    const id = window.setTimeout(() => {
-      setCursor((current) => Math.min(current + 1, count));
-    }, Math.round(BASE_MS / speed));
+    const id = window.setTimeout(
+      () => {
+        setCursor((current) => Math.min(current + 1, count));
+      },
+      Math.round(BASE_MS / speed),
+    );
     return () => window.clearTimeout(id);
   }, [playing, cursor, speed, count]);
 
-  return { cursor, playing, speed, toggle, next, prev, goToStep, setSpeed };
+  return { cursor, playing, speed, toggle, play, next, prev, goToStep, setSpeed };
 }
