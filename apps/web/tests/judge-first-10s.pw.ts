@@ -1,6 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seriousViolations } from './feature-helpers';
 import { currentStepNumber, gotoApp, keyboardActivate, summonPause } from './helpers';
+
+/**
+ * Fake-time budget for one axe scan. The scan starts at most 100 ms after a 900 ms step tick, so
+ * 600 ms cannot reach the next tick.
+ */
+const AXE_FAKE_MS_BUDGET = 600;
+
+/**
+ * axe-core yields between its rules with 0-1 ms `setTimeout`s, which a paused fake clock never
+ * fires. Instead of resuming the clock (a real-time race against the replay), advance it 1 ms at a
+ * time while the scan runs. Each `runFor` is page script, so it queues behind axe's own work and
+ * the fake time spent tracks the scan's yields, not wall-clock speed.
+ */
+async function axeOnControlledClock(page: Page): Promise<string[]> {
+  // Legacy mode skips the cross-frame merge, so prove there is no frame here for it to miss.
+  await expect(page.locator('iframe')).toHaveCount(0);
+  let settled = false;
+  const scan = seriousViolations(page, { legacyMode: true }).finally(() => {
+    settled = true;
+  });
+  // A scan still pending when the budget throws would otherwise reject unobserved at page close.
+  scan.catch(() => undefined);
+  for (let spent = 0; !settled; spent += 1) {
+    if (spent >= AXE_FAKE_MS_BUDGET) {
+      throw new Error(
+        `axe did not finish within ${AXE_FAKE_MS_BUDGET} ms of fake time; raise AXE_FAKE_MS_BUDGET only while it stays below one replay step`,
+      );
+    }
+    await page.clock.runFor(1);
+  }
+  return scan;
+}
 
 test('judge first 10s: the verdict strip is derived and the tour is open', async ({ page }) => {
   await gotoApp(page);
@@ -112,14 +144,11 @@ test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe cl
 
   // The scan happens while the replay is genuinely running, not after it has been stopped.
   await expect(toggle).toHaveText(/Pause/);
-  // axe-core does not finish its scan on a paused fake clock, so let time flow for the scan only.
-  // From here the replay needs at least two more 900 ms ticks to reach its last step and stop.
-  await page.clock.resume();
-  const inMotion = await seriousViolations(page);
-  // Freeze the clock again so the pause below is pressed on a still page, and check the scan
-  // finished before the replay reached its last step.
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 50);
+  const inMotion = await axeOnControlledClock(page);
+  // The scan spent less fake time than one step timer, so no tick fired: the replay is still
+  // playing on the same step, with two ticks left before its last one.
   await expect(toggle, 'the replay must still be playing when the scan ends').toHaveText(/Pause/);
+  expect(await currentStepNumber(page), 'no replay tick may fire during the scan').toBe(startedAt + 2);
   expect(inMotion, `Serious/critical axe violations while the replay is in motion:\n${inMotion.join('\n')}`).toEqual(
     [],
   );
