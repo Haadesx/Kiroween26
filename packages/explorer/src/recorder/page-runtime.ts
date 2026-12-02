@@ -146,12 +146,29 @@ export function pageRuntime(cmd: PageCommand): PageResult {
     return cssPath(el);
   }
 
+  function colorAlpha(color: string): number {
+    const match = color.match(/rgba?\(([^)]*)\)/);
+    if (!match || !match[1]) return 1;
+    const parts = match[1].split(',').map((part) => Number.parseFloat(part));
+    return parts.length >= 4 ? (parts[3] ?? 1) : 1;
+  }
+
+  // A ring only counts if it paints: a transparent outline or an all-zero box-shadow is invisible
+  // even though the computed style is not `none`.
+  function shadowPaints(shadow: string): boolean {
+    if (shadow === '' || shadow === 'none') return false;
+    const lengths = (shadow.match(/-?\d*\.?\d+px/g) ?? []).map((px) => Number.parseFloat(px));
+    const colors = shadow.match(/rgba?\([^)]*\)/g) ?? [];
+    const opaque = colors.length === 0 || colors.some((color) => colorAlpha(color) > 0);
+    return opaque && lengths.some((length) => length !== 0);
+  }
+
   function hasVisibleFocus(el: Element): boolean {
     if (!el.matches(':focus-visible')) return false;
     const cs = getComputedStyle(el);
-    const outlined = cs.outlineStyle !== 'none' && Number.parseFloat(cs.outlineWidth) > 0;
-    const shadowed = cs.boxShadow !== 'none' && cs.boxShadow !== '';
-    return outlined || shadowed;
+    const outlined =
+      cs.outlineStyle !== 'none' && Number.parseFloat(cs.outlineWidth) > 0 && colorAlpha(cs.outlineColor) > 0;
+    return outlined || shadowPaints(cs.boxShadow);
   }
 
   function snapshot(): FocusSnapshot {
@@ -169,8 +186,7 @@ export function pageRuntime(cmd: PageCommand): PageResult {
         isBody: true,
       };
     }
-    const parent = active.parentElement;
-    const dialog = parent ? parent.closest(DIALOG) : null;
+    const dialog = active.closest(DIALOG); // the dialog itself can hold focus (showModal with no controls)
     const box = active.getBoundingClientRect();
     return {
       selector: selectorFor(active),
@@ -207,7 +223,20 @@ export function pageRuntime(cmd: PageCommand): PageResult {
   }
 
   function tabbables(): Element[] {
-    return qsa(TABBABLE).filter((el) => el instanceof HTMLElement && isTabbable(el));
+    const found = qsa(TABBABLE).filter((el) => el instanceof HTMLElement && isTabbable(el));
+    // Hash in tab order, not source order: positive tabindex first (ascending, ties by source order),
+    // then native / tabindex="0" controls in source order. Two pages with the same controls in the
+    // same source order but different tabindex values are different keyboard states.
+    const rank = (el: Element): number => {
+      const raw = el.getAttribute('tabindex');
+      if (raw === null) return 0;
+      const n = Number.parseInt(raw, 10);
+      return n > 0 ? n : 0;
+    };
+    return found
+      .map((el, source) => ({ el, source, rank: rank(el) }))
+      .sort((a, b) => (a.rank === b.rank ? a.source - b.source : a.rank - b.rank))
+      .map((entry) => entry.el);
   }
 
   function fnv1a(s: string): string {

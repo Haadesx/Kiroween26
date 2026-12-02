@@ -157,6 +157,26 @@ describe('inDialog', () => {
     },
     TEST_TIMEOUT,
   );
+
+  it(
+    'matches the dialog itself when showModal() focuses it',
+    async () => {
+      // A dialog with no controls receives focus on itself; inDialog must still name it.
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="open">Open</button>
+      <dialog id="dlg" aria-label="Empty confirm"></dialog>
+      <script>document.getElementById('dlg').showModal();</script>
+    </body></html>`);
+
+      const snapshot = await snapshotFocus(page);
+      expect(snapshot.selector).toBe('#dlg');
+      expect(snapshot.role).toBe('dialog');
+      expect(snapshot.isBody).toBe(false);
+      expect(snapshot.inDialog).toBe('Empty confirm');
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
 });
 
 describe('isBody', () => {
@@ -195,6 +215,24 @@ describe('visibleFocus', () => {
       expect(snapshots[0]!.visibleFocus).toBe(true);
       expect(snapshots[1]!.selector).toBe('#noring');
       expect(snapshots[1]!.visibleFocus).toBe(false);
+      await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'ignores rings that paint no pixels and accepts a real box-shadow',
+    async () => {
+      const page = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="invisible" style="outline: 2px solid transparent; box-shadow: 0 0 0 0 rgb(255, 0, 0)">Invisible</button>
+      <button id="shadowed" style="outline: none; box-shadow: 0 0 0 3px rgb(255, 0, 0)">Shadowed</button>
+    </body></html>`);
+
+      const snapshots = await tabs(page, 2);
+      expect(snapshots[0]!.selector).toBe('#invisible');
+      expect(snapshots[0]!.visibleFocus).toBe(false);
+      expect(snapshots[1]!.selector).toBe('#shadowed');
+      expect(snapshots[1]!.visibleFocus).toBe(true);
       await page.close();
     },
     TEST_TIMEOUT,
@@ -310,6 +348,33 @@ describe('domSignature', () => {
       const signature = await domSignature(page);
       expect(signature.focusableHash).toMatch(/^[0-9a-f]{8}$/);
       await page.close();
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'hashes in tab order, so swapping positive tabindex changes the hash',
+    async () => {
+      // Same source order and same selectors in both pages; only the positive tabindex values move.
+      const swapped = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="b" tabindex="2">Same</button>
+      <button id="b" tabindex="1">Same</button>
+    </body></html>`);
+      const swappedFirst = await pressKey(swapped, 'Tab');
+      const swappedSignature = await domSignature(swapped);
+      await swapped.close();
+
+      const declared = await pageWith(`<!doctype html><html lang="en"><body>
+      <button id="b" tabindex="1">Same</button>
+      <button id="b" tabindex="2">Same</button>
+    </body></html>`);
+      const declaredFirst = await pressKey(declared, 'Tab');
+      const declaredSignature = await domSignature(declared);
+      await declared.close();
+
+      expect(swappedFirst.selector).toBe('body > button:nth-of-type(2)');
+      expect(declaredFirst.selector).toBe('body > button:nth-of-type(1)');
+      expect(swappedSignature.focusableHash).not.toBe(declaredSignature.focusableHash);
     },
     TEST_TIMEOUT,
   );
