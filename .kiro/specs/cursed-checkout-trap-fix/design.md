@@ -167,7 +167,10 @@ in **7 key presses** with **no `trap` and no `blocked`** finding — 17 macro st
 (`stats.truncated: true`, 90006 ms). The "no trap" half of AT3 is therefore observed and the "not truncated"
 half is not, and a truncated run cannot prove the absence of a trap. AT3 stays open until the fixed task's
 bounds are raised or the task is narrowed; `wp5-cli` independently got 17 macro states, 83 nodes, 1846
-presses and the same 90 s truncation from a scratch worktree, so it is the page, not one machine.
+presses and the same 90 s truncation from a scratch worktree, so it is the page, not one machine. The
+node and press counts differ between those two truncated runs (81/1828 here, 83/1846 there) because a run
+that stops on a clock bound cuts exploration at a different point each time — which is one more reason the
+AT4 golden trace has to be untruncated, not merely bounded.
 
 **AT5 — the exported spec goes red then green.** `tabquest codegen <trace>.trace.json --out <dir>`
 writes a `@playwright/test` file from the cursing run whose trap test requires a keyboard exit. Run it with
