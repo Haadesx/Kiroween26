@@ -1,5 +1,6 @@
 import type { Trace } from '@tabquest/core';
 import { findingHeading, findingStep } from '../trace/findings';
+import { backwardsFocusSteps } from '../trace/backwardsFocus';
 import { invisibleFocusNodes } from '../trace/invisibleFocus';
 
 interface FindingsProps {
@@ -19,6 +20,7 @@ interface FindingsProps {
 export function Findings({ trace, onJumpToStep }: FindingsProps) {
   const findings = trace?.findings ?? [];
   const invisible = trace === null ? [] : invisibleFocusNodes(trace);
+  const backwards = trace === null ? [] : backwardsFocusSteps(trace);
   const firstInvisibleStep = invisible.find((entry) => entry.firstStep !== null)?.firstStep ?? null;
 
   return (
@@ -61,6 +63,18 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
           })}
         </ul>
       )}
+      {backwards.length > 0 ? (
+        <section className="backwards-hint" aria-labelledby="backwards-hint-heading" data-testid="backwards-focus-summary">
+          <h3 id="backwards-hint-heading">Focus order hints</h3>
+          <p>
+            {backwards.length === 1
+              ? '1 step where focus jumped backwards'
+              : `${backwards.length} steps where focus jumped backwards`}{' '}
+            (Tab moved earlier in reading order, or Shift+Tab moved later). This is a hint about focus order, not
+            a finding.
+          </p>
+        </section>
+      ) : null}
     </section>
   );
 }

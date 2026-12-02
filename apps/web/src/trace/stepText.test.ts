@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Trace } from '@tabquest/core';
+import { backwardsFocusSteps } from './backwardsFocus';
 import { describeStep, stepAnnouncement } from './stepText';
 import { syntheticTrace } from './syntheticTrace';
 
@@ -71,6 +72,40 @@ describe('stepAnnouncement', () => {
   });
 });
 
+describe('backwards focus in the step sentence', () => {
+  const rect = (x: number, y: number) => ({ x, y, w: 80, h: 30 });
+  const spatial = syntheticTrace(
+    [
+      { name: 'A', rect: rect(10, 10) },
+      { name: 'B', rect: rect(100, 10) },
+      { name: 'C', rect: rect(10, 100) },
+    ],
+    [0, 1, 0],
+  );
+  const backwards = backwardsFocusSteps(spatial);
+
+  it('appends the hint to a backwards step', () => {
+    const description = describeStep(spatial, spatial.steps[2]!, backwards);
+
+    expect(description.backwardsFocus).toBe(true);
+    expect(description.text).toBe("Step 3: Tab → focus on 'A' button — focus jumped backwards");
+  });
+
+  it('leaves a step outside the backwards set unchanged', () => {
+    const description = describeStep(spatial, spatial.steps[1]!, backwards);
+
+    expect(description.backwardsFocus).toBe(false);
+    expect(description.text).toBe("Step 2: Tab → focus on 'B' button");
+  });
+
+  it('behaves identically with no third argument and with an empty list', () => {
+    const step = spatial.steps[2]!;
+
+    expect(describeStep(spatial, step)).toEqual(describeStep(spatial, step, []));
+    expect(describeStep(spatial, step).text).not.toContain('focus jumped backwards');
+  });
+});
+
 describe('invisible focus in the step sentence', () => {
   it('appends the clause to a step whose control had no visible indicator', () => {
     const invisible = syntheticTrace([
@@ -112,7 +147,7 @@ describe('steps that end on the page body', () => {
   it('says the page changed instead of naming an empty control', () => {
     const trace = bodyTrace();
 
-    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).text).toBe(
+    expect(describeStep(trace, trace.steps[1]!, [], trace.steps[0]).text).toBe(
       'Step 2: Tab → focus is on the page itself (no control focused) — now on /cursed-checkout/confirmation/',
     );
   });
@@ -123,7 +158,7 @@ describe('steps that end on the page body', () => {
       { name: '', tag: 'body', role: null, isBody: true },
     ]);
 
-    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).text).toBe(
+    expect(describeStep(trace, trace.steps[1]!, [], trace.steps[0]).text).toBe(
       'Step 2: Tab → focus is on the page itself (no control focused)',
     );
   });
@@ -139,7 +174,7 @@ describe('steps that end on the page body', () => {
   it('never marks a body step as a missing focus indicator', () => {
     const trace = bodyTrace();
 
-    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).invisibleFocus).toBe(false);
-    expect(describeStep(trace, trace.steps[1]!, trace.steps[0]).isBody).toBe(true);
+    expect(describeStep(trace, trace.steps[1]!, [], trace.steps[0]).invisibleFocus).toBe(false);
+    expect(describeStep(trace, trace.steps[1]!, [], trace.steps[0]).isBody).toBe(true);
   });
 });

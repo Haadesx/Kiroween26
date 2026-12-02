@@ -7,6 +7,64 @@ export async function gotoApp(page: Page): Promise<void> {
   await expect(page.getByRole('main')).toBeVisible();
 }
 
+/**
+ * The bundled sample trace has no backwards focus step (its Email → Join dialog ring only wraps),
+ * so the backwards-wisp UI would never render. This rewrites the sample's third Tab target
+ * ("Remove Ghost Lantern", node 5061ba0a#3) in the served bundle so it sits above the logo: the
+ * Tab from the logo (step 3) then moves against reading order. Call before `gotoApp`; a test that
+ * relies on it fails on its own assertions if the sample ever changes and the rect is not found.
+ */
+export async function withBackwardsStep(page: Page): Promise<void> {
+  // Root cause of the old helper's failure: loadTraces.ts lets a recorded golden trace win over
+  // the sample for the same task id, so the page stopped showing the sample the tests assert on
+  // (node 5061ba0a#3, #step-3). Fix: rename the golden's task id so the loader falls back to the
+  // sample, then move the sample's one `y:180` rect above the logo (Tab from the logo, step 3,
+  // now goes against reading order). Computed up front so a missing target throws here.
+  const html = await (await page.request.get('/')).text();
+  const src = /<script[^>]+src="([^"]+\.js)"/.exec(html)?.[1];
+  if (src === undefined) throw new Error('withBackwardsStep: no <script src=...js> in the served index.html.');
+  const scriptPath = new URL(src, 'http://localhost/').pathname;
+  const original = await (await page.request.get(scriptPath)).text();
+
+  const sampleMarker = '5061ba0a#3';
+  const starts = [...original.matchAll(/task:\{id:`cursed-checkout`/g)].map((m) => m.index);
+  const bounds = [...starts, original.length];
+  const isSample = starts.map((start, k) => original.slice(start, bounds[k + 1]).includes(sampleMarker));
+  const sampleCount = isSample.filter(Boolean).length;
+  if (starts.length < 2 || sampleCount !== 1) {
+    throw new Error(
+      `withBackwardsStep: expected a golden and one sample trace for 'cursed-checkout' (the sample holds ${sampleMarker}); ` +
+        `found ${starts.length} trace(s), ${sampleCount} with the marker. ` +
+        'The bundled traces changed; update withBackwardsStep in apps/web/tests/helpers.ts.',
+    );
+  }
+
+  let patched = original.slice(0, starts[0]);
+  let yPatches = 0;
+  starts.forEach((start, k) => {
+    let chunk = original.slice(start, bounds[k + 1]);
+    if (isSample[k]) {
+      chunk = chunk.replace(/y:180(?![\d.])/g, () => {
+        yPatches += 1;
+        return 'y:10';
+      });
+    } else {
+      chunk = chunk.replace('task:{id:`cursed-checkout`', 'task:{id:`cursed-checkout-golden-hidden`');
+    }
+    patched += chunk;
+  });
+  if (yPatches !== 1) {
+    throw new Error(
+      `withBackwardsStep: expected exactly one \`y:180\` rect in the sample trace, found ${yPatches}. ` +
+        'The sample changed; update withBackwardsStep in apps/web/tests/helpers.ts.',
+    );
+  }
+
+  await page.route(`**${scriptPath}`, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/javascript', body: patched }),
+  );
+}
+
 export function skipLink(page: Page): Locator {
   return page.getByRole('link', { name: /skip/i }).first();
 }
