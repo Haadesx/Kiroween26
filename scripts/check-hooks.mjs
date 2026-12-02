@@ -26,11 +26,11 @@ const TRIGGERS = new Set([
   'PostSpecExecution',
   'AgentStop',
 ]);
-// Only these three are required by the v1 shape; `description`, `matcher`, `timeout` and `enabled`
-// are optional in the reference, so a valid hook that omits them is not an error.
+// Only these three are required by the v1 shape; `description`, `matcher`, `timeout`, `enabled` and
+// `confirm` are optional in the reference, so a valid hook that omits them is not an error.
 const REQUIRED_HOOK_KEYS = ['name', 'trigger', 'action'];
 // Reference order, so the "unknown key" error lists fields the way the docs do.
-const HOOK_KEYS = ['name', 'description', 'trigger', 'matcher', 'action', 'timeout', 'enabled'];
+const HOOK_KEYS = ['name', 'description', 'trigger', 'matcher', 'action', 'timeout', 'enabled', 'confirm'];
 // Kiro's documented ceiling for a command action, in seconds.
 const MAX_TIMEOUT_SECONDS = 300;
 
@@ -214,6 +214,13 @@ function validateHook(where, hook, packages, rootScripts) {
   }
 
   if ('enabled' in hook && typeof hook.enabled !== 'boolean') fail(where, 'enabled must be true or false');
+
+  // `confirm` is the prompt shown before the action runs; `true` means "confirm with a default prompt".
+  if ('confirm' in hook && hook.confirm !== true) {
+    if (typeof hook.confirm !== 'string' || hook.confirm.trim() === '') {
+      fail(where, 'confirm must be a non-empty prompt string or true');
+    }
+  }
 
   if (!isObject(hook.action)) return fail(where, 'action must be an object');
   if (hook.action.type !== 'command') fail(where, 'action.type must be "command"');
