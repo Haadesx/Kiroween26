@@ -84,14 +84,16 @@ function parsePnpm(command) {
   return { filter, script, args: rest.slice(from) };
 }
 
-/** The option list of one command in the CLI's COMMANDS registry, or undefined if it has none. */
+/** One command's options from the CLI's COMMANDS registry: flag name -> 'value' | 'flag'. */
 function cliOptions(cliSource, command) {
   const start = cliSource.search(new RegExp(`\\n  ${command}: \\{`));
   if (start === -1) return undefined;
   const block = cliSource.slice(start, cliSource.indexOf('\n  },', start) + 1);
   const options = /options: \{([^}]*)\}/.exec(block);
   if (options === null) return undefined;
-  return Array.from(options[1].matchAll(/'(--[\w-]+)'/g), (match) => match[1]);
+  const kinds = new Map();
+  for (const match of options[1].matchAll(/'(--[\w-]+)':\s*'(\w+)'/g)) kinds.set(match[1], match[2]);
+  return kinds;
 }
 
 function checkTabquest(args, where) {
@@ -101,17 +103,26 @@ function checkTabquest(args, where) {
   const options = cliOptions(readFileSync(join(ROOT, CLI_SOURCE), 'utf8'), sub);
   if (options === undefined) return fail(where, `tabquest has no "${sub}" command in ${CLI_SOURCE}`);
 
-  for (const flag of args.filter((arg) => arg.startsWith('--'))) {
-    if (!options.includes(flag)) {
-      fail(where, `tabquest ${sub} does not accept ${flag} (accepts: ${options.join(', ')})`);
+  const accepted = Array.from(options.keys()).join(', ');
+  const paths = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (!arg.startsWith('-')) {
+      if (arg !== sub) paths.push(arg);
+      continue;
     }
+    const name = arg.split('=')[0];
+    if (!options.has(name)) {
+      fail(where, `tabquest ${sub} does not accept ${name} (accepts: ${accepted})`);
+      continue;
+    }
+    // `--out <dir>` takes the next token as its value, not as a path this hook reads.
+    if (options.get(name) === 'value' && !arg.includes('=')) index += 1;
   }
   // Golden traces are recorded by CI (G-23); before they exist the hook has nothing to replay, so
   // say so without failing a run that is otherwise correct.
-  for (const arg of args.filter((value) => !value.startsWith('-') && value !== sub)) {
-    if (!existsSync(join(ROOT, arg))) {
-      warn(where, `"${arg}" does not exist yet — the hook will fail until it is recorded`);
-    }
+  for (const path of paths) {
+    if (!existsSync(join(ROOT, path))) warn(where, `"${path}" does not exist — the hook will fail until it does`);
   }
 }
 
