@@ -31,7 +31,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm --filter @tabquest/fixtures build && pnpm build && pnpm exec vite preview --port ${PORT} --strictPort`,
+    command: `pnpm --filter @tabquest/fixtures build && pnpm build && pnpm exec vite preview --port ${PORT} --strictPort --bypass-lock`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
