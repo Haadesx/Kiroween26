@@ -130,6 +130,29 @@ if (!existsSync(resolve(ROOT, TASK))) {
   process.exit();
 }
 
+// One cleanup path for normal exit, failures during copy/scope preparation, and
+// SIGINT/SIGTERM. The promise is shared so a signal during cleanup waits for the
+// same teardown instead of exiting early and leaving the scope dir behind.
+let preview;
+let scopeDir;
+let cleanupPromise;
+function cleanup() {
+  if (cleanupPromise === undefined) {
+    cleanupPromise = (async () => {
+      // Remove the throwaway copy first, then stop the preview that was serving it.
+      if (scopeDir !== undefined) await rm(scopeDir, { recursive: true, force: true });
+      if (preview !== undefined) await stopPreview(preview);
+    })();
+  }
+  return cleanupPromise;
+}
+
+const shutdown = (code) => {
+  void cleanup().finally(() => process.exit(code));
+};
+process.once('SIGINT', () => shutdown(130));
+process.once('SIGTERM', () => shutdown(143));
+
 // A stale preview from an earlier run would answer the readiness check while our
 // own server fails to bind; fail before assembling anything.
 if (await portAnswers(BASE)) {
@@ -153,22 +176,26 @@ if (build.code !== 0) {
 // fixture. #109's iframe-boundary verdict is honest, but the host self-audit must not
 // fail on the embedded demo. Serve a throwaway copy with only that iframe hidden; the
 // deployment dist (apps/web/dist) and the generic explorer are never modified.
-const scopeDir = await mkdtemp(join(WEB, '.dogfood-site-'));
-cpSync(resolve(WEB, 'dist'), scopeDir, { recursive: true });
-const indexPath = join(scopeDir, 'index.html');
-const scopeStyle = '<style data-dogfood-scope>[data-testid="possess-frame"]{display:none!important}</style>';
-const indexHtml = await readFile(indexPath, 'utf8');
-if (!indexHtml.includes('</head>')) {
-  await rm(scopeDir, { recursive: true, force: true });
-  fail('assembled index.html has no </head>; cannot apply the dogfood iframe scope');
+scopeDir = await mkdtemp(join(WEB, '.dogfood-site-'));
+try {
+  cpSync(resolve(WEB, 'dist'), scopeDir, { recursive: true });
+  const indexPath = join(scopeDir, 'index.html');
+  const scopeStyle = '<style data-dogfood-scope>[data-testid="possess-frame"]{display:none!important}</style>';
+  const indexHtml = await readFile(indexPath, 'utf8');
+  if (!indexHtml.includes('</head>')) {
+    throw new Error('assembled index.html has no </head>; cannot apply the dogfood iframe scope');
+  }
+  await writeFile(indexPath, indexHtml.replace('</head>', `  ${scopeStyle}\n</head>`), 'utf8');
+  console.log(`dogfood: scoped copy at ${scopeDir} hides the embedded possess fixture iframe`);
+} catch (error) {
+  fail(error instanceof Error ? error.message : String(error));
+  await cleanup();
   process.exit();
 }
-await writeFile(indexPath, indexHtml.replace('</head>', `  ${scopeStyle}\n</head>`), 'utf8');
-console.log(`dogfood: scoped copy at ${scopeDir} hides the embedded possess fixture iframe`);
 
 await rm(resolve(ROOT, OUT), { force: true });
 let serverLog = '';
-const preview = spawn(VITE, [
+preview = spawn(VITE, [
   'preview',
   '--port',
   String(PORT),
@@ -192,17 +219,6 @@ preview.stderr.on('data', (chunk) => {
   serverLog += chunk;
   process.stderr.write(chunk);
 });
-
-// The preview is detached, so Ctrl-C or a CI cancel must take its process group
-// with us; otherwise Vite keeps the port and the next run fails to bind.
-const shutdown = (code) => {
-  void (async () => {
-    await stopPreview(preview);
-    process.exit(code);
-  })();
-};
-process.once('SIGINT', () => shutdown(130));
-process.once('SIGTERM', () => shutdown(143));
 
 try {
   await waitForServer(preview, () => serverLog);
@@ -249,8 +265,7 @@ try {
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
 } finally {
-  await stopPreview(preview);
-  await rm(scopeDir, { recursive: true, force: true });
+  await cleanup();
 }
 
 if (process.exitCode === undefined) process.exitCode = 0;
