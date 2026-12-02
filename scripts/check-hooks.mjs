@@ -215,23 +215,36 @@ function validateHook(where, hook, packages, rootScripts) {
 
   if ('enabled' in hook && typeof hook.enabled !== 'boolean') fail(where, 'enabled must be true or false');
 
-  // `confirm` is the documented confirmation prompt: `{ question, options }`, where options is the
-  // list of answers offered (https://kiro.dev/docs/hooks/#confirmation-prompts). The inner object is
-  // left open to further keys on purpose — only the two documented fields are ours to judge.
+  // `confirm` is the documented confirmation prompt (https://kiro.dev/docs/hooks/#confirmation-prompts):
+  //   { "question": string, "options": [{ "id": string, "label": string, "run": boolean }] }
+  // Extra keys inside `confirm` and its option objects are tolerated on purpose: only the documented
+  // fields are ours to judge, and a stricter inner allowlist is how this check got the shape wrong twice.
   if ('confirm' in hook) {
     const confirm = hook.confirm;
     if (!isObject(confirm)) {
-      fail(where, 'confirm must be an object with "question" and "options"');
+      fail(where, 'confirm must be an object: { question, options: [{ id, label, run }] }');
     } else {
       if (typeof confirm.question !== 'string' || confirm.question.trim() === '') {
         fail(where, 'confirm.question must be a non-empty string');
       }
       const options = confirm.options;
-      const validOptions =
-        Array.isArray(options) &&
-        options.length > 0 &&
-        options.every((option) => typeof option === 'string' && option.trim() !== '');
-      if (!validOptions) fail(where, 'confirm.options must be a non-empty array of non-empty strings');
+      if (!Array.isArray(options) || options.length === 0) {
+        fail(where, 'confirm.options must be a non-empty array of { id, label, run } objects');
+      } else {
+        options.forEach((option, index) => {
+          const at = `confirm.options[${index}]`;
+          if (!isObject(option)) {
+            fail(where, `${at} must be an object: { id, label, run }`);
+            return;
+          }
+          for (const key of ['id', 'label']) {
+            if (typeof option[key] !== 'string' || option[key].trim() === '') {
+              fail(where, `${at}.${key} must be a non-empty string`);
+            }
+          }
+          if (typeof option.run !== 'boolean') fail(where, `${at}.run must be true or false`);
+        });
+      }
     }
   }
 
