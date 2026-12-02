@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seriousViolations } from './feature-helpers';
 import { gotoApp } from './helpers';
 
@@ -33,6 +33,33 @@ function recordedTaskIds(): Set<string> {
     }
   }
   return ids;
+}
+
+/**
+ * Serve the app bundle with one task's recording renamed away, so the loader finds no trace for
+ * it and the shell renders its "Not recorded yet" state. The real bundle always records every
+ * task (asserted in the test), so this is the only way to reach that state end to end. Mirrors
+ * `withBackwardsStep` in helpers.ts; call before `gotoApp`.
+ */
+async function withoutRecording(page: Page, taskId: string): Promise<void> {
+  const html = await (await page.request.get('/')).text();
+  const src = /<script[^>]+src="([^"]+\.js)"/.exec(html)?.[1];
+  if (src === undefined) throw new Error('withoutRecording: no <script src=...js> in the served index.html.');
+  const scriptPath = new URL(src, 'http://localhost/').pathname;
+  const original = await (await page.request.get(scriptPath)).text();
+
+  const marker = `task:{id:\`${taskId}\``;
+  const found = original.split(marker).length - 1;
+  if (found !== 1) {
+    throw new Error(
+      `withoutRecording: expected exactly one bundled trace for '${taskId}' (marker ${marker}), found ${found}. ` +
+        'The bundled traces or their minified shape changed; update withoutRecording in apps/web/tests/show-fix.pw.ts.',
+    );
+  }
+  const patched = original.replace(marker, `task:{id:\`${taskId}-hidden-by-test\``);
+  await page.route(`**${scriptPath}`, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/javascript', body: patched }),
+  );
 }
 
 test('show fix: announces the switch, parks focus on the picker, and the picker returns to the cursed trace', async ({
@@ -76,14 +103,19 @@ test('show fix: announces the switch, parks focus on the picker, and the picker 
 });
 
 test('show fix: the back control is keyboard-operable when a task has no recording', async ({ page }) => {
-  const missing = TASKS.find((task) => !recordedTaskIds().has(task.id));
-  if (missing === undefined) {
-    test.skip(
-      true,
-      'RELEASE GATE: every task has a bundled recording (all three golden traces are present), so Back to recorded task never renders; re-enable when a task loses its recording',
-    );
-    return;
-  }
+  // Guarantee: the release bundle records every task (all three golden traces), so "Back to
+  // recorded task" never renders on the real data. Assert that guarantee, then reach the
+  // unrecorded state on purpose by hiding one recording from the served bundle.
+  const recorded = recordedTaskIds();
+  expect(
+    TASKS.filter((task) => !recorded.has(task.id)).map((task) => task.id),
+    'every task in the picker must have a bundled golden or sample trace',
+  ).toEqual([]);
+
+  // Haunted Settings has a golden trace and no sample, so hiding it leaves the task unrecorded;
+  // the back control then returns to the first recorded task, Cursed Checkout.
+  const missing = TASKS[2];
+  await withoutRecording(page, missing.id);
 
   await gotoApp(page);
   const picker = page.getByRole('combobox', { name: 'Task', exact: true });
@@ -91,11 +123,13 @@ test('show fix: the back control is keyboard-operable when a task has no recordi
   await picker.pressSequentially(missing.label);
   await picker.press('Enter');
   await expect(page.getByTestId('task-title')).toHaveText(missing.label);
+  await expect(page.getByText('Not recorded yet.')).toBeVisible();
 
   const back = page.getByTestId('back-to-recorded-task');
   await expect(back).toBeVisible();
   await back.focus();
   await page.keyboard.press('Enter');
   await expect(picker).toBeFocused();
-  await expect(page.getByTestId('task-title')).not.toHaveText(missing.label);
+  await expect(page.getByTestId('task-title')).toHaveText('Cursed Checkout');
+  await expect(picker).toHaveValue('cursed-checkout');
 });

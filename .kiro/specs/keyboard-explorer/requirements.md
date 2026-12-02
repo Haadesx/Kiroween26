@@ -77,7 +77,7 @@ every run, so that node IDs and findings are reproducible.
 
 1. WHEN `snapshotFocus` runs, THE Recorder SHALL return the focused element's selector, role,
    accessible name, tag, enclosing dialog name, rect, `visibleFocus` and `isBody` as a `FocusSnapshot`.
-2. THE Recorder SHALL choose a selector in this order: `#id`, `[data-testid="…"]`, `role=…[name="…"]`
+2. THE Recorder SHALL choose a selector in this order: `#id`, `[data-testid="ΓÇª"]`, `role=ΓÇª[name="ΓÇª"]`
    when exactly one element has that role and name, then an `nth-of-type` path from `body`, and SHALL
    keep a candidate only if it resolves back to exactly the focused element.
 3. WHEN the active element is the document body or document element, THE Recorder SHALL return the
@@ -138,7 +138,7 @@ its limits, so that a partial run is never shown as a verdict.
 2. WHEN the Tab ring is walked and `Shift+Tab` is in `task.keys`, THE Explorer SHALL walk `Shift+Tab`
    from the same entry focus in its own fresh context, record those presses as `Shift+Tab` edges and
    compare each landing with the node that the Tab ring predicts, and SHALL append
-   `Reverse-ring mismatch: …` to the `explanation` of each `trap` or `intentional-loop` finding whose
+   `Reverse-ring mismatch: ΓÇª` to the `explanation` of each `trap` or `intentional-loop` finding whose
    ring contains the mismatching node.
 3. WHEN probing `Enter`, `Space` or `Escape` from a focus position, THE Explorer SHALL open one fresh
    context per key, replay the known shortest key prefix, confirm the replay landed on the source node,
@@ -155,7 +155,7 @@ its limits, so that a partial run is never shown as a verdict.
    when any of them refuses new state.
 7. WHEN the deadline passes during exploration, THE Explorer SHALL close the open context, stop
    exploring and return the trace collected so far with `stats.truncated: true`.
-8. THE Explorer SHALL open every context with the same options: viewport 1280×720, device scale
+8. THE Explorer SHALL open every context with the same options: viewport 1280├ù720, device scale
    factor 1, locale `en-US`, timezone `UTC`, reduced motion `no-preference`.
 9. WHEN `task.keys` omits a key, THE Explorer SHALL NOT press that key during ring walks, probes or the
    representative replay.
@@ -187,7 +187,7 @@ neither flaky nor slow.
 
 Implemented in `packages/explorer/src/recorder/index.ts` (`stabilize`, `retryOnDocumentSwap`,
 `MAX_DOCUMENT_SWAPS`). Covered by `packages/explorer/src/recorder/recorder.test.ts` ("recovers when
-the pressed key navigates…", "still propagates failures that are not document swaps"). Review:
+the pressed key navigatesΓÇª", "still propagates failures that are not document swaps"). Review:
 `packages/explorer/test/acceptance/run.mjs` polls the fixture server at 100 ms intervals with
 `setTimeout`; see Open questions in `design.md`.
 
@@ -252,7 +252,7 @@ golden traces can be committed.
 
 Implemented in `packages/explorer/src/writeTrace.ts` and `packages/explorer/src/explore.ts`
 (`recordSteps`, `representativePath`, the return statement). Covered by
-`packages/explorer/src/explore.test.ts` (`writeTrace` block, "is reproducible: 5 runs…", step-index and
+`packages/explorer/src/explore.test.ts` (`writeTrace` block, "is reproducible: 5 runsΓÇª", step-index and
 step-node assertions), `packages/explorer/test/acceptance/at4-determinism.test.ts` (5 runs for each of
 cursed-checkout, haunted-settings, cursed-checkout-fixed, asserting not truncated) and
 `.github/workflows/golden.yml` (`pnpm check:schema`, `check-traces.mjs`, `stable-trace.mjs`). No
@@ -297,8 +297,8 @@ fix the page or the task.
 
 Implemented in `packages/explorer/src/recorder/index.ts`, `packages/explorer/src/reset.ts`
 (`ExplorationTimeout`) and `packages/explorer/src/explore.ts` (`probeMacro`, initial-state guard).
-Covered by `packages/explorer/src/recorder/recorder.test.ts` ("still propagates failures…") and
-`packages/explorer/src/explore.test.ts` ("returns a partial trace…"). Initial-state timeouts and
+Covered by `packages/explorer/src/recorder/recorder.test.ts` ("still propagates failuresΓÇª") and
+`packages/explorer/src/explore.test.ts` ("returns a partial traceΓÇª"). Initial-state timeouts and
 non-timeout probe errors have no test.
 
 ### Requirement 10: Testability
@@ -462,3 +462,53 @@ deployed prefix, so that one file describes one journey.
 Implemented in `tasks/*.task.json` and `packages/cli/src/traces.ts` (`readTask`). Covered by
 `packages/explorer/test/acceptance/harness.ts` (`readTask`, `navigable`) and
 `.github/workflows/dogfood.yml`.
+
+### Requirement 16: AT5: the exported test is red on the bug and green on the fix (G-56)
+
+**User Story:** As a developer handed a TabQuest finding, I want the exported `@playwright/test` file
+to fail on the page that has the trap and pass on the fixed page, so that it works as a regression
+test and not as a screenshot of the bug.
+
+#### Acceptance Criteria
+
+1. WHEN the acceptance suite runs, THEN it SHALL explore `tasks/cursed-checkout.task.json` with the
+   default bounds against the fixture server that `test/acceptance/run.mjs` builds and serves, and
+   SHALL generate the spec with `generateSpec` from that in-memory trace, not from a committed file.
+2. WHEN the generated spec runs under `@playwright/test` (Chromium) against `/cursed-checkout/`, THEN
+   every exported Escape `trap:` test SHALL fail at its keyboard-exit postcondition (the
+   `toBeHidden` assertion right after Escape), with result status `failed`, exactly one error and
+   that error located on the postcondition line of the generated file, and no other test SHALL
+   fail, so the red result comes from the trap and not from setup, a navigation or browser error, a
+   timeout or another assertion.
+3. WHEN the same file runs against `/cursed-checkout/?fixed=1` (through `TABQUEST_TASK_URL`), THEN
+   every test SHALL pass, at least one SHALL have run, and none SHALL be skipped.
+4. The AT5 test SHALL wait only on real signals (the server answering, a child process exiting, the
+   JSON report on disk) and SHALL NOT use a fixed sleep; it SHALL remove every file it wrote.
+
+### Requirement 17: Each bound truncates honestly on a real fixture (G-56)
+
+**User Story:** As a reviewer of issue #4, I want each exploration bound shown to stop a real run,
+mark it truncated and withhold the `trap` verdict, so that a partial map is never sold as a finding.
+
+#### Acceptance Criteria
+
+1. WHEN Cursed Checkout is explored with a deliberately tiny `maxMacroStates`, `maxDepth` or
+   `maxTabRing` (one bound tightened at a time, the rest default), THEN `stats.truncated` SHALL be
+   true and the trace SHALL contain no `trap` finding.
+2. WHEN `maxMacroStates` is tightened, THEN `stats.macroStates` and the number of `macros` SHALL be
+   at most `maxMacroStates`.
+3. WHEN `maxDepth` is tightened, THEN every recorded macro SHALL have a node reachable from the
+   trace's initial node in at most `maxDepth` macro-to-macro edges, counted over the trace's own
+   edges between focus nodes (an edge whose ends share a macro costs 0), never over macros collapsed
+   into single vertices.
+4. WHEN `maxTabRing` is tightened, THEN no macro SHALL hold more than `maxTabRing` nodes or distinct
+   focus selectors.
+5. WHEN the same task runs with its default bounds, THEN `stats.truncated` SHALL be false, so the
+   tightened bound, and nothing else, is what truncated the runs above.
+6. WHEN the wall-clock deadline (`timeoutMs`) passes after the start state is recorded, THEN
+   `explore` SHALL return a schema-valid trace with `truncated: true`, no `trap` and no steps. The
+   test SHALL make this deterministic by advancing the clock `explore` reads (`performance.now`) past
+   the deadline at a structural point (the Nth fresh `BrowserContext`), not by sleeping or by a
+   small real timeout whose outcome depends on machine speed.
+7. Every trace produced under a tightened bound SHALL validate against
+   `packages/core/schema/trace.v1.json` (Requirement 7.7).

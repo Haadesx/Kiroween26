@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Provenance check when the agent stops",
+      "description": "Every Kiro commit has to appear in docs/KIRO_LOG.md and every KIRO_LOG row has to name a commit with a Built-With: kiro-* trailer. When an agent turn ends, run the same check as `node scripts/check-provenance.mjs` (the root script check:provenance) so a missing or wrong row shows up before the work is pushed, not at the phase gate.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "pnpm -s check:provenance" },
+      "timeout": 60
+    }
+  ]
+}

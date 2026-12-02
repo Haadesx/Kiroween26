@@ -13,10 +13,10 @@ named test, workflow or script covers it; an open box means nothing ships for it
   - [x] 1.3 Confirm the Playwright key names for the five `Key` values, including Space as `' '` _(G-04)_
     _Requirements: 1.1_
 
-- [x] 2. Recorder — page runtime (G-11)
+- [x] 2. Recorder ΓÇö page runtime (G-11)
   - [x] 2.1 `pageRuntime(cmd)` as a single in-page function with `install | snapshot | signature | text | log` commands, in `packages/explorer/src/recorder/page-runtime.ts`; covered by `packages/explorer/src/recorder/recorder.test.ts` _(G-11)_
     _Requirements: 2.1, 3.1_
-  - [x] 2.2 Selector ladder `#id` → `[data-testid]` → unique `role=…[name=…]` → `nth-of-type` path (`selectorFor`); covered by the `selector fallbacks` block of `recorder.test.ts` _(G-11)_
+  - [x] 2.2 Selector ladder `#id` ΓåÆ `[data-testid]` ΓåÆ unique `role=ΓÇª[name=ΓÇª]` ΓåÆ `nth-of-type` path (`selectorFor`); covered by the `selector fallbacks` block of `recorder.test.ts` _(G-11)_
     _Requirements: 2.2_
   - [x] 2.3 Accessible name (`aria-labelledby`, `aria-label`, label, `alt`/`title`/`placeholder`, own text) and role map; `inDialog` from the closest `dialog[open]` or `[role=dialog][aria-modal=true]`; covered by the `inDialog` and `role` blocks of `recorder.test.ts` _(G-11)_
     _Requirements: 2.4, 2.6_
@@ -27,21 +27,21 @@ named test, workflow or script covers it; an open box means nothing ships for it
   - [x] 2.6 `focusin` log behind an init script that is also re-installed via `evaluate`, so `page.setContent()` keeps a live listener; covered by the `focusLog` block of `recorder.test.ts` _(G-11)_
     _Requirements: 1.5, 10.1_
 
-- [ ] 3. Recorder — Node wrapper (G-11)
-  - [x] 3.1 `KEY_PRESS: Record<Key, string>` plus `pressKey(page, key)` → press, stabilise, snapshot, in `packages/explorer/src/recorder/index.ts` _(G-11)_
+- [ ] 3. Recorder ΓÇö Node wrapper (G-11)
+  - [x] 3.1 `KEY_PRESS: Record<Key, string>` plus `pressKey(page, key)` ΓåÆ press, stabilise, snapshot, in `packages/explorer/src/recorder/index.ts` _(G-11)_
     _Requirements: 1.1, 1.4_
-  - [x] 3.2 `stabilize` = 2 × `requestAnimationFrame` in `page.evaluate`, with the document-swap retry (at most 4 attempts, `MAX_DOCUMENT_SWAPS`) _(G-11)_
+  - [x] 3.2 `stabilize` = 2 ├ù `requestAnimationFrame` in `page.evaluate`, with the document-swap retry (at most 4 attempts, `MAX_DOCUMENT_SWAPS`) _(G-11)_
     _Requirements: 5.1, 5.3, 5.4_
-  - [x] 3.3 A press that navigates is not repeated: the swap is swallowed, `Shift` released after `Shift+Tab`, the new document settled; covered by "recovers when the pressed key navigates…" in `recorder.test.ts` _(G-11)_
+  - [x] 3.3 A press that navigates is not repeated: the swap is swallowed, `Shift` released after `Shift+Tab`, the new document settled; covered by "recovers when the pressed key navigatesΓÇª" in `recorder.test.ts` _(G-11)_
     _Requirements: 1.3, 5.3_
   - [x] 3.4 `snapshotFocus`, `domSignature`, `visibleText`, `focusLog` wrappers that throw on an unexpected `PageResult` kind _(G-11)_
     _Requirements: 2.1, 3.1, 9.1_
-  - [x] 3.5 Browser tests: ten `Tab` → ten stable snapshots; same content twice → identical signatures and logs; modal opens → signature changes and `inDialog` is the modal name _(G-11)_
+  - [x] 3.5 Browser tests: ten `Tab` ΓåÆ ten stable snapshots; same content twice ΓåÆ identical signatures and logs; modal opens ΓåÆ signature changes and `inDialog` is the modal name _(G-11)_
     _Requirements: 10.1, 10.2, 10.3_
   - [ ] 3.6 Add the missing recorder test step: after the modal opens, one `Escape` returns focus to the opener, in `packages/explorer/src/recorder/recorder.test.ts` _(G-11)_
     _Requirements: 10.3_
 
-- [ ] 4. Explorer — fresh contexts and bounds (G-20)
+- [ ] 4. Explorer ΓÇö fresh contexts and bounds (G-20)
   - [x] 4.1 `withFreshPage(browser, url, deadline, run)` with `CONTEXT_OPTIONS`, recorder installed before `goto`, and a deadline timer that closes the context, in `packages/explorer/src/reset.ts` _(G-20)_
     _Requirements: 4.7, 4.8_
   - [x] 4.2 `ExplorationTimeout extends Error` carrying the cause; timeout during exploration returns the partial trace with `truncated: true`; covered by "returns a partial trace and closes the context when a reset stalls" in `packages/explorer/src/explore.test.ts` _(G-20)_
@@ -51,26 +51,26 @@ named test, workflow or script covers it; an open box means nothing ships for it
   - [ ] 4.4 Add explorer tests that drive `maxMacroStates`, `maxDepth` and `maxTabRing` to their limit and assert `stats.truncated` plus the discarded observation, in `packages/explorer/src/explore.test.ts` _(G-20)_
     _Requirements: 4.6, 11.2_
 
-- [x] 5. Explorer — level 1, the Tab ring (G-20)
+- [x] 5. Explorer ΓÇö level 1, the Tab ring (G-20)
   - [x] 5.1 `walkRing`: fresh context, replay and verify the prefix, press `Tab` until a node repeats, the macro changes or `maxTabRing`, one edge per press, `focusIndex` in first-seen order, `truncated` on a miss or an unclosed ring _(G-20)_
     _Requirements: 4.1, 4.4_
-  - [x] 5.2 `walkReverse`: `Shift+Tab` from the same entry in its own context, compared with the first Tab edge into each node; mismatches appended to the explanation of trap and loop findings (`attachReverseMismatches`); covered by "discloses a one-way Tab ring…" in `explore.test.ts` _(G-20)_
+  - [x] 5.2 `walkReverse`: `Shift+Tab` from the same entry in its own context, compared with the first Tab edge into each node; mismatches appended to the explanation of trap and loop findings (`attachReverseMismatches`); covered by "discloses a one-way Tab ringΓÇª" in `explore.test.ts` _(G-20)_
     _Requirements: 4.2_
-  - [x] 5.3 Self-edges when focus does not move (the iframe `Tab` self-edge); covered by "retains iframe focus observations…" in `explore.test.ts` _(G-20)_
+  - [x] 5.3 Self-edges when focus does not move (the iframe `Tab` self-edge); covered by "retains iframe focus observationsΓÇª" in `explore.test.ts` _(G-20)_
     _Requirements: 1.4_
 
-- [x] 6. Explorer — level 2, probes and BFS (G-20)
+- [x] 6. Explorer ΓÇö level 2, probes and BFS (G-20)
   - [x] 6.1 `probeMacro`: for every focus position probe each of `Enter`/`Space`/`Escape` present in `task.keys`, one fresh context per key, the three keys of one source run concurrently and applied in `task.keys` order _(G-20)_
     _Requirements: 4.3, 4.9_
   - [x] 6.2 `probeKey` replays the known prefix, asserts it landed on the source node, then presses; a miss sets `truncated` and adds no edge _(G-20)_
     _Requirements: 4.3, 4.4_
-  - [x] 6.3 Enqueue unseen macro states first-in first-out; the discovered set depends on the page and the bounds only; covered by "is reproducible: 5 runs…" in `explore.test.ts` _(G-20)_
+  - [x] 6.3 Enqueue unseen macro states first-in first-out; the discovered set depends on the page and the bounds only; covered by "is reproducible: 5 runsΓÇª" in `explore.test.ts` _(G-20)_
     _Requirements: 4.5_
-  - [x] 6.4 Evaluate `task.goal` with `core.evaluate` in `observe` (initial state too), collect goal nodes keyed by `[selector, goal]`, call `core.classify(graph, start, goalNodes, nodes, truncated)`; covered by "records an inline goal…" in `explore.test.ts` _(G-20)_
+  - [x] 6.4 Evaluate `task.goal` with `core.evaluate` in `observe` (initial state too), collect goal nodes keyed by `[selector, goal]`, call `core.classify(graph, start, goalNodes, nodes, truncated)`; covered by "records an inline goalΓÇª" in `explore.test.ts` _(G-20)_
     _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
 - [ ] 7. Trace writing and validation (G-20)
-  - [x] 7.1 `writeTrace(trace, path)` → 2-space JSON plus trailing newline, parents created, no dependencies, in `packages/explorer/src/writeTrace.ts`; covered by the `writeTrace` block of `explore.test.ts` _(G-20)_
+  - [x] 7.1 `writeTrace(trace, path)` ΓåÆ 2-space JSON plus trailing newline, parents created, no dependencies, in `packages/explorer/src/writeTrace.ts`; covered by the `writeTrace` block of `explore.test.ts` _(G-20)_
     _Requirements: 7.1_
   - [x] 7.2 Emit `schema: 'tabquest.trace/v1'`, `engine: 'playwright'`, `browser` as `<name> <version>`, sorted `nodes`/`macros`/`edges`, and 1-based `steps[].i` with key, node and `t` from `recordSteps` _(G-20)_
     _Requirements: 7.2, 7.3, 7.4, 7.5_
@@ -82,11 +82,11 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 7.6_
 
 - [x] 8. Fixtures and golden traces (G-20, G-23)
-  - [x] 8.1 Explore Cursed Checkout: one `trap`, container "Join the Coven", replay ≤ 15 keys, ≤ 90 s, not truncated (AT1), in `packages/explorer/test/acceptance/at1-cursed-trap.test.ts` _(G-20)_
+  - [x] 8.1 Explore Cursed Checkout: one `trap`, container "Join the Coven", replay Γëñ 15 keys, Γëñ 90 s, not truncated (AT1), in `packages/explorer/test/acceptance/at1-cursed-trap.test.ts` _(G-20)_
     _Requirements: 12.1_
   - [x] 8.2 Explore Haunted Settings (`intentional-loop`, zero traps, completed replay reveals "Settings saved", AT2) and `?fixed=1` (completed keyboard-only, zero trap/blocked, AT3), in `at2-haunted-settings.test.ts` and `at3-fixed-completed.test.ts` _(G-20)_
     _Requirements: 12.2, 12.3, 12.4_
-  - [x] 8.3 Record golden traces in CI (`.github/workflows/golden.yml`): AT1–AT4, record once with `scripts/explore-task.mjs`, `check-traces.mjs`, `stable-trace.mjs`, commit `traces/golden/*.trace.json` from the workflow, bundle into the web app (G-23) _(G-23)_
+  - [x] 8.3 Record golden traces in CI (`.github/workflows/golden.yml`): AT1ΓÇôAT4, record once with `scripts/explore-task.mjs`, `check-traces.mjs`, `stable-trace.mjs`, commit `traces/golden/*.trace.json` from the workflow, bundle into the web app (G-23) _(G-23)_
     _Requirements: 7.6, 8.2, 12.1_
 
 - [ ] 9. Guardrails in the code (G-11, G-20)
@@ -102,7 +102,7 @@ named test, workflow or script covers it; an open box means nothing ships for it
 - [ ] 10. Findings adjusted after classification (G-20)
   - [x] 10.1 Fold one dialog ring seen in several macro states into one finding with the shortest replay (`dedupeDialogRings`); covered by "reports one trap with a complete replay when the same dialog opens over two page states" in `explore.test.ts` _(G-20)_
     _Requirements: 11.4_
-  - [x] 10.2 Drop a `trap` whose nodes are all `iframe` positions and keep iframe focus observations (`rawFindings` filter in `explore.ts`); covered by "retains iframe focus observations…" in `explore.test.ts` _(G-20)_
+  - [x] 10.2 Drop a `trap` whose nodes are all `iframe` positions and keep iframe focus observations (`rawFindings` filter in `explore.ts`); covered by "retains iframe focus observationsΓÇª" in `explore.test.ts` _(G-20)_
     _Requirements: 11.3_
   - [x] 10.3 Replace core's `focus-lost` with same-document moves from a focused control (`sameDocumentFocusLoss`, `addEdge`); covered by the variant-loop and same-document cases in `explore.test.ts` _(G-20)_
     _Requirements: 11.5_
@@ -152,3 +152,19 @@ named test, workflow or script covers it; an open box means nothing ships for it
   ]
 }
 ```
+
+- [x] 14. AT5 and bound tests in the acceptance suite (G-56, `mate-kiro`, branch `kiro/at5-bounds`)
+  - [x] 14.1 `test/acceptance/at5-codegen-polarity.test.ts`: explore Cursed Checkout, `generateSpec`, write the spec plus a minimal Playwright config into a temp dir inside the package (so `@playwright/test` resolves), run `@playwright/test/cli` twice with `TABQUEST_TASK_URL`, read the JSON report _(G-56)_
+    _Requirements: 16.1, 16.4; Property 14_
+  - [x] 14.2 Assert red on `/cursed-checkout/` (ΓëÑ 1 failure, only `trap:` tests, none on the `toBeVisible` premise) and green on `?fixed=1` (0 failed, 0 skipped, ΓëÑ 1 passed) _(G-56)_
+    _Requirements: 16.2, 16.3; Property 14_
+  - [x] 14.3 `test/acceptance/bounds.test.ts`: default bounds not truncated; `maxMacroStates: 2`, `maxDepth: 1`, `maxTabRing: 3` each truncated, no `trap`, schema-valid _(G-56)_
+    _Requirements: 17.1, 17.5, 17.7; Property 15_
+  - [x] 14.4 Count checks per bound: macro count, 0-1 BFS macro-hop depth from an independently hashed start macro, nodes and distinct selectors per macro _(G-56)_
+    _Requirements: 17.2, 17.3, 17.4; Property 16_
+  - [x] 14.5 `timeoutMs`: advance `performance.now` past the deadline at the third fresh context; assert a truncated, trap-free, step-free, schema-valid trace _(G-56)_
+    _Requirements: 17.6; Property 17_
+  - [x] 14.6 Run `pnpm --filter @tabquest/explorer test:acceptance`, `pnpm --filter @tabquest/explorer test` and `pnpm lint`; new tests add < 3 min _(G-56)_
+    _Requirements: 10.5, 16.4_
+  - [x] 14.7 Review fixes on c7a5300 (`hades-codex`): AT5 red only when each Escape test's result is `failed` with one error on the generated `toBeHidden` postcondition line (JSON report `location`), no other failure; `maxDepth` check rewritten as a 0-1 BFS over focus node ids from the initial node, min per macro over reachable nodes _(G-56)_
+    _Requirements: 16.2, 17.3; Properties 14, 16_

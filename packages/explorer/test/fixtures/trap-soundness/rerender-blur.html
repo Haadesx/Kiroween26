@@ -1,0 +1,21 @@
+<!doctype html><title>rerender</title>
+<script src="trap.js"></script>
+<div id="c"></div>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const c = document.getElementById('c');
+  wrapTab(c);
+  let n = 0;
+  function render() {
+    c.innerHTML = '<button id="a">Accept</button><button id="b">Refresh</button>';
+    document.getElementById('b').onclick = render;
+  }
+  render();
+  document.getElementById('a').focus();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && c.contains(document.activeElement)) document.activeElement.blur();
+  });
+</script>
