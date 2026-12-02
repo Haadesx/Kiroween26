@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   collectTabOrder,
-  currentStep,
+  currentStepNumber,
   findings,
   gotoApp,
   highContrast,
@@ -84,12 +84,13 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
   await gotoApp(page);
 
   // Step controls: keyboard stepping moves the current step marker.
+  const start = await currentStepNumber(page);
   await keyboardActivate(page, stepForward(page));
-  await expect.poll(async () => (await currentStep(page)).innerText()).toMatch(/^Step 1:/);
+  await expect.poll(() => currentStepNumber(page)).toBe(start + 1);
   await keyboardActivate(page, stepForward(page));
-  await expect.poll(async () => (await currentStep(page)).innerText()).toMatch(/^Step 2:/);
+  await expect.poll(() => currentStepNumber(page)).toBe(start + 2);
   await keyboardActivate(page, stepBack(page));
-  await expect.poll(async () => (await currentStep(page)).innerText()).toMatch(/^Step 1:/);
+  await expect.poll(() => currentStepNumber(page)).toBe(start + 1);
 
   // Summon starts replaying: the polite region announces the first step.
   const live = await liveRegion(page);
@@ -119,10 +120,6 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
     await expect(double).toHaveAttribute('aria-pressed', 'true');
   }
 
-  // Show fix reveals the fix panel.
-  await keyboardActivate(page, showFix(page));
-  await expect(page.locator('[data-testid="fix-panel"]')).toBeVisible();
-
   // High-contrast toggle flips the theme attribute and aria-pressed.
   const contrast = highContrast(page);
   await keyboardActivate(page, contrast);
@@ -130,6 +127,12 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
   await expect(contrast).toHaveAttribute('aria-pressed', 'true');
   await keyboardActivate(page, contrast, 'Space');
   await expect(contrast).toHaveAttribute('aria-pressed', 'false');
+
+  // Show fix switches to the fixed task and reveals the fix panel. Done last
+  // because a task without a bundled trace unmounts the replay controls.
+  await keyboardActivate(page, showFix(page));
+  await expect(page.locator('[data-testid="task-title"]')).toContainText(/fixed/i);
+  await expect(page.locator('[data-testid="fix-panel"]')).toBeVisible();
 });
 
 test('keyboard: Try it yourself opens the fixture in a new tab', async ({ page }) => {

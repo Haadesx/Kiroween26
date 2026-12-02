@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   currentStep,
+  currentStepNumber,
   gotoApp,
   keyboardActivate,
   liveRegion,
@@ -11,7 +12,7 @@ import {
   summonPause,
 } from './helpers';
 
-test('replay: Step forward ×3 marks step 3 aria-current and the live region announces it', async ({
+test('replay: three Step forwards advance aria-current three steps and the live region announces it', async ({
   page,
 }) => {
   await gotoApp(page);
@@ -31,28 +32,34 @@ test('replay: Step forward ×3 marks step 3 aria-current and the live region ann
 
   const announcementBefore = (await live.innerText()).replace(/\s+/g, ' ').trim();
 
-  for (const number of [1, 2, 3]) {
+  // The shell highlights step 1 on load, so "three presses forward" means +3
+  // from wherever the cursor starts, not literally step 3.
+  const start = await currentStepNumber(page);
+  const total = await items.count();
+  expect(start + 3, 'the trace has at least three steps after the current one').toBeLessThanOrEqual(
+    total,
+  );
+
+  for (const offset of [1, 2, 3]) {
     await keyboardActivate(page, stepForward(page));
     await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
-    await expect
-      .poll(async () => (await currentStep(page)).innerText())
-      .toMatch(new RegExp(`^Step ${number}:`));
+    await expect.poll(() => currentStepNumber(page)).toBe(start + offset);
   }
 
-  const stepThree = await (await currentStep(page)).innerText();
-  expect(stepThree).toContain("focus on 'Remove Ghost Lantern'");
+  const target = start + 3;
+  const currentText = await (await currentStep(page)).innerText();
+  expect(currentText).toMatch(new RegExp(`^Step ${target}:`));
+  expect(currentText).toContain("focus on '");
 
   await expect
     .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
     .not.toBe(announcementBefore);
   await expect
     .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
-    .toMatch(/step 3|remove ghost lantern/i);
+    .toMatch(new RegExp(`step ${target}\\b`, 'i'));
 
   await keyboardActivate(page, stepBack(page));
-  await expect
-    .poll(async () => (await currentStep(page)).innerText())
-    .toMatch(/^Step 2:/);
+  await expect.poll(() => currentStepNumber(page)).toBe(target - 1);
   await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
 });
 

@@ -2,7 +2,7 @@ import process from 'node:process';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4174;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const BASE_URL = `http://localhost:${PORT}`;
 
 // Accessibility suite for the TabQuest web UI (GOAL G-12). Chromium only: the
 // product targets Chromium keyboard behaviour and the brief pins it.

@@ -76,6 +76,15 @@ export async function currentStep(page: Page): Promise<Locator> {
   return page.locator('[aria-current="step"]');
 }
 
+/** 1-based number of the highlighted step, or 0 when no step is current yet. */
+export async function currentStepNumber(page: Page): Promise<number> {
+  const marker = page.locator('[aria-current="step"]');
+  if ((await marker.count()) === 0) return 0;
+  const text = await marker.first().innerText();
+  const match = /^Step\s+(\d+):/.exec(text.replace(/\s+/g, ' ').trim());
+  return match?.[1] === undefined ? 0 : Number.parseInt(match[1], 10);
+}
+
 export async function findings(page: Page): Promise<Locator> {
   const hooked = page.locator('[data-testid="findings"]');
   if ((await hooked.count()) > 0) return hooked.first();
