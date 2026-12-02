@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Replay golden traces on fixture save",
+      "description": "A fixture edit can move every focus stop on the page, which makes the recorded traces a description of a page that no longer exists. Re-explore each golden trace in a real browser and fail on any node, edge, finding or step-order difference, so a red hook means the evidence in the demo went stale.",
+      "trigger": "PostFileSave",
+      "matcher": "^apps/fixtures/",
+      "action": { "type": "command", "command": "pnpm -s tabquest replay traces/golden --fail-on-diff" },
+      "timeout": 300
+    }
+  ]
+}

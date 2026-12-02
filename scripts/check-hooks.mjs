@@ -1,0 +1,216 @@
+// Validates every .kiro/hooks/*.json against Kiro's hook file shape (https://kiro.dev/docs/hooks/)
+// AND checks that the command each hook runs exists in this repo: a pnpm script at the root or in
+// a `--filter`ed workspace package, and for `tabquest` a real CLI command with real flags.
+// A hook pointing at a missing script is worse than no hook: it fires, does nothing useful, and
+// nobody notices until the demo.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const HOOK_DIR = '.kiro/hooks';
+const CLI_SOURCE = 'packages/cli/src/cli.ts';
+
+// Documented triggers. A typo here means the hook silently never fires.
+const TRIGGERS = new Set([
+  'PostFileSave',
+  'FileCreate',
+  'FileDelete',
+  'PreToolUse',
+  'PostToolUse',
+  'UserPromptSubmit',
+  'PreTaskExecution',
+  'PostTaskExecution',
+  'PreSpecExecution',
+  'PostSpecExecution',
+  'AgentStop',
+]);
+const HOOK_KEYS = ['name', 'description', 'trigger', 'matcher', 'action', 'timeout'];
+// Kiro's documented ceiling for a command action, in seconds.
+const MAX_TIMEOUT_SECONDS = 300;
+
+const errors = [];
+const warnings = [];
+const lines = [];
+const fail = (where, message) => errors.push(`${where}: ${message}`);
+const warn = (where, message) => warnings.push(`${where}: ${message}`);
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+function isObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Package name -> its scripts, so `pnpm --filter <pkg> <script>` can be resolved. */
+function workspaceScripts() {
+  const found = new Map();
+  for (const group of ['apps', 'packages']) {
+    const dir = join(ROOT, group);
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const path = join(dir, entry.name, 'package.json');
+      if (!existsSync(path)) continue;
+      const pkg = readJson(path);
+      if (typeof pkg.name === 'string') found.set(pkg.name, pkg.scripts ?? {});
+    }
+  }
+  return found;
+}
+
+/** `pnpm -s [--filter <pkg>] <script> [args...]` — the only command shape these hooks use. */
+function parsePnpm(command) {
+  const tokens = command.trim().split(/\s+/);
+  if (tokens[0] !== 'pnpm') return { error: `expected a pnpm command, got "${tokens[0] ?? ''}"` };
+  const rest = tokens.slice(1);
+  let filter;
+  let index = 0;
+  for (; index < rest.length; index += 1) {
+    const token = rest[index];
+    if (token === '-s' || token === '--silent') continue;
+    if (token === '--filter' || token === '-F') {
+      filter = rest[index + 1];
+      if (filter === undefined) return { error: `${token} needs a package name` };
+      index += 1;
+      continue;
+    }
+    break;
+  }
+  const script = rest[index] === 'run' ? rest[index + 1] : rest[index];
+  const from = rest[index] === 'run' ? index + 2 : index + 1;
+  if (script === undefined) return { error: 'no script name after pnpm' };
+  return { filter, script, args: rest.slice(from) };
+}
+
+/** The option list of one command in the CLI's COMMANDS registry, or undefined if it has none. */
+function cliOptions(cliSource, command) {
+  const start = cliSource.search(new RegExp(`\\n  ${command}: \\{`));
+  if (start === -1) return undefined;
+  const block = cliSource.slice(start, cliSource.indexOf('\n  },', start) + 1);
+  const options = /options: \{([^}]*)\}/.exec(block);
+  if (options === null) return undefined;
+  return Array.from(options[1].matchAll(/'(--[\w-]+)'/g), (match) => match[1]);
+}
+
+function checkTabquest(args, where) {
+  const sub = args.find((arg) => !arg.startsWith('-'));
+  if (sub === undefined) return fail(where, 'tabquest needs a subcommand (explore, replay, codegen)');
+
+  const options = cliOptions(readFileSync(join(ROOT, CLI_SOURCE), 'utf8'), sub);
+  if (options === undefined) return fail(where, `tabquest has no "${sub}" command in ${CLI_SOURCE}`);
+
+  for (const flag of args.filter((arg) => arg.startsWith('--'))) {
+    if (!options.includes(flag)) {
+      fail(where, `tabquest ${sub} does not accept ${flag} (accepts: ${options.join(', ')})`);
+    }
+  }
+  // Golden traces are recorded by CI (G-23); before they exist the hook has nothing to replay, so
+  // say so without failing a run that is otherwise correct.
+  for (const arg of args.filter((value) => !value.startsWith('-') && value !== sub)) {
+    if (!existsSync(join(ROOT, arg))) {
+      warn(where, `"${arg}" does not exist yet — the hook will fail until it is recorded`);
+    }
+  }
+}
+
+function resolveCommand(where, command, packages, rootScripts) {
+  const parsed = parsePnpm(command);
+  if (parsed.error !== undefined) return fail(where, parsed.error);
+
+  const scripts = parsed.filter === undefined ? rootScripts : packages.get(parsed.filter);
+  if (scripts === undefined) return fail(where, `no workspace package named "${parsed.filter}"`);
+  if (typeof scripts[parsed.script] !== 'string') {
+    const owner = parsed.filter ?? 'the root package';
+    return fail(where, `${owner} has no "${parsed.script}" script (has: ${Object.keys(scripts).join(', ')})`);
+  }
+  if (parsed.script === 'tabquest') checkTabquest(parsed.args, where);
+  lines.push(`  ✓ ${command}  [${parsed.filter ?? 'root'} script "${parsed.script}": ${scripts[parsed.script]}]`);
+}
+
+function validateHook(where, hook, packages, rootScripts) {
+  if (!isObject(hook)) return fail(where, 'must be an object');
+
+  for (const key of HOOK_KEYS) {
+    if (!(key in hook)) fail(where, `missing required key "${key}"`);
+  }
+  for (const key of Object.keys(hook)) {
+    if (!HOOK_KEYS.includes(key)) fail(where, `unknown key "${key}" (allowed: ${HOOK_KEYS.join(', ')})`);
+  }
+
+  for (const key of ['name', 'description']) {
+    if (typeof hook[key] !== 'string' || hook[key].trim() === '') fail(where, `${key} must be a non-empty string`);
+  }
+
+  if (!TRIGGERS.has(hook.trigger)) fail(where, `trigger ${JSON.stringify(hook.trigger)} is not a Kiro hook trigger`);
+
+  if (typeof hook.matcher !== 'string' || hook.matcher === '') {
+    fail(where, 'matcher must be a non-empty regular expression');
+  } else {
+    try {
+      new RegExp(hook.matcher);
+    } catch (error) {
+      fail(where, `matcher is not a valid regular expression: ${error.message}`);
+    }
+  }
+
+  if (!Number.isInteger(hook.timeout) || hook.timeout < 1 || hook.timeout > MAX_TIMEOUT_SECONDS) {
+    fail(where, `timeout must be a whole number of seconds between 1 and ${MAX_TIMEOUT_SECONDS}`);
+  }
+
+  if (!isObject(hook.action)) return fail(where, 'action must be an object');
+  if (hook.action.type !== 'command') fail(where, 'action.type must be "command"');
+  const command = hook.action.command;
+  if (typeof command !== 'string' || command.trim() === '') {
+    return fail(where, 'action.command must be a non-empty string');
+  }
+  resolveCommand(where, command, packages, rootScripts);
+}
+
+const hooksRoot = join(ROOT, HOOK_DIR);
+if (!existsSync(hooksRoot)) {
+  console.error(`${HOOK_DIR} is missing — Kiro loads hooks from there`);
+  process.exit(1);
+}
+
+const packages = workspaceScripts();
+const rootScripts = readJson(join(ROOT, 'package.json')).scripts ?? {};
+const entries = readdirSync(hooksRoot).sort();
+const files = entries.filter((entry) => entry.endsWith('.json'));
+for (const other of entries.filter((entry) => !entry.endsWith('.json'))) {
+  warn(`${HOOK_DIR}/${other}`, 'not a .json hook file — Kiro will not load it');
+}
+
+if (files.length === 0) fail(HOOK_DIR, 'no .json hook files');
+
+let hookCount = 0;
+for (const file of files) {
+  const path = `${HOOK_DIR}/${file}`;
+  let document;
+  try {
+    document = readJson(join(hooksRoot, file));
+  } catch (error) {
+    fail(path, `not valid JSON: ${error.message}`);
+    continue;
+  }
+  if (document.version !== 'v1') fail(path, `version must be "v1", got ${JSON.stringify(document.version)}`);
+  if (!Array.isArray(document.hooks) || document.hooks.length === 0) {
+    fail(path, 'hooks must be a non-empty array');
+    continue;
+  }
+  lines.push(`${path} — ${document.hooks.length} hook${document.hooks.length === 1 ? '' : 's'}`);
+  document.hooks.forEach((hook, index) => {
+    hookCount += 1;
+    validateHook(`${path} hooks[${index}]`, hook, packages, rootScripts);
+  });
+}
+
+for (const line of lines) console.log(line);
+for (const warning of warnings) console.error(`warning: ${warning}`);
+if (errors.length > 0) {
+  for (const error of errors) console.error(error);
+  console.error(`\n${errors.length} problem${errors.length === 1 ? '' : 's'} in ${files.length} hook file(s)`);
+  process.exit(1);
+}
+console.log(`\n${hookCount} hooks in ${files.length} files: schema valid, every command resolves`);
