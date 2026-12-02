@@ -120,3 +120,21 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 4.3, 4.4, 5.2, 5.3, 13.4_
   - [x] 11.5 Explorer re-classifies as truncated and reports an inconclusive `focus-lost` when several Escape/Enter/Space routes reach one `<body>` vertex with untested Tab directions (`unresolvedBodyReachableFromTrap`) _(G-20)_
     _Requirements: 4.9; keyboard-explorer 11.6_
+
+- [x] 12. Kiro-authored property suite (AT8) (G-49)
+  - [x] 12.1 Extend this spec: Requirement 16 and Properties 11-16, numbered after the existing ten _(G-49)_
+    _Requirements: 16.1-16.8_
+  - [x] 12.2 `packages/core/src/kiro-properties.test.ts`: SCC partition over the Tab/Shift+Tab subgraph vs independent mutual reachability (Property 11, 200 runs) _(G-49)_
+    _Requirements: 16.1, 16.2_
+  - [x] 12.3 Escapable ring with Escape or Enter/Space-on-button/link exit is never a trap (Property 12), truncation never yields a trap (Property 13), 200 runs each _(G-49)_
+    _Requirements: 16.1, 16.3, 16.4_
+  - [x] 12.4 Every reported trap is witnessed by an independent walker, non-vacuously (Property 14, 200 runs) _(G-49)_
+    _Requirements: 16.1, 16.5_
+  - [x] 12.5 `shortestReplay` minimal vs independent BFS, `null` iff unreachable (Property 15); `stateHash` key-order invariance and field sensitivity (Property 16), 200 runs each _(G-49)_
+    _Requirements: 16.1, 16.6, 16.7_
+  - [x] 12.6 `pnpm --filter @tabquest/core test` green; any counterexample recorded as a bugfix requirement first (none found if this line stays unchanged) _(G-49)_
+    _Requirements: 16.8_
+  - [x] 12.7 Rework Properties 12 and 14 for the GOAL.md trap Decision merged in #108 (recovery reachability). Against the merged classifier the old P12 (a qualifying exit always saves a ring) and P14 (no exit, no path to start or the top-level ring) failed 2 of 10 tests. That was a rule change, not a bug, so no bugfix requirement. New P12 asserts trap iff no recovery and intentional-loop iff recovery plus a qualifying exit; new P14 asserts soundness and completeness against an independent recovery oracle. Mutation check: six classifier mutants (no page boundaries, old qualifying-exit exemption, start-ring exemption, in-dialog Tab-to-body as a boundary, no truncation guard, any key labels the loop) each fail at least one of P12, P13 or P14 _(G-49)_
+    _Requirements: 16.1, 16.3, 16.4, 16.5_
+  - [x] 12.8 Codex review of #115 (fde226d): two more classifier mutants survived (no internal-cycle guard; no `recoversOutside` check). P14 now compares reported and expected trap rings in both directions, and P12 gains a re-entry case (qualifying exit that blurs back into the ring, separate non-qualifying route to recovery: no trap, no intentional-loop). Both mutants now fail _(G-49)_
+    _Requirements: 16.3, 16.5_

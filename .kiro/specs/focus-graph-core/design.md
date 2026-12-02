@@ -196,6 +196,54 @@ is titled "Property 7 (design Property 10)"). The implementation emits rings fir
 `completed`/`blocked`, then `focus-lost`. Colour-free explanations and non-empty text are true by
 construction of the templates in `classify.ts` but no test asserts them.
 
+**Property 11 - Rings are the Tab/Shift+Tab SCCs (Kiro-authored, AT8).** For all random digraphs
+whose edges carry any of the five `Key`s, restrict the edge set to `Tab` and `Shift+Tab`. Two nodes
+are in the same component of `scc` over that subgraph if and only if each reaches the other in that
+subgraph, with reachability computed by an independent per-node depth-first walk. Edges of
+`Enter`, `Space` and `Escape` never merge components.
+
+**Property 12 - Recovery decides the trap; a qualifying exit only labels the loop (AT8).** For all
+dialog rings of 2-5 controls (all in one `inDialog`, optionally with a `<body>` vertex) with one exit
+edge (`Escape`, `Enter` or `Space`, from a `button`, `link` or `textbox`) whose target is an
+out-of-modal control on a page with an observed Tab boundary, a goal control outside the dialog on a
+page with no observed boundary, a dead end, or a `<body>` vertex whose only `Tab` leads back into the
+ring: `classify` returns a `trap` for the ring, with `container` equal to the dialog, exactly when
+the target cannot reach a recovery position (dead end, blur-back), and an `intentional-loop` exactly
+when the target can recover and the exit qualifies. Controls: the shared escapable-ring generator
+gives an `intentional-loop` and no `trap`; a qualifying exit from a `button` into a dead end no
+longer saves an otherwise exit-less ring (the rule this property asserted before #108). Re-entry
+case: a dialog ring whose qualifying exit lands on a `<body>` vertex whose only `Tab` leads back into
+the ring, plus a separate `Enter` from a `textbox` in the ring to an out-of-modal control with an
+observed Tab boundary, gives neither a `trap` (the ring recovers) nor an `intentional-loop` (the named
+exit only recovers by re-entering the ring and taking the other edge).
+
+**Property 13 - Truncation never yields a trap, even on trap-shaped graphs (AT8).** For all random
+graphs and all goal sets, and for all exit-less dialog rings, `classify(..., truncated = true)`
+contains no `trap`. The same graph with `truncated = false` is the control: the exit-less ring is a
+trap there.
+
+**Property 14 - Traps are exactly the reachable rings with no route to recovery (AT8).** It ranges
+over all random graphs with unique `(from, key)` edges, with `truncated = false`. Recovery positions are computed
+independently of `classify.ts`: reachable goal nodes, plus `<body>` vertices reached by
+`Tab`/`Shift+Tab` from a reachable control outside every dialog. *Soundness:* for every `trap`
+finding `f`, an independent walker following `f.replay` from `start` ends on a node in `f.nodes`, no
+node of `f.nodes` reaches a recovery position by any key, and every non-body node's `inDialog` equals
+`f.container` when it is not `null`. There is no exemption for `start`, the first `Tab` or the
+initial ring. *Completeness:* every reachable Tab/Shift+Tab ring (found by brute-force mutual
+reachability) with an internal `Tab` edge and a non-body control, from which no key reaches a
+recovery position, is a reported `trap` with exactly those nodes. *Equality:* the set of reported
+`trap` node sets equals the set of those rings, compared in both directions, so a trap on an acyclic
+control or on a recoverable ring fails the property. The generator must produce at
+least one trap overall, so the property cannot pass vacuously.
+
+**Property 15 - `shortestReplay` is minimal and exact (AT8).** For all random graphs and node pairs
+(including a node absent from the graph): `shortestReplay` is `null` exactly when an independent
+breadth-first search over the edge list cannot reach `to`; otherwise its length equals that search's
+distance, and replaying its keys over the edges from `from` ends at `to`. `from === to` gives `[]`.
+
+**Property 16 - `stateHash` ignores object key order and sees every field (AT8).** For all
+`DomSignature`s: building the same signature with its four properties inserted in any order gives the
+same `MacroId`; changing exactly one field to a different value gives a different `MacroId`.
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a

@@ -378,3 +378,40 @@ explorer, CLI and web app can share it without hidden coupling.
    empty goal set, THEN the system SHALL return exactly the findings recorded in that file (one
    `trap` and one `blocked`). Covered by `packages/core/src/core.test.ts`.
 4. The system SHALL NOT write to `process.stdout`, read the clock or use randomness.
+
+### Requirement 16 - Independent property suite (AT8)
+
+**User Story:** As a judge reading the Kiro evidence, I want a property suite written separately from
+the implementation and its first tests, so that agreement between them is not a single author checking
+their own work.
+
+#### Acceptance Criteria
+
+1. WHEN `packages/core/src/kiro-properties.test.ts` runs, THEN each of its properties SHALL execute at
+   least 200 fast-check runs.
+2. WHEN `scc` is applied to the Tab/Shift+Tab subgraph of any generated graph, THEN the system SHALL
+   return exactly the components given by mutual reachability computed independently of `scc.ts`.
+3. WHEN a reachable dialog ring has an edge out of it, THEN the system SHALL classify the ring as a
+   `trap` if and only if no path of tested keys from it reaches a recovery position (a reachable goal
+   node, or an observed page-level Tab boundary: a `<body>` vertex reached by `Tab`/`Shift+Tab` from
+   a reachable control outside every dialog), and SHALL report it as an `intentional-loop` if and only
+   if it is not a `trap` and the edge is a qualifying exit (`Escape`, or `Enter`/`Space` from a
+   `button` or `link`). A qualifying exit into a dead end or into a `<body>` vertex whose only route
+   leads back into the ring SHALL NOT save the ring (GOAL.md trap Decision, #108). WHEN the ring
+   recovers only through a non-qualifying edge and its qualifying exit can recover only by
+   re-entering the ring, THEN the system SHALL return neither a `trap` nor an `intentional-loop`
+   for it.
+4. IF `truncated` is `true`, THEN the system SHALL NOT return a `trap` for any graph.
+5. WHEN `classify` returns a `trap`, THEN an independent walk of its `replay` from `start` SHALL end
+   inside the trap's nodes, and no path of any key from them SHALL reach a recovery position. The
+   ring containing `start`, the ring the first `Tab` lands in and a bare `<body>` landing SHALL give
+   no exemption. Conversely, WHEN a reachable `Tab`/`Shift+Tab` ring with an internal `Tab` edge and
+   at least one non-`<body>` control has no such path and the trace is not truncated, THEN
+   `classify` SHALL return a `trap` with exactly that ring's nodes, and the set of reported `trap`
+   node sets SHALL equal the set of such rings (no trap on an acyclic control or a recoverable ring).
+6. WHEN `shortestReplay` is called, THEN it SHALL return `null` if and only if the target is
+   unreachable, and otherwise a replay whose length equals the breadth-first distance.
+7. WHEN `stateHash` receives signatures that differ only in property insertion order, THEN it SHALL
+   return equal IDs; WHEN they differ in any one field, THEN it SHALL return different IDs.
+8. IF a property finds a counterexample, THEN the system SHALL record it as a bugfix requirement in
+   this spec before the fix, and the fix SHALL carry a regression test.
