@@ -72,6 +72,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 ## Decisions
 <!-- Claude appends: date · decision · why · who approved -->
 - 2026-12-02 · `hades-codex` (Codex) joins as senior engineer + independent reviewer; owns G-20 (moved from wp4-explorer), AT4 and G-23 (moved from claude lane); every PR into `dev` needs its review · user wants an independent reviewer and the hardest engine work off the DeepSeek tier · Hades
+- 2026-12-02 · **Supersedes the next entry and KICKOFF_PROMPT §1.1 rule 2:** any agent may write `.kiro/steering|specs|hooks|agents/**` and the core. Kiro-lane items (G-08, G-09, G-15, G-24, G-32, G-34) are claimable by `hades-*` agents now; the teammate takes what is open when he joins. Provenance stays truthful (Built-With = actual tool; KIRO_LOG = real Kiro actions only) · Hades (direct order)
 - 2026-12-02 · Don't block on the Kiro lane: build the whole product now; the stub core (`packages/core/src/stub.ts`) stays a complete working fallback until Kiro's core lands (G-15/G-16). Non-Kiro agents still never write `.kiro/steering|specs|hooks|agents` (disqualification risk) · Hades
 - 2026-12-02 · Up to 10 concurrent DeepSeek workers (was 4), spawned in batches of 4; orchestrator delegates instead of implementing · speed · Hades
 - 2026-12-02 · `tasks/*.task.json` `startUrl` is a path (e.g. `/cursed-checkout/`) resolved against a base URL the CLI takes, so one task works locally, in CI and on Pages · avoids per-environment task files · hades-claude-orch
