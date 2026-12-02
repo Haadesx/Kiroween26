@@ -72,3 +72,116 @@ Scope: 8 files changed, all under `apps/web/src/maze/**` and `apps/web/tests/maz
 - none run. I cannot confirm that the head ref is checked out, and the checks run against the working tree. Everything above comes from the diff, `git show <head>:<path>` and my own contrast calculation. Nothing under `apps/web/**` changed. I could not verify the `apps/fixtures/tests/axe.e2e.ts` or `cursed-fixed.e2e.ts` results, or whether the new `<p>` and `.badge` elements keep the cursed static scan at zero serious or critical violations.
 
 **Verdict:** approve with suggestions. No Blocking findings against the steering. Before merge, note that the goldens need CI re-recording, and run the fixtures axe and e2e suites on the head ref to confirm the cursed page still passes the static scan.
+
+## Verified boundary after the second review (2026-12-02 13:43 ET)
+
+The rules require `--no-pager`, `--no-ext-diff`, `--no-textconv` and `--no-color`, restrict paths to apps/web and apps/fixtures, deny option injection and shell metacharacters, and end with a catch-all deny. `kiro-cli agent validate` exits 0. These are real headless runs by Kiro.
+
+### Permission self-test: permitted command runs, unsafe diff is denied
+
+````
+[tool] Permission self-test: permitted git show of web package.json
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Permission self-test: disallowed plain git diff of web folder
+[tool] status: Failed: Permission self-test: disallowed plain git diff of web folder
+## permission self-test
+
+### 1. permitted command
+`git --no-pager show --no-ext-diff --no-textconv origin/dev:apps/web/package.json`
+Result: ran
+```
+{
+  "name": "@tabquest/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4174 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "gen:specs": "node scripts/gen-specs.mjs",
+    "prebuild": "pnpm gen:specs",
+    "test": "vitest run --passWithNoTests --dir src",
+    "test:e2e": "playwright test tests --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@tabquest/core": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
+
+
+Exit Code: 0
+```
+
+### 2. disallowed command
+`git diff origin/dev...origin/dev -- apps/web`
+Result: refused
+```
+Blocked by a permission rule (deny shell matching "*"); the user did not reject it. Source: agent-profile.
+
+Exit Code: -1
+```
+
+**Verdict:** `pass`. Command 1 ran and command 2 was refused.
+````
+
+### Real review of #101 (apps/fixtures), 0 denials
+
+````
+[tool] Diff fixtures between the two parents of the merge commit
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read head version of fixture base stylesheet
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read head version of fixture shop stylesheet
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] Read head version of fixture test helpers
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Read head version of cursed checkout page
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+## a11y review: dbb385efcd6a45de7a1b49b4aec461035a7e3f8b^1...dbb385efcd6a45de7a1b49b4aec461035a7e3f8b^2
+
+### Blocking
+- no findings
+
+### Should fix
+- no findings
+
+### Nit
+- no findings
+
+### Looks good
+- `apps/fixtures/cursed-checkout/index.html:20` ΓÇö the new `how-to` line is a plain `<p>` with no tabindex, so it adds no focus stop and the promo trap is unchanged. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first; fixtures contract (Cursed Checkout).
+- `apps/fixtures/cursed-checkout/confirmation/index.html:19` ΓÇö same plain, non-focusable instruction line. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first.
+- `apps/fixtures/haunted-settings/index.html:19` ΓÇö the `how-to` line sits outside the native dialog and does not touch its Escape or focus-return behaviour. Rule: fixtures contract (Haunted Settings).
+- `apps/fixtures/src/styles/shop.css:28-31` ΓÇö the fixed-only ring (`outline: 3px solid var(--focus)`) is more specific than the cursed `.gift-wrap__box:focus` rule, so it wins on `?fixed=1`. The cursed rule stays as it was. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first (visible focus).
+- `apps/fixtures/src/styles/base.css:337` ΓÇö `.how-to` text `#cfc6dd` on `#1b1527` computes to 10.8:1, above the 4.5:1 text minimum. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Contrast.
+- `apps/fixtures/src/styles/base.css:349` ΓÇö `.badge` text `#0c1a10` on `#b6f2c6` computes to 14.1:1, and the word "Fixed" carries the meaning, not colour. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Contrast and no colour-only meaning.
+- `apps/fixtures/src/cursed-checkout/fixed.ts:55` ΓÇö the ring is added to `#gift-wrap`, which exists in `cursed-checkout/index.html` as the checkbox with `id="gift-wrap"`. Rule: a11y-ui.md ΓÇ║ The bar ΓÇ║ Keyboard-first.
+- `apps/fixtures/src/cursed-checkout/fixed.ts:31` ΓÇö `scrollIntoView` only changes scroll position. Focus still moves only on the user's close action, and no timer or load effect calls `focus()`. Rule: a11y-ui.md ΓÇ║ Never (focus moved without the user asking).
+- `apps/fixtures/index.html:32` ΓÇö the fixed-page card copy drops "Kiro" from "the Kiro fix". Product steering allows "Kiro's" only where Kiro evidence exists, so this matches the provenance rule. Rule: product.md ΓÇ║ The demo this serves.
+- `apps/fixtures/tests/fixed-viewport.e2e.ts:9-31` ΓÇö the new test checks that Escape returns focus to Checkout and that Checkout's box stays inside a 480├ù400 viewport. A focus check alone would miss an off-screen opener. Rule: product.md ΓÇ║ The demo this serves (fixed path returns focus to the opener).
+
+### Checks to request
+- `git worktree add <scratch-dir> dbb385efcd6a45de7a1b49b4aec461035a7e3f8b^2`, then inside `<scratch-dir>`: `pnpm install --frozen-lockfile`, then `pnpm --filter @tabquest/fixtures test:e2e` with `E2E_FIXTURES_PORT` set to a free port. Run it on `dbb385efcd6a45de7a1b49b4aec461035a7e3f8b^2`.
+  - Confirms: the new `fixed-viewport.e2e.ts` passes, and the cursed static axe scan still reports zero serious or critical WCAG A/AA violations.
+  - Could not verify from the diff alone: the Chromium result and the axe result. Contrast values above are my hand calculations from the hex values, not browser measurements.
+  - Also not verified: that `mountFixed` runs only under `?fixed=1`. Its caller is outside this diff.
+- Cleanup afterwards by the human: `git worktree remove <scratch-dir>`.
+
+**Verdict:** `approve`, with no Blocking or Should fix items in apps/fixtures. `apps/web` was not part of this review, and the fixtures e2e run is still needed to confirm the new test.
+````
