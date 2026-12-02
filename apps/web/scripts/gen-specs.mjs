@@ -110,9 +110,14 @@ const body = [
   '',
 ];
 
-writeFileSync(outFile, await formatGenerated(`${header.join('\n')}${body.join('\n')}`), 'utf8');
+// Same bytes in, same bytes out: only touch the file when the generated source actually moved,
+// so an unchanged `pnpm -r build` leaves mtimes and watchers alone.
+const generated = await formatGenerated(`${header.join('\n')}${body.join('\n')}`);
+const previous = existsSync(outFile) ? readFileSync(outFile, 'utf8') : null;
+const changed = previous !== generated;
+if (changed) writeFileSync(outFile, generated, 'utf8');
 
 const summary = Object.entries(specs)
   .map(([taskId, entry]) => `${taskId} -> ${entry.fileName} (${entry.spec.split('\n').length} lines)`)
   .join(', ');
-console.log(`gen-specs: ${relative(repoRoot, outFile)} (${summary})`);
+console.log(`gen-specs: ${relative(repoRoot, outFile)} ${changed ? 'written' : 'unchanged'} (${summary})`);
