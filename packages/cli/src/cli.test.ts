@@ -3,6 +3,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { TaskSpec, Trace } from '@tabquest/core';
 import { generateSpec } from '@tabquest/explorer';
@@ -12,6 +13,9 @@ import type { CommandContext } from './commands.js';
 
 const sampleUrl = new URL('../../../traces/sample/cursed.sample.trace.json', import.meta.url);
 const taskUrl = new URL('../../../tasks/cursed-checkout.task.json', import.meta.url);
+// `.pathname` is '/D:/...' on Windows; the CLI takes a filesystem path, so convert the URL.
+const samplePath = fileURLToPath(sampleUrl);
+const taskPath = fileURLToPath(taskUrl);
 
 async function readSample(): Promise<Trace> {
   return JSON.parse(await readFile(sampleUrl, 'utf8')) as Trace;
@@ -74,7 +78,7 @@ async function run(argv: string[], options: FakeEngineOptions = {}): Promise<Har
 
 describe('exit codes', () => {
   it('exits 1 when the audit found a trap or a blocked goal', async () => {
-    const result = await run(['explore', taskUrl.pathname]);
+    const result = await run(['explore', taskPath]);
     expect(result.code).toBe(1);
     expect(result.err).toContain('trap in dialog "Join the Coven"');
     expect(result.err).toContain('blocked');
@@ -85,7 +89,7 @@ describe('exit codes', () => {
     clean.findings = clean.findings.filter(
       (finding) => finding.kind === 'completed' || finding.kind === 'intentional-loop',
     );
-    const result = await run(['explore', taskUrl.pathname], { trace: clean });
+    const result = await run(['explore', taskPath], { trace: clean });
     expect(result.code).toBe(0);
     expect(result.err).toContain('findings: none');
   });
@@ -94,7 +98,7 @@ describe('exit codes', () => {
     const truncated = await readSample();
     truncated.findings = truncated.findings.filter((finding) => finding.kind === 'completed');
     truncated.stats.truncated = true;
-    const result = await run(['explore', taskUrl.pathname], { trace: truncated });
+    const result = await run(['explore', taskPath], { trace: truncated });
     expect(result.code).toBe(3);
     expect(result.err).toContain('INCONCLUSIVE');
     expect(result.err).toContain('truncated');
@@ -103,13 +107,13 @@ describe('exit codes', () => {
   it('exits 1, not 3, when a truncated run already found a trap', async () => {
     const truncated = await readSample();
     truncated.stats.truncated = true;
-    const result = await run(['explore', taskUrl.pathname], { trace: truncated });
+    const result = await run(['explore', taskPath], { trace: truncated });
     expect(result.code).toBe(1);
     expect(result.err).not.toContain('INCONCLUSIVE');
   });
 
   it('exits 2 on a crash, with the engine error in the message', async () => {
-    const result = await run(['explore', taskUrl.pathname], { fail: new Error('browser exploded') });
+    const result = await run(['explore', taskPath], { fail: new Error('browser exploded') });
     expect(result.code).toBe(2);
     expect(result.err).toContain('explore failed: browser exploded');
   });
@@ -118,12 +122,12 @@ describe('exit codes', () => {
     expect((await run([])).code).toBe(2);
     expect((await run(['summon'])).code).toBe(2);
     expect((await run(['explore'])).code).toBe(2);
-    expect((await run(['explore', taskUrl.pathname, '--nope'])).code).toBe(2);
-    expect((await run(['explore', taskUrl.pathname, '--out'])).code).toBe(2);
+    expect((await run(['explore', taskPath, '--nope'])).code).toBe(2);
+    expect((await run(['explore', taskPath, '--out'])).code).toBe(2);
     // A flag is never a value: `--out --headed` must not create a trace called "--headed".
-    expect((await run(['explore', taskUrl.pathname, '--out', '--headed'])).code).toBe(2);
-    expect((await run(['codegen', sampleUrl.pathname, '--out', '--help'])).code).toBe(2);
-    expect((await run(['codegen', sampleUrl.pathname])).code).toBe(2);
+    expect((await run(['explore', taskPath, '--out', '--headed'])).code).toBe(2);
+    expect((await run(['codegen', samplePath, '--out', '--help'])).code).toBe(2);
+    expect((await run(['codegen', samplePath])).code).toBe(2);
     expect((await run(['replay', 'does-not-exist.trace.json'])).code).toBe(2);
   });
 
@@ -145,19 +149,19 @@ describe('exit codes', () => {
 
 describe('explore', () => {
   it('resolves the task startUrl under the base path and hands the engine an absolute URL', async () => {
-    const result = await run(['explore', taskUrl.pathname, '--base-url', 'http://localhost:4173/Kiroween26/fixtures/']);
+    const result = await run(['explore', taskPath, '--base-url', 'http://localhost:4173/Kiroween26/fixtures/']);
     expect(result.code).toBe(1);
     expect(result.explored).toHaveLength(1);
     expect(result.explored[0]?.startUrl).toBe('http://localhost:4173/Kiroween26/fixtures/cursed-checkout/');
   });
 
   it('accepts --base (the documented name) as well as --base-url', async () => {
-    const short = await run(['explore', taskUrl.pathname, '--base', 'http://localhost:4173/Kiroween26/fixtures/']);
+    const short = await run(['explore', taskPath, '--base', 'http://localhost:4173/Kiroween26/fixtures/']);
     expect(short.explored[0]?.startUrl).toBe('http://localhost:4173/Kiroween26/fixtures/cursed-checkout/');
   });
 
   it('defaults to the local fixture server and honours TABQUEST_BASE_URL', async () => {
-    const fallback = await run(['explore', taskUrl.pathname]);
+    const fallback = await run(['explore', taskPath]);
     expect(fallback.explored[0]?.startUrl).toBe('http://localhost:4173/cursed-checkout/');
 
     const engine: Engine = {
@@ -168,7 +172,7 @@ describe('explore', () => {
       async writeTrace() {},
     };
     const chunks = { out: [] as string[], err: [] as string[] };
-    const code = await runCli(['explore', taskUrl.pathname], {
+    const code = await runCli(['explore', taskPath], {
       engine,
       io: { out: (text) => chunks.out.push(text), err: (text) => chunks.err.push(text) },
       cwd: await tempDir(),
@@ -180,7 +184,7 @@ describe('explore', () => {
   it('writes the trace to --out, keeping the repo-relative startUrl for portability', async () => {
     const dir = await tempDir();
     const out = join(dir, 'nested', 'trace.json');
-    const result = await run(['explore', taskUrl.pathname, '--out', out]);
+    const result = await run(['explore', taskPath, '--out', out]);
     expect(result.code).toBe(1);
     expect(result.written).toEqual([out]);
     const written = JSON.parse(await readFile(out, 'utf8')) as Trace;
@@ -189,13 +193,13 @@ describe('explore', () => {
   });
 
   it('prints the trace to stdout when --out is omitted', async () => {
-    const result = await run(['explore', taskUrl.pathname]);
+    const result = await run(['explore', taskPath]);
     const trace = JSON.parse(result.out) as Trace;
     expect(trace.schema).toBe('tabquest.trace/v1');
   });
 
   it('exits 2 for a file that is not a task', async () => {
-    const result = await run(['explore', sampleUrl.pathname]);
+    const result = await run(['explore', samplePath]);
     expect(result.code).toBe(2);
     expect(result.err).toContain('is not a task');
   });
@@ -283,9 +287,9 @@ describe('replay', () => {
 
 describe('codegen', () => {
   it('writes <task-id>.spec.ts byte-stable across runs', async () => {
-    const first = await run(['codegen', sampleUrl.pathname, '--out', join(await tempDir(), 'tests')]);
+    const first = await run(['codegen', samplePath, '--out', join(await tempDir(), 'tests')]);
     expect(first.code).toBe(0);
-    const second = await run(['codegen', sampleUrl.pathname, '--out', join(await tempDir(), 'tests')]);
+    const second = await run(['codegen', samplePath, '--out', join(await tempDir(), 'tests')]);
     expect(second.code).toBe(0);
 
     const file = first.out.trim().replace('wrote ', '');
@@ -296,7 +300,7 @@ describe('codegen', () => {
   });
 
   it('tells the user how many tests and comment-reported findings the spec has', async () => {
-    const result = await run(['codegen', sampleUrl.pathname, '--out', join(await tempDir(), 'tests')]);
+    const result = await run(['codegen', samplePath, '--out', join(await tempDir(), 'tests')]);
     expect(result.code).toBe(0);
     expect(result.err).toContain('spec: 1 test(s), 1 finding(s) reported as comments');
     expect(result.err).not.toContain('nothing to assert');
@@ -315,7 +319,7 @@ describe('codegen', () => {
   });
 
   it('exits 2 for a file that is not a trace', async () => {
-    const result = await run(['codegen', taskUrl.pathname, '--out', await tempDir()]);
+    const result = await run(['codegen', taskPath, '--out', await tempDir()]);
     expect(result.code).toBe(2);
     expect(result.err).toContain('is not a tabquest.trace/v1 trace');
   });
