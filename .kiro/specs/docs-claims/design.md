@@ -59,7 +59,7 @@ write-up. Each must fail.
 Result (2026-12-03 11:30 ET, applied one at a time, `vitest run scripts/__tests__/docs-claims.test.mjs`, restored with
 `git checkout`): 4 of 4 killed. M8 fails 2 tests (self-test, 8b), M9 fails 3 (Property 8 on the real docs, self-test, 8b),
 M10 fails 2 (self-test, 8b), M11 fails 1 (Property 8). Codex's second probe appended to the write-up passes all 11 tests.
-M1-M7 were not re-run for this revision.
+M1-M5 and M7 were re-run on this revision at 11:42 ET: all still fail (M1 4 tests, M2/M3/M4/M5/M7 2 each). M6 (the pre-fix write-up) was not re-run; the self-test keeps that text as a sample.
 
 ## Mutation plan
 Edit a golden key list copy in the test fixture, change "seven" to "six", reinstate "784 key presses mapped", change "five hooks" to "four", change the agent count; each must fail.
