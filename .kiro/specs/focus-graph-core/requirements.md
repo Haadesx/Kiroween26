@@ -499,3 +499,53 @@ contract rather than whatever the schema happens to say.
 8. `packages/core/src/types.ts` SHALL NOT be edited by this work. Drift that the test finds SHALL be
    reported on #176 and fixed in the schema, or, if the contract itself is wrong, raised as a
    GOAL.md Decision.
+### Requirement 19 - Core re-classifies the committed golden traces (G-78, #178)
+
+**User Story:** As a judge watching the replay, I want every pull request to check the committed
+golden traces against the current classifier, so that the findings the web app shows are still the
+verdicts core gives for those graphs. A classifier change that alters them must fail before merge,
+not after `golden.yml` re-records them on `dev`.
+
+Context: `packages/explorer/test/acceptance/check-traces.mjs` asserts AT1-AT3 on the recorded
+`findings` fields of fresh recordings inside `golden.yml`, after merge. It never runs core. The web
+app never re-classifies (haunted-ui guardrail), so it shows whatever the committed files say.
+
+#### Acceptance Criteria
+
+1. WHEN the core suite runs, THEN it SHALL load `traces/golden/cursed-checkout.trace.json`,
+   `traces/golden/haunted-settings.trace.json` and `traces/golden/cursed-checkout-fixed.trace.json`,
+   and SHALL fail if one is missing or does not parse.
+2. WHEN a golden trace is loaded, THEN the test SHALL derive its start node from the recorded
+   findings, because the trace format records none. The start is the unique node `s` such that, for
+   every recorded finding other than `focus-lost`: walking the finding's `replay` from `s` along the
+   trace's edges ends on one of the finding's nodes; that replay is as long as
+   `shortestReplay(graph, s, end)`; and a `blocked` finding's node is `s` (Requirement 8.1). IF no
+   node or more than one node qualifies, THEN the test SHALL fail. The web app's `findStartNode`
+   uses a different rule (the source of the edge that recorded step 1). The test does not depend on it.
+3. WHEN core classifies a golden graph from that start, with the recorded `completed` nodes as the
+   goal set and the recorded `stats.truncated`, THEN every recorded finding other than `focus-lost`
+   SHALL equal one of core's findings in `kind`, `nodes`, `container` and `replay`, and its recorded
+   `explanation` SHALL start with core's explanation. The explorer may append a reverse-ring note
+   to a `trap` or `intentional-loop` (keyboard-explorer Requirement 2.2). A trace records neither
+   its goal nodes nor the page text that `textVisible` reads, so the recorded `completed` nodes
+   stand in for the goal set. A verdict that depends on another goal node is outside this check.
+4. WHEN the same classification is compared with the recorded findings, THEN the set of
+   (`kind`, `container`) pairs of core's findings other than `focus-lost` SHALL equal the set of the
+   recorded ones. Core may return more rings for a recorded pair, because the explorer folds one
+   dialog seen in several macro states into the finding with the shortest replay
+   (keyboard-explorer Requirement 11.4). The explorer also narrows `focus-lost` to same-document
+   losses (keyboard-explorer Requirement 11.5), so core's `focus-lost` is not compared.
+5. WHEN core classifies `cursed-checkout` (AT1), THEN the trace SHALL not be truncated, and core
+   SHALL return at least one `trap`, every `trap` SHALL have container `Join the Coven`, the
+   shortest `trap` replay SHALL be at most 15 keys, and core SHALL return one `blocked` and no
+   `completed`. AT1's "exactly one trap" and its 90 s limit belong to the explorer (Requirement
+   11.4 there) and to `check-traces.mjs`.
+6. WHEN core classifies `haunted-settings` (AT2), THEN the trace SHALL not be truncated, and core
+   SHALL return no `trap`, at least one `intentional-loop` and one `completed`.
+7. WHEN core classifies `cursed-checkout-fixed` (AT3), THEN the trace SHALL not be truncated, and
+   core SHALL return no `trap`, no `blocked` and one `completed`.
+8. WHEN the edge array of a golden trace is reordered, THEN core's findings other than `focus-lost`
+   SHALL keep the same kinds, node sets, containers and replay lengths. The keys of a tied replay
+   may change (Requirement 17.2).
+9. WHEN the suite is reviewed, THEN Properties 22 and 23 SHALL each fail on at least one deliberate
+   mutant of `classify.ts`, and the mutants and the failing tests SHALL be recorded in this spec.

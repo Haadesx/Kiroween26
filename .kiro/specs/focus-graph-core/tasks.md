@@ -167,3 +167,10 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 18.2_
   - [x] 15.5 Mutation check: schema mutants in `mutation-review.mjs`; contract mutants (a new field, an optional field, a dropped `null`) applied by hand to `types.ts`, `typecheck` seen failing, file restored and never committed; record results in design.md (38 of 38, T1-T5 fail `tsc`) _(G-77)_
     _Requirements: 18.2, 18.8_
+- [x] 16. Core re-classifies the committed golden traces (G-78, #178, design open question 5)
+  - [x] 16.1 Requirement 19 and Properties 22-23; Testing Strategy item 3 and open question 5 answered _(G-78)_
+    _Requirements: 19.1-19.9_
+  - [x] 16.2 `packages/core/src/golden-traces.test.ts`: start node from the recorded replays (19.2); recorded findings are core findings, same (kind, container) pairs (19.3, 19.4); AT1-AT3 on core's verdicts (19.5-19.7); edge-order property with seeded `RUNS` (19.8) _(G-78)_
+    _Requirements: 19.1-19.8_
+  - [x] 16.3 Mutants M39-M41 of `classify.ts` in `mutation-review.mjs` (Escape not a qualifying exit, two-control ring never a trap, ring entry by edge order); full review 33 of 33; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-78)_
+    _Requirements: 19.9_

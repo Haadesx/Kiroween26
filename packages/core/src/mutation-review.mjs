@@ -196,6 +196,25 @@ const MUTANTS = [
     ['M38', 'R18.7 (duplicate task keys accepted)',
       '"minItems": 1, "uniqueItems": true,', '"minItems": 1,', /Requirement 18\.7\b/],
   ].map(([id, targets, find, replace, expect]) => ({ id, targets, file: '../schema/trace.v1.json', find, replace, expect })),
+  // G-78: the committed golden traces (Requirement 19, Properties 22-23).
+  {
+    id: 'M39', targets: 'P22 (Escape is not a qualifying exit)', file: 'classify.ts',
+    find: "edge.key === 'Escape' ||",
+    replace: 'false ||',
+    expect: /Property 22\b/,
+  },
+  {
+    id: 'M40', targets: 'P22 (a two-control ring is never a trap)', file: 'classify.ts',
+    find: 'if (!truncated && !escapes) {',
+    replace: 'if (!truncated && !escapes && component.length > 2) {',
+    expect: /Property 22\b/,
+  },
+  {
+    id: 'M41', targets: 'P23 (ring entry follows edge order)', file: 'classify.ts',
+    find: 'const first = component[0]!;',
+    replace: 'const first = [...g.out.keys()].find((node) => component.includes(node)) ?? component[0]!;',
+    expect: /Property 23\b/,
+  },
 ];
 
 const scratch = mkdtempSync(join(tmpdir(), 'tq-mutants-'));
