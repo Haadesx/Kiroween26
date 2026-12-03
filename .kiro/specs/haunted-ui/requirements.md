@@ -292,9 +292,9 @@ _Implemented in:_ `apps/web/src/theme/base.css`, `apps/web/src/maze/Maze.module.
 _Covered by:_ `apps/web/tests/a11y.pw.ts` (axe, both themes, default viewport),
 `apps/web/tests/keyboard.pw.ts`, `apps/web/tests/focus-visible.pw.ts` (every Tab stop shows an
 indicator), `apps/web/tests/reduced-motion.pw.ts`, `apps/web/src/app/autoplay.test.tsx`,
-`.github/workflows/dogfood.yml`. Criteria 8.1 (computed contrast) and 8.7 have no dedicated test;
-axe at a 360×640 viewport is not asserted (`apps/web/tests/maze-legibility.pw.ts` uses that viewport
-for layout only).
+`.github/workflows/dogfood.yml`, and axe at 360×640 in both themes in `apps/web/tests/haunted-settings.pw.ts`
+("on a 360x640 phone", task 10.7, #126). Criteria 8.1 (computed contrast) and 8.7 have no dedicated
+test; axe's text-contrast rule is the only contrast check (task 3.2 open).
 
 ### Requirement 9: Static deployment (guardrail 4)
 
@@ -341,9 +341,11 @@ implemented (see the open questions in `design.md`).
    adjacent to the findings.
 
 _Implemented in:_ `apps/web/src/app/App.tsx`, `apps/web/src/app/JudgeHeadline.tsx`,
-`apps/web/src/app/HowItWorks.tsx`, `apps/web/index.html`.
-_Covered by:_ `apps/web/src/app/JudgeHeadline.test.tsx`. Criterion 10.4 is **not implemented**: no
-component reads `stats.truncated` (task 7.3 stays open).
+`apps/web/src/app/HowItWorks.tsx`, `apps/web/index.html`, and for 10.4 `apps/web/src/app/Findings.tsx`
+(`truncated-note`).
+_Covered by:_ `apps/web/src/app/JudgeHeadline.test.tsx`, and for 10.4
+`apps/web/src/app/Findings.property.test.tsx` ("states next to the findings that a truncated run hit its
+bounds", task 7.3, #126). No test asserts the banner text of 10.1 (task 20.1 open).
 
 ### Requirement 11: Testing
 
@@ -368,10 +370,11 @@ regression fails CI.
 7. No test SHALL be skipped, and no test SHALL synchronise with a fixed sleep.
 
 _Implemented in:_ `apps/web/playwright.config.ts`, `apps/web/tests/*.pw.ts`, `apps/web/src/**/*.test.{ts,tsx}`.
-_Covered by:_ the suites themselves. Criterion 11.7 is **violated** for the sleep clause:
-`apps/web/tests/judge-first-10s.pw.ts` calls `page.waitForTimeout(2200)` and `(1500)` (task 10.5
-open). Generated-trace rendering properties for the Step_List, Findings_Panel and maze (the original
-Properties 1 to 6) do not exist yet (task 10.3 open).
+_Covered by:_ the suites themselves. Criterion 11.7 holds: `apps/web/tests/judge-first-10s.pw.ts`
+waits on state instead of `page.waitForTimeout`, and the conditional skips in `ghosts.pw.ts` and
+`show-fix.pw.ts` became precondition assertions (task 10.5, b88f1d1, #132). Generated-trace rendering
+properties for the Step_List, Findings_Panel and maze are in `StepList.property.test.tsx`,
+`Findings.property.test.tsx` and `Maze.property.test.tsx` (fast-check, 200 runs, task 10.3, #126).
 
 ### Requirement 12: Maze scaled layout
 

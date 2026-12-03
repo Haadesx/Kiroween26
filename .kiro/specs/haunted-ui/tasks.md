@@ -5,7 +5,8 @@
 `(G-35)` ghosts. Audited against the code on 2026-12-02 (issue #114): `[x]` = shipped on the audited
 branch with the file named, and where one exists the test that covers it. `[ ]` = genuinely not
 implemented or not asserted yet. Requirements 12 to 19 and tasks 12 to 19 record shipped work the
-original plan did not have.
+original plan did not have. Re-checked against `dev` on 2026-12-04 (G-73): tasks 7.3, 10.3, 10.5 and
+10.7 were closed by later PRs and now name the commit and PR that closed them.
 
 ## Overview
 
@@ -17,7 +18,7 @@ below; every other task is done.
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["2.3", "3.2", "5.3", "7.3", "10.3", "10.5", "10.7", "20.1"] }
+    { "id": 0, "tasks": ["2.3", "3.2", "5.3", "20.1"] }
   ]
 }
 ```
@@ -25,7 +26,6 @@ below; every other task is done.
 ## Notes
 
 - Open tasks are independent of each other, so they share one wave.
-- Task 10.5 conflicts with `.kiro/steering/tech.md` (no fixed sleeps in tests).
 - `.kiro/steering/a11y-ui.md` says never autoplay on load; the shipped app autoplays the cursed
   recording unless reduced motion is requested (task 4.4). See the open questions in `design.md`.
 
@@ -79,12 +79,12 @@ below; every other task is done.
   - [x] 6.2 Announce a finding only on the step that enters it from outside its nodes, with `finding.explanation` verbatim: `apps/web/src/trace/stepText.ts`; covered by `apps/web/src/trace/stepText.test.ts` _(G-12)_
     _Requirements: 5.2_
 
-- [ ] 7. Findings panel (G-12)
+- [x] 7. Findings panel (G-12)
   - [x] 7.1 `<h3>` per finding with `findingHeading`, the explanation as prose, and a "Jump to step N" link to `#step-N` that cues the replay (step 1 when no step visits the finding): `apps/web/src/app/Findings.tsx`, `apps/web/src/trace/findings.ts`; covered by `apps/web/tests/keyboard.pw.ts` _(G-12)_
     _Requirements: 6.1, 6.2_
   - [x] 7.2 Empty state as a sentence ("No findings recorded for this task."): `apps/web/src/app/Findings.tsx` _(G-12)_
     _Requirements: 6.3_
-  - [ ] 7.3 State next to the findings that the run hit its bounds when `stats.truncated` is true; no component reads it today _(G-12)_
+  - [x] 7.3 State next to the findings that the run hit its bounds when `stats.truncated` is true: `apps/web/src/app/Findings.tsx` (`truncated-note`); covered by `apps/web/src/app/Findings.property.test.tsx` _(G-53, 12acb92, #126)_
     _Requirements: 10.4_
 
 - [ ] 8. Controls and layout (G-12)
@@ -115,20 +115,20 @@ below; every other task is done.
   - [x] 9.5 Degenerate traces (one macro, no findings, one step) still produce a valid `<svg>`: `apps/web/src/maze/Maze.tsx`; covered by `apps/web/src/app/App.test.tsx` (the sample trace) _(G-22)_
     _Requirements: 3.4_
 
-- [ ] 10. Accessibility and dogfood evidence (G-12, G-31)
+- [x] 10. Accessibility and dogfood evidence (G-12, G-31)
   - [x] 10.1 Playwright keyboard-only scripts over every control asserting focus, step changes and live-region text: `apps/web/tests/keyboard.pw.ts`, `apps/web/tests/replay.pw.ts`, `apps/web/tests/focus-visible.pw.ts` _(G-12)_
     _Requirements: 11.1, 7.2_
   - [x] 10.2 `@axe-core/playwright` (wcag2a/aa, 2.1 a/aa) in both themes at the default desktop viewport, serious/critical = 0, also with the backwards hint present: `apps/web/tests/a11y.pw.ts` _(G-12)_
     _Requirements: 8.3, 11.2_
-  - [ ] 10.3 Generated-trace rendering properties (every node has a `<title>`, list length equals `steps.length`, one `aria-current`) with fast-check at 200 runs. Only `apps/web/src/trace/backwardsFocus.test.ts` uses fast-check today _(G-12)_
+  - [x] 10.3 Generated-trace rendering properties (every node has a `<title>`, list length equals `steps.length`, one `aria-current`) with fast-check at 200 runs: `apps/web/src/maze/Maze.property.test.tsx` (Property 11), `apps/web/src/trace/StepList.property.test.tsx` (Property 3), `apps/web/src/app/Findings.property.test.tsx`, shared `RUNS` in `apps/web/src/trace/traceArbitrary.ts` _(G-53, 12acb92, #126)_
     _Requirements: 11.5, 11.6_
   - [x] 10.4 Dogfood task `tasks/tabquest-ui.task.json` explored against the built page by `scripts/dogfood.mjs`: zero `trap`, zero `blocked`: `.github/workflows/dogfood.yml` _(G-31)_
     _Requirements: 8.4_
-  - [ ] 10.5 Replace `page.waitForTimeout(2200)` and `(1500)` in `apps/web/tests/judge-first-10s.pw.ts` with state-based waits
+  - [x] 10.5 Replace `page.waitForTimeout(2200)` and `(1500)` in `apps/web/tests/judge-first-10s.pw.ts` with state-based waits; no `waitForTimeout` is left in `apps/web/tests` _(G-57, b88f1d1, #132)_
     _Requirements: 11.7_
   - [x] 10.6 Playwright config pins Chromium and `reducedMotion: 'reduce'` as the default: `apps/web/playwright.config.ts` _(G-12)_
     _Requirements: 11.4_
-  - [ ] 10.7 Run the same axe check at 360×640 (the viewport exists in `apps/web/tests/maze-legibility.pw.ts` but axe is not run there)
+  - [x] 10.7 Run the same axe check at 360×640, both themes: "on a 360x640 phone" in `apps/web/tests/haunted-settings.pw.ts` _(G-53, 12acb92, #126)_
     _Requirements: 8.3_
 
 - [x] 11. Costume pass (G-30)
