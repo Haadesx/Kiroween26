@@ -7,7 +7,7 @@ _Updated 2026-12-03 ~02:30 ET_
   `phase-3`. `v1.0-submission` follows once #172 is decided (see Open).
 - **Design:** maze polish #148–#150, then the paper case-file restyle #153 (user rejected the dark purple/gold as AI
   slop; Decision in GOAL.md). Kiro's a11y-reviewer reviewed it; Kiro fixed its four should-fix items (#160).
-- **Kiro, now run on both machines** (Hades runs Kiro CLI 3.8.1 on the Builder ID Mudit shared; `kiro-cli update
+- **Kiro, now run on both machines** (Hades runs Kiro CLI 3.8.1; `kiro-cli update
   --rollout` gives 3.8.1; repo agents/hooks load only with `--trust-workspace`):
   - #163 G-32/G-39: spec-first `replay --diff-only` (the fixture hook could never pass before), `trap-fix-runner`
     agent, hook logs its own result, recorded red→green (exit 0 → 1 DIFFERENT → 0). Evidence:
