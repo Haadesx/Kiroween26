@@ -45,7 +45,7 @@ describe('DotReveal', () => {
     expect(screen.getByTestId('dot-reveal').dataset.phase).toBe('leave');
   });
 
-  it('swallows only the click that dismissed the reveal', () => {
+  it('swallows only the click that completes the dismissing primary press', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
     Object.defineProperty(document, 'fonts', {
       configurable: true,
@@ -62,6 +62,49 @@ describe('DotReveal', () => {
     fireEvent.pointerDown(button);
     fireEvent.click(button);
     expect(underneath).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(underneath).toHaveBeenCalledTimes(1);
+  });
+
+  const mountOverButton = () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { load: () => new Promise(() => undefined) },
+    });
+    const underneath = vi.fn();
+    render(
+      <>
+        <DotReveal reducedMotion={false} onDone={() => undefined} />
+        <button onClick={underneath}>Hidden control</button>
+      </>,
+    );
+    return { underneath, button: screen.getByRole('button', { name: 'Hidden control' }) };
+  };
+
+  it('still swallows the click of a long press, then lets the next click through', async () => {
+    const { underneath, button } = mountOverButton();
+    fireEvent.pointerDown(button, { button: 0 });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 650));
+    });
+    fireEvent.pointerUp(button, { button: 0 });
+    fireEvent.click(button);
+    expect(underneath).not.toHaveBeenCalled();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    fireEvent.click(button);
+    expect(underneath).toHaveBeenCalledTimes(1);
+  });
+
+  it('never eats a later deliberate click after a right-click dismissal', async () => {
+    const { underneath, button } = mountOverButton();
+    fireEvent.pointerDown(button, { button: 2 });
+    fireEvent.pointerUp(button, { button: 2 });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
     fireEvent.click(button);
     expect(underneath).toHaveBeenCalledTimes(1);
   });
