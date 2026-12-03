@@ -1,0 +1,444 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "ace-tab-trapping-after",
+    "title": "Ace editor 1.32.7 (keyboard accessibility mode): reach 'Terms accepted' after the editor",
+    "startUrl": "/ace-tab-trapping/after.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T17:55:05.648Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "06633b42#0": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "06633b42#1": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "06633b42#2": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "role=group[name=\"Editor gutter, press Enter to interact with controls using arrow keys, press Escape to exit\"]",
+        "role": "group",
+        "name": "Editor gutter, press Enter to interact with controls using arrow keys, press Escape to exit",
+        "tag": "div",
+        "inDialog": null,
+        "rect": {
+          "x": 33,
+          "y": 126,
+          "w": 41,
+          "h": 220
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "06633b42#3": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "role=group[name=\"Editor content, press Enter to start editing, press Escape to exit\"]",
+        "role": "group",
+        "name": "Editor content, press Enter to start editing, press Escape to exit",
+        "tag": "div",
+        "inDialog": null,
+        "rect": {
+          "x": 73,
+          "y": 126,
+          "w": 696,
+          "h": 220
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "06633b42#4": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 363,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "06633b42#5": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 397,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "06633b42#6": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "role=textbox[name=\"Cursor at row 1\"]",
+        "role": "textbox",
+        "name": "Cursor at row 1",
+        "tag": "textarea",
+        "inDialog": null,
+        "rect": {
+          "x": 76,
+          "y": 142,
+          "w": 3,
+          "h": 1
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "06633b42#7": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "06633b42#8": {
+      "macro": "06633b42",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "06633b42": {
+      "url": "/ace-tab-trapping/after.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "ba975e4b"
+    }
+  },
+  "edges": [
+    {
+      "from": "06633b42#0",
+      "key": "Enter",
+      "to": "06633b42#0"
+    },
+    {
+      "from": "06633b42#0",
+      "key": "Escape",
+      "to": "06633b42#0"
+    },
+    {
+      "from": "06633b42#0",
+      "key": "Shift+Tab",
+      "to": "06633b42#5"
+    },
+    {
+      "from": "06633b42#0",
+      "key": "Space",
+      "to": "06633b42#0"
+    },
+    {
+      "from": "06633b42#0",
+      "key": "Tab",
+      "to": "06633b42#1"
+    },
+    {
+      "from": "06633b42#1",
+      "key": "Enter",
+      "to": "06633b42#1"
+    },
+    {
+      "from": "06633b42#1",
+      "key": "Escape",
+      "to": "06633b42#1"
+    },
+    {
+      "from": "06633b42#1",
+      "key": "Shift+Tab",
+      "to": "06633b42#0"
+    },
+    {
+      "from": "06633b42#1",
+      "key": "Space",
+      "to": "06633b42#1"
+    },
+    {
+      "from": "06633b42#1",
+      "key": "Tab",
+      "to": "06633b42#2"
+    },
+    {
+      "from": "06633b42#2",
+      "key": "Enter",
+      "to": "06633b42#2"
+    },
+    {
+      "from": "06633b42#2",
+      "key": "Escape",
+      "to": "06633b42#2"
+    },
+    {
+      "from": "06633b42#2",
+      "key": "Shift+Tab",
+      "to": "06633b42#1"
+    },
+    {
+      "from": "06633b42#2",
+      "key": "Space",
+      "to": "06633b42#2"
+    },
+    {
+      "from": "06633b42#2",
+      "key": "Tab",
+      "to": "06633b42#3"
+    },
+    {
+      "from": "06633b42#3",
+      "key": "Enter",
+      "to": "06633b42#6"
+    },
+    {
+      "from": "06633b42#3",
+      "key": "Escape",
+      "to": "06633b42#3"
+    },
+    {
+      "from": "06633b42#3",
+      "key": "Shift+Tab",
+      "to": "06633b42#2"
+    },
+    {
+      "from": "06633b42#3",
+      "key": "Space",
+      "to": "06633b42#3"
+    },
+    {
+      "from": "06633b42#3",
+      "key": "Tab",
+      "to": "06633b42#4"
+    },
+    {
+      "from": "06633b42#4",
+      "key": "Enter",
+      "to": "06633b42#7"
+    },
+    {
+      "from": "06633b42#4",
+      "key": "Escape",
+      "to": "06633b42#4"
+    },
+    {
+      "from": "06633b42#4",
+      "key": "Shift+Tab",
+      "to": "06633b42#3"
+    },
+    {
+      "from": "06633b42#4",
+      "key": "Space",
+      "to": "06633b42#4"
+    },
+    {
+      "from": "06633b42#4",
+      "key": "Tab",
+      "to": "06633b42#5"
+    },
+    {
+      "from": "06633b42#5",
+      "key": "Enter",
+      "to": "06633b42#8"
+    },
+    {
+      "from": "06633b42#5",
+      "key": "Escape",
+      "to": "06633b42#5"
+    },
+    {
+      "from": "06633b42#5",
+      "key": "Shift+Tab",
+      "to": "06633b42#4"
+    },
+    {
+      "from": "06633b42#5",
+      "key": "Space",
+      "to": "06633b42#5"
+    },
+    {
+      "from": "06633b42#5",
+      "key": "Tab",
+      "to": "06633b42#0"
+    },
+    {
+      "from": "06633b42#6",
+      "key": "Enter",
+      "to": "06633b42#6"
+    },
+    {
+      "from": "06633b42#6",
+      "key": "Escape",
+      "to": "06633b42#3"
+    },
+    {
+      "from": "06633b42#6",
+      "key": "Shift+Tab",
+      "to": "06633b42#6"
+    },
+    {
+      "from": "06633b42#6",
+      "key": "Space",
+      "to": "06633b42#6"
+    },
+    {
+      "from": "06633b42#6",
+      "key": "Tab",
+      "to": "06633b42#6"
+    },
+    {
+      "from": "06633b42#7",
+      "key": "Enter",
+      "to": "06633b42#7"
+    },
+    {
+      "from": "06633b42#7",
+      "key": "Escape",
+      "to": "06633b42#7"
+    },
+    {
+      "from": "06633b42#7",
+      "key": "Space",
+      "to": "06633b42#7"
+    },
+    {
+      "from": "06633b42#8",
+      "key": "Enter",
+      "to": "06633b42#8"
+    },
+    {
+      "from": "06633b42#8",
+      "key": "Escape",
+      "to": "06633b42#8"
+    },
+    {
+      "from": "06633b42#8",
+      "key": "Shift+Tab",
+      "to": "06633b42#8"
+    },
+    {
+      "from": "06633b42#8",
+      "key": "Space",
+      "to": "06633b42#8"
+    },
+    {
+      "from": "06633b42#8",
+      "key": "Tab",
+      "to": "06633b42#1"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "06633b42#5",
+      "t": 31.71191699999963
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "06633b42#4",
+      "t": 65.8739999999998
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "06633b42#7",
+      "t": 99.60841699999946
+    }
+  ],
+  "findings": [
+    {
+      "kind": "completed",
+      "nodes": [
+        "06633b42#7"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 9,
+    "presses": 112,
+    "ms": 5737.344667,
+    "truncated": false
+  }
+}

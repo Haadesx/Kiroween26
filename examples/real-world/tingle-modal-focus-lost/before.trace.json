@@ -1,0 +1,754 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "tingle-modal-focus-lost-before",
+    "title": "tingle.js 0.16.0 (default): reach 'Terms accepted' after opening and closing the notice",
+    "startUrl": "/tingle-modal-focus-lost/before.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T18:05:13.615Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "4bea333f#0": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "#open-notice",
+        "role": "button",
+        "name": "Open the notice",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 147,
+          "w": 110,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4bea333f#1": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "#accept",
+        "role": "button",
+        "name": "Accept terms",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 184,
+          "w": 94,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4bea333f#2": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 221,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4bea333f#3": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "role=button[name=\"Close\"]",
+        "role": "button",
+        "name": "Close",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 1208,
+          "y": 40,
+          "w": 32,
+          "h": 32
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4bea333f#4": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "role=link[name=\"What changed\"]",
+        "role": "link",
+        "name": "What changed",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 301,
+          "y": 394,
+          "w": 106,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4bea333f#5": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "4bea333f#6": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "role=link[name=\"Read about the update\"]",
+        "role": "link",
+        "name": "Read about the update",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 113,
+          "w": 165,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "4bea333f#7": {
+      "macro": "4bea333f",
+      "focus": {
+        "selector": "#accept",
+        "role": "button",
+        "name": "Accept terms",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 184,
+          "w": 94,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94d38e5b#0": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "94d38e5b#1": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "role=link[name=\"Read about the update\"]",
+        "role": "link",
+        "name": "Read about the update",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 165,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94d38e5b#2": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "#open-notice",
+        "role": "button",
+        "name": "Open the notice",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 125,
+          "w": 110,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94d38e5b#3": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "#accept",
+        "role": "button",
+        "name": "Accept terms",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 162,
+          "w": 94,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94d38e5b#4": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 199,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94d38e5b#5": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "#accept",
+        "role": "button",
+        "name": "Accept terms",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 162,
+          "w": 94,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "94d38e5b#6": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "94d38e5b#7": {
+      "macro": "94d38e5b",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "4bea333f": {
+      "url": "/tingle-modal-focus-lost/before.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "27cc78ab"
+    },
+    "94d38e5b": {
+      "url": "/tingle-modal-focus-lost/before.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "dbc0b4a9"
+    }
+  },
+  "edges": [
+    {
+      "from": "4bea333f#0",
+      "key": "Enter",
+      "to": "4bea333f#0"
+    },
+    {
+      "from": "4bea333f#0",
+      "key": "Escape",
+      "to": "94d38e5b#2"
+    },
+    {
+      "from": "4bea333f#0",
+      "key": "Shift+Tab",
+      "to": "4bea333f#6"
+    },
+    {
+      "from": "4bea333f#0",
+      "key": "Space",
+      "to": "4bea333f#0"
+    },
+    {
+      "from": "4bea333f#0",
+      "key": "Tab",
+      "to": "4bea333f#1"
+    },
+    {
+      "from": "4bea333f#1",
+      "key": "Enter",
+      "to": "4bea333f#7"
+    },
+    {
+      "from": "4bea333f#1",
+      "key": "Escape",
+      "to": "94d38e5b#3"
+    },
+    {
+      "from": "4bea333f#1",
+      "key": "Shift+Tab",
+      "to": "4bea333f#0"
+    },
+    {
+      "from": "4bea333f#1",
+      "key": "Space",
+      "to": "4bea333f#7"
+    },
+    {
+      "from": "4bea333f#1",
+      "key": "Tab",
+      "to": "4bea333f#2"
+    },
+    {
+      "from": "4bea333f#2",
+      "key": "Enter",
+      "to": "4bea333f#2"
+    },
+    {
+      "from": "4bea333f#2",
+      "key": "Escape",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "4bea333f#2",
+      "key": "Shift+Tab",
+      "to": "4bea333f#1"
+    },
+    {
+      "from": "4bea333f#2",
+      "key": "Space",
+      "to": "4bea333f#2"
+    },
+    {
+      "from": "4bea333f#2",
+      "key": "Tab",
+      "to": "4bea333f#3"
+    },
+    {
+      "from": "4bea333f#3",
+      "key": "Enter",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "4bea333f#3",
+      "key": "Escape",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "4bea333f#3",
+      "key": "Shift+Tab",
+      "to": "4bea333f#2"
+    },
+    {
+      "from": "4bea333f#3",
+      "key": "Space",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "4bea333f#3",
+      "key": "Tab",
+      "to": "4bea333f#4"
+    },
+    {
+      "from": "4bea333f#4",
+      "key": "Enter",
+      "to": "4bea333f#4"
+    },
+    {
+      "from": "4bea333f#4",
+      "key": "Escape",
+      "to": "94d38e5b#7"
+    },
+    {
+      "from": "4bea333f#4",
+      "key": "Shift+Tab",
+      "to": "4bea333f#3"
+    },
+    {
+      "from": "4bea333f#4",
+      "key": "Space",
+      "to": "4bea333f#4"
+    },
+    {
+      "from": "4bea333f#4",
+      "key": "Tab",
+      "to": "4bea333f#5"
+    },
+    {
+      "from": "4bea333f#5",
+      "key": "Enter",
+      "to": "4bea333f#5"
+    },
+    {
+      "from": "4bea333f#5",
+      "key": "Escape",
+      "to": "94d38e5b#0"
+    },
+    {
+      "from": "4bea333f#5",
+      "key": "Shift+Tab",
+      "to": "4bea333f#4"
+    },
+    {
+      "from": "4bea333f#5",
+      "key": "Space",
+      "to": "4bea333f#5"
+    },
+    {
+      "from": "4bea333f#5",
+      "key": "Tab",
+      "to": "4bea333f#6"
+    },
+    {
+      "from": "4bea333f#6",
+      "key": "Enter",
+      "to": "4bea333f#6"
+    },
+    {
+      "from": "4bea333f#6",
+      "key": "Escape",
+      "to": "94d38e5b#1"
+    },
+    {
+      "from": "4bea333f#6",
+      "key": "Shift+Tab",
+      "to": "4bea333f#5"
+    },
+    {
+      "from": "4bea333f#6",
+      "key": "Space",
+      "to": "4bea333f#6"
+    },
+    {
+      "from": "4bea333f#6",
+      "key": "Tab",
+      "to": "4bea333f#0"
+    },
+    {
+      "from": "4bea333f#7",
+      "key": "Enter",
+      "to": "4bea333f#7"
+    },
+    {
+      "from": "4bea333f#7",
+      "key": "Escape",
+      "to": "94d38e5b#5"
+    },
+    {
+      "from": "4bea333f#7",
+      "key": "Space",
+      "to": "4bea333f#7"
+    },
+    {
+      "from": "94d38e5b#0",
+      "key": "Enter",
+      "to": "94d38e5b#0"
+    },
+    {
+      "from": "94d38e5b#0",
+      "key": "Escape",
+      "to": "94d38e5b#0"
+    },
+    {
+      "from": "94d38e5b#0",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#0",
+      "key": "Space",
+      "to": "94d38e5b#0"
+    },
+    {
+      "from": "94d38e5b#0",
+      "key": "Tab",
+      "to": "94d38e5b#1"
+    },
+    {
+      "from": "94d38e5b#1",
+      "key": "Enter",
+      "to": "94d38e5b#1"
+    },
+    {
+      "from": "94d38e5b#1",
+      "key": "Escape",
+      "to": "94d38e5b#1"
+    },
+    {
+      "from": "94d38e5b#1",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#0"
+    },
+    {
+      "from": "94d38e5b#1",
+      "key": "Space",
+      "to": "94d38e5b#1"
+    },
+    {
+      "from": "94d38e5b#1",
+      "key": "Tab",
+      "to": "94d38e5b#2"
+    },
+    {
+      "from": "94d38e5b#2",
+      "key": "Enter",
+      "to": "4bea333f#0"
+    },
+    {
+      "from": "94d38e5b#2",
+      "key": "Escape",
+      "to": "94d38e5b#2"
+    },
+    {
+      "from": "94d38e5b#2",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#1"
+    },
+    {
+      "from": "94d38e5b#2",
+      "key": "Space",
+      "to": "4bea333f#0"
+    },
+    {
+      "from": "94d38e5b#2",
+      "key": "Tab",
+      "to": "94d38e5b#3"
+    },
+    {
+      "from": "94d38e5b#3",
+      "key": "Enter",
+      "to": "94d38e5b#5"
+    },
+    {
+      "from": "94d38e5b#3",
+      "key": "Escape",
+      "to": "94d38e5b#3"
+    },
+    {
+      "from": "94d38e5b#3",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#2"
+    },
+    {
+      "from": "94d38e5b#3",
+      "key": "Space",
+      "to": "94d38e5b#5"
+    },
+    {
+      "from": "94d38e5b#3",
+      "key": "Tab",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#4",
+      "key": "Enter",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#4",
+      "key": "Escape",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#4",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#3"
+    },
+    {
+      "from": "94d38e5b#4",
+      "key": "Space",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#4",
+      "key": "Tab",
+      "to": "94d38e5b#0"
+    },
+    {
+      "from": "94d38e5b#5",
+      "key": "Enter",
+      "to": "94d38e5b#5"
+    },
+    {
+      "from": "94d38e5b#5",
+      "key": "Escape",
+      "to": "94d38e5b#5"
+    },
+    {
+      "from": "94d38e5b#5",
+      "key": "Space",
+      "to": "94d38e5b#5"
+    },
+    {
+      "from": "94d38e5b#6",
+      "key": "Enter",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "94d38e5b#6",
+      "key": "Escape",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "94d38e5b#6",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#6",
+      "key": "Space",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "94d38e5b#6",
+      "key": "Tab",
+      "to": "94d38e5b#6"
+    },
+    {
+      "from": "94d38e5b#7",
+      "key": "Enter",
+      "to": "94d38e5b#7"
+    },
+    {
+      "from": "94d38e5b#7",
+      "key": "Escape",
+      "to": "94d38e5b#7"
+    },
+    {
+      "from": "94d38e5b#7",
+      "key": "Shift+Tab",
+      "to": "94d38e5b#4"
+    },
+    {
+      "from": "94d38e5b#7",
+      "key": "Space",
+      "to": "94d38e5b#7"
+    },
+    {
+      "from": "94d38e5b#7",
+      "key": "Tab",
+      "to": "94d38e5b#7"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "94d38e5b#4",
+      "t": 32.95929100000103
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "94d38e5b#3",
+      "t": 66.45104100000026
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "94d38e5b#5",
+      "t": 99.074208
+    }
+  ],
+  "findings": [
+    {
+      "kind": "completed",
+      "nodes": [
+        "94d38e5b#5"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    },
+    {
+      "kind": "focus-lost",
+      "nodes": [
+        "94d38e5b#6",
+        "94d38e5b#7"
+      ],
+      "container": null,
+      "replay": [
+        "Tab",
+        "Tab",
+        "Enter",
+        "Tab",
+        "Tab",
+        "Tab",
+        "Enter"
+      ],
+      "explanation": "Focus fell back to the page body after the page changed."
+    }
+  ],
+  "stats": {
+    "macroStates": 2,
+    "nodes": 16,
+    "presses": 296,
+    "ms": 9115.250792,
+    "truncated": false
+  }
+}

@@ -26,6 +26,17 @@ if (!existsSync(fixturesDist)) {
 }
 cpSync(fixturesDist, join(out, 'fixtures'), { recursive: true });
 
+// The real-library reproductions (examples/real-world/<case>/before.html and after.html) go under
+// /fixtures/real-world/ so the app's "Try it yourself" and Possess links reach them on the same origin.
+const realWorld = join(root, 'examples/real-world');
+for (const name of readdirSync(realWorld, { withFileTypes: true })) {
+  if (!name.isDirectory()) continue;
+  for (const page of ['before.html', 'after.html']) {
+    const from = join(realWorld, name.name, page);
+    if (existsSync(from)) cpSync(from, join(out, 'fixtures/real-world', name.name, page));
+  }
+}
+
 // Sample traces are fallback demo data; golden traces are authoritative, so they are copied last
 // and win any filename collision.
 const tracesOut = join(out, 'traces');

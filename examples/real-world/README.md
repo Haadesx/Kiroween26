@@ -1,22 +1,42 @@
-# Real-world keyboard traps, reproduced locally
+# Real-world keyboard bugs, reproduced locally
 
-Documented keyboard problems in widely used open-source components, reproduced at the pinned version with the
-buggy page (`before.html`) and the fixed page (`after.html`), each run through the real explorer. A case only
-stays here if `tabquest explore` reports the problem on `before.html` and it is gone on `after.html`; the
-commands and their real output are in each case's README.
+Documented keyboard problems in widely used open-source components, reproduced at the pinned published version:
+the default page (`before.html`) and, where one exists, the page with the documented fix (`after.html`), each run
+through the real explorer on this machine. Every verdict below is copied from that case's real output; the
+commands are in each case's README. Four of these also replay in the TabQuest app, under "Real libraries, as
+published" in the task picker, with Show fix playing the fixed run.
 
-| Case                                                    | Component                    | Before                                             | After                                               |
-| ------------------------------------------------------- | ---------------------------- | -------------------------------------------------- | --------------------------------------------------- |
-| [`monaco-tab-trapping/`](monaco-tab-trapping)           | `monaco-editor@0.52.2` (MIT) | `trap` — Tab never leaves the editor               | no trap; Tab and Shift+Tab leave in both directions |
-| [`codemirror5-tab-trapping/`](codemirror5-tab-trapping) | `codemirror@5.65.21` (MIT)   | `trap` — Tab and Shift+Tab both stay in the editor | no trap; both directions rebound via `extraKeys`    |
+## Found, and gone after the documented fix
+
+| Case                                                    | Component                    | Before                                                  | After                                                                                  |
+| ------------------------------------------------------- | ---------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [`monaco-tab-trapping/`](monaco-tab-trapping)           | `monaco-editor@0.52.2` (MIT) | `trap`: Tab never leaves the editor                     | no trap; Tab and Shift+Tab leave in both directions                                    |
+| [`codemirror5-tab-trapping/`](codemirror5-tab-trapping) | `codemirror@5.65.21` (MIT)   | `trap`: Tab and Shift+Tab both stay in the editor       | no trap; both directions rebound via `extraKeys`                                       |
+| [`ace-tab-trapping/`](ace-tab-trapping)                 | `ace-builds@1.32.7` (BSD-3)  | `trap`: Tab indents, focus stays in the editor          | no trap; the editor's opt-in keyboard-accessibility mode                               |
+| [`tingle-modal-focus-lost/`](tingle-modal-focus-lost)   | `tingle.js@0.16.0` (MIT)     | `focus-lost`: closing the modal drops focus on the body | no focus-lost; focus handled in its documented callbacks (page code, not a library option) |
+
+## Found, with no documented fix
+
+[`chosen-multiple-tab-trap/`](chosen-multiple-tab-trap): Chosen's **multiple** select keeps focus in its own search
+input for every key the audit presses, and TabQuest reports a `trap`. The library documents no option that releases
+Tab, so the `after` page (the closest documented lever) still reports the trap, and the README says so.
 
 ## What TabQuest does not catch (yet)
 
-[`cc-preferences-shift-tab/`](cc-preferences-shift-tab) rebuilds a documented bug in `vanilla-cookieconsent` 3.1.0
-(fixed in 3.2.1), where Shift+Tab moves focus out of the preferences dialog onto a control behind the overlay. The
-explorer gives the same verdict before and after the fix: focus escaping a dialog onto a real control is none of
-trap, blocked, intentional loop or focus lost, and on that modal-first page it counted one focus position where a
-hand probe finds a three-control ring. Both are recorded there as limits rather than hidden.
+Recorded on purpose, so the limits are visible rather than hidden:
+
+- [`cc-preferences-shift-tab/`](cc-preferences-shift-tab): `vanilla-cookieconsent` 3.1.0, where Shift+Tab moves
+  focus out of the preferences dialog onto a control behind the overlay (fixed in 3.2.1). Same verdict before and
+  after: focus escaping a dialog onto a real control is none of trap, blocked, intentional loop or focus lost, and
+  on that modal-first page the explorer counted one focus position where a hand probe finds a three-control ring.
+- [`quill-tab-trapping/`](quill-tab-trapping): Quill 2.0.3 keeps Tab, but Shift+Tab still reaches its toolbar, so
+  there is a way out and TabQuest reports no trap, before or after the documented key-binding override.
+- [`pikaday-enter-blurs-field/`](pikaday-enter-blurs-field): Pikaday 1.8.2 blurs its field on Enter. The trace holds
+  the move to `<body>`, but `focus-lost` needs a page-state change, so the verdict is the same before and after.
+
+Also checked by hand and found to behave correctly, so no case was built: jQuery UI dialog 1.13.3, Micromodal
+0.4.10, Magnific Popup 1.1.0, SweetAlert2 11.26.3, Bootstrap 3.4.1 and 4.6.2 modals, Jodit 4.2.28, TinyMCE 6.8.4,
+Trix 2.1.15, Summernote 0.9.1, Slick 1.8.1, Select2 4.1.0-rc.0, Chosen (single select) and flatpickr 4.6.13.
 
 ## Public evidence
 

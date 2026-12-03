@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pikaday 1.8.2 — blurFieldOnSelect: false</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-87).
+      Library loaded from jsDelivr at an exact version, MIT licensed:
+        pikaday@1.8.2  https://github.com/Pikaday/Pikaday (MIT)
+        moment@2.30.1  https://github.com/moment/moment (MIT)
+      No third-party site is loaded or automated; the date picker runs from this folder.
+      After: the documented option blurFieldOnSelect: false is applied. The keyboard handler
+      still calls field.blur() on Enter, so focus still falls to the page body.
+    -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pikaday@1.8.2/css/pikaday.css" />
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 46rem; }
+      #terms { margin-top: 1rem; padding: 1rem; border: 2px solid #070; }
+    </style>
+  </head>
+  <body id="top">
+    <h1>Book the delivery</h1>
+    <p><label for="date">Delivery date</label> <input id="date" name="date" type="text" /></p>
+    <p><button id="accept" type="button">Accept the terms</button></p>
+    <p id="terms" hidden>Terms accepted: the date picker let focus go.</p>
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.30.1/min/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pikaday@1.8.2/pikaday.js"></script>
+    <script>
+      new Pikaday({ field: document.getElementById('date'), blurFieldOnSelect: false });
+    </script>
+    <script>
+      document.getElementById('accept').addEventListener('click', function () {
+        document.getElementById('terms').hidden = false;
+      });
+    </script>
+  </body>
+</html>

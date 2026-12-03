@@ -12,6 +12,9 @@ export function provenanceLine(entry: TraceEntry): string {
   if (source === 'golden') {
     return `Recorded ${recorded} by real Playwright in CI (${trace.browser}); ${trace.stats.presses} key presses mapped.`;
   }
+  if (source === 'real-world') {
+    return `Recorded ${recorded} by real Playwright on a local copy of the published library (${trace.browser}), not in CI; ${trace.stats.presses} key presses mapped.`;
+  }
   return `Recorded ${recorded} from a hand-written sample, not yet a CI recording.`;
 }
 
