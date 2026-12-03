@@ -1,0 +1,10 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/ace-tab-trapping/task.after.json --base http://127.0.0.1:47391 --out examples/real-world/ace-tab-trapping/after.trace.json
+
+task: ace-tab-trapping-after — Ace editor 1.32.7 (keyboard accessibility mode): reach 'Terms accepted' after the editor
+url:  http://127.0.0.1:47391/ace-tab-trapping/after.html
+stats: 1 macro states · 9 nodes · 112 presses · 5737 ms
+findings: 1
+  completed — Task completed keyboard-only in 3 key presses.
+trace: <repo>/examples/real-world/ace-tab-trapping/after.trace.json
