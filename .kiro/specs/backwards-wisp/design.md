@@ -344,9 +344,26 @@ staggered so that each is within `ROW_TOLERANCE_PX` of its neighbour but the cha
 ### Property 10: Coincident positions are not movement
 
 For any Trace, a step between two nodes whose (row, x) are identical is never in the result of
-ackwardsFocusSteps, for both Tab and Shift+Tab. NodeId only orders such nodes for stable wrap-around endpoints; it never decides whether focus moved.
+`backwardsFocusSteps`, for both Tab and Shift+Tab. NodeId only orders such nodes for stable wrap-around endpoints; it never decides whether focus moved.
 
 **Validates: Requirements 1.4, 1.5, 1.6**
+
+### Property 11: Window scroll does not move a captured rect (G-63)
+
+For any scroll-stable element (Requirement 9.1: its document position does not change when the
+window scrolls) and any two window scroll positions, the `rect` the recorder captures for that
+element is the same at both positions and equals the element's document position. The test
+exercises absolutely positioned boxes and normal-flow buttons in a static document. It makes no
+claim for viewport-fixed or stuck sticky elements, or for elements inside an inner scroll
+container (Requirements 9.4 and 9.5). Property 8
+(translation invariance) makes the detector immune to one offset shared by every rect. Property 11
+removes the case Property 8 cannot help with: different offsets for different rects, one per capture.
+It is a property of the recorder, so it lives in
+`packages/explorer/src/recorder/scroll-rects.test.ts` (keyboard-explorer Property 18), not in
+`backwardsFocus.test.ts`.
+
+**Validates: Requirements 9.1, 9.2**
+
 ## Error Handling
 
 - A `Trace` with zero steps returns `[]` from `backwardsFocusSteps` without throwing. No

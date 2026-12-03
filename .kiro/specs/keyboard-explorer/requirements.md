@@ -97,10 +97,19 @@ every run, so that node IDs and findings are reproducible.
 6. THE Recorder SHALL derive the accessible name from `aria-labelledby`, then `aria-label`, then an
    associated `<label>`, then `alt`, `title` or `placeholder`, then the element's own text, and SHALL
    derive the role from the `role` attribute, then a fixed tag/type map, without a library.
+7. THE Recorder SHALL report `rect` in document coordinates: `x` and `y` are the element's
+   `getBoundingClientRect()` position plus `window.scrollX` and `window.scrollY`, rounded to whole
+   pixels, so a scroll-stable element (one whose document position does not change when the
+   window scrolls) has the same `rect` at every window scroll position. `w` and `h` are the
+   rounded width and height. (G-63, #103: viewport coordinates let a scroll between two captures
+   make a forward Tab look backwards. Not compensated: scrolling inside an inner container, and
+   viewport-fixed or stuck sticky elements, whose document position moves with the window scroll;
+   see backwards-wisp Requirements 9.4 and 9.5.)
 
 Implemented in `packages/explorer/src/recorder/page-runtime.ts` (`selectorFor`, `accName`, `roleOf`,
 `hasVisibleFocus`, `snapshot`). Covered by `packages/explorer/src/recorder/recorder.test.ts`
-(`selector fallbacks`, `inDialog`, `isBody`, `visibleFocus`, `role`). Criterion 2's "resolves to
+(`selector fallbacks`, `inDialog`, `isBody`, `visibleFocus`, `role`). Criterion 7 is covered by
+`packages/explorer/src/recorder/scroll-rects.test.ts` (Property 18). Criterion 2's "resolves to
 exactly the focused element" is checked by selector-string equality in those tests, not by a query
 against the live page.
 
