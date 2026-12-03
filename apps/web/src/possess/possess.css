@@ -1,55 +1,27 @@
-/* The possess panel: a live, same-origin fixture in an iframe plus the visitor's own path. */
+/* The possess panel: a live, same-origin fixture in an iframe plus the visitor's own path. Same
+   ruled-form language as the report; the iframe is the one box, and the shop inside keeps its own
+   look because it is the subject. */
 
 .possess {
-  /* WS-3 #9: a full-width section, not a sidebar. `main`'s two-column grid lists the sections that
-     span both columns and this one was missing, so it auto-placed into column 1 at about half the
-     page width. WS-1's grid areas (#1) name `possess` explicitly; when those land this is simply
-     redundant, so the two rules can never fight. */
+  /* A full-width section, not a sidebar: the narrow layout's grid would otherwise auto-place it
+     into column 1. On wide screens the `possess` grid area says the same thing. */
   grid-column: 1 / -1;
-  margin: 2rem 0 0;
-  padding: 1.25rem 1.4rem 1.5rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 
-/* One ornament, not two. `main > section + section::before` draws the section separator *inside*
-   the next section's box, so it landed directly above this panel's own h2 diamond. The h2 keeps its
-   ornament: that is the one the reader needs to separate this section from the one above it. */
-main > .possess::before {
-  content: none;
-}
-
-.possess h2 {
-  margin: 0 0 0.5rem;
-}
-
-.possess__note {
+.possess__note,
+.possess__escape {
   max-width: 72ch;
   margin: 0;
-  color: var(--muted);
 }
 
 .possess__escape {
-  max-width: 72ch;
-  margin: 0.5rem 0 0;
-  color: var(--muted);
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
 }
 
 .possess__armed {
   margin: 0;
-  color: var(--accent);
   font-weight: 700;
-}
-
-.possess__escape kbd {
-  padding: 0.05rem 0.35rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface-strong);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.9em;
 }
 
 .possess__details {
@@ -58,51 +30,54 @@ main > .possess::before {
 
 .possess__details > summary {
   padding: 0.35rem 0;
-  color: var(--accent);
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: var(--text-h3);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .possess__body {
   display: grid;
   gap: 1rem;
-  margin-top: 1rem;
+  margin-top: 0.75rem;
 }
 
 .possess__leave {
   justify-self: start;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-strong);
-  color: var(--text);
-  font: inherit;
-  font-weight: 650;
-  cursor: pointer;
 }
 
 .possess__frame {
   width: 100%;
   height: 32rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border: var(--rule-weight) solid var(--ink);
+  background: var(--paper);
 }
 
 .possess__stuck {
   min-height: 1.5rem;
   margin: 0;
-  color: var(--trap);
+  color: var(--red);
   font-weight: 700;
 }
 
 .possess__list {
   display: grid;
-  gap: 0.25rem;
+  gap: 0;
   max-height: 16rem;
   margin: 0;
-  padding-left: 1.4rem;
+  padding-left: 2.5rem;
   overflow: auto;
+  font-size: var(--text-small);
+}
+
+.possess__list > li {
+  padding: 0.25rem 0;
+  border-top: var(--rule-weight) solid var(--rule);
+}
+
+.possess__list > li::marker {
+  font-family: var(--font-mono);
+  color: var(--ink-soft);
 }
 
 .possess__mini-wrap {
@@ -112,35 +87,38 @@ main > .possess::before {
 
 .possess__mini-caption {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .possess__mini {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  padding: 0.5rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
 }
 
 .possess__tile {
-  min-width: 2.2rem;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--muted);
-  font-size: 0.8rem;
+  min-width: 2.6rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
   text-align: center;
 }
 
 .possess__tile--dialog {
-  border-color: var(--loop);
-  color: var(--loop);
+  border-style: dashed;
 }
 
 .possess__tile--current {
-  outline: 2px solid var(--focus-ring);
-  color: var(--text);
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+  background: var(--highlight);
+  font-weight: 700;
+}
+
+:root[data-theme='high-contrast'] .possess__tile--current {
+  color: #ffffff;
 }

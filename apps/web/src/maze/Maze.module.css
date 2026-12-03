@@ -1,16 +1,12 @@
 /*
- * Haunted maze styling (G-22, G-30).
- *
- * Colours come from the shell's theme variables (src/theme/base.css) with literal fallbacks, so the
- * maze renders on its own before the stylesheet loads and follows `data-theme="high-contrast"`.
- * Contrast: body text on every room fill is >= 10:1, tile borders are >= 3:1 against both the tile
- * and the room fill, and each finding carries a drawn shape plus a text label, so nothing means
- * colour alone. High contrast drops every texture, glow and animation and keeps the shapes.
+ * The maze as a floor plan (G-64): ink outlines on paper, rooms as plan rectangles, the page ring
+ * dashed, the trap room hatched red under its sigil, the ward a violet stamp outline, and the wisp
+ * an amber dot in a soft ring. Colours come from the shell's tokens (src/theme/base.css) with
+ * literal fallbacks, so the plan renders before the stylesheet loads and follows high contrast.
+ * Every edge that separates a tile from its room is full ink (>= 3:1), and each finding carries a
+ * drawn shape plus a text label, so nothing means colour alone. No glows, no blur, no texture.
  */
 
-/* Toolbar above the scroll region: one real button, collapsed by default, for the parts of the graph
-   the replay never reached. The hint says what is hidden in plain words, so the map never silently
-   omits rooms. */
 .frame {
   display: flex;
   flex-direction: column;
@@ -20,52 +16,51 @@
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 10px 14px;
 }
 
+/* The one control for the parts of the graph the replay never reached. The hint says what is
+   hidden in plain words, so the plan never silently omits rooms. */
 .toggle {
   flex: 0 0 auto;
+  min-height: 44px;
   padding: 7px 14px;
-  border: 1px solid var(--maze-edge, #7a6a97);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--maze-ink, #f4ecdc);
+  border: var(--control-edge, 1.5px) solid var(--ink, #1d1b18);
+  border-radius: 2px;
+  background: var(--paper, #f4f0e6);
+  color: var(--ink, #1d1b18);
   font: inherit;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  min-height: 44px;
 }
 
 .toggle:hover {
-  border-color: var(--maze-focus, #ffd479);
+  background: var(--paper-deep, #e8e1d0);
 }
 
 .toggle:focus-visible {
-  outline: 3px solid var(--maze-focus, #ffd479);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus, #8a4f00);
+  outline-offset: 3px;
 }
 
 .toggleHint {
   flex: 1 1 22ch;
   margin: 0;
-  color: var(--maze-muted, #c3b6a4);
+  color: var(--ink-soft, #575046);
   font-size: 13px;
   line-height: 1.45;
 }
 
-:global([data-theme='high-contrast']) .toggle {
-  border-color: #ffffff;
-  color: #ffffff;
-  background: #000000;
-}
-
-/* Fog on the edges of the scroll window. The strips are siblings of the viewport (not a mask on
-   it), so the viewport's 3px focus ring, which sits outside its box, is never clipped. A strip is
+/* The sheet: the one box in the pane. The border sits on this wrapper so the fog strips, which are
+   its children, fade inside it and never eat the ink line. The strips are siblings of the viewport
+   (not a mask on it), so the viewport's focus ring, outside its box, is never clipped. A strip is
    only opaque on a side that can still scroll, and none exist in high contrast. */
 .fogWrap {
   position: relative;
   display: block;
+  border: var(--rule-weight, 1px) solid var(--ink, #1d1b18);
 }
 
 .fogTop,
@@ -87,12 +82,12 @@
 
 .fogTop {
   top: 0;
-  background: linear-gradient(var(--surface, #171021), transparent);
+  background: linear-gradient(var(--paper, #f4f0e6), transparent);
 }
 
 .fogBottom {
   bottom: 0;
-  background: linear-gradient(0deg, var(--surface, #171021), transparent);
+  background: linear-gradient(0deg, var(--paper, #f4f0e6), transparent);
 }
 
 .fogLeft,
@@ -104,12 +99,12 @@
 
 .fogLeft {
   left: 0;
-  background: linear-gradient(90deg, var(--surface, #171021), transparent);
+  background: linear-gradient(90deg, var(--paper, #f4f0e6), transparent);
 }
 
 .fogRight {
   right: 0;
-  background: linear-gradient(270deg, var(--surface, #171021), transparent);
+  background: linear-gradient(270deg, var(--paper, #f4f0e6), transparent);
 }
 
 .fogWrap[data-fog-top='true'] .fogTop,
@@ -144,20 +139,19 @@
   }
 }
 
-/* The maze owns the page's single scroll region (#74 removed the shell wrapper): the drawing keeps
-   its designed type size and this element scrolls instead. It is focusable so arrow keys and Space
-   scroll it, like any scroll region; the SVG keeps min-width = its viewBox. */
+/* The maze owns the page's single scroll region: the drawing keeps its designed type size and this
+   element scrolls instead. It is focusable so arrow keys and Space scroll it, like any scroll
+   region; the SVG keeps min-width = its viewBox. */
 .viewport {
   display: block;
   max-height: min(76vh, 720px);
   overflow: auto;
-  border-radius: var(--radius, 12px);
   scrollbar-width: thin;
-  scrollbar-color: var(--maze-edge, #7a6a97) transparent;
+  scrollbar-color: var(--rule, #9c9384) transparent;
 }
 
 .viewport:focus-visible {
-  outline: 3px solid var(--maze-focus, #ffd479);
+  outline: 3px solid var(--focus, #8a4f00);
   outline-offset: 3px;
 }
 
@@ -165,634 +159,437 @@
   display: block;
   width: 100%;
   height: auto;
-  /* The pane supplies the parchment; the drawing only adds a candle pool at the top. */
-  background: radial-gradient(72% 54% at 50% 0%, rgba(232, 185, 107, 0.1), transparent 72%);
-  border-radius: var(--radius, 12px);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-sans, system-ui, sans-serif);
 
-  --maze-room: var(--surface, #171021);
-  --maze-tile: var(--surface-strong, #221733);
-  --maze-edge: var(--border, #7a6a97);
-  /* Tile outlines need 3:1 on BOTH halves of the stroke: on the tile fill and on the room fill.
-     The shell's --border clears 3:1 on the rooms but not on the tiles, so one step lighter. */
-  --maze-tile-edge: #7a68a4;
-  --maze-ink: var(--text, #f6efdf);
-  --maze-muted: var(--muted, #cfc3ae);
-  --maze-accent: var(--accent, #e8b96b);
-  --maze-focus: var(--focus-ring, #ffd479);
-  --maze-trap: var(--trap, #ff8f8f);
-  --maze-trap-fill: #3b0f1c;
-  --maze-loop: var(--loop, #c9a6ff);
-  --maze-loop-fill: #2a1d44;
-  --maze-ok: var(--ok, #9ff0bd);
-  --maze-ok-fill: #10261b;
-  --maze-trail: #b3a2dd;
-  --maze-stone: #2b2236;
-  /* Cyan, unused by any finding colour; 9:1 on the tile fill. */
-  --maze-backwards: #6fd3ff;
+  --plan-paper: var(--paper, #f4f0e6);
+  --plan-ink: var(--ink, #1d1b18);
+  --plan-soft: var(--ink-soft, #575046);
+  --plan-rule: var(--rule, #9c9384);
+  --plan-red: var(--red, #b3221b);
+  --plan-violet: var(--violet, #5b4790);
+  --plan-amber: var(--amber, #f0ad1c);
+  --plan-highlight: var(--highlight, #fbe08c);
+  --plan-focus: var(--focus, #8a4f00);
+  --plan-mono: var(--font-mono, ui-monospace, monospace);
 }
 
-/* High contrast: flat black rooms, pure white ink, thick white edges, no glow or texture. */
-:global([data-theme='high-contrast']) .maze {
-  background: none;
-  --maze-room: #000000;
-  --maze-tile: #000000;
-  --maze-edge: #ffffff;
-  --maze-tile-edge: #ffffff;
-  --maze-ink: #ffffff;
-  --maze-muted: #ffffff;
-  --maze-trail: #ffffff;
-  --maze-trap-fill: #000000;
-  --maze-loop-fill: #000000;
-  --maze-ok-fill: #000000;
-  --maze-stone: #000000;
-  --maze-backwards: #ffffff;
+/* Room and plan labels get a paper knockout so they stay legible over hatching and corridors. */
+.roomLabel,
+.roomMeta,
+.ringEnd,
+.variantLabel,
+.trapLabel,
+.wardLabel {
+  paint-order: stroke;
+  stroke: var(--plan-paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
+
+/* ── Rooms ─────────────────────────────────────────────────────────────── */
 
 .room {
-  fill: var(--maze-room);
-  stroke: var(--maze-edge);
-  stroke-width: 2;
+  rx: 0;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
+  stroke-width: 1.5;
 }
 
 .roomTrap {
-  fill: var(--maze-trap-fill);
-  stroke: var(--maze-trap);
+  fill: url(#maze-hatch);
+  stroke: var(--plan-red);
   stroke-width: 3;
 }
 
+.hatchLine {
+  stroke: var(--plan-red);
+  stroke-width: 2;
+  opacity: 0.28;
+}
+
+/* A rubber-stamp outline: violet, doubled by the ward sigil inside. */
 .roomLoop {
-  fill: var(--maze-loop-fill);
-  stroke: var(--maze-loop);
+  stroke: var(--plan-violet);
   stroke-width: 3;
 }
 
+/* The page ring the goal never escapes: a dashed boundary. */
 .roomBlocked {
-  fill: var(--maze-room);
-  stroke: var(--maze-muted);
-  stroke-width: 3;
-  stroke-dasharray: 12 8;
+  stroke-width: 2;
+  stroke-dasharray: 10 6;
 }
 
 .roomCompleted {
-  fill: var(--maze-ok-fill);
-  stroke: var(--maze-ok);
   stroke-width: 3;
 }
 
 .roomFog {
-  fill: #4a3f63;
-  opacity: 0.1;
-}
-
-:global([data-theme='high-contrast']) .roomFog {
-  display: none;
-}
-
-.roomInset {
-  fill: none;
-  stroke: var(--maze-tile-edge);
-  stroke-width: 1;
-  opacity: 0.4;
-}
-
-:global([data-theme='high-contrast']) .roomInset {
-  display: none;
-}
-
-/* Corner stones: four masonry blocks on the frame, so a room reads as built, not drawn. */
-.stoneBlock {
-  fill: var(--maze-stone);
-  stroke: var(--maze-edge);
-  stroke-width: 1.2;
-  opacity: 0.9;
-}
-
-:global([data-theme='high-contrast']) .stoneBlock {
-  display: none;
-}
-
-.cobweb {
-  fill: none;
-  stroke: var(--maze-muted);
-  stroke-width: 0.8;
-  opacity: 0.4;
-}
-
-:global([data-theme='high-contrast']) .cobweb {
-  display: none;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
 }
 
 .roomLabel {
-  fill: var(--maze-ink);
-  font-family: var(--font-display, 'Iowan Old Style', Palatino, Georgia, serif);
+  fill: var(--plan-ink);
+  font-family: var(--font-serif, 'Iowan Old Style', Palatino, Georgia, serif);
   font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .roomMeta {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
   font-size: 11.5px;
 }
 
 .corridor {
   fill: none;
-  stroke: var(--maze-edge);
-  stroke-width: 2;
-  stroke-linecap: round;
+  stroke: var(--plan-rule);
+  stroke-width: 1.5;
 }
 
 .ringEnd {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
   font-size: 11px;
 }
 
 .variantLabel {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
+  font-family: var(--plan-mono);
   font-size: 10.5px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-/* The folded-variant badge: near-duplicate rings that carry no replay step. */
+/* The folded-variant note: near-duplicate rings that carry no replay step. */
 .foldedBadge {
-  fill: var(--surface-strong, #221733);
-  stroke: var(--maze-edge);
-  stroke-width: 1.4;
-  stroke-dasharray: 7 5;
+  rx: 2px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
 }
 
 .foldedText {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
   font-size: 12px;
 }
 
-:global([data-theme='high-contrast']) .foldedBadge {
-  fill: #000000;
-  stroke: #ffffff;
-}
-
-.variantLabel {
-  fill: var(--maze-muted);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-/* The folded-variant badge: near-duplicate rings that carry no replay step. */
-.foldedBadge {
-  fill: var(--surface-strong, #221733);
-  stroke: var(--maze-edge);
-  stroke-width: 1.4;
-  stroke-dasharray: 7 5;
-}
-
-.foldedText {
-  fill: var(--maze-muted);
-  font-size: 12px;
-}
-
-:global([data-theme='high-contrast']) .foldedBadge {
-  fill: #000000;
-  stroke: #ffffff;
-}
+/* ── Tiles ─────────────────────────────────────────────────────────────── */
 
 .tile {
-  fill: var(--maze-tile);
-  stroke: var(--maze-tile-edge);
-  stroke-width: 1.6;
+  rx: 2px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
+  stroke-width: 1.2;
 }
 
 .tileLeftover {
   stroke-dasharray: 5 4;
 }
 
+/* Where the wisp stands: a highlighter pass and a heavy ochre outline. */
 .tileCurrent {
-  stroke: var(--maze-focus);
+  fill: var(--plan-highlight);
+  stroke: var(--plan-focus);
   stroke-width: 3.5;
+}
+
+:global([data-theme='high-contrast']) .tileCurrent {
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 5;
 }
 
 /* G-35: focus landed here, but the page draws no visible focus indicator. */
 .tileGhost {
-  fill-opacity: 0.42;
   stroke-dasharray: 9 7;
-  stroke-width: 2;
-}
-
-:global([data-theme='high-contrast']) .tileGhost {
-  fill-opacity: 1;
-  stroke-dasharray: 9 7;
+  stroke-width: 1.6;
 }
 
 .ghostMark {
   fill: none;
-  stroke: var(--maze-muted);
-  stroke-width: 1.6;
+  stroke: var(--plan-soft);
+  stroke-width: 1.4;
   stroke-linejoin: round;
-  opacity: 0.9;
 }
 
 .ghostMark circle {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
   stroke: none;
 }
 
-/*
- * backwards-wisp: a left-pointing arrow on tiles that took part in a backwards focus jump. The
- * colour is the second signal; the arrow shape and the step text are the first. Deliberately
- * static: no transition or animation here, so reduced motion needs no override.
- */
+/* backwards-wisp: a left-pointing arrow on tiles that took part in a backwards focus jump. The arrow
+   shape and the step text carry it. Deliberately static, so reduced motion needs no override. */
 .backwardsArrow {
   fill: none;
-  stroke: var(--maze-backwards);
+  stroke: var(--plan-ink);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .tileName {
-  fill: var(--maze-ink);
+  fill: var(--plan-ink);
   font-size: 13px;
   font-weight: 600;
 }
 
 .tileMeta {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
   font-size: 11px;
 }
 
 .trail {
-  fill: var(--maze-trail);
-  opacity: 0.45;
-}
-
-/* ── Sconces and drips ─────────────────────────────────────────────────── */
-
-.sconceBracket {
-  fill: none;
-  stroke: var(--maze-edge);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.sconceCup {
-  fill: var(--maze-stone);
-  stroke: var(--maze-edge);
-  stroke-width: 1.4;
-}
-
-.sconceFlame {
-  fill: var(--maze-focus);
-  filter: drop-shadow(0 0 5px rgba(255, 212, 121, 0.8));
-}
-
-:global([data-theme='high-contrast']) .sconce {
-  display: none;
-}
-
-.drips {
-  fill: var(--maze-trap);
-}
-
-.drip {
-  opacity: 0.75;
-}
-
-:global([data-theme='high-contrast']) .drips {
-  display: none;
+  fill: var(--plan-focus);
+  opacity: 0.55;
 }
 
 /* ── Trap sigil ────────────────────────────────────────────────────────── */
 
-.trapGlow {
-  fill: #c0303a;
-  opacity: 0.3;
-  filter: blur(18px);
-}
-
-:global([data-theme='high-contrast']) .trapGlow {
-  display: none;
-}
-
 .trapRune {
-  fill: none;
-  stroke: var(--maze-trap);
+  fill: var(--plan-paper);
+  stroke: var(--plan-red);
   stroke-width: 4;
 }
 
 .trapRuneInner {
   fill: none;
-  stroke: var(--maze-trap);
-  stroke-width: 1.2;
-  opacity: 0.6;
+  stroke: var(--plan-red);
+  stroke-width: 1;
 }
 
 .trapSlash {
-  stroke: var(--maze-trap);
+  stroke: var(--plan-red);
   stroke-width: 5;
-  stroke-linecap: round;
 }
 
 .trapTick {
-  stroke: var(--maze-trap);
+  stroke: var(--plan-red);
   stroke-width: 3;
-  stroke-linecap: round;
 }
 
 .trapLabel {
-  fill: var(--maze-trap);
+  fill: var(--plan-red);
+  font-family: var(--plan-mono);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 /* ── Tombstone ─────────────────────────────────────────────────────────── */
 
 .tombstoneStone {
-  fill: var(--maze-stone);
-  stroke: var(--maze-muted);
-  stroke-width: 1.6;
-}
-
-:global([data-theme='high-contrast']) .tombstoneStone {
-  fill: #000000;
-  stroke: #ffffff;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
+  stroke-width: 1.5;
 }
 
 .tombstoneCross {
-  stroke: var(--maze-muted);
+  stroke: var(--plan-ink);
   stroke-width: 2;
-  stroke-linecap: round;
 }
 
 .tombstoneText {
-  fill: var(--maze-muted);
-  font-size: 9.5px;
+  fill: var(--plan-ink);
+  font-family: var(--plan-mono);
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 /* ── Warded loop, fog, lanterns ────────────────────────────────────────── */
 
-/* The ward's own carved symbol: a dashed ring with a door gap and a glow, so an empty loop room
-   reads as warded rather than as a blank panel. */
-.wardGlow {
-  fill: #c9a6ff;
-  opacity: 0.1;
-}
-
+/* The ward's own stamp: a dashed violet ring with a door gap, so an empty loop room reads as
+   warded rather than as a blank panel. */
 .wardCircle {
   fill: none;
-  stroke: var(--maze-loop);
-  stroke-width: 4;
-  stroke-dasharray: 14 9;
-  stroke-linecap: round;
+  stroke: var(--plan-violet);
+  stroke-width: 3;
+  stroke-dasharray: 12 7;
 }
 
 .wardDoor {
-  fill: var(--maze-loop-fill);
-  stroke: var(--maze-loop);
+  rx: 1px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-violet);
   stroke-width: 2;
 }
 
 .wardDoorKnob {
-  fill: var(--maze-loop);
+  fill: var(--plan-violet);
 }
 
 .wardLabel {
-  fill: var(--maze-loop);
-  font-size: 14px;
+  fill: var(--plan-violet);
+  font-family: var(--plan-mono);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-:global([data-theme='high-contrast']) .wardGlow {
-  display: none;
-}
-
-:global([data-theme='high-contrast']) .wardDoor {
-  fill: #000000;
-}
-
 .loopWard {
   fill: none;
-  stroke: var(--maze-loop);
-  stroke-width: 3;
-  stroke-dasharray: 14 9;
+  stroke: var(--plan-violet);
+  stroke-width: 2.5;
+  stroke-dasharray: 12 7;
 }
 
 .loopRune {
-  stroke: var(--maze-loop);
-  stroke-width: 3;
-  stroke-linecap: round;
+  stroke: var(--plan-violet);
+  stroke-width: 2.5;
 }
 
 .exitDoorGlyph rect {
-  fill: var(--maze-loop-fill);
-  stroke: var(--maze-loop);
+  rx: 2px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-violet);
   stroke-width: 2;
 }
 
 .exitDoorKey {
-  fill: var(--maze-ink);
+  fill: var(--plan-ink);
+  font-family: var(--plan-mono);
   font-size: 11px;
   font-weight: 700;
 }
 
-:global([data-theme='high-contrast']) .exitDoorGlyph rect {
-  fill: #000000;
-}
-
-.fogPatch {
-  fill: var(--maze-muted);
-  opacity: 0.24;
-  filter: blur(3px);
-}
-
+/* Focus lost: the patch is drawn as a dotted outline, not a blur. */
+.fogPatch,
 .fogPatchSoft {
-  fill: var(--maze-muted);
-  opacity: 0.14;
-  filter: blur(6px);
-}
-
-:global([data-theme='high-contrast']) .fogPatch,
-:global([data-theme='high-contrast']) .fogPatchSoft {
   fill: none;
-  stroke: var(--maze-muted);
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
-  opacity: 0.9;
-  filter: none;
-}
-
-.lanternGlow {
-  fill: var(--maze-focus);
-  opacity: 0.18;
-  filter: blur(2px);
+  stroke: var(--plan-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
 }
 
 .lanternBody {
-  fill: var(--maze-ok-fill);
-  stroke: var(--maze-ok);
-  stroke-width: 1.6;
+  rx: 1px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
+  stroke-width: 1.5;
 }
 
 .lanternFlame {
-  fill: var(--maze-focus);
-}
-
-:global([data-theme='high-contrast']) .lanternGlow {
-  display: none;
+  fill: var(--plan-amber);
 }
 
 .exitDoor {
-  fill: var(--maze-ok-fill);
-  stroke: var(--maze-ok);
+  rx: 1px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
   stroke-width: 2.5;
 }
 
 .exitDoorKnob {
-  fill: var(--maze-ok);
+  fill: var(--plan-ink);
 }
 
-/* ── Connectors ───────────────────────────────────────────────────────── */
+/* ── Connectors: a dashed line and a keycap naming the key ─────────────── */
 
 .connector {
   fill: none;
-  stroke: var(--maze-accent);
-  stroke-width: 2;
-  stroke-dasharray: 7 5;
+  stroke: var(--plan-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
 }
 
 .keyGlyph {
-  fill: var(--surface-strong, var(--maze-room));
-  stroke: var(--maze-accent);
-  stroke-width: 1.6;
+  rx: 3px;
+  fill: var(--plan-paper);
+  stroke: var(--plan-ink);
+  stroke-width: 1.5;
 }
 
 .keyText {
-  fill: var(--maze-ink);
-  font-size: 12px;
+  fill: var(--plan-ink);
+  font-family: var(--plan-mono);
+  font-size: 11px;
   font-weight: 700;
 }
 
-/* ── Badges ───────────────────────────────────────────────────────────── */
+/* ── Badges: outlined labels, never pills ──────────────────────────────── */
 
 .badge {
+  rx: 2px;
+  fill: var(--plan-paper);
   stroke-width: 2;
 }
 
-.badgeTrap {
-  fill: var(--maze-trap-fill);
-  stroke: var(--maze-trap);
+.badgeTrap,
+.badgeBlocked {
+  stroke: var(--plan-red);
 }
 
 .badgeLoop {
-  fill: var(--maze-loop-fill);
-  stroke: var(--maze-loop);
-}
-
-.badgeBlocked {
-  fill: var(--maze-trap-fill);
-  stroke: var(--maze-trap);
+  stroke: var(--plan-violet);
 }
 
 .badgeCompleted {
-  fill: var(--maze-ok-fill);
-  stroke: var(--maze-ok);
+  stroke: var(--plan-ink);
 }
 
 .badgeFog {
-  fill: var(--maze-room);
-  stroke: var(--maze-muted);
+  stroke: var(--plan-ink);
+  stroke-dasharray: 2 4;
 }
 
 .badgeText {
-  fill: var(--maze-ink);
+  fill: var(--plan-ink);
   font-size: 14px;
   font-weight: 700;
 }
 
 .badgeTextSmall {
-  fill: var(--maze-muted);
+  fill: var(--plan-soft);
   font-size: 11.5px;
 }
 
 .iconStroke {
   fill: none;
-  stroke: var(--maze-trap);
+  stroke: var(--plan-red);
   stroke-width: 2;
   stroke-linecap: round;
 }
 
 .iconLoop {
   fill: none;
-  stroke: var(--maze-loop);
+  stroke: var(--plan-violet);
   stroke-width: 2;
   stroke-dasharray: 4 3;
 }
 
-.iconDoor {
-  fill: none;
-  stroke: var(--maze-ok);
-  stroke-width: 2;
-}
-
+.iconDoor,
 .iconFog {
   fill: none;
-  stroke: var(--maze-muted);
+  stroke: var(--plan-ink);
   stroke-width: 2;
 }
 
-/* ── Wisp ─────────────────────────────────────────────────────────────── */
-
-.wisp .haloOuter {
-  fill: var(--maze-focus);
-  opacity: 0.12;
-  filter: blur(7px);
-}
+/* ── Wisp: an amber dot in a soft ring ─────────────────────────────────── */
 
 .wisp .halo {
-  fill: var(--maze-focus);
-  opacity: 0.3;
-  filter: blur(3px);
+  fill: var(--plan-amber);
+  fill-opacity: 0.18;
+  stroke: var(--plan-amber);
+  stroke-width: 2;
+  stroke-opacity: 0.7;
 }
 
 .wisp .core {
-  fill: #fff6e0;
-}
-
-.wisp .flame {
-  fill: var(--maze-focus);
-}
-
-/* High contrast: one ring and a solid flame, no bloom to blur the tile edge. */
-:global([data-theme='high-contrast']) .wisp .haloOuter {
-  display: none;
-}
-
-:global([data-theme='high-contrast']) .wisp .halo {
-  filter: none;
-  opacity: 1;
-  fill: none;
-  stroke: var(--maze-focus);
+  fill: var(--plan-amber);
+  stroke: var(--plan-ink);
   stroke-width: 2;
 }
 
-:global([data-theme='high-contrast']) .wisp .core,
-:global([data-theme='high-contrast']) .wisp .flame {
-  fill: var(--maze-focus);
+.wispTail {
+  fill: var(--plan-amber);
 }
 
-.wispTail {
-  fill: var(--maze-focus);
+:global([data-theme='high-contrast']) .wisp .halo {
+  fill: none;
+  stroke: #000000;
+  stroke-opacity: 1;
 }
 
 :global([data-theme='high-contrast']) .wispTail {
@@ -801,128 +598,9 @@
 
 /* ── Motion: only when the reader allows it ───────────────────────────── */
 
+/* 380 ms fits inside the 2x replay tick (~450 ms), so the wisp arrives before the next press. */
 @media (prefers-reduced-motion: no-preference) {
-  /* 380 ms fits inside the 2x replay tick (~450 ms), so the wisp arrives before the next press. */
   .wisp[data-animated='true'] {
     transition: transform 380ms cubic-bezier(0.65, 0, 0.35, 1);
-  }
-
-  .wisp[data-animated='true'] .halo {
-    animation: wispPulse 2.6s ease-in-out infinite;
-  }
-
-  .wisp[data-animated='true'] .haloOuter {
-    animation: wispBloom 3.8s ease-in-out infinite;
-  }
-
-  .wisp[data-animated='true'] .flame {
-    animation: wispFlicker 1.6s ease-in-out infinite;
-  }
-
-  .roomFog {
-    animation: fogDrift 26s ease-in-out infinite alternate;
-  }
-
-  .sconceFlame {
-    animation: candleFlicker 2.8s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: 50% 90%;
-  }
-
-  .drip {
-    animation: dripFall 7s ease-in infinite;
-  }
-
-  .lanternFlame {
-    animation: wispFlicker 2.2s ease-in-out infinite;
-  }
-
-  @keyframes wispPulse {
-    0%,
-    100% {
-      opacity: 0.22;
-      transform: scale(0.94);
-    }
-    50% {
-      opacity: 0.4;
-      transform: scale(1.08);
-    }
-  }
-
-  @keyframes wispBloom {
-    0%,
-    100% {
-      opacity: 0.08;
-    }
-    50% {
-      opacity: 0.18;
-    }
-  }
-
-  @keyframes wispFlicker {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.72;
-    }
-  }
-
-  @keyframes fogDrift {
-    from {
-      transform: translateX(-18px);
-      opacity: 0.07;
-    }
-    to {
-      transform: translateX(18px);
-      opacity: 0.14;
-    }
-  }
-
-  @keyframes candleFlicker {
-    0%,
-    100% {
-      opacity: 1;
-      transform: scaleY(1);
-    }
-    35% {
-      opacity: 0.72;
-      transform: scaleY(0.88);
-    }
-    62% {
-      opacity: 0.92;
-      transform: scaleY(1.06);
-    }
-  }
-
-  @keyframes dripFall {
-    0% {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-    20% {
-      opacity: 0.8;
-    }
-    80% {
-      opacity: 0.7;
-      transform: translateY(16px);
-    }
-    100% {
-      opacity: 0;
-      transform: translateY(26px);
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wisp[data-animated='true'] .halo,
-  .wisp[data-animated='true'] .haloOuter,
-  .wisp[data-animated='true'] .flame,
-  .roomFog,
-  .sconceFlame,
-  .drip,
-  .lanternFlame {
-    animation: none;
   }
 }
