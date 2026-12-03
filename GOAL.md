@@ -95,7 +95,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-66 · kiro · mate-kiro · kiro/docs-truth-sync · Docs truth sync: kgit-script in Built-With lists, steering v3 for merged #108 — script test fails on drift — merged (#157, Codex APPROVE 7ed7f8e)
 - [~] G-67 · kiro · mate-kiro · kiro/portable-scripts · pnpm verify / test:e2e must run on Windows: root test:e2e uses POSIX CI=1 prefix — a test fails on any POSIX env prefix in package.json scripts
 - [~] G-68 · kiro · mate-kiro · kiro/explanation-text · Finding explanations are tested sentences (focus-graph-core Req 11.1-11.3) — seeded properties (200 runs): every explanation non-empty, a capitalised sentence ending in '.', never a bare node ID, no colour/shape words, names ring controls by accessible name+role; a missing snapshot never throws and falls back to the node ID; mutants killed
-- [~] G-69 · kiro · mate-kiro · kiro/docs-claims · README/DEVPOST claims that come from golden traces are tested against them (found: README says 784 presses, golden has 840) — stale numbers fail a script test
+- [x] G-69 · kiro · mate-kiro · kiro/docs-claims · README/DEVPOST claims that come from golden traces are tested against them (found: README says 784 presses, golden has 840) — stale numbers fail a script test — merged (#164, Codex APPROVE cf87f65)
 - [~] G-70 · kiro · mate-kiro · kiro/maze-copy · Maze copy is truthful (#122 items 1 and 3): viewport label names rooms hidden behind Show full graph; blocked tombstone drops trap wording NO EXIT — seeded property over generated traces + Maze unit tests
 
 ## Decisions
