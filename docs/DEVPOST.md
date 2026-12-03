@@ -153,7 +153,7 @@ workers on DeepSeek V4.1 Flash implemented most of the code from written briefs.
 independent reviewer: it designed the two-level explorer and the determinism and acceptance criteria, and wrote the
 follow-up fixes, including the reachability classifier. The initial Kiro steering files and specs in `.kiro/` were
 written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs. Both
-teammates ran Kiro on the same Builder ID: the teammate on his machine, and Hades in Kiro CLI 3.8.1.
+teammates ran Kiro: the teammate on his machine, and Hades in Kiro CLI 3.8.1.
 
 What Kiro did, from the TL;DR of `docs/KIRO_WRITEUP.md`:
 
