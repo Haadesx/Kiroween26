@@ -18,8 +18,9 @@ _Updated 2026-12-03 ~02:30 ET_
 - **Docs, all Codex-checked:** KIRO_WRITEUP #165, DEVPOST Kiro paragraph #166, blog #167, VERIFY_REPORT #169
   (deployed smoke 20/20 + AT1–AT5/bounds 12/12 at 1eb576a), README #171.
 - **Devpost draft** (Brave, Claude in Chrome): story = docs/DEVPOST.md at 3c15f54, Kiro answer updated. NOT submitted.
-- **Video:** /Volumes/Auxilary/Side_Projects/Kiroween_26-media/TabQuest-demo-FINAL.mp4 (2:49, 1080p, Kokoro voice
-  af_heart, captions, real Kiro red→green footage). Project: Kiroween_26-media/video-v1/hf (HyperFrames, gen7.py).
+- **Video:** /Volumes/Auxilary/Side_Projects/Kiroween_26-media/TabQuest-demo-FINAL-v2.mp4 (≈2:57, 1080p): v1 plus
+  Shot 5b, the real-library segment (Monaco, from scripts/broll-real), with whole VO sentences trimmed from Shots 4, 6, 8
+  and 9 to stay under 3:00. v1 (2:49, no real-library segment) is kept beside it.
 
 ## Open
 | item | owner | state |

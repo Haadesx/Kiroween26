@@ -6,7 +6,7 @@ interface ExportTestProps {
   taskId: TaskId;
   /** False when the task has no bundled trace, which is the only reason to disable the button. */
   hasTrace: boolean;
-  /** Where the bundled trace came from: a golden CI recording, or the hand-written sample. */
+  /** Where the bundled trace came from: a golden CI recording, a real-library recording, or the hand-written sample. */
   source: TraceSource | null;
 }
 
@@ -35,7 +35,11 @@ export function ExportTest({ taskId, hasTrace, source }: ExportTestProps) {
       ? 'This build has no generated spec for the task. Regenerate it with `pnpm --filter @tabquest/web gen:specs` and rebuild.'
       : source === 'golden'
         ? `Downloads ${spec.fileName}: the @playwright/test regression test generated from this trace. It asserts the desired behaviour, so it fails on the cursed page and passes once the fix is in.`
-        : `Downloads ${spec.fileName}: the @playwright/test regression test generated from the bundled sample trace. It pins the sample's recorded keys; a golden trace recorded in CI makes it pin the live fixture.`;
+        : source === 'real-world' && taskId.endsWith('-fixed')
+          ? `Downloads ${spec.fileName}, generated from this fixed recording: it checks that the goal is reachable by the recorded route. Point TABQUEST_BASE_URL at the site's fixtures/ folder.`
+          : source === 'real-world'
+            ? `Downloads ${spec.fileName}, generated from this recording. It checks only that the goal is reachable by the recorded route, so it passes on the broken page too: codegen exports a trap test only for a trap inside a dialog, and this page's finding is not one. Point TABQUEST_BASE_URL at the site's fixtures/ folder.`
+            : `Downloads ${spec.fileName}: the @playwright/test regression test generated from the bundled sample trace. It pins the sample's recorded keys; a golden trace recorded in CI makes it pin the live fixture.`;
 
   const exportSpec = () => {
     const entry = getSpec(taskId);

@@ -10,7 +10,7 @@ import { chromium, type Browser } from 'playwright';
 import { core } from '@tabquest/core';
 import type { ExploreBounds, MacroId, NodeId, TaskSpec, Trace } from '@tabquest/core';
 import { explore } from '../../src/explore.js';
-import { domSignature } from '../../src/recorder/index.js';
+import { domSignature, pressKey } from '../../src/recorder/index.js';
 import { withFreshPage } from '../../src/reset.js';
 import { assertSchemaValid, navigable, readTask } from './harness.js';
 
@@ -165,6 +165,74 @@ describe('Bounds - a tightened bound truncates and never asserts a trap', () => 
         const entries = Object.values(trace.nodes).filter((node) => node.macro === macro);
         expect(entries.length).toBeLessThanOrEqual(bounds.maxTabRing);
         expect(new Set(entries.map((node) => node.focus.selector)).size).toBeLessThanOrEqual(bounds.maxTabRing);
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  it(
+    'maxTabRing: 3 - the refused ring observation leaves no node and its press leaves no transition',
+    async () => {
+      // Requirement 4.6: a refused observation is discarded. The Tab ring from the fresh page fills
+      // the start macro's three focus positions (body, then two controls), so the third Tab lands on
+      // a fourth position that `locate` must refuse. Find that landing without reading the trace.
+      const bounds = { maxTabRing: 3 };
+      const bounded = tightened(task, bounds);
+      const start = await startMacro(browser, task);
+      const deadline = performance.now() + task.bounds.timeoutMs;
+      const landings = await withFreshPage(browser, bounded.startUrl, deadline, async (page) => {
+        const seen: { macro: MacroId; selector: string; isBody: boolean }[] = [];
+        for (let pressed = 0; pressed < bounds.maxTabRing; pressed++) {
+          const focus = await pressKey(page, 'Tab');
+          seen.push({ macro: core.stateHash(await domSignature(page)), selector: focus.selector, isBody: focus.isBody });
+        }
+        return seen;
+      });
+      // The reverse walk from the initial body runs after the Tab ring has filled the positions, so
+      // its first Shift+Tab is refused as well.
+      const reverse = await withFreshPage(browser, bounded.startUrl, deadline, async (page) => {
+        const focus = await pressKey(page, 'Shift+Tab');
+        return { macro: core.stateHash(await domSignature(page)), selector: focus.selector, isBody: focus.isBody };
+      });
+      // Preconditions on the page, so the case below cannot pass vacuously.
+      for (const landing of landings) {
+        expect(landing.macro, `Tab to ${landing.selector} left the start macro`).toBe(start);
+        expect(landing.isBody).toBe(false);
+      }
+      expect(new Set(landings.map((landing) => landing.selector)).size).toBe(bounds.maxTabRing);
+      expect(reverse.macro, `Shift+Tab to ${reverse.selector} left the start macro`).toBe(start);
+      expect(reverse.isBody).toBe(false);
+      expect(landings.slice(0, 2).map((landing) => landing.selector)).not.toContain(reverse.selector);
+      const [first, second, refused] = landings;
+
+      const trace = await explore(browser, bounded);
+      await expectTruncatedWithoutTrap(trace);
+      const origin = initialNode(trace, start);
+      const nodesAt = (selector: string): NodeId[] =>
+        Object.entries(trace.nodes)
+          .filter(([, node]) => node.macro === start && node.focus.selector === selector)
+          .map(([id]) => id);
+      const tabFrom = (from: NodeId) => trace.edges.filter((edge) => edge.from === from && edge.key === 'Tab');
+
+      // The two accepted presses are recorded between nodes that are already in the trace.
+      const [firstNode] = nodesAt(first!.selector);
+      const [secondNode] = nodesAt(second!.selector);
+      expect(firstNode, `no start-macro node for ${first!.selector}`).toBeDefined();
+      expect(secondNode, `no start-macro node for ${second!.selector}`).toBeDefined();
+      expect(tabFrom(origin).map((edge) => edge.to)).toEqual([firstNode]);
+      expect(tabFrom(firstNode!).map((edge) => edge.to)).toEqual([secondNode]);
+
+      // The refused observation is absent: no node for its focus position in the start macro.
+      expect(nodesAt(refused!.selector)).toEqual([]);
+      // Its press is absent too: no Tab edge leaves the known source node, so the refused landing
+      // was not recorded as a transition to a new node or folded onto any node already in the trace.
+      expect(tabFrom(secondNode!)).toEqual([]);
+      // Same for the refused Shift+Tab from the initial node.
+      expect(nodesAt(reverse.selector)).toEqual([]);
+      expect(trace.edges.filter((edge) => edge.from === origin && edge.key === 'Shift+Tab')).toEqual([]);
+      for (const edge of trace.edges) {
+        expect(trace.nodes[edge.from], `edge source ${edge.from} is not a node`).toBeDefined();
+        expect(trace.nodes[edge.to], `edge target ${edge.to} is not a node`).toBeDefined();
       }
     },
     TEST_TIMEOUT,

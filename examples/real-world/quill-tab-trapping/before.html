@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Quill 2.0.3 — default Tab handling</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-87).
+      Library loaded from jsDelivr at an exact version, BSD-3-Clause licensed:
+        quill@2.0.3  https://github.com/slab/quill (BSD-3-Clause)
+      No third-party site is loaded or automated; the editor runs from this folder.
+      Before: default options. Tab never leaves the editor, whichever tested key is pressed.
+    -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 46rem;
+      }
+      #editor {
+        height: 220px;
+      }
+      #terms {
+        display: none;
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 2px solid #070;
+      }
+      #terms:target {
+        display: block;
+      }
+    </style>
+  </head>
+  <body id="top">
+    <h1>Release notes</h1>
+    <p><a href="#notes">Skip to the notes</a></p>
+    <div id="editor">
+      <p>Release notes for 2.0.3: the editor keeps the Tab key.</p>
+    </div>
+    <p><a id="terms-link" href="#terms">Show the terms</a></p>
+    <p id="terms">Terms accepted: the editor released the Tab key.</p>
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <script>
+      window.quill = new Quill('#editor', { theme: 'snow' });
+    </script>
+  </body>
+</html>

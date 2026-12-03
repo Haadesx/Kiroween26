@@ -1,0 +1,396 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "codemirror5-tab-trapping-after",
+    "title": "CodeMirror 5.65.21 (after): reach 'Terms accepted' after the editor",
+    "startUrl": "/codemirror5-tab-trapping/after.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T17:01:53.951Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "282a76a8#0": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "282a76a8#1": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "282a76a8#2": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > div:nth-of-type(1) > textarea:nth-of-type(1)",
+        "role": "textbox",
+        "name": "",
+        "tag": "textarea",
+        "inDialog": null,
+        "rect": {
+          "x": 66,
+          "y": 127,
+          "w": 1002,
+          "h": 15
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "282a76a8#3": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 441,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "282a76a8#4": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 475,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "282a76a8#5": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "282a76a8#6": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "282a76a8#7": {
+      "macro": "282a76a8",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "282a76a8": {
+      "url": "/codemirror5-tab-trapping/after.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "83ad733d"
+    }
+  },
+  "edges": [
+    {
+      "from": "282a76a8#0",
+      "key": "Enter",
+      "to": "282a76a8#0"
+    },
+    {
+      "from": "282a76a8#0",
+      "key": "Escape",
+      "to": "282a76a8#0"
+    },
+    {
+      "from": "282a76a8#0",
+      "key": "Shift+Tab",
+      "to": "282a76a8#4"
+    },
+    {
+      "from": "282a76a8#0",
+      "key": "Space",
+      "to": "282a76a8#0"
+    },
+    {
+      "from": "282a76a8#0",
+      "key": "Tab",
+      "to": "282a76a8#1"
+    },
+    {
+      "from": "282a76a8#1",
+      "key": "Enter",
+      "to": "282a76a8#5"
+    },
+    {
+      "from": "282a76a8#1",
+      "key": "Escape",
+      "to": "282a76a8#1"
+    },
+    {
+      "from": "282a76a8#1",
+      "key": "Shift+Tab",
+      "to": "282a76a8#0"
+    },
+    {
+      "from": "282a76a8#1",
+      "key": "Space",
+      "to": "282a76a8#1"
+    },
+    {
+      "from": "282a76a8#1",
+      "key": "Tab",
+      "to": "282a76a8#2"
+    },
+    {
+      "from": "282a76a8#2",
+      "key": "Enter",
+      "to": "282a76a8#2"
+    },
+    {
+      "from": "282a76a8#2",
+      "key": "Escape",
+      "to": "282a76a8#2"
+    },
+    {
+      "from": "282a76a8#2",
+      "key": "Shift+Tab",
+      "to": "282a76a8#1"
+    },
+    {
+      "from": "282a76a8#2",
+      "key": "Space",
+      "to": "282a76a8#2"
+    },
+    {
+      "from": "282a76a8#2",
+      "key": "Tab",
+      "to": "282a76a8#3"
+    },
+    {
+      "from": "282a76a8#3",
+      "key": "Enter",
+      "to": "282a76a8#6"
+    },
+    {
+      "from": "282a76a8#3",
+      "key": "Escape",
+      "to": "282a76a8#3"
+    },
+    {
+      "from": "282a76a8#3",
+      "key": "Shift+Tab",
+      "to": "282a76a8#2"
+    },
+    {
+      "from": "282a76a8#3",
+      "key": "Space",
+      "to": "282a76a8#3"
+    },
+    {
+      "from": "282a76a8#3",
+      "key": "Tab",
+      "to": "282a76a8#4"
+    },
+    {
+      "from": "282a76a8#4",
+      "key": "Enter",
+      "to": "282a76a8#7"
+    },
+    {
+      "from": "282a76a8#4",
+      "key": "Escape",
+      "to": "282a76a8#4"
+    },
+    {
+      "from": "282a76a8#4",
+      "key": "Shift+Tab",
+      "to": "282a76a8#3"
+    },
+    {
+      "from": "282a76a8#4",
+      "key": "Space",
+      "to": "282a76a8#4"
+    },
+    {
+      "from": "282a76a8#4",
+      "key": "Tab",
+      "to": "282a76a8#0"
+    },
+    {
+      "from": "282a76a8#5",
+      "key": "Enter",
+      "to": "282a76a8#5"
+    },
+    {
+      "from": "282a76a8#5",
+      "key": "Escape",
+      "to": "282a76a8#5"
+    },
+    {
+      "from": "282a76a8#5",
+      "key": "Shift+Tab",
+      "to": "282a76a8#1"
+    },
+    {
+      "from": "282a76a8#5",
+      "key": "Space",
+      "to": "282a76a8#5"
+    },
+    {
+      "from": "282a76a8#5",
+      "key": "Tab",
+      "to": "282a76a8#2"
+    },
+    {
+      "from": "282a76a8#6",
+      "key": "Enter",
+      "to": "282a76a8#6"
+    },
+    {
+      "from": "282a76a8#6",
+      "key": "Escape",
+      "to": "282a76a8#6"
+    },
+    {
+      "from": "282a76a8#6",
+      "key": "Space",
+      "to": "282a76a8#6"
+    },
+    {
+      "from": "282a76a8#7",
+      "key": "Enter",
+      "to": "282a76a8#7"
+    },
+    {
+      "from": "282a76a8#7",
+      "key": "Escape",
+      "to": "282a76a8#7"
+    },
+    {
+      "from": "282a76a8#7",
+      "key": "Shift+Tab",
+      "to": "282a76a8#7"
+    },
+    {
+      "from": "282a76a8#7",
+      "key": "Space",
+      "to": "282a76a8#7"
+    },
+    {
+      "from": "282a76a8#7",
+      "key": "Tab",
+      "to": "282a76a8#1"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "282a76a8#4",
+      "t": 32.79612499999985
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "282a76a8#3",
+      "t": 66.42804199999955
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "282a76a8#6",
+      "t": 99.66741699999966
+    }
+  ],
+  "findings": [
+    {
+      "kind": "completed",
+      "nodes": [
+        "282a76a8#6"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 8,
+    "presses": 88,
+    "ms": 3950.1495000000004,
+    "truncated": false
+  }
+}

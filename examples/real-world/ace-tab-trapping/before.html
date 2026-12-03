@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ace editor 1.32.7 — default Tab trapping</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-87).
+      Library loaded from jsDelivr at an exact version, BSD-3-Clause licensed:
+        ace-builds@1.32.7  https://github.com/ajaxorg/ace (BSD-3-Clause)
+      No third-party site is loaded or automated; the editor runs from this folder.
+      Before: default options. Tab indents and focus never leaves the editor.
+    -->
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 46rem;
+      }
+      #editor {
+        width: 100%;
+        height: 220px;
+        border: 1px solid #333;
+      }
+      #terms {
+        display: none;
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 2px solid #070;
+      }
+      #terms:target {
+        display: block;
+      }
+    </style>
+  </head>
+  <body id="top">
+    <h1>Release notes</h1>
+    <p><a href="#notes">Skip to the notes</a></p>
+    <div id="editor">// release notes
+const version = "1.32.7";
+</div>
+    <p><a id="terms-link" href="#terms">Show the terms</a></p>
+    <p id="terms">Terms accepted: the editor released the Tab key.</p>
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.7/src-min-noconflict/ace.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.7/src-min-noconflict/mode-javascript.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ace-builds@1.32.7/src-min-noconflict/theme-textmate.js"></script>
+    <script>
+      window.editor = ace.edit('editor');
+      editor.session.setMode('ace/mode/javascript');
+      editor.setTheme('ace/theme/textmate');
+    </script>
+  </body>
+</html>

@@ -960,3 +960,27 @@ describe('maze copy is truthful (maze-copy, #122)', () => {
     expect(screen.getByTestId('maze-svg').textContent ?? '').not.toMatch(/no (keyboard )?exit/i);
   });
 });
+
+describe('red string', () => {
+  it('follows the recorded route through a revisit instead of skipping it', async () => {
+    const golden = (await import('../../../../traces/golden/cursed-checkout.trace.json')).default as unknown as Trace;
+    // Steps 1-5 visit #6, then 48796dfc #0, #1, #0, #0: the string runs #6 → #0 → #1 → #0, three
+    // segments. Repeats in a row (step 4 to 5) add none.
+    render(<Maze trace={golden} step={5} reducedMotion />);
+    const d = screen.getByTestId('maze-string').getAttribute('d') ?? '';
+    expect(d.match(/M/g)).toHaveLength(3);
+    // Each earlier tile's dot lands on that tile's own edge, not on another tile along the route.
+    const tiles = layoutMaze(golden, 'replay').tiles; // the view the maze renders by default
+    const dots = Array.from(document.querySelectorAll('[data-testid="maze-trail"] circle'));
+    expect(dots.map((dot) => dot.getAttribute('data-node'))).toEqual(['4caa2012#6', '48796dfc#1']);
+    for (const dot of dots) {
+      const tile = tiles.get(dot.getAttribute('data-node')!)!;
+      const x = Number(dot.getAttribute('cx'));
+      const y = Number(dot.getAttribute('cy'));
+      expect(x).toBeGreaterThanOrEqual(tile.x);
+      expect(x).toBeLessThanOrEqual(tile.x + tile.w);
+      expect(y).toBeGreaterThanOrEqual(tile.y);
+      expect(y).toBeLessThanOrEqual(tile.y + tile.h);
+    }
+  });
+});

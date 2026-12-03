@@ -12,12 +12,15 @@ async function box(locator: Locator) {
 }
 
 async function onFirstScreen(page: Page, locator: Locator): Promise<void> {
+  // The case story and the page pane now sit above the maze, so "first screen" means the maze's
+  // own: bring the map pane to the top of the window; the target must be in view where the pane
+  // opens (on the wisp's start), with no one scrolling the pane.
+  const viewport = page.getByTestId('maze-viewport');
+  await viewport.evaluate((element) => element.scrollIntoView({ block: 'start' }));
   const target = await box(locator);
-  const pane = await box(page.getByTestId('maze-viewport'));
+  const pane = await box(viewport);
   const window = page.viewportSize();
   if (window === null) throw new Error('no viewport size');
-  // Inside the map pane's scroll window, and above the fold, with the page itself unscrolled.
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(target.y).toBeGreaterThanOrEqual(pane.y);
   expect(target.y + target.height).toBeLessThanOrEqual(Math.min(pane.y + pane.height, window.height));
 }

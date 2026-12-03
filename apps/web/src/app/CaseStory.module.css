@@ -1,0 +1,264 @@
+/* The case: six numbered pages of the file, read top to bottom before the live tool. It sits in
+   one sheet (main > section in base.css); inside it the pages are ruled off, not boxed, so the
+   story reads as one document. Every colour is a Night Shift token, so high contrast follows. */
+
+.lede {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.chapters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapter {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  align-items: center;
+  padding: 2rem 0;
+  border-top: var(--rule-weight) solid var(--rule);
+}
+
+.chapter:first-child {
+  border-top: 0;
+  padding-top: 0.5rem;
+}
+
+@media (min-width: 900px) {
+  .chapter {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  /* Alternate sides so the eye zig-zags down the file instead of reading one column of pictures. */
+  .chapter:nth-child(even) > .text {
+    order: 2;
+  }
+
+  .wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wide > .text {
+    order: 0 !important;
+  }
+}
+
+.text h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.text p {
+  max-width: 60ch;
+}
+
+.number {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 700;
+  color: var(--red);
+}
+
+.number::before {
+  content: 'Page ';
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure img,
+.frames img,
+.inline {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--rule-weight) solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 0 10px 24px -16px rgb(0 0 0 / 0.55);
+}
+
+/* The scan result: a quiet green tick that is exactly as reassuring as it is wrong. */
+.scan {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  min-height: 12rem;
+  padding: 1.5rem;
+  border: var(--rule-weight) dashed var(--rule);
+  font-family: var(--font-mono);
+  text-align: center;
+}
+
+.scanTool {
+  font-size: var(--text-label);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.scanCount {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 4.5rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.scanLabel {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+/* Three recorded moments in the popup, left to right in the order the keys were pressed. */
+.frames {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: frame;
+}
+
+@media (min-width: 700px) {
+  .frames {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.frames li {
+  counter-increment: frame;
+}
+
+.frames p {
+  margin: 0.6rem 0 0;
+  font-size: var(--text-small);
+}
+
+.frames p::before {
+  content: counter(frame) '. ';
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--red);
+}
+
+.verdict {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.6rem);
+  color: var(--red);
+}
+
+.flow {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: flow;
+}
+
+.flow li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: baseline;
+  padding: 0.7rem 0;
+  border-bottom: var(--rule-weight) solid var(--rule);
+  counter-increment: flow;
+}
+
+.flow li::before {
+  content: counter(flow);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--red);
+}
+
+.found {
+  display: grid;
+  gap: 1.5rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 900px) {
+  .found {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.found li {
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--ink);
+}
+
+.found h4 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.found p {
+  margin-bottom: 0.75rem;
+}
+
+.compare {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.compare figure {
+  margin: 0;
+}
+
+.compare img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border: var(--rule-weight) solid var(--ink);
+}
+
+.compare figcaption {
+  margin-top: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--ink-soft);
+}
+
+.inline {
+  max-width: 420px;
+}
+
+.also {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.handover {
+  margin: 1.5rem 0 0;
+  padding-top: 1.25rem;
+  border-top: var(--rule-weight) solid var(--rule);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.replay {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}

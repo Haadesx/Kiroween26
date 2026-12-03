@@ -1,0 +1,8 @@
+{
+  "id": "chosen-multiple-tab-trap-after",
+  "title": "Chosen 1.8.7 (after): reach 'Terms accepted' after the multiple select",
+  "startUrl": "/chosen-multiple-tab-trap/after.html",
+  "goal": { "type": "textVisible", "text": "Terms accepted" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}
