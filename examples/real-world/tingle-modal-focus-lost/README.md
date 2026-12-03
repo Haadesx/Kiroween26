@@ -34,13 +34,13 @@ behaviour of the last release on npm (0.16.0). The project's open issue #168 des
 
 ## Public sources
 
-| Source | Date | What it shows |
-| --- | --- | --- |
-| [robinparisi/tingle#168 — "Keyboard use for component"](https://github.com/robinparisi/tingle/issues/168) | opened 2021-08-21, still open | The report names both symptoms; quote: "they can fire buttons outside of the dialog box by accident", and it points at the WAI-ARIA dialog pattern. |
-| [robinparisi/tingle#86 — "Accessibility support"](https://github.com/robinparisi/tingle/issues/86) | opened 2018-05-04, closed 2019-01-04 | An earlier accessibility attempt, closed without a shipped focus-handling option. |
-| [tingle README — Roadmap](https://github.com/robinparisi/tingle#roadmap) | read 2026-12-03 | Lists "Accessibility (any help is welcome)" as not done. |
-| [tingle documentation](https://robinparisi.github.io/tingle/) | accessed 2026-12-03 | Documents the `onOpen` / `onClose` callbacks used in `after.html`, and the option list, which contains no focus option. |
-| [tingle.js@0.16.0 on jsDelivr](https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.js) | published version | The exact code both pages load; MIT licence in the package ([LICENSE](https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/LICENSE)). |
+| Source                                                                                                    | Date                                 | What it shows                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [robinparisi/tingle#168 — "Keyboard use for component"](https://github.com/robinparisi/tingle/issues/168) | opened 2021-08-21, still open        | The report names both symptoms; quote: "they can fire buttons outside of the dialog box by accident", and it points at the WAI-ARIA dialog pattern. |
+| [robinparisi/tingle#86 — "Accessibility support"](https://github.com/robinparisi/tingle/issues/86)        | opened 2018-05-04, closed 2019-01-04 | An earlier accessibility attempt, closed without a shipped focus-handling option.                                                                   |
+| [tingle README — Roadmap](https://github.com/robinparisi/tingle#roadmap)                                  | read 2026-12-03                      | Lists "Accessibility (any help is welcome)" as not done.                                                                                            |
+| [tingle documentation](https://robinparisi.github.io/tingle/)                                             | accessed 2026-12-03                  | Documents the `onOpen` / `onClose` callbacks used in `after.html`, and the option list, which contains no focus option.                             |
+| [tingle.js@0.16.0 on jsDelivr](https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.js)          | published version                    | The exact code both pages load; MIT licence in the package ([LICENSE](https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/LICENSE)).                      |
 
 The issue tracker is evidence that the behaviour is reported and unresolved. It is not evidence that TabQuest
 reproduced it — the run output below is.
@@ -64,7 +64,7 @@ difference is measurable", not as "tingle 0.16.0 fixes it".
 ## What TabQuest reported before (`before.html`)
 
 ```
-stats: 2 macro states · 16 nodes · 296 presses · 9896 ms
+stats: 2 macro states · 16 nodes · 296 presses · 9115 ms
 findings: 2
   completed — Task completed keyboard-only in 3 key presses.
   focus-lost — Focus fell back to the page body after the page changed.
@@ -79,7 +79,7 @@ keyboard away from the page.
 ## What TabQuest reported after (`after.html`)
 
 ```
-stats: 2 macro states · 24 nodes · 468 presses · 13629 ms
+stats: 2 macro states · 24 nodes · 468 presses · 12792 ms
 findings: 1
   completed — Task completed keyboard-only in 3 key presses.
 ```
@@ -108,14 +108,14 @@ Six other components in this lane were opened in the same Chromium with a one-of
 trigger, press Tab six times, press Escape, read `document.activeElement`). None of them produced a TabQuest
 finding, so none became a case folder:
 
-| Component (pinned) | Probe result |
-| --- | --- |
-| `jquery-ui@1.13.3` dialog, `{modal: true}` | Tab cycles the dialog's link and close button; Escape closes and focus returns to the trigger. |
-| `micromodal@0.4.10` | Focus moves into the dialog, Tab wraps inside it, Escape closes and focus returns to the trigger. |
-| `magnific-popup@1.1.0` inline popup | Focus moves into the popup and Tab wraps inside it; Escape closes and focus returns to the trigger. |
-| `sweetalert2@11.26.3` | Focus moves to the confirm button, Tab wraps inside the popup, Escape closes and focus returns to the trigger. |
+| Component (pinned)                            | Probe result                                                                                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jquery-ui@1.13.3` dialog, `{modal: true}`    | Tab cycles the dialog's link and close button; Escape closes and focus returns to the trigger.                                                      |
+| `micromodal@0.4.10`                           | Focus moves into the dialog, Tab wraps inside it, Escape closes and focus returns to the trigger.                                                   |
+| `magnific-popup@1.1.0` inline popup           | Focus moves into the popup and Tab wraps inside it; Escape closes and focus returns to the trigger.                                                 |
+| `sweetalert2@11.26.3`                         | Focus moves to the confirm button, Tab wraps inside the popup, Escape closes and focus returns to the trigger.                                      |
 | `bootstrap@3.4.1` and `bootstrap@4.6.2` modal | Tab cycles inside the dialog (the body appears in the ring when the last control is passed in 3.x), Escape closes and focus returns to the trigger. |
-| `featherlight@1.7.14` lightbox | Focus stays on the body, but the probe's content was not laid out as the library expects, so this one is inconclusive rather than clean. |
+| `featherlight@1.7.14` lightbox                | Focus stays on the body, but the probe's content was not laid out as the library expects, so this one is inconclusive rather than clean.            |
 
 Those are hand observations in one browser, not TabQuest runs, and they are listed to show which guesses were
 wrong — a modal library that traps focus correctly is the common case, and tingle is the outlier here.
@@ -135,10 +135,10 @@ activated. Both traces and both `*.output.txt` files in this folder come from th
 
 ## Files
 
-| File | What it is |
-| --- | --- |
-| `before.html` | page + `tingle.js@0.16.0` default modal |
-| `after.html` | same page and version, focus handled in `onOpen` / `onClose` |
-| `task.before.json` / `task.after.json` | goal `textVisible: "Terms accepted"`, the five keys, Monaco's bounds |
+| File                                     | What it is                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `before.html`                            | page + `tingle.js@0.16.0` default modal                               |
+| `after.html`                             | same page and version, focus handled in `onOpen` / `onClose`          |
+| `task.before.json` / `task.after.json`   | goal `textVisible: "Terms accepted"`, the five keys, Monaco's bounds  |
 | `before.trace.json` / `after.trace.json` | the two traces (`2 macro states` in both: dialog closed, dialog open) |
-| `before.output.txt` / `after.output.txt` | verbatim CLI output of the runs above |
+| `before.output.txt` / `after.output.txt` | verbatim CLI output of the runs above                                 |

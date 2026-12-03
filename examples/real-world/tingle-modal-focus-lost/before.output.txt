@@ -4,7 +4,7 @@
 
 task: tingle-modal-focus-lost-before — tingle.js 0.16.0 (default): reach 'Terms accepted' after opening and closing the notice
 url:  http://127.0.0.1:47392/tingle-modal-focus-lost/before.html
-stats: 2 macro states · 16 nodes · 296 presses · 9896 ms
+stats: 2 macro states · 16 nodes · 296 presses · 9115 ms
 findings: 2
   completed — Task completed keyboard-only in 3 key presses.
   focus-lost — Focus fell back to the page body after the page changed.

@@ -12,10 +12,7 @@
       Before: tingle.js defaults. Opening the dialog does not move focus into it, the page
       behind stays tabbable, and closing it leaves focus on the page body.
     -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.css"
-    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.css" />
     <style>
       body {
         font-family: system-ui, sans-serif;
@@ -45,20 +42,20 @@
     <script src="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.js"></script>
     <script>
       document.getElementById('accept').addEventListener('click', function () {
-        document.getElementById('accepted').hidden = false
-      })
+        document.getElementById('accepted').hidden = false;
+      });
 
       // tingle.js's own default modal: content set through its documented API, no focus
       // handling of any kind (the library has no options for it).
-      var notice = new tingle.modal({ footer: false })
+      var notice = new tingle.modal({ footer: false });
       notice.setContent(
         '<h2>Notice</h2>' +
           '<p>The service is read-only until you accept the updated terms.</p>' +
           '<p><a href="#whats-new">What changed</a></p>',
-      )
+      );
       document.getElementById('open-notice').addEventListener('click', function () {
-        notice.open()
-      })
+        notice.open();
+      });
     </script>
   </body>
 </html>

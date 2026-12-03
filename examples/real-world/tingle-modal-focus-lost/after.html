@@ -13,10 +13,7 @@
       (README: "onOpen: callback", "onClose: callback"). tingle ships no focus option;
       see README.md for the issue thread this follows.
     -->
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.css"
-    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.css" />
     <style>
       body {
         font-family: system-ui, sans-serif;
@@ -46,32 +43,32 @@
     <script src="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.js"></script>
     <script>
       document.getElementById('accept').addEventListener('click', function () {
-        document.getElementById('accepted').hidden = false
-      })
+        document.getElementById('accepted').hidden = false;
+      });
 
-      var opener = null
+      var opener = null;
       var notice = new tingle.modal({
         footer: false,
         // Both callbacks are tingle's documented extension points, not a fix built into
         // the library. Focus lands on the dialog's own close button, and goes back to
         // whatever opened the dialog.
         onOpen: function () {
-          opener = document.activeElement
-          var closeButton = notice.modal.querySelector('.tingle-modal__close')
-          if (closeButton) closeButton.focus()
+          opener = document.activeElement;
+          var closeButton = notice.modal.querySelector('.tingle-modal__close');
+          if (closeButton) closeButton.focus();
         },
         onClose: function () {
-          if (opener && opener.focus) opener.focus()
+          if (opener && opener.focus) opener.focus();
         },
-      })
+      });
       notice.setContent(
         '<h2>Notice</h2>' +
           '<p>The service is read-only until you accept the updated terms.</p>' +
           '<p><a href="#whats-new">What changed</a></p>',
-      )
+      );
       document.getElementById('open-notice').addEventListener('click', function () {
-        notice.open()
-      })
+        notice.open();
+      });
     </script>
   </body>
 </html>

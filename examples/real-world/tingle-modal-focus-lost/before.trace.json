@@ -22,7 +22,7 @@
       "timeoutMs": 90000
     }
   },
-  "recordedAt": "2026-12-03T18:02:13.386Z",
+  "recordedAt": "2026-12-03T18:05:13.615Z",
   "engine": "playwright",
   "browser": "chromium 159.0.8154.6",
   "nodes": {
@@ -696,19 +696,19 @@
       "i": 1,
       "key": "Shift+Tab",
       "node": "94d38e5b#4",
-      "t": 32.929666
+      "t": 32.95929100000103
     },
     {
       "i": 2,
       "key": "Shift+Tab",
       "node": "94d38e5b#3",
-      "t": 65.94304100000045
+      "t": 66.45104100000026
     },
     {
       "i": 3,
       "key": "Enter",
       "node": "94d38e5b#5",
-      "t": 98.54558300000099
+      "t": 99.074208
     }
   ],
   "findings": [
@@ -748,7 +748,7 @@
     "macroStates": 2,
     "nodes": 16,
     "presses": 296,
-    "ms": 9895.8335,
+    "ms": 9115.250792,
     "truncated": false
   }
 }
