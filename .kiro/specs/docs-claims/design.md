@@ -26,6 +26,16 @@ Each regex is run on a known-good and a known-bad sample string, so a regex that
 ### Property 7: README placeholders render (5.1)
 `strippedTags` removes fenced blocks and inline code spans (which may wrap over lines), then lists tag-like text that is neither an autolink nor a known HTML element. It must be empty.
 
+### Property 8: the Patrol schedule is never claimed unqualified (6.1-6.4)
+`scheduleClaims(text)` splits `text` into sentences (6.2: `[.!?]` + whitespace, blank lines, a newline before a list
+marker, and `|`), keeps each sentence that matches both `PATROL_WORD` (`patrols?`, `cron`) and `SCHEDULE_WORD`
+(nightly, scheduled, every/each night, daily, on a schedule), and drops it when it also matches `QUALIFIER` (paused,
+disabled, not/never verified, unverified, did not verify, by hand, off by default). Each kept sentence is reported with
+its file and 1-based line. Over README, DEVPOST and KIRO_WRITEUP the result must be empty. The self-test (Property 6)
+runs it on samples: the dev line 16 text is reported, the same claim with "(the cron ships paused)" in the same cell is
+not, a qualifier in the next table cell or the next bullet does not excuse the claim, and "the nightly diff" alone is
+not a claim.
+
 ## Mutation plan
 Edit a golden key list copy in the test fixture, change "seven" to "six", reinstate "784 key presses mapped", change "five hooks" to "four", change the agent count; each must fail.
 Codex review of #164 added: swap the trap and fixed counts in the Devpost paragraph; add "took 24 seconds" to Devpost; add "≈6.4 s" and "6.4s" next to a golden in README; write `<N>` outside a code span in README. Each must fail.

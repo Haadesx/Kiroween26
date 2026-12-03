@@ -58,3 +58,19 @@ purpose. Out of scope: marketing claims that are not facts about the repo, and t
 ### Requirement 5: The README renders as written
 
 1. TEXT outside code spans and fenced blocks in the README SHALL NOT contain a tag-like `<name ...>` that GitHub would strip as HTML (autolinks and common HTML elements are exempt). Placeholders such as `<date>` go in code spans.
+
+### Requirement 6: No unverified schedule for the Patrol Crew app
+
+Added for G-80 (issue #182). The TabQuest Patrol Crew app ships its `nightly-patrol` cron with `"enabled": false`
+(tabquest-patrol `app.json`, main 4af0e57), and no scheduled run has been verified; patrols so far were started by
+hand. On dev 566e3d1, `docs/KIRO_WRITEUP.md` line 16 said "nightly keyboard-trap patrols" with no qualifier, while
+its own line 146 says no scheduled patrol was verified. The test written for this requirement also found line 136\n("patrols a watch-list of sites for keyboard traps every night"), which the first manual search for "nightly" missed.
+
+**User Story:** As a judge, I want the docs to describe the Patrol schedule as it ships, so that I do not expect runs that do not happen.
+
+#### Acceptance Criteria
+
+1. EVERY sentence in `README.md`, `docs/DEVPOST.md` and `docs/KIRO_WRITEUP.md` that names a patrol or the cron ("patrol", "patrols", "cron") together with a schedule word ("nightly", "scheduled", "every night", "each night", "daily", "on a schedule") SHALL also contain a qualifier that says the schedule is off or unverified ("paused", "disabled", "not verified", "unverified", "did not verify", "never verified", "by hand", "off by default").
+2. A sentence ends at `.`, `!` or `?` followed by whitespace, at a blank line, at a new list item and at a Markdown table cell border (`|`), so a qualifier in another table cell or another bullet does not excuse a claim.
+3. A schedule word that describes something other than a patrol or the cron (for example "the nightly diff" of findings) is out of scope.
+4. WHEN a claim is unqualified, THE test message SHALL name the file, the line and the sentence (Requirement 4.1).
