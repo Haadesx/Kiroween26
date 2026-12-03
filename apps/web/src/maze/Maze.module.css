@@ -60,6 +60,90 @@
   background: #000000;
 }
 
+/* Fog on the edges of the scroll window. The strips are siblings of the viewport (not a mask on
+   it), so the viewport's 3px focus ring, which sits outside its box, is never clipped. A strip is
+   only opaque on a side that can still scroll, and none exist in high contrast. */
+.fogWrap {
+  position: relative;
+  display: block;
+}
+
+.fogTop,
+.fogBottom,
+.fogLeft,
+.fogRight {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fogTop,
+.fogBottom {
+  left: 0;
+  right: 0;
+  height: 36px;
+}
+
+.fogTop {
+  top: 0;
+  background: linear-gradient(var(--surface, #171021), transparent);
+}
+
+.fogBottom {
+  bottom: 0;
+  background: linear-gradient(0deg, var(--surface, #171021), transparent);
+}
+
+.fogLeft,
+.fogRight {
+  top: 0;
+  bottom: 0;
+  width: 28px;
+}
+
+.fogLeft {
+  left: 0;
+  background: linear-gradient(90deg, var(--surface, #171021), transparent);
+}
+
+.fogRight {
+  right: 0;
+  background: linear-gradient(270deg, var(--surface, #171021), transparent);
+}
+
+.fogWrap[data-fog-top='true'] .fogTop,
+.fogWrap[data-fog-bottom='true'] .fogBottom,
+.fogWrap[data-fog-left='true'] .fogLeft,
+.fogWrap[data-fog-right='true'] .fogRight {
+  opacity: 1;
+}
+
+:global([data-theme='high-contrast']) .fogTop,
+:global([data-theme='high-contrast']) .fogBottom,
+:global([data-theme='high-contrast']) .fogLeft,
+:global([data-theme='high-contrast']) .fogRight {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fogTop,
+  .fogBottom,
+  .fogLeft,
+  .fogRight {
+    transition: opacity 160ms ease;
+  }
+
+  /* A strip hidden because the focused tile is under it must not fade: the fade would paint over
+     the tile's outline for its duration. */
+  .fogWrap[data-fog-instant-top='true'] .fogTop,
+  .fogWrap[data-fog-instant-bottom='true'] .fogBottom,
+  .fogWrap[data-fog-instant-left='true'] .fogLeft,
+  .fogWrap[data-fog-instant-right='true'] .fogRight {
+    transition: none;
+  }
+}
+
 /* The maze owns the page's single scroll region (#74 removed the shell wrapper): the drawing keeps
    its designed type size and this element scrolls instead. It is focusable so arrow keys and Space
    scroll it, like any scroll region; the SVG keeps min-width = its viewBox. */
@@ -424,7 +508,7 @@
   fill: var(--maze-trap);
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -455,6 +539,47 @@
 }
 
 /* ── Warded loop, fog, lanterns ────────────────────────────────────────── */
+
+/* The ward's own carved symbol: a dashed ring with a door gap and a glow, so an empty loop room
+   reads as warded rather than as a blank panel. */
+.wardGlow {
+  fill: #c9a6ff;
+  opacity: 0.1;
+}
+
+.wardCircle {
+  fill: none;
+  stroke: var(--maze-loop);
+  stroke-width: 4;
+  stroke-dasharray: 14 9;
+  stroke-linecap: round;
+}
+
+.wardDoor {
+  fill: var(--maze-loop-fill);
+  stroke: var(--maze-loop);
+  stroke-width: 2;
+}
+
+.wardDoorKnob {
+  fill: var(--maze-loop);
+}
+
+.wardLabel {
+  fill: var(--maze-loop);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:global([data-theme='high-contrast']) .wardGlow {
+  display: none;
+}
+
+:global([data-theme='high-contrast']) .wardDoor {
+  fill: #000000;
+}
 
 .loopWard {
   fill: none;
@@ -677,6 +802,11 @@
 /* ── Motion: only when the reader allows it ───────────────────────────── */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* 380 ms fits inside the 2x replay tick (~450 ms), so the wisp arrives before the next press. */
+  .wisp[data-animated='true'] {
+    transition: transform 380ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
   .wisp[data-animated='true'] .halo {
     animation: wispPulse 2.6s ease-in-out infinite;
   }

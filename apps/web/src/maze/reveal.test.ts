@@ -30,6 +30,17 @@ describe('scrolling the maze pane to the wisp (G-30)', () => {
     expect(scrollDeltaWithin(pane, { top: 600, left: 400, right: 500, bottom: 700 })).toEqual({ left: 180, top: 200 });
   });
 
+  it('clamps the inset so a tile that already fits is not pushed out (150px pane, 132px tile)', () => {
+    // Codex's case: the tile fits with its 3px outline; a 28px inset would scroll it out of view.
+    const narrow = { top: 0, left: 0, right: 150, bottom: 150 };
+    const tile = { top: 10, left: 10, right: 142, bottom: 142 };
+    expect(scrollDeltaWithin(narrow, tile, { x: 28, y: 28, outline: 3 })).toEqual({ left: 0, top: 0 });
+
+    // A tile that genuinely overflows still scrolls, inset and all.
+    const over = { top: 10, left: 10, right: 190, bottom: 142 };
+    expect(scrollDeltaWithin(narrow, over, { x: 28, y: 28, outline: 3 }).left).toBeGreaterThan(0);
+  });
+
   it('never returns a negative overshoot from the far edge', () => {
     // A target taller than the pane pins to the nearest edge rather than the middle.
     const tall = { top: 480, left: 10, right: 110, bottom: 1400 };
