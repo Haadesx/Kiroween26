@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { CaseStory, storyFacts } from './CaseStory';
+import * as traces from '../trace/loadTraces';
 import { getTrace } from '../trace/loadTraces';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const trace = (id: 'cursed-checkout' | 'cursed-checkout-fixed' | 'haunted-settings') => getTrace(id)?.trace ?? null;
 
@@ -26,7 +30,7 @@ describe('CaseStory', () => {
   });
 
   it('tells the story in order, as text, with the live tool after it', () => {
-    render(<CaseStory />);
+    render(<CaseStory repoUrl="https://example.test/repo" />);
     const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
     expect(headings).toEqual([
       'A shop that works fine with a mouse',
@@ -35,11 +39,27 @@ describe('CaseStory', () => {
       'What TabQuest does',
       'What it found in this shop',
       'The fix, proven',
+      'Not just our test shop',
     ]);
     expect(screen.getByText(/After 2 keys they are stuck for good/)).toBeTruthy();
     expect(screen.getByText(/7 keys: Shift\+Tab, Enter, Escape, Tab, Tab, Tab, Enter/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Now replay the cursed run yourself' }).getAttribute('href')).toBe(
       '#replay-heading',
     );
+  });
+
+  it('says nothing about a run that is not bundled', () => {
+    vi.spyOn(traces, 'getTrace').mockReturnValue(null);
+    const { container } = render(<CaseStory repoUrl="https://example.test/repo" />);
+    expect(container.textContent).toBe('');
+  });
+
+  it('scopes its claims to the tested keys and to what codegen exports', () => {
+    render(<CaseStory repoUrl="https://example.test/repo" />);
+    const text = document.body.textContent ?? '';
+    expect(text).not.toMatch(/every way out|all \d+ places|marks it safe|Each finding also exports/);
+    expect(text).toMatch(/from none of them do the five keys lead there/);
+    expect(text).toMatch(/intentional loop with a tested exit/);
+    expect(text).toMatch(/The trap also exports as a Playwright regression test/);
   });
 });

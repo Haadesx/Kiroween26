@@ -41,27 +41,34 @@ export function App() {
   // step again and a stale notice can never mask it.
   const [notice, setNotice] = useState('');
   const clearNotice = () => setNotice('');
+  // Set by the one-time autoplay below, and by any replay action the visitor takes first: a judge
+  // who already stepped or paused has chosen where the replay stands, so it must not start by itself.
+  const autoplayed = useRef(false);
+  const act = () => {
+    clearNotice();
+    autoplayed.current = true;
+  };
 
   const controls = {
     ...replay,
     play: () => {
-      clearNotice();
+      act();
       replay.play();
     },
     toggle: () => {
-      clearNotice();
+      act();
       replay.toggle();
     },
     next: () => {
-      clearNotice();
+      act();
       replay.next();
     },
     prev: () => {
-      clearNotice();
+      act();
       replay.prev();
     },
     goToStep: (step: number) => {
-      clearNotice();
+      act();
       replay.goToStep(step);
     },
   };
@@ -86,7 +93,6 @@ export function App() {
   // back at once when it does not run), so the first press is never spent under the reveal. The
   // case story now sits above the maze, so it also waits until the maze is on screen: a judge who
   // reads the story first still arrives in time to watch the wisp walk into the trap.
-  const autoplayed = useRef(false);
   const [revealed, setRevealed] = useState(false);
   const mazeRef = useRef<HTMLElement>(null);
   // No IntersectionObserver (jsdom, very old browsers): behave as before and treat the maze as seen.
@@ -94,12 +100,13 @@ export function App() {
   useEffect(() => {
     const maze = mazeRef.current;
     if (mazeSeen || maze === null) return;
-    // Seen once the maze's top edge is in the upper 60% of the viewport, not on a sliver at the bottom.
+    // Seen once the maze's top edge is in the upper 60% of the viewport, not on a sliver at the
+    // bottom. In pixels: a percentage rootMargin resolves against the root's width, not its height.
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setMazeSeen(true);
       },
-      { rootMargin: '0px 0px -40% 0px' },
+      { rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.4)}px 0px` },
     );
     observer.observe(maze);
     return () => observer.disconnect();
@@ -164,7 +171,7 @@ export function App() {
         {/* The verdict is the first thing on the page: it is the sentence the video opens on. */}
         <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
         {/* The verdict is the hook; the case explains it, problem first, before the live tool. */}
-        <CaseStory />
+        <CaseStory repoUrl={REPO_URL} />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}

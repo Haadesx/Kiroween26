@@ -40,18 +40,23 @@ export function storyFacts(cursed: Trace | null, fixed: Trace | null, haunted: T
  *
  * Rendered by App right under the verdict and above the live tool, which it hands over to at the end.
  */
-export function CaseStory() {
+export function CaseStory({ repoUrl }: { repoUrl: string }) {
   const facts = storyFacts(
     getTrace('cursed-checkout')?.trace ?? null,
     getTrace('cursed-checkout-fixed')?.trace ?? null,
     getTrace('haunted-settings')?.trace ?? null,
   );
-  const trapIn = facts.trapContainer ?? 'Join the Coven';
+  // The story is the recorded run told in words: without the cursed trap and the fixed completion
+  // there is nothing true to tell, so it steps aside and the live tool speaks for itself.
+  if (facts.trapContainer === null || facts.trapKeys === null || facts.fixedKeys === null) return null;
+  const trapIn = facts.trapContainer;
+  const examples = `${repoUrl}/tree/main/examples/real-world`;
   return (
     <section className={styles.story} aria-labelledby="story-heading" data-testid="case-story">
       <h2 id="story-heading">The case</h2>
       <p className={styles.lede}>
-        Six short pages: the problem first, then what TabQuest does about it. The live replay is right after.
+        Seven short pages: the problem first, what TabQuest does about it, then the same bug in real code. The live
+        replay is right after.
       </p>
 
       <ol className={styles.chapters}>
@@ -80,8 +85,8 @@ export function CaseStory() {
             <h3>The automated scan passes it</h3>
             <p>
               axe, a standard accessibility scanner, finds no serious or critical WCAG A/AA problems on this page.
-              Scanners read a page's code one rule at a time. None of them tries to finish a task with the keyboard, so
-              none of them can say whether a person can actually buy something.
+              Scanners read a page's code one rule at a time; none of them tries to finish a task with the keyboard.
+              axe-core 4.14.1 has 105 rules, and not one of them checks for a keyboard trap (WCAG 2.1.2).
             </p>
           </div>
           <div className={styles.scan} aria-hidden="true">
@@ -123,9 +128,7 @@ export function CaseStory() {
             </li>
           </ol>
           <p className={styles.verdict}>
-            {facts.trapKeys === null
-              ? 'They are stuck for good, and the order can never be placed.'
-              : `After ${facts.trapKeys} keys they are stuck for good, and the order can never be placed.`}
+            After {facts.trapKeys} keys they are stuck for good, and the order can never be placed.
           </p>
         </li>
 
@@ -135,15 +138,16 @@ export function CaseStory() {
             <h3>What TabQuest does</h3>
             <p>
               TabQuest opens the page in a real browser and uses only the keyboard: <kbd>Tab</kbd>, <kbd>Shift+Tab</kbd>
-              , <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>. It records every place focus lands, tries
-              every way out, and draws the result as a map: each state of the screen is a room, each focus stop a tile.
+              , <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>. From every place focus lands it presses each
+              of those keys, within set limits, and draws the result as a map: each state of the screen is a room, each
+              focus stop a tile.
             </p>
             <p>It answers the one question scanners skip: can a keyboard user finish this task?</p>
           </div>
           <ol className={styles.flow} aria-label="TabQuest in four steps">
             <li>Give it a task: “reach Order placed”</li>
             <li>It presses real keys in a real browser</li>
-            <li>It maps every focus stop and exit</li>
+            <li>It maps every focus stop it reaches, and where each key leads</li>
             <li>It names what blocks the task, and proves the fix</li>
           </ol>
         </li>
@@ -158,18 +162,18 @@ export function CaseStory() {
               <h4>A keyboard trap</h4>
               <p>
                 In the “{trapIn}” popup, <kbd>Tab</kbd> only cycles between Email and Join, and <kbd>Escape</kbd> does
-                nothing. There is no keyboard way out.
+                nothing. None of the tested keys leads out.
               </p>
             </li>
-            <li>
-              <h4>A task that can't be finished</h4>
-              <p>
-                “Order placed” never appears.
-                {facts.reachable === null
-                  ? ' None of the places focus can reach leads there.'
-                  : ` TabQuest reached all ${facts.reachable} places focus can go, and none of them leads there.`}
-              </p>
-            </li>
+            {facts.reachable === null ? null : (
+              <li>
+                <h4>A task that can't be finished</h4>
+                <p>
+                  “Order placed” never appears. TabQuest reached {facts.reachable} focus positions, and from none of
+                  them do the five keys lead there.
+                </p>
+              </li>
+            )}
             {facts.invisibleName === null ? null : (
               <li>
                 <h4>Focus you can't see</h4>
@@ -187,34 +191,37 @@ export function CaseStory() {
                     />
                     <figcaption>Before: focused, but nothing shows</figcaption>
                   </figure>
-                  <figure>
-                    <img
-                      src={focusFixed}
-                      width={420}
-                      height={78}
-                      alt="The same checkbox focused, with a yellow ring."
-                    />
-                    <figcaption>After the fix: a clear ring</figcaption>
-                  </figure>
+                  {facts.fixedInvisible === 0 ? (
+                    <figure>
+                      <img
+                        src={focusFixed}
+                        width={420}
+                        height={78}
+                        alt="The same checkbox focused, with a yellow ring."
+                      />
+                      <figcaption>After the fix: a clear ring</figcaption>
+                    </figure>
+                  ) : null}
                 </div>
               </li>
             )}
-            <li>
-              <h4>And what it does not flag</h4>
-              <p>
-                Haunted Settings has a popup
-                {facts.loopContainer === null ? '' : `, “${facts.loopContainer}”,`} that keeps focus inside on purpose.
-                <kbd>Escape</kbd> closes it, so TabQuest marks it safe instead of crying wolf. Telling a real trap from
-                a correct popup is the hard part.
-              </p>
-              <img
-                className={styles.inline}
-                src={hauntedOpen}
-                width={720}
-                height={461}
-                alt="The Choose your familiar popup open on the Haunted Settings page, focus on the Familiar list."
-              />
-            </li>
+            {facts.loopContainer === null ? null : (
+              <li>
+                <h4>And what it does not call a trap</h4>
+                <p>
+                  Haunted Settings has a popup, “{facts.loopContainer}”, that keeps focus inside on purpose.{' '}
+                  <kbd>Escape</kbd> closes it, so TabQuest files it as an intentional loop with a tested exit, not as a
+                  trap. Telling a real trap from a correct popup is the hard part.
+                </p>
+                <img
+                  className={styles.inline}
+                  src={hauntedOpen}
+                  width={720}
+                  height={461}
+                  alt="The Choose your familiar popup open on the Haunted Settings page, focus on the Familiar list."
+                />
+              </li>
+            )}
           </ul>
           <p className={styles.also}>
             It also checks for focus that jumps backwards across the page and focus that falls off the page entirely.
@@ -231,19 +238,19 @@ export function CaseStory() {
               {facts.fixedInvisible === 0 ? ' and the checkbox gets its focus ring' : ''}. TabQuest replays the same
               task with the keyboard alone, and the order goes through:
             </p>
-            {facts.fixedKeys === null ? null : (
-              <p className={styles.keys}>
-                <span className="visually-hidden">
-                  {facts.fixedKeys.length} keys: {facts.fixedKeys.join(', ')}.
-                </span>
-                {facts.fixedKeys.map((key, index) => (
-                  <kbd key={index} aria-hidden="true">
-                    {key}
-                  </kbd>
-                ))}
-              </p>
-            )}
-            <p>Each finding also exports as a Playwright test, so the trap can't quietly come back.</p>
+            <p className={styles.keys}>
+              <span className="visually-hidden">
+                {facts.fixedKeys.length} keys: {facts.fixedKeys.join(', ')}.
+              </span>
+              {facts.fixedKeys.map((key, index) => (
+                <kbd key={index} aria-hidden="true">
+                  {key}
+                </kbd>
+              ))}
+            </p>
+            <p>
+              The trap also exports as a Playwright regression test, so it can't quietly come back once it is fixed.
+            </p>
           </div>
           <figure className={styles.figure}>
             <img
@@ -253,6 +260,69 @@ export function CaseStory() {
               alt="The fixed shop's confirmation page after the keyboard-only run: Order placed."
             />
           </figure>
+        </li>
+
+        <li className={`${styles.chapter} ${styles.wide}`}>
+          <div className={styles.text}>
+            <p className={styles.number}>7</p>
+            <h3>Not just our test shop</h3>
+            <p>
+              The same trap ships in real, widely used code, and the people responsible for real services say so in
+              public. Each case below was rebuilt from the library's published version and run through TabQuest.
+            </p>
+          </div>
+          <ul className={styles.found}>
+            <li>
+              <h4>Monaco Editor, the editor inside VS Code</h4>
+              <p>
+                By default <kbd>Tab</kbd> types a tab character, so a keyboard user who lands in the editor cannot Tab
+                out; the VS Code docs call this “Tab trapping”. On version 0.52.2 TabQuest reports a keyboard trap. With
+                the editor's documented tab-moves-focus mode switched on, the trap is gone.
+              </p>
+              <p>
+                <a href={`${examples}/monaco-tab-trapping`}>The reproduction, task and both traces</a>
+              </p>
+            </li>
+            <li>
+              <h4>CodeMirror 5</h4>
+              <p>
+                Its default keymap binds <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> to indentation. On 5.65.21 TabQuest
+                reports a keyboard trap in the editor; with both keys rebound through the documented{' '}
+                <code>extraKeys</code> option, the task completes.
+              </p>
+              <p>
+                <a href={`${examples}/codemirror5-tab-trapping`}>The reproduction, task and both traces</a>
+              </p>
+            </li>
+            <li>
+              <h4>A public service says it in writing</h4>
+              <p>
+                The UK government's accessibility statement for the GOV.UK One Login app lists a failure of “2.1.2 No
+                Keyboard Trap (Level A)”.
+              </p>
+              <p>
+                <a href="https://www.gov.uk/guidance/govuk-one-login-app-accessibility-statement">
+                  GOV.UK One Login app accessibility statement
+                </a>
+              </p>
+            </li>
+            <li>
+              <h4>And it is common</h4>
+              <p>
+                In UK government checks of public-sector websites from 2022 to 2024, a missing focus indicator was the
+                most common issue found and keyboard access the third; 64% of the sites checked failed on keyboard
+                access. The checkers tab through each page by hand, because automated tests are not likely to find it.
+              </p>
+              <p>
+                <a href="https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024">
+                  GDS accessibility monitoring report, 2022 to 2024
+                </a>
+              </p>
+              <p>
+                <a href={`${examples}/EVIDENCE.md`}>Every source we used, with dates and quotes</a>
+              </p>
+            </li>
+          </ul>
         </li>
       </ol>
 
