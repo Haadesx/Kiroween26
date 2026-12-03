@@ -50,7 +50,7 @@ function effectiveBackground(layers: readonly Layer[]): Rgba | null {
   return stack.reduceRight<Rgba>((under, top) => composite(top, under), PAGE_WHITE);
 }
 
-async function readStop(page: Page): Promise<Stop | null> {
+function readStop(page: Page): Promise<Stop | null> {
   return page.evaluate((): Stop | null => {
     const el = document.activeElement;
     if (!(el instanceof HTMLElement) || el === document.body || el === document.documentElement) return null;
@@ -72,7 +72,7 @@ async function readStop(page: Page): Promise<Stop | null> {
     const tag = el.tagName.toLowerCase();
     const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50);
     return {
-      description: `${tag}${el.id === '' ? '' : `#${el.id}`} "${name}"`,
+      description: tag + (el.id === '' ? '' : '#' + el.id) + ' "' + name + '"',
       outlineColor: style.outlineColor,
       outlineWidth: Number.parseFloat(style.outlineWidth) || 0,
       outlineStyle: style.outlineStyle,

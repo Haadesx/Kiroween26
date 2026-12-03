@@ -14,7 +14,24 @@ export interface Rgba {
 }
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i;
+const RGB_FN = /^rgba?\((.*)\)$/i;
+const CHANNEL = /^[\d.]+$/;
+const ALPHA = /^[\d.]+%?$/;
+
+/**
+ * Split the arguments of `rgb()` / `rgba()`: three channels separated by commas or spaces, then an
+ * optional alpha after a comma or a slash. Returns `null` for any other shape.
+ */
+function rgbArguments(inner: string): { channels: string[]; alpha: string | undefined } | null {
+  const [channelText = '', alphaText, extra] = inner.split('/');
+  if (extra !== undefined) return null;
+  const channels = channelText.trim().split(/[\s,]+/);
+  let alpha = alphaText?.trim();
+  if (alpha === undefined && channels.length === 4) alpha = channels.pop();
+  if (channels.length !== 3 || !channels.every((c) => CHANNEL.test(c))) return null;
+  if (alpha !== undefined && !ALPHA.test(alpha)) return null;
+  return { channels, alpha };
+}
 
 /**
  * Parse `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb(...)`, `rgba(...)` and `transparent`.
@@ -30,17 +47,18 @@ export function parseColor(text: string): Rgba | null {
     const channel = (i: number): number => Number.parseInt(digits.slice(i, i + 2), 16);
     return { r: channel(0), g: channel(2), b: channel(4), a: digits.length === 8 ? channel(6) / 255 : 1 };
   }
-  const rgb = RGB.exec(value);
+  const inner = RGB_FN.exec(value)?.[1];
+  const rgb = inner === undefined ? null : rgbArguments(inner);
   if (rgb) {
-    const alphaText = rgb[4];
+    const alphaText = rgb.alpha;
     let a = 1;
     if (alphaText !== undefined)
       a = alphaText.endsWith('%') ? Number.parseFloat(alphaText) / 100 : Number.parseFloat(alphaText);
     const clamp = (n: number, max: number): number => Math.min(max, Math.max(0, n));
     return {
-      r: clamp(Number(rgb[1]), 255),
-      g: clamp(Number(rgb[2]), 255),
-      b: clamp(Number(rgb[3]), 255),
+      r: clamp(Number(rgb.channels[0]), 255),
+      g: clamp(Number(rgb.channels[1]), 255),
+      b: clamp(Number(rgb.channels[2]), 255),
       a: clamp(a, 1),
     };
   }
