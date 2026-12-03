@@ -233,12 +233,25 @@ changes `packages/explorer/src/recorder/page-runtime.ts` and no file in `apps/we
 #### Acceptance Criteria
 
 1. THE BackwardsFocus_Detector SHALL receive `FocusSnapshot.rect` values in document coordinates
-   (the element's position relative to the top-left of the document, independent of the window's
-   scroll position), as produced by keyboard-explorer Requirement 2.7.
-2. WHEN a Tab moves focus to an element that is lower on the page than the source, and the window
-   scrolls between the two captures, THEN THE BackwardsFocus_Detector SHALL NOT flag that step.
+   (the element's box position relative to the top-left of the document), as produced by
+   keyboard-explorer Requirement 2.7. For a scroll-stable element, that is an element whose
+   document position does not change when the window scrolls (normal flow, `relative` or
+   `absolute` positioning without a `fixed` or stuck `sticky` ancestor), this value is
+   independent of the window's scroll position.
+2. WHEN a Tab moves focus from a scroll-stable element to a scroll-stable element that is lower
+   on the page, and the window scrolls between the two captures, THEN THE
+   BackwardsFocus_Detector SHALL NOT flag that step.
 3. THE system SHALL NOT change `backwardsFocus.ts`, `packages/core/src/types.ts` or
    `trace.v1.json` for this requirement: only the recorder's coordinate space changes.
 4. Known limit: scrolling inside an inner scroll container (an element with `overflow: auto`, not
    the window) still shifts the captured rects of the elements inside it, and can still produce a
    false hint. The window scroll is the case reported in #103 and the common case for long forms.
+5. Known limit: a scroll-dependent element, that is a viewport-fixed control (`position: fixed`)
+   or a `position: sticky` control while it is stuck, keeps its *viewport* position as the window
+   scrolls, so its document position changes with scroll and its captured rect depends on the
+   scroll position at capture time. A step to or from such an element can still produce a false
+   hint, or hide a real one. Example from the G-63 review (Codex on 1d95cc5): a fixed button at
+   viewport y=50 captured at scrollY=1000 records y=1050; a field visibly below it at viewport
+   y=150 captured at scrollY=750 records y=900, so the Tab from the button to the field is
+   flagged. With both captures at scrollY=750 the same Tab is not flagged. Criteria 1 and 2 make
+   no promise for these elements. (CSS Positioned Layout Level 3, `position` property.)

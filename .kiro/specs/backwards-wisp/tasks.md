@@ -174,6 +174,8 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     - _Requirements: 9.1, 9.3_
   - [x] 12.3 Mutation check (drop the scroll term, subtract it, apply it to x only), each restored after the run. Then run the explorer unit tests, the acceptance suite, the web tests and lint. Record a fresh `cursed-checkout-fixed` trace and run `apps/web/scripts/smoke-backwards.mjs` over it.
     - _Requirements: 9.2_
+  - [x] 12.4 Review fix (Codex CHANGES on 1d95cc5): narrow Requirements 9.1 and 9.2 and Property 11 to scroll-stable elements, and add Requirement 9.5 for viewport-fixed and stuck sticky controls, with the review's counter-example. Spec text only: the tests already exercise only scroll-stable boxes.
+    - _Requirements: 9.1, 9.2, 9.5; Property 11_
 
 ## Task Dependency Graph
 
@@ -197,7 +199,11 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     { "id": 14, "tasks": ["10.1"] },
     { "id": 15, "tasks": ["10.2"] },
     { "id": 16, "tasks": ["11.1"] },
-    { "id": 17, "tasks": ["11.2"] }
+    { "id": 17, "tasks": ["11.2"] },
+    { "id": 18, "tasks": ["12.1"] },
+    { "id": 19, "tasks": ["12.2"] },
+    { "id": 20, "tasks": ["12.3"] },
+    { "id": 21, "tasks": ["12.4"] }
   ]
 }
 ```

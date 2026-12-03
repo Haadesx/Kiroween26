@@ -330,11 +330,13 @@ small `timeoutMs` is not used: whether 50 ms elapses before or after the initial
 machine speed, and a deadline before the initial state makes `explore` throw `ExplorationTimeout`
 because there is no start node to build a trace on. (Requirement 17.6.)
 
-**Property 18 - Window scroll does not move a captured rect (G-63).** For any element placed at
-document position (x, y) and any two window scroll positions, `snapshotFocus` returns the same
+**Property 18 - Window scroll does not move a captured rect (G-63).** For any scroll-stable
+element placed at document position (x, y), that is one whose document position does not change
+when the window scrolls, and any two window scroll positions, `snapshotFocus` returns the same
 `rect` at both positions, and `rect.x = x`, `rect.y = y`. A Tab walk down a page taller than the
-viewport therefore gives strictly increasing `rect.y` values, although Chromium scrolls the page
-on each Tab. This is the first fast-check property in `packages/explorer`. It runs 200 seeded
+viewport, through normal-flow controls, therefore gives strictly increasing `rect.y` values,
+although Chromium scrolls the page on each Tab. Out of scope: viewport-fixed and stuck sticky
+elements, and inner scroll containers (Requirement 2.7, backwards-wisp Requirements 9.4 and 9.5). This is the first fast-check property in `packages/explorer`. It runs 200 seeded
 cases (`FC_SEED`, default 20261204, as in the web suite) against one real Chromium page, which
 avoids starting a page per case. Covered by `packages/explorer/src/recorder/scroll-rects.test.ts`.
 backwards-wisp Property 11 is the same statement seen from the detector. (Requirement 2.7.)

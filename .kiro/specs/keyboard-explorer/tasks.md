@@ -184,3 +184,5 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 2.7_
   - [x] 16.3 Mutation check. Then run `pnpm --filter @tabquest/explorer test`, `test:acceptance`, `typecheck`, `pnpm lint`, and the web tests. The goldens are re-recorded by `golden.yml` after the merge _(G-63)_
     _Requirements: 2.7, 10.5_
+  - [x] 16.4 Review fix (Codex CHANGES on 1d95cc5): narrow Requirement 2.7 and Property 18 to scroll-stable elements; viewport-fixed and stuck sticky controls are a stated limit (backwards-wisp Requirement 9.5) _(G-63)_
+    _Requirements: 2.7; Property 18_
