@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { FindingKind, MacroId, Trace } from '@tabquest/core';
 import {
+  countFocusStops,
+  focusStopsPhrase,
   layoutMaze,
   nodeAtStep,
   trailNodes,
   BADGE_H,
-  ROOM_HEADER,
   ROOM_PAD,
   TILE_FIRST_LINE,
   TILE_GAP,
@@ -17,6 +18,7 @@ import {
   type TileLayout,
 } from './layout';
 import { backwardsFocusSteps, type BackwardsStep } from '../trace/backwardsFocus';
+import { invisibleControlCount } from '../trace/invisibleFocus';
 import { revealWithin } from './reveal';
 import styles from './Maze.module.css';
 
@@ -55,17 +57,27 @@ function roomTint(room: RoomLayout): string {
   return '';
 }
 
-function roomTitle(room: RoomLayout): string {
-  const stops = room.tiles.length === 1 ? 'focus stop' : 'focus stops';
+function roomTitle(trace: Trace, room: RoomLayout): string {
   const kind = room.dialog === null ? 'page' : `dialog "${room.dialog}"`;
-  const ghosts = room.tiles.filter((tile) => tile.ghost).length;
-  const ghostNote = ghosts === 0 ? '' : `, ${ghosts} with no visible focus indicator`;
+  const { stops, offLoop } = countFocusStops(room.tiles);
+  const offNote =
+    offLoop === 0
+      ? ''
+      : `, plus ${offLoop} focus position${offLoop === 1 ? '' : 's'} not on the Tab loop`;
+  const startNote = room.tiles.some((tile) => tile.isBody) ? ', and the page start' : '';
+  // Per control, like the findings panel: one checkbox seen in two DOM states is one control.
+  const ghosts = invisibleControlCount(
+    trace,
+    room.tiles.map((tile) => tile.node),
+  );
+  const ghostNote =
+    ghosts === 0 ? '' : `, ${ghosts} ${ghosts === 1 ? 'control' : 'controls'} with no visible focus indicator`;
   const variants = room.variants.length <= 1 ? '' : `, ${room.variants.length} Tab loops`;
   const folded =
     room.hiddenVariants === 0
       ? ''
       : `, ${room.hiddenVariants} more Tab loop${room.hiddenVariants === 1 ? '' : 's'} not drawn`;
-  return `Room "${room.label}" (${kind}${variants}): ${room.tiles.length} ${stops}${ghostNote}${folded}.`;
+  return `Room "${room.label}" (${kind}${variants}): ${focusStopsPhrase(stops)}${offNote}${startNote}${ghostNote}${folded}.`;
 }
 
 /** The Tab ring reads as a corridor: consecutive tiles are joined in the gap between rows. */
@@ -172,47 +184,6 @@ function TrapSigil({ marker }: { marker: MarkerLayout }) {
         {marker.label}
       </text>
     </MarkerFrame>
-  );
-}
-
-/**
- * The purple counterpart of the trap's carved rune. A loop room the replay never entered has no
- * tiles, so without this its panel is an empty box and the red-vs-purple contrast — the point of
- * the classifier — has nothing to look at. Decorative: the badge and the findings carry the text.
- */
-function WardSigil({ room, markers }: { room: RoomLayout; markers: MarkerLayout[] }) {
-  const top = room.y + ROOM_PAD + ROOM_HEADER;
-  // Sit above the whole finding stack (badges, a trap band, the fold row), not just one badge.
-  const stackTop =
-    markers.length === 0 ? room.y + room.h - ROOM_PAD : Math.min(...markers.map((markerLayout) => markerLayout.y));
-  const bottom = Math.max(top + 40, stackTop - 8);
-  const cx = room.x + room.w / 2;
-  const available = Math.max(80, bottom - top);
-  const r = Math.max(18, Math.min(44, (available - 74) / 2));
-  const cy = top + available / 2;
-  // A 28-degree gap at the bottom is the door; the arc is dashed like the ring ward.
-  const gap = (14 * Math.PI) / 180;
-  const start = Math.PI / 2 + gap;
-  const end = Math.PI / 2 - gap;
-  // The ward never names a key. A dialog name or a single edge out of the ring can make any parse
-  // read "ESC LEAVES" on a loop that only recovers by another key, so the symbol stays neutral and
-  // the badge beside it keeps the graph's exit list.
-  const label = 'WARDED · KEYBOARD EXIT';
-
-  return (
-    <g data-testid="ward-sigil" aria-hidden="true">
-      <path
-        d={`M${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A${r} ${r} 0 1 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)}`}
-        className={styles.wardCircle}
-      />
-      <g transform={`translate(${cx} ${cy + r})`}>
-        <rect x={-7} y={-3} width={14} height={16} rx={2} className={styles.wardDoor} />
-        <circle cx={3} cy={5} r={1.6} className={styles.wardDoorKnob} />
-      </g>
-      <text x={cx} y={cy + r + 34} textAnchor="middle" className={styles.wardLabel}>
-        {label}
-      </text>
-    </g>
   );
 }
 
@@ -518,6 +489,7 @@ function Variant({
 }
 
 function Room({
+  trace,
   room,
   variants,
   markers,
@@ -525,8 +497,9 @@ function Room({
   backwards,
   fullGraph,
 }: {
+  trace: Trace;
   room: RoomLayout;
-  /** The variants to draw: all of them when the full graph is shown, else only replayed ones. */
+  /** The variants to draw: every variant the current view's layout placed in this room. */
   variants: RoomVariant[];
   markers: MarkerLayout[];
   current: TileLayout | undefined;
@@ -543,21 +516,15 @@ function Room({
       data-variants={room.variants.length}
       data-folded={room.hiddenVariants}
     >
-      <title>{roomTitle(room)}</title>
+      <title>{roomTitle(trace, room)}</title>
       <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={14} className={cx(styles.room, roomTint(room))} />
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 16} className={styles.roomLabel}>
         {room.label}
       </text>
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 33} className={styles.roomMeta}>
-        {room.dialog === null ? 'Page' : 'Dialog'} · {drawnTiles.length}{' '}
-        {drawnTiles.length === 1 ? 'focus stop' : 'focus stops'}
+        {room.dialog === null ? 'Page' : 'Dialog'} · {focusStopsPhrase(countFocusStops(drawnTiles).stops)}
         {variants.length > 1 ? ` · ${variants.length} Tab loops` : ''}
       </text>
-      {drawnTiles.length === 0
-        ? markers
-            .filter((marker) => marker.kind === 'intentional-loop')
-            .map((_marker, index) => <WardSigil key={`ward-${index}`} room={room} markers={markers} />)
-        : null}
       {variants.map((variant) => (
         <Variant
           key={variant.macro}
@@ -649,9 +616,11 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
  * trace list next to it is the full text equivalent.
  */
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
-  const layout = useMemo(() => layoutMaze(trace), [trace]);
-  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   const [fullGraph, setFullGraph] = useState(false);
+  // Each view has its own geometry: the collapsed map is laid out from only what it draws, so a
+  // room never keeps blank space for hidden variants and the blocked tombstone stays near the top.
+  const layout = useMemo(() => layoutMaze(trace, fullGraph ? 'full' : 'replay'), [trace, fullGraph]);
+  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   // Which sides of the scroll window still have content beyond the edge. The fog strips are
   // siblings of the viewport, so the viewport's own focus ring is never clipped by a mask.
   const [fog, setFog] = useState({ top: false, bottom: false, left: false, right: false });
@@ -664,10 +633,6 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const currentNode = nodeAtStep(trace, step);
   const current = currentNode === null ? undefined : layout.tiles.get(currentNode);
 
-  // Which macros have a finding: a room that holds one stays visible even when the replay never
-  // stood in it, because hiding the trap behind a toggle would hide the point of the map.
-  const findingRooms = useMemo(() => new Set(layout.markers.map((marker) => marker.room)), [layout]);
-
   // Room each macro belongs to, so the wisp's room can be scrolled into view when it changes.
   const roomOfMacro = useMemo(() => {
     const map = new Map<MacroId, MacroId>();
@@ -677,16 +642,13 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     return map;
   }, [layout]);
 
-  // Collapsed by default: the map shows what the replay walks. Unvisited variants, unvisited rooms
-  // and the fold counts sit behind one button, which is the difference between a map and a diagram.
-  const shown = useMemo(() => {
-    const rooms: { room: RoomLayout; variants: RoomVariant[] }[] = [];
-    for (const room of layout.rooms) {
-      const variants = fullGraph ? room.variants : room.variants.filter((variant) => variant.visited);
-      if (fullGraph || variants.length > 0 || findingRooms.has(room.macro)) rooms.push({ room, variants });
-    }
-    return rooms;
-  }, [fullGraph, layout, findingRooms]);
+  // Collapsed by default: the map shows what the replay walks, plus every room and Tab loop a
+  // finding points at (hiding the trap behind a toggle would hide the point of the map). The rest
+  // and the fold counts sit behind one button. The replay-view layout already holds exactly that.
+  const shown = useMemo(
+    () => layout.rooms.map((room): { room: RoomLayout; variants: RoomVariant[] } => ({ room, variants: room.variants })),
+    [layout],
+  );
 
   const drawnNodes = useMemo(
     () =>
@@ -824,7 +786,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const connectors = layout.connectors.filter(
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );
-  const roomWord = shown.length === 1 ? 'room' : 'rooms';
+  const roomWord = layout.totalRooms === 1 ? 'room' : 'rooms';
 
   return (
     <div className={styles.frame} data-testid="maze-frame">
@@ -856,7 +818,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           data-full-graph={fullGraph ? 'true' : 'false'}
           tabIndex={0}
           role="group"
-          aria-label={`Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`}
+          aria-label={`Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. Scroll inside this region to see every room.`}
         >
           <svg
             className={styles.maze}
@@ -881,6 +843,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             {shown.map(({ room, variants }) => (
               <Room
                 key={room.macro}
+                trace={trace}
                 room={room}
                 variants={variants}
                 markers={layout.markers.filter((marker) => marker.room === room.macro)}

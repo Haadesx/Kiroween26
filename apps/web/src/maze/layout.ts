@@ -1,4 +1,5 @@
 import type { FindingKind, FocusSnapshot, Key, MacroId, NodeId, Trace } from '@tabquest/core';
+import { hasInvisibleFocus, invisibleFocusNodes } from '../trace/invisibleFocus';
 
 /**
  * Deterministic geometry for the haunted maze (G-22, G-30, G-47).
@@ -98,6 +99,27 @@ export interface RoomLayout extends Rect {
   closesRing: boolean;
 }
 
+export interface FocusStopCount {
+  /** Controls on the Tab loop: what a keyboard user actually stops on when pressing Tab. */
+  stops: number;
+  /** Focus positions reached some other way (Enter on a skip link, a state after activation). */
+  offLoop: number;
+}
+
+/**
+ * The page start (body) is where focus begins, not a stop, and a tile the Tab loop never reaches
+ * is not a Tab stop either. Counting either one made "Page · 8 focus stops" untrue (G-74).
+ */
+export function countFocusStops(tiles: readonly Pick<TileLayout, 'isBody' | 'leftover'>[]): FocusStopCount {
+  const controls = tiles.filter((tile) => !tile.isBody);
+  const offLoop = controls.filter((tile) => tile.leftover).length;
+  return { stops: controls.length - offLoop, offLoop };
+}
+
+export function focusStopsPhrase(count: number): string {
+  return `${count} ${count === 1 ? 'focus stop' : 'focus stops'}`;
+}
+
 /** Height a tile needs for `lines` name lines: never less than the default three-line tile. */
 export function tileHeightFor(lines: number): number {
   const drawn = Math.max(1, Math.min(lines, TILE_MAX_LINES));
@@ -144,6 +166,14 @@ export interface MarkerLayout extends Rect {
   exitDoor?: Rect & { label: string };
 }
 
+/**
+ * `full` lays out every room the explorer found (Show full graph). `replay` lays out only what the
+ * collapsed map draws: the variants the replay stands in plus the ones a finding points at. Each
+ * view gets its own geometry, so a collapsed room is only as tall as what it draws rather than
+ * keeping blank space for variants it hides (which pushed the blocked tombstone ~600 px down).
+ */
+export type MazeView = 'full' | 'replay';
+
 export interface MazeLayout {
   width: number;
   height: number;
@@ -157,6 +187,8 @@ export interface MazeLayout {
   replayNodes: NodeId[];
   /** Variants folded away across the whole maze. */
   foldedVariants: number;
+  /** Rooms the full graph has, whichever view this layout is for. */
+  totalRooms: number;
   summary: string;
 }
 
@@ -225,12 +257,14 @@ interface GroupPlan {
   dialog: string | null;
   label: string;
   /** All macros in this group, ordered: step-bearing ones first, then by focus index. */
-  variants: { macro: MacroId; visited: boolean; firstIndex: number }[];
+  variants: { macro: MacroId; visited: boolean; finding: boolean; firstIndex: number }[];
   drawn: { macro: MacroId; visited: boolean }[];
   hiddenVariants: number;
   hiddenNodes: number;
   trapSigil: boolean;
   badges: { kind: FindingKind; height: number; count: number }[];
+  /** Space for the "+N more Tab loops" row; only the full view draws it. */
+  foldedSpace: number;
   cols: number;
   contentW: number;
   width: number;
@@ -298,9 +332,9 @@ function nodesOfMacro(trace: Trace, macro: MacroId): NodeId[] {
 }
 
 function tileText(focus: FocusSnapshot, dialog: string | null, leftover: boolean) {
-  // G-35: focus landed on a control the page draws no indicator for. Kept local on purpose — it
-  // switches to wp6's invisibleFocusNodes(trace) once that helper lands on dev.
-  const ghost = focus.visibleFocus === false && !focus.isBody;
+  // G-35: focus landed on a control the page draws no indicator for. The same predicate as the
+  // findings panel's count (invisibleFocus.ts), so a ghost tile and that count never disagree.
+  const ghost = hasInvisibleFocus(focus);
   const name = focus.isBody ? 'Page start' : focus.name || focus.tag;
   const role = focus.isBody ? 'body' : (focus.role ?? focus.tag);
   // Wrapped at a fixed width and never ellipsised: an 87-character accessible name is drawn in
@@ -538,7 +572,9 @@ function intraRoomGeometry(room: Rect, fromTile: Rect, toTile: Rect): { d: strin
 
 function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[], folded: number): string {
   const tileCount = rooms.reduce((total, room) => total + room.tiles.length, 0);
-  const ghostCount = rooms.reduce((total, room) => total + room.tiles.filter((tile) => tile.ghost).length, 0);
+  // Counted per control, from the same helper as the findings panel: one checkbox recorded in
+  // two DOM states is two ghost tiles but one control, and the panel says "1 control".
+  const ghostCount = invisibleFocusNodes(trace).length;
   const counts = new Map<FindingKind, number>();
   for (const marker of markers) counts.set(marker.kind, (counts.get(marker.kind) ?? 0) + marker.count);
   const findings =
@@ -552,7 +588,10 @@ function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[], f
           .join(', ');
   const roomWord = rooms.length === 1 ? 'room' : 'rooms';
   const tileWord = tileCount === 1 ? 'focus position' : 'focus positions';
-  const ghostNote = ghostCount === 0 ? '' : `, ${ghostCount} with no visible focus indicator`;
+  const ghostNote =
+    ghostCount === 0
+      ? ''
+      : `, ${ghostCount} ${ghostCount === 1 ? 'control' : 'controls'} with no visible focus indicator`;
   const foldedNote = folded === 0 ? '' : `, ${folded} more Tab loop${folded === 1 ? '' : 's'} behind Show full graph`;
   return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}${ghostNote}${foldedNote}, ${findings}.`;
 }
@@ -569,7 +608,7 @@ function rowHeightsForMacro(trace: Trace, macro: MacroId, dialog: string | null,
   return heights.length === 0 ? [TILE_H] : heights;
 }
 
-export function layoutMaze(trace: Trace): MazeLayout {
+export function layoutMaze(trace: Trace, view: MazeView = 'full'): MazeLayout {
   const startNode = findStartNode(trace);
   const startMacro = startNode === null ? null : (trace.nodes[startNode]?.macro ?? null);
   const macros = orderMacros(trace, startNode);
@@ -583,14 +622,30 @@ export function layoutMaze(trace: Trace): MazeLayout {
   }
   if (startMacro !== null) visitedMacros.add(startMacro);
 
+  // Macros a finding points at. A room is grouped by URL and dialog, so a warded dialog the replay
+  // never entered is one of these: it must still draw its ring, or the room reads "0 focus stops".
+  const findingMacros = new Set<MacroId>();
+  for (const finding of trace.findings) {
+    const primary = finding.nodes.find((node) => trace.nodes[node] !== undefined);
+    const macro = primary === undefined ? undefined : trace.nodes[primary]?.macro;
+    if (macro !== undefined) findingMacros.add(macro);
+  }
+
   // Group in BFS macro order so the first macro seen fixes the room order.
-  const groups: { key: string; macros: MacroId[] }[] = [];
+  const allGroups: { key: string; macros: MacroId[] }[] = [];
   for (const macro of macros) {
     const key = groupKey(trace, macro);
-    const existing = groups.find((group) => group.key === key);
-    if (existing === undefined) groups.push({ key, macros: [macro] });
+    const existing = allGroups.find((group) => group.key === key);
+    if (existing === undefined) allGroups.push({ key, macros: [macro] });
     else existing.macros.push(macro);
   }
+  // The replay view leaves out rooms the replay never enters and no finding points at.
+  const groups =
+    view === 'full'
+      ? allGroups
+      : allGroups.filter((group) =>
+          group.macros.some((macro) => visitedMacros.has(macro) || findingMacros.has(macro)),
+        );
 
   const usedLabels = new Map<string, number>();
   const plans: GroupPlan[] = groups.map((group) => {
@@ -606,6 +661,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
       .map((macro) => ({
         macro,
         visited: visitedMacros.has(macro),
+        finding: findingMacros.has(macro),
         firstIndex:
           nodesOfMacro(trace, macro).at(0) === undefined
             ? Number.MAX_SAFE_INTEGER
@@ -613,16 +669,23 @@ export function layoutMaze(trace: Trace): MazeLayout {
       }))
       .sort(
         (a, b) =>
-          Number(b.visited) - Number(a.visited) || a.firstIndex - b.firstIndex || a.macro.localeCompare(b.macro),
+          Number(b.visited) - Number(a.visited) ||
+          Number(b.finding) - Number(a.finding) ||
+          a.firstIndex - b.firstIndex ||
+          a.macro.localeCompare(b.macro),
       );
 
-    // Every variant the replay stands in is drawn — otherwise the wisp would have no tile — and
-    // the room is then filled up to the cap with the nearest unvisited variants.
-    const visitedVariants = variants.filter((variant) => variant.visited);
-    const extraVariants = variants
-      .filter((variant) => !variant.visited)
-      .slice(0, Math.max(0, MAX_VARIANTS_PER_ROOM - visitedVariants.length));
-    const drawn = [...visitedVariants, ...extraVariants].map(({ macro, visited }) => ({ macro, visited }));
+    // Every variant the replay stands in is drawn — otherwise the wisp would have no tile — and so
+    // is every variant a finding points at, so its marker has tiles to stand on. The full view then
+    // fills the room up to the cap with the nearest other variants; the replay view stops there.
+    const required = variants.filter((variant) => variant.visited || variant.finding);
+    const extraVariants =
+      view === 'full'
+        ? variants
+            .filter((variant) => !variant.visited && !variant.finding)
+            .slice(0, Math.max(0, MAX_VARIANTS_PER_ROOM - required.length))
+        : [];
+    const drawn = [...required, ...extraVariants].map(({ macro, visited }) => ({ macro, visited }));
     const drawnMacros = new Set(drawn.map((variant) => variant.macro));
     const hidden = variants.filter((variant) => !drawnMacros.has(variant.macro));
     return {
@@ -641,6 +704,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
       hiddenNodes: sum(hidden.map((variant) => nodesOfMacro(trace, variant.macro).length)),
       trapSigil: false,
       badges: [],
+      foldedSpace: view === 'full' && hidden.length > 0 ? BADGE_GAP + BADGE_H : 0,
       cols: 2,
       contentW: TILE_W,
       width: MIN_ROOM_W,
@@ -675,7 +739,9 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const plan = plans[planIndex];
     if (plan === undefined) continue;
     if (finding.kind === 'trap') plan.trapSigil = true;
-    else plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind), count: 1 });
+    // The blocked tombstone is about the goal, not a room's ring: it gets its own slot in the grid
+    // (below), so it takes no space inside the start room.
+    else if (finding.kind !== 'blocked') plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind), count: 1 });
   }
   for (const entry of pending) {
     const plan = plans[entry.planIndex];
@@ -702,7 +768,6 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const bandGaps = Math.max(0, plan.drawn.length - 1) * TILE_GAP;
     const variantHeader = plan.drawn.length > 1 ? VARIANT_HEADER * plan.drawn.length : 0;
     const badgeSpace = plan.badges.length === 0 ? 0 : BADGE_GAP + sum(plan.badges.map((badge) => badge.height));
-    const foldedSpace = plan.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
     plan.width = Math.max(MIN_ROOM_W, ROOM_PAD * 2 + plan.contentW);
     plan.height =
       ROOM_PAD * 2 +
@@ -711,7 +776,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
       tilesH +
       bandGaps +
       badgeSpace +
-      foldedSpace +
+      plan.foldedSpace +
       (plan.trapSigil ? SIGIL_H : 0);
   }
 
@@ -774,7 +839,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
         macro: variant.macro,
         index: variantIndex + 1,
         tiles: [],
-        label: `Tab loop ${variantIndex + 1} — ${order.length} ${order.length === 1 ? 'focus stop' : 'focus stops'}`,
+        // Filled in once the tiles exist, from the same count as the room header.
+        label: '',
         visited: variant.visited,
         x: room.x + ROOM_PAD,
         y: bandTop + (plan.drawn.length > 1 ? VARIANT_HEADER : 0),
@@ -803,6 +869,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
         room.tiles.push(tile);
         tiles.set(tile.node, tile);
       });
+
+      variantLayout.label = `Tab loop ${variantIndex + 1} — ${focusStopsPhrase(countFocusStops(variantLayout.tiles).stops)}`;
 
       const lastNode = order.at(-1)?.node;
       const firstNode = order.at(0)?.node;
@@ -838,6 +906,30 @@ export function layoutMaze(trace: Trace): MazeLayout {
     const room = rooms[entry.planIndex];
     if (room !== undefined && !room.kinds.includes(entry.kind)) room.kinds.push(entry.kind);
   }
+
+  // The "Goal unreachable" tombstone stands under the grid column that ends highest, beside the
+  // rooms rather than at the foot of a tall start room. In the Cursed Checkout map that puts it
+  // under the dialog, level with the start room's tiles, so it is on screen with the wisp (G-74).
+  const columnBottom = colX.map((_, column) =>
+    largest(
+      plans
+        .map((plan, index) => ({ plan, index }))
+        .filter(({ index }) => index % gridCols === column)
+        .map(({ plan, index }) => (rowY[Math.floor(index / gridCols)] ?? MARGIN) + plan.height),
+    ),
+  );
+  const goalColumn = columnBottom.reduce(
+    (best, bottom, column) => (bottom < (columnBottom[best] ?? Number.POSITIVE_INFINITY) ? column : best),
+    0,
+  );
+  const goalSlot = {
+    x: colX[goalColumn] ?? MARGIN,
+    // Half a room gap: it belongs to the map, not to the room above it, and every unit counts for
+    // keeping it above the fold of a 720 px window.
+    y: (columnBottom[goalColumn] ?? 0) + ROOM_GAP / 2,
+    w: colWidths[goalColumn] ?? MIN_ROOM_W,
+  };
+  const hasBlocked = pending.some((entry) => entry.kind === 'blocked');
 
   const markers: MarkerLayout[] = [];
   const markerPrimary: NodeId[] = [];
@@ -880,8 +972,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
 
     if (entry.kind === 'trap') {
       const badgeStack = sum(plan.badges.map((badge) => badge.height));
-      const foldedSpace = room.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
-      const bandTop = room.y + room.h - ROOM_PAD - badgeStack - foldedSpace - SIGIL_H;
+      const bandTop = room.y + room.h - ROOM_PAD - badgeStack - plan.foldedSpace - SIGIL_H;
       base.y = bandTop;
       base.h = SIGIL_H;
       base.rune = { cx: room.x + room.w / 2, cy: bandTop + 44, r: 33 };
@@ -890,12 +981,17 @@ export function layoutMaze(trace: Trace): MazeLayout {
       continue;
     }
 
-    const slot = slotUsed.get(room.macro) ?? 0;
-    slotUsed.set(room.macro, slot + 1);
-    const stackHeight = sum(plan.badges.map((badge) => badge.height));
-    const foldedSpace = room.hiddenVariants === 0 ? 0 : BADGE_GAP + BADGE_H;
-    const offset = sum(plan.badges.slice(0, slot).map((badge) => badge.height));
-    base.y = room.y + room.h - ROOM_PAD - foldedSpace - stackHeight + offset;
+    if (entry.kind === 'blocked') {
+      base.x = goalSlot.x;
+      base.y = goalSlot.y;
+      base.w = goalSlot.w;
+    } else {
+      const slot = slotUsed.get(room.macro) ?? 0;
+      slotUsed.set(room.macro, slot + 1);
+      const stackHeight = sum(plan.badges.map((badge) => badge.height));
+      const offset = sum(plan.badges.slice(0, slot).map((badge) => badge.height));
+      base.y = room.y + room.h - ROOM_PAD - plan.foldedSpace - stackHeight + offset;
+    }
     if (entry.kind === 'blocked') base.stone = { x: base.x + 11, y: base.y + 8, w: 70, h: 60 };
     markers.push(base);
     markerPrimary.push(entry.primary);
@@ -1004,14 +1100,20 @@ export function layoutMaze(trace: Trace): MazeLayout {
   }
 
   const width = plans.length === 0 ? MARGIN * 2 : sum(colWidths) + (gridCols - 1) * ROOM_GAP + MARGIN * 2;
-  const height = plans.length === 0 ? MARGIN * 2 : sum(rowHeights) + (gridRows - 1) * ROOM_GAP + MARGIN * 2;
+  const gridHeight = plans.length === 0 ? MARGIN * 2 : sum(rowHeights) + (gridRows - 1) * ROOM_GAP + MARGIN * 2;
+  const height = hasBlocked ? Math.max(gridHeight, goalSlot.y + badgeHeight('blocked') + MARGIN) : gridHeight;
 
   const replayNodes: NodeId[] = [];
   for (const step of trace.steps) {
     if (!replayNodes.includes(step.node)) replayNodes.push(step.node);
   }
 
-  const foldedVariants = rooms.reduce((total, room) => total + room.hiddenVariants, 0);
+  // Everything the map leaves out: folded variants of drawn rooms, plus, in the replay view, every
+  // variant of a room it left out altogether.
+  const leftOut = allGroups
+    .filter((group) => !groups.includes(group))
+    .reduce((total, group) => total + group.macros.length, 0);
+  const foldedVariants = rooms.reduce((total, room) => total + room.hiddenVariants, 0) + leftOut;
 
   return {
     width,
@@ -1023,6 +1125,7 @@ export function layoutMaze(trace: Trace): MazeLayout {
     tiles,
     replayNodes,
     foldedVariants,
+    totalRooms: allGroups.length,
     summary: summaryOf(trace, rooms, markers, foldedVariants),
   };
 }
