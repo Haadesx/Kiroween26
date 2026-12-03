@@ -88,6 +88,9 @@ importers:
 
   packages/core:
     devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0

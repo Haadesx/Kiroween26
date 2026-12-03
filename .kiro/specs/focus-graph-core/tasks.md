@@ -156,3 +156,14 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 7.1, 11.5_
   - [x] 14.4 Mutants M23-M30 in `mutation-review.mjs` (label drops role, label without the node-ID fallback, lower-case trap sentence, a colour word in focus-lost, node ID instead of label in intentional-loop and in trap, plural-only completed and blocked); full review run; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-68)_
     _Requirements: 11.1, 11.2, 11.3, 11.5, 17.7_
+- [x] 15. The schema mirrors the frozen contract (G-77, #176, #123 open question 1)
+  - [x] 15.1 Requirement 18, Properties 20-21, the schema-only constraints list; open question 1 answered _(G-77)_
+    _Requirements: 18.1-18.8_
+  - [x] 15.2 `packages/core/src/schema-parity.test.ts`: `Shape<T>` maps for every fixed-shape contract object and `Record<Union, true>` maps for the literal unions, compared with the schema's `properties`, `required`, `null` acceptance, `enum` and `const` _(G-77)_
+    _Requirements: 18.1-18.4_
+  - [x] 15.3 Property 20 (seeded `RUNS`, contract-shaped generator, findings from `classify`, per-kind coverage) and Property 21 (delete a field or add `__extra` at every fixed-shape object); one rejected example per schema-only constraint _(G-77)_
+    _Requirements: 18.5-18.7_
+  - [x] 15.4 `ajv` as an explicit devDependency of `@tabquest/core` (it was only a root devDependency) _(G-77)_
+    _Requirements: 18.2_
+  - [x] 15.5 Mutation check: schema mutants in `mutation-review.mjs`; contract mutants (a new field, an optional field, a dropped `null`) applied by hand to `types.ts`, `typecheck` seen failing, file restored and never committed; record results in design.md (38 of 38, T1-T5 fail `tsc`) _(G-77)_
+    _Requirements: 18.2, 18.8_

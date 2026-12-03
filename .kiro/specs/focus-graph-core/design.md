@@ -285,6 +285,53 @@ trap and escapable-ring shapes from `test-arbitraries.ts`, so that every finding
 The test asserts after each run that each of the five kinds was produced at least once, so the
 property cannot pass by never seeing a kind.
 
+**Schema parity (G-77, Requirement 18).** `packages/core/src/schema-parity.test.ts` declares, for
+each fixed-shape contract object, a literal map from field name to `true` (required, never `null`)
+or `'nullable'` (required, may be `null`), checked with `satisfies Shape<T>`, where
+`Shape<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? 'optional' : null extends T[K] ? 'nullable' : true }`.
+`satisfies` rejects a missing key and an excess key, and a field the contract makes optional
+needs the value `'optional'`, which no map uses, so all three kinds of contract drift fail
+`tsc` (18.2). The test then compares each map with the schema: `properties` keys equal the map's
+keys, `required` equals them too, and the field's sub-schema accepts `null` exactly when the map
+says `'nullable'` (18.1, 18.3). Literal unions use `satisfies Record<Union, true>` the same way and
+are compared with the schema's `enum` or `const` (18.4). The schema is read with `readFileSync`
+(it sits outside the package's `rootDir`) and compiled with the options `scripts/validate-traces.mjs`
+uses, so the test checks the same validator CI runs.
+
+**Property 20 - Contract-shaped traces and core's own findings are schema-valid (G-77).** For all
+traces generated to the contract and the schema-only constraints below (one or two macros with
+IDs of hex digits, node IDs `<macro>#<index>`, focus snapshots with `null` and non-`null` `role`,
+`inDialog` and `rect`, edges and steps over those nodes, every `Key`, every `Predicate` shape
+nested up to two levels; graphs from Property 19's `sparseSnapshotGraphArb`, now shared in
+`test-arbitraries.ts`, and the ring shapes), and for both values of `truncated`, the trace whose `findings` are what
+`classify` returns on its own graph is accepted by the schema (18.5). The generator records which
+finding kinds occurred, and the test asserts after the run that `trap`, `intentional-loop`,
+`completed` and `blocked` each occurred at least once (`focus-lost` needs a body node reached from
+a focused control; it is asserted too).
+
+**Property 21 - The schema rejects a missing or an unknown field at every level (G-77).** For all
+traces from Property 20 and every fixed-shape object inside them (the trace itself, `task`,
+`bounds`, `goal` and nested predicates, each `nodes` entry, its `focus` and non-`null` `rect`, each
+`macros` entry, each edge, step and finding, `stats`), deleting any one of the object's fields, or
+adding the field `__extra`, makes the schema reject the trace (18.6). The test tries every field of
+every such object, one mutation at a time, and asserts afterwards that the walk reached each kind
+of object, including a non-`null` `rect`, a `macros` entry and a nested predicate. The `nodes` and `macros`
+records themselves are open maps and are not mutated.
+
+**Schema-only constraints (Requirement 18.7).** The schema is stricter than the contract in
+exactly these places, each pinned by an example that the schema rejects:
+1. `task.id` matches `^[a-z0-9-]+$`.
+2. `task.keys` has at least one key and no duplicates.
+3. Each `bounds` field is an integer of at least 1.
+4. `recordedAt` starts with `YYYY-MM-DDTHH:MM:SS`.
+5. Each `nodes` key matches `^[^#]+#[0-9]+$` (the `NodeId` comment in the contract).
+6. `steps[].i` is an integer of at least 1, and `steps[].t` is at least 0.
+7. `findings[].explanation` is not empty (Property 19 shows core never returns an empty one).
+8. `stats.macroStates`, `stats.nodes` and `stats.presses` are integers of at least 0, and
+   `stats.ms` is at least 0.
+JSON cannot carry `NaN` or `Infinity`, so the contract's `number` fields are finite in any trace
+file; the generator uses finite numbers only.
+
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a
@@ -361,11 +408,37 @@ dialog ring with several leaving edges. Property 10 now has a second case over
 | M28 | trap lists node IDs instead of labels | P19 | 2 | 1 |
 | M29 | `completed` always says "key presses" (the dev text before G-68) | P19 | 3 | 2 |
 | M30 | `blocked` always says "reachable focus positions" (the dev text before G-68) | P19 | 2 | 2 |
+| M31 | schema: `FocusSnapshot.isBody` not required | R18.1, P21 | 2 | 2 |
+| M32 | schema: `Edge` accepts unknown fields | R18.1, P21 | 2 | 2 |
+| M33 | schema: `inDialog` not nullable | R18.3, P20 | 3 | 3 |
+| M34 | schema: `Space` missing from `Key` | R18.4, P20 | 3 | 3 |
+| M35 | schema: `Finding.container` not nullable | R18.3, P20 | 3 | 3 |
+| M36 | schema: `stats.truncated` dropped from `properties` | R18.1, P20 | 4 | 4 |
+| M37 | schema: empty `explanation` accepted | R18.7 | 1 | 1 |
+| M38 | schema: duplicate `task.keys` accepted | R18.7 | 1 | 1 |
 
 G-68 run (2026-12-03, Windows, 67 tests in the baseline): 30 of 30 killed, M01-M22 with the
 counts above except M05 11 and M15 4 failing tests this run (M13 2). Property 19's per-kind coverage check sits in
 `afterAll`, a hook rather than a test. The script counts failing tests only, so no kill above relies on it.
 
+G-77 run (2026-12-03, Windows, 116 tests in the baseline): 38 of 38 killed. Failing-test counts for
+M01-M30 match the table except M04 3, M05 11, M12 3, M15 4 and M24 4 (M24 also fails Properties
+20 and 21, whose generator drops snapshots). M31-M38 mutate
+`packages/core/schema/trace.v1.json`. The schema test found no drift between the schema and
+`types.ts` at `1ff5019`; Requirement 18 is a guard, not a fix.
+
+Contract mutants (Requirement 18.2). `types.ts` is frozen, so these were applied by hand to the
+working tree, `pnpm --filter @tabquest/core typecheck` was run, and the file was restored from git
+(never committed; `git status` clean for it afterwards). Each failed `tsc` with an error on a field
+map in `schema-parity.test.ts`:
+
+| Mutant | Change to `types.ts` | `tsc` errors in the parity test |
+|---|---|---|
+| T1 | `FocusSnapshot` gains `foo: string` | TS1360 (`satisfies Shape<FocusSnapshot>`) |
+| T2 | `Trace.browser` becomes optional | TS2322 (`satisfies Shape<Trace>`) |
+| T3 | `FocusSnapshot.inDialog` drops `null` | TS2322 (`satisfies Shape<FocusSnapshot>`) |
+| T4 | `Key` gains `'ArrowDown'` | TS1360 (`satisfies Record<Key, true>`) |
+| T5 | `Edge` loses `to` | TS2353 (`satisfies Shape<Edge>`) |
 The script is a manual check, not part of `pnpm test`, because it runs the suite once per mutant.
 The older suites (`pbt.test.ts`, `kiro-properties.test.ts`) are unseeded, so a count can move by
 one between runs. Two full runs compared line by line (before and after the SonarCloud fixes)
@@ -432,8 +505,9 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
 
 ## Open questions
 
-1. Is `packages/core/schema/trace.v1.json` still an exact mirror of `Trace`? It was not re-audited
-   here and no test in `packages/core/src` checks it; `pnpm check:schema` is the guard.
+1. Answered (G-77, #176): `packages/core/src/schema-parity.test.ts` checks the schema against the
+   contract (Requirement 18, Properties 20-21). `pnpm check:schema` still validates the committed
+   traces and task files.
 2. Answered (G-65): `packages/core/src/building-blocks.test.ts` tests the `evaluate` edge cases
    (empty `all` true, empty `any` false, `focused` exact match, invalid `urlMatches` throws, also
    nested), and Property 18 tests the `all`/`any` laws.
