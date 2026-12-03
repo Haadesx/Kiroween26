@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tingle.js 0.16.0 modal — focus never enters the dialog</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-87).
+      Library loaded from jsDelivr at an exact version, MIT licensed:
+        tingle.js@0.16.0  https://github.com/robinparisi/tingle (MIT)
+      No third-party site is loaded or automated; everything runs from this folder.
+      Before: tingle.js defaults. Opening the dialog does not move focus into it, the page
+      behind stays tabbable, and closing it leaves focus on the page body.
+    -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.css"
+    />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 46rem;
+      }
+      #accepted[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Service update</h1>
+    <p><a href="#update">Read about the update</a></p>
+
+    <p>
+      <button id="open-notice" type="button">Open the notice</button>
+    </p>
+
+    <p>
+      <button id="accept" type="button">Accept terms</button>
+      <span id="accepted" hidden>Terms accepted</span>
+    </p>
+
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.js"></script>
+    <script>
+      document.getElementById('accept').addEventListener('click', function () {
+        document.getElementById('accepted').hidden = false
+      })
+
+      // tingle.js's own default modal: content set through its documented API, no focus
+      // handling of any kind (the library has no options for it).
+      var notice = new tingle.modal({ footer: false })
+      notice.setContent(
+        '<h2>Notice</h2>' +
+          '<p>The service is read-only until you accept the updated terms.</p>' +
+          '<p><a href="#whats-new">What changed</a></p>',
+      )
+      document.getElementById('open-notice').addEventListener('click', function () {
+        notice.open()
+      })
+    </script>
+  </body>
+</html>

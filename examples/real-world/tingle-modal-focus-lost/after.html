@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tingle.js 0.16.0 modal — focus moved in and returned</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-87).
+      Library loaded from jsDelivr at an exact version, MIT licensed:
+        tingle.js@0.16.0  https://github.com/robinparisi/tingle (MIT)
+      After: the same version, same content, with tingle's own documented `onOpen` /
+      `onClose` callbacks doing the focus handling the library leaves to the caller
+      (README: "onOpen: callback", "onClose: callback"). tingle ships no focus option;
+      see README.md for the issue thread this follows.
+    -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.css"
+    />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 46rem;
+      }
+      #accepted[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Service update</h1>
+    <p><a href="#update">Read about the update</a></p>
+
+    <p>
+      <button id="open-notice" type="button">Open the notice</button>
+    </p>
+
+    <p>
+      <button id="accept" type="button">Accept terms</button>
+      <span id="accepted" hidden>Terms accepted</span>
+    </p>
+
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/tingle.js@0.16.0/dist/tingle.min.js"></script>
+    <script>
+      document.getElementById('accept').addEventListener('click', function () {
+        document.getElementById('accepted').hidden = false
+      })
+
+      var opener = null
+      var notice = new tingle.modal({
+        footer: false,
+        // Both callbacks are tingle's documented extension points, not a fix built into
+        // the library. Focus lands on the dialog's own close button, and goes back to
+        // whatever opened the dialog.
+        onOpen: function () {
+          opener = document.activeElement
+          var closeButton = notice.modal.querySelector('.tingle-modal__close')
+          if (closeButton) closeButton.focus()
+        },
+        onClose: function () {
+          if (opener && opener.focus) opener.focus()
+        },
+      })
+      notice.setContent(
+        '<h2>Notice</h2>' +
+          '<p>The service is read-only until you accept the updated terms.</p>' +
+          '<p><a href="#whats-new">What changed</a></p>',
+      )
+      document.getElementById('open-notice').addEventListener('click', function () {
+        notice.open()
+      })
+    </script>
+  </body>
+</html>
