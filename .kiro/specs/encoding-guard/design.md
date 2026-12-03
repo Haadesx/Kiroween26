@@ -47,8 +47,15 @@ decoder keeps the default, so a real BOM at the start of a file is still dropped
 No arguments: `git ls-files -z --cached --others --exclude-standard`, filtered to paths that exist.
 Every path, listed or given, is checked with `lstatSync` first. A symbolic link is reported as
 `<path>: symbolic link, skipped` and never read or written, because `readFileSync`/`writeFileSync`
-follow the link and `--fix` could rewrite a file outside the repository. Anything else that is not a
-regular file is skipped silently.
+follow the link and `--fix` could rewrite a file outside the repository. `lstatSync` only looks at
+the last component, so the checker also walks the directories on the way to the path, one `lstatSync`
+each: below the working directory when the path is inside it, from the filesystem root otherwise
+(Requirement 4.6). A tracked `docs/notes.md` whose `docs/` was replaced by a link to another
+directory is reported as `docs/notes.md: inside symbolic link docs, skipped`. Node reports a Windows
+junction as a symbolic link, so junctions are covered too. A working directory that itself sits under
+a link is not affected, because the walk starts at the working directory. Anything else that is not a
+regular file is skipped silently. Out of scope: a hard link (git never creates one on checkout), and a
+link swapped in between the check and the write.
 Each file is read as bytes. A NUL byte means binary, so the file is skipped. Otherwise the file is
 decoded with a fatal UTF-8 decoder, and a decode error is a failure ("not valid UTF-8"). On dev
 (2026-12-02) no tracked file is invalid UTF-8 and none has a BOM, so this adds no noise.
@@ -119,7 +126,9 @@ and sets exit code 2.
 `cp437` codec (a second source next to .NET), the exact U+251C U+00F9 → `×` case Codex found, the
 U+0393 U+00C7 U+00F6 → `—` case, a 4-byte emoji, a clean string with `— › · × é`, an interior U+FEFF,
 the box-drawing false positive, a tracked symlink to a file outside the repository (skipped where the
-OS refuses to create symlinks, such as Windows without Developer Mode), and a `main` run against a temp
+OS refuses to create symlinks, such as Windows without Developer Mode), a tracked file under a
+directory replaced by a link to a directory outside the repository (created as a junction, which
+Windows allows without Developer Mode, so this one runs on every OS), and a `main` run against a temp
 git repository for exit codes 0 and 1 and for `--fix`. Requirement 7.1 is checked by a one-off
 command recorded in the PR, not by a test: the test suite should not depend on a historical commit
 being present in a shallow clone.

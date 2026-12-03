@@ -98,7 +98,13 @@ what a fresh clone gets.
    neither read nor write it, and SHALL print `<path>: symbolic link, skipped`. Git lists a tracked
    symlink as a path, and following it let `--fix` rewrite a file outside the repository (hades-codex
    on #141).
-6. IF a path is not a regular file (for example a directory), THEN THE Checker SHALL skip it.
+6. IF a directory on the way to a path is a symbolic link (on Windows, also a junction), THEN THE
+   Checker SHALL neither read nor write the path, and SHALL print
+   `<path>: inside symbolic link <link>, skipped`. Checking only the last component let `--fix`
+   rewrite a file outside the repository through a symlinked parent directory (hades-codex
+   CHANGES bfe6da5 on #141). The directories checked are those below the working directory when
+   the path is inside it, and every directory from the filesystem root otherwise.
+7. IF a path is not a regular file (for example a directory), THEN THE Checker SHALL skip it.
 
 ### Requirement 5: Exit codes
 

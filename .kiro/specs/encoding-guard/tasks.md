@@ -70,3 +70,14 @@
     | M7 candidate decoder without `ignoreBOM` | Properties 1, 2, 4 and the U+FEFF example |
     | M8 caution line not printed | the CLI report example |
     | M9 symlink treated as a regular file | the symlink regression, **on Linux only**: on this Windows machine `symlinkSync` fails with EPERM (no Developer Mode), the test skips, and M9 survives locally. CI (ubuntu-latest) runs it unmutated. |
+
+- [x] 7. hades-codex CHANGES bfe6da5 on #141 (G-61)
+  - [x] 7.1 Walk every directory on the way to a path with `lstatSync` and skip the path if one is a
+    link; regression test with a tracked `docs/notes.md` whose `docs/` is replaced by a junction to
+    a directory outside the repo, run with `--fix`, `--fix docs/notes.md` and no arguments, checks
+    the outside file is unchanged _(G-61)_
+    _Requirements: 4.6_
+
+    Mutation check for 7.1 (2026-12-02, Windows 11): M10 `firstLink` looks only at the last component
+    (the bfe6da5 behaviour) fails the directory-link regression. The test uses a junction, so it runs
+    here and on ubuntu-latest.
