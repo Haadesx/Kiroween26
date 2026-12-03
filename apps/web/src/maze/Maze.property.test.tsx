@@ -54,4 +54,60 @@ describe('Maze properties', () => {
     );
     // 200 full Maze renders under jsdom take more than vitest's 5 s default on the CI runner.
   }, 60_000);
+
+  // Feature: maze-copy, Requirement 1.1-1.3. The reference is the DOM, not the set the component uses.
+  it('Property 12: the viewport label says what is hidden behind Show full graph, and never claims every room while it is', () => {
+    fc.assert(
+      fc.property(
+        traceArb().chain((trace) => fc.record({ trace: fc.constant(trace), step: fc.integer({ min: 0, max: trace.steps.length + 1 }) })),
+        ({ trace, step }) => {
+          const { unmount } = render(<Maze trace={trace} step={step} reducedMotion />);
+          try {
+            const viewport = screen.getByTestId('maze-viewport');
+            const drawnTiles = () =>
+              new Set([...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')));
+            const rooms = () => viewport.querySelectorAll('[data-testid="maze-room"]').length;
+            const drawn = drawnTiles();
+            const hidden = Object.keys(trace.nodes).filter((node) => !drawn.has(node)).length;
+            const collapsed = viewport.getAttribute('aria-label') ?? '';
+            expect(collapsed).toMatch(new RegExp(`^Maze map, ${rooms()} of \\d+ rooms?\\.`));
+            if (hidden > 0) {
+              expect(collapsed).toContain(`${hidden} focus position${hidden === 1 ? ' is' : 's are'} not drawn`);
+              expect(collapsed).toContain('Show full graph');
+              expect(collapsed).not.toContain('every room');
+            } else {
+              expect(collapsed).toContain('every room');
+            }
+            fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
+            const full = viewport.getAttribute('aria-label') ?? '';
+            expect(full).toContain('every room');
+            expect(full).not.toContain('not drawn');
+            expect(full).toMatch(new RegExp(`^Maze map, ${rooms()} of ${rooms()} rooms?\\.`));
+          } finally {
+            unmount();
+          }
+        },
+      ),
+      RUNS,
+    );
+  }, 60_000);
+
+  // Feature: maze-copy, Requirement 2.2: "no exit" is the trap's wording only.
+  it('Property 13: the maze says "no exit" only when the trace has a trap', () => {
+    fc.assert(
+      fc.property(traceArb(), (trace) => {
+        const { unmount } = render(<Maze trace={trace} step={0} reducedMotion />);
+        try {
+          fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
+          const text = screen.getByTestId('maze-svg').textContent ?? '';
+          if (/no (keyboard )?exit/i.test(text)) {
+            expect(trace.findings.map((finding) => finding.kind)).toContain('trap');
+          }
+        } finally {
+          unmount();
+        }
+      }),
+      RUNS,
+    );
+  }, 60_000);
 });

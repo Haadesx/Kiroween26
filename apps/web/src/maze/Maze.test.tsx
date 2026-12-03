@@ -6,6 +6,7 @@ import { Maze } from './Maze';
 import { layoutMaze } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
+import cursedGoldenJson from '../../../../traces/golden/cursed-checkout.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
 const sample = sampleJson as unknown as Trace;
 
@@ -835,5 +836,35 @@ describe('blocked finding stays inside the recorded evidence (G-30)', () => {
     expect(title).toContain('Separately, a keyboard trap');
     expect(title).not.toContain('holds focus');
     expect(title).not.toContain('not a button');
+  });
+});
+
+describe('maze copy is truthful (maze-copy, #122)', () => {
+  it('Requirement 1.1: collapsed, the viewport label counts the hidden focus positions and names Show full graph', () => {
+    // The golden replay walks 5 steps of a much larger graph, so the collapsed map hides rooms.
+    const golden = cursedGoldenJson as unknown as Trace;
+    render(<Maze trace={golden} step={0} reducedMotion />);
+    const viewport = screen.getByTestId('maze-viewport');
+    const drawn = new Set(
+      [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+    );
+    const hidden = Object.keys(golden.nodes).filter((node) => !drawn.has(node)).length;
+    // Only useful if the collapsed view really hides something; the count comes from the DOM, not the trace.
+    expect(hidden).toBeGreaterThan(0);
+    const label = viewport.getAttribute('aria-label') ?? '';
+    expect(label).toContain(`${hidden} focus position${hidden === 1 ? ' is' : 's are'} not drawn; press Show full graph to draw them.`);
+    expect(label).not.toContain('every room');
+    openFullGraph();
+    expect(viewport.getAttribute('aria-label')).toContain('Scroll inside this region to see every room.');
+  });
+
+  it('Requirement 2.1: the blocked tombstone reads GOAL / UNREACHED and never "exit"', () => {
+    const blockedOnly: Trace = { ...sample, findings: sample.findings.filter((finding) => finding.kind === 'blocked') };
+    render(<Maze trace={blockedOnly} step={0} reducedMotion />);
+    const stone = screen.getByTestId('maze-svg').querySelector('[class*="tombstone"]');
+    expect(stone, 'blocked marker draws a tombstone').not.toBeNull();
+    const words = [...(stone?.querySelectorAll('text') ?? [])].map((text) => text.textContent);
+    expect(words).toEqual(['GOAL', 'UNREACHED']);
+    expect(screen.getByTestId('maze-svg').textContent ?? '').not.toMatch(/no (keyboard )?exit/i);
   });
 });
