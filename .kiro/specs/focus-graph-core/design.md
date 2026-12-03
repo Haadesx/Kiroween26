@@ -379,16 +379,17 @@ dialog ring with several leaving edges. Property 10 now has a second case over
 | M28 | trap lists node IDs instead of labels | P19 | 2 | 1 |
 | M29 | `completed` always says "key presses" (the dev text before G-68) | P19 | 3 | 2 |
 | M30 | `blocked` always says "reachable focus positions" (the dev text before G-68) | P19 | 2 | 2 |
-| M31 | `Escape` is not a qualifying exit | P22 | 13 | 2 |
-| M32 | a two-control ring is never a trap | P22 | 19 | 3 |
-| M33 | ring entry is the first ring node in edge-insertion order, not the first sorted one | P23 | 6 | 3 |
+| M39 | `Escape` is not a qualifying exit | P22 | 13 | 2 |
+| M40 | a two-control ring is never a trap | P22 | 19 | 3 |
+| M41 | ring entry is the first ring node in edge-insertion order, not the first sorted one | P23 | 6 | 3 |
 
 G-68 run (2026-12-03, Windows, 67 tests in the baseline): 30 of 30 killed, M01-M22 with the
 counts above except M05 11 and M15 4 failing tests this run (M13 2). Property 19's per-kind coverage check sits in
 `afterAll`, a hook rather than a test. The script counts failing tests only, so no kill above relies on it.
 
 G-78 run (2026-12-03, Windows, 82 tests in the baseline, the 15 new ones in
-`golden-traces.test.ts`): 33 of 33 killed. A second run restricted to `golden-traces.test.ts`
+`golden-traces.test.ts`): 33 of 33 killed. The three new mutants ran as M31-M33 and are now
+M39-M41, because G-77 (#177) numbers its schema mutants M31-M38. A second run restricted to `golden-traces.test.ts`
 shows which older mutants the goldens also catch, with their failing golden tests: M05 3, M07 3,
 M08 1, M10 2, M12 11, M15 2, M23 3, M25 1, M27 2 and M28 1. The other older mutants pass
 it. M09 is an example: the goldens are not truncated. One candidate was dropped because it survived

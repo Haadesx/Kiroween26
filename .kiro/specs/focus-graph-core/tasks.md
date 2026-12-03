@@ -161,5 +161,5 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 19.1-19.9_
   - [x] 16.2 `packages/core/src/golden-traces.test.ts`: start node from the recorded replays (19.2); recorded findings are core findings, same (kind, container) pairs (19.3, 19.4); AT1-AT3 on core's verdicts (19.5-19.7); edge-order property with seeded `RUNS` (19.8) _(G-78)_
     _Requirements: 19.1-19.8_
-  - [x] 16.3 Mutants M31-M33 of `classify.ts` in `mutation-review.mjs` (Escape not a qualifying exit, two-control ring never a trap, ring entry by edge order); full review 33 of 33; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-78)_
+  - [x] 16.3 Mutants M39-M41 of `classify.ts` in `mutation-review.mjs` (Escape not a qualifying exit, two-control ring never a trap, ring entry by edge order); full review 33 of 33; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-78)_
     _Requirements: 19.9_
