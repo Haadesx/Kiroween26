@@ -283,6 +283,16 @@ describe('provenance', () => {
     expect(line).toContain('2026-12-02');
     expect(line).toMatch(/hand-written sample|real Playwright in CI/);
   });
+
+  // Feature: bounds-line, Requirement 1.1 and 2.1: How it works promises the budgets are printed with each trace.
+  it('prints the bounds of the trace it shows, right after the provenance line', async () => {
+    render(<App />);
+    const { boundsLine } = await import('../trace/provenance');
+    const sample = (await import('../../../../traces/sample/cursed.sample.trace.json')).default as Trace;
+    const bounds = screen.getByTestId('bounds');
+    expect(bounds.textContent).toBe(boundsLine(sample));
+    expect(screen.getByTestId('provenance').nextElementSibling).toBe(bounds);
+  });
 });
 
 describe('judges tour', () => {
