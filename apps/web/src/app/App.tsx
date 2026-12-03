@@ -9,6 +9,7 @@ import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
 import { PossessPanel } from '../possess';
 import { PagePane } from './PagePane';
+import pageRects from './pageRects.generated.json';
 import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
@@ -268,6 +269,9 @@ export function App() {
             src={`${import.meta.env.BASE_URL}pages/${taskId}.jpg`}
             label={task.label}
             reducedMotion={reducedMotion}
+            shotRects={
+              (pageRects as Record<string, Record<string, { x: number; y: number; w: number; h: number }>>)[taskId]
+            }
             sectionRef={pageRef}
           />
           <section className="maze-pane" aria-labelledby="maze-heading" ref={mazeRef}>

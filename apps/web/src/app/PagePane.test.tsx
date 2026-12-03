@@ -29,7 +29,9 @@ describe('PagePane', () => {
   it('names a finding it cannot box in text', () => {
     render(<PagePane trace={getTrace('tingle-modal-focus-lost')!.trace} step={0} src="/x" label="X" reducedMotion />);
     expect(screen.queryByTestId('page-problem')).toBeNull();
-    expect(screen.getByTestId('page-unboxed').textContent).toMatch(/^Focus lost: it happens after the page changes/);
+    expect(screen.getByTestId('page-unboxed').textContent).toBe(
+      'Focus lost: no control on the starting page to box. Findings, below, explains it.',
+    );
   });
 
   it('rings the control focus stands on, at its recorded position', () => {
@@ -65,5 +67,31 @@ describe('PagePane', () => {
     render(<PagePane trace={trace} step={step} src="/x" label="X" reducedMotion />);
     expect(screen.queryByTestId('page-ring')).toBeNull();
     expect(caption()).toContain('The page has changed since it loaded, so the screenshot no longer shows it');
+  });
+
+  it('places the ring by the box measured in the screenshot, not the trace rect', () => {
+    const trace = monaco();
+    const id = trace.steps[0]!.node;
+    render(
+      <PagePane
+        trace={trace}
+        step={1}
+        src="/x"
+        label="X"
+        reducedMotion
+        shotRects={{ [id]: { x: 300, y: 50, w: 20, h: 10 } }}
+      />,
+    );
+    expect(screen.getByTestId('page-ring').style.left).toBe('292px');
+    expect(screen.getByTestId('page-ring').style.top).toBe('42px');
+  });
+
+  it('keeps the measured box mounted when a screenshot is missing, so later ones still scale', () => {
+    const { rerender } = render(<PagePane trace={monaco()} step={0} src="/a.jpg" label="X" reducedMotion />);
+    const box = screen.getByAltText('X, as the page loads').parentElement!.parentElement!;
+    fireEvent.error(screen.getByAltText('X, as the page loads'));
+    expect(screen.getByTestId('page-missing').parentElement).toBe(box);
+    rerender(<PagePane trace={monaco()} step={0} src="/b.jpg" label="X" reducedMotion />);
+    expect(screen.getByAltText('X, as the page loads').parentElement!.parentElement).toBe(box);
   });
 });

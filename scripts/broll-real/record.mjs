@@ -165,7 +165,6 @@ async function verdictShot(lib) {
       const shot = page.locator('[data-testid="page-pane"] img');
       await shot.waitFor();
       await page.waitForFunction(() => document.querySelector('[data-testid="page-pane"] img')?.naturalWidth === 1280);
-      check(true, 'the page pane shows the screenshot of the real page');
       await wait(2500);
       const boxes = await page.getByTestId('page-problem').allInnerTexts();
       check(
@@ -201,11 +200,9 @@ async function fixShot(lib) {
       await page.getByRole('button', { name: 'Show fix' }).focus({ preventScroll: true });
       await press(page, 'Enter');
       check((await page.locator('#task-select').inputValue()) === `${lib.task}-fixed`, 'Show fix loads the fixed run');
-      // The fixed page in the page pane first: no problem boxed on it.
-      await page.evaluate(() => document.querySelector('.task-picker')?.scrollIntoView({ block: 'start' }));
-      await wait(2500);
+      // The Findings card changes in place, inside the short cut's window (edit.mjs); the fixed page
+      // itself is shot 4. Its page pane must not box a problem either.
       check((await page.getByTestId('page-problem').count()) === 0, 'the fixed page has no problem boxed');
-      await wait(1500);
       await page.evaluate(() =>
         document.querySelector('[data-testid="findings"]')?.scrollIntoView({ block: 'center' }),
       );

@@ -1,13 +1,13 @@
-import type { Trace } from '@tabquest/core';
+import type { FocusSnapshot, Trace } from '@tabquest/core';
 import { useEffect, useRef, useState, type Ref } from 'react';
 
 import { findStartNode, nodeAtStep } from '../maze/layout';
 
 import styles from './PagePane.module.css';
 
-/** The explorer records every page at this width (packages/explorer/src/reset.ts), and node rects
- *  are in that page's document coordinates, so the frame is drawn at this width and scaled down. */
+/** The explorer's window width (packages/explorer/src/reset.ts); rects and screenshots share it. */
 const RECORDED_WIDTH = 1280;
+type Rect = NonNullable<FocusSnapshot['rect']>;
 const PROBLEM = { trap: 'Keyboard trap', blocked: 'Blocked', 'focus-lost': 'Focus lost' } as const;
 
 export interface PagePaneProps {
@@ -17,6 +17,9 @@ export interface PagePaneProps {
   src: string;
   label: string;
   reducedMotion: boolean;
+  /** Where each starting-state control sits in the screenshot, measured when it was captured
+   *  (scripts/capture-pages.mjs). Without it the trace's own rects are used. */
+  shotRects?: Record<string, Rect>;
   /** Lets the shell start autoplay when this pane, the top of the replay stage, comes on screen. */
   sectionRef?: Ref<HTMLElement>;
 }
@@ -28,7 +31,7 @@ export interface PagePaneProps {
  * show can take the keyboard; "Try it yourself" and Possess are the ways into the live page. The ring
  * is drawn only while the trace is still in the state the page loaded in.
  */
-export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }: PagePaneProps) {
+export function PagePane({ trace, step, src, label, reducedMotion, shotRects, sectionRef }: PagePaneProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(640);
   const [missing, setMissing] = useState<string | null>(null);
@@ -41,19 +44,21 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
     return () => observer.disconnect();
   }, []);
 
-  const nodes = trace ? Object.values(trace.nodes) : [];
-  // Crop to the part of the page the explorer reached, plus a margin: these pages are laid out for a
-  // 1280px window, and most of that width is empty on small pages. The frame itself stays 1280px
-  // wide so the page lays out exactly as it did when recorded.
-  const rects = nodes.flatMap(({ focus }) => (focus.rect ? [focus.rect] : []));
+  const startId = trace ? findStartNode(trace) : null;
+  const startMacro = trace && startId ? trace.nodes[startId]?.macro : undefined;
+  // A starting-state control's box in the screenshot: measured at capture, else the trace's own.
+  const boxOf = (id: string): Rect | null => {
+    const node = trace?.nodes[id];
+    if (!node || node.macro !== startMacro) return null;
+    return shotRects ? (shotRects[id] ?? null) : node.focus.rect;
+  };
+  // Crop the 1280px capture to where the explorer went, plus a margin; small pages are mostly empty.
+  const rects = Object.keys(trace?.nodes ?? {}).flatMap((id) => boxOf(id) ?? []);
   const width = Math.min(RECORDED_WIDTH, Math.max(720, ...rects.map((r) => r.x + r.w + 160)));
   const height = Math.max(420, ...rects.map((r) => r.y + r.h + 140));
   const scale = boxWidth / width;
-  const startId = trace ? findStartNode(trace) : null;
-  const startMacro = trace && startId ? trace.nodes[startId]?.macro : undefined;
   const currentId = trace ? nodeAtStep(trace, step) : null;
-  const current = trace && currentId ? trace.nodes[currentId] : undefined;
-  const rect = current !== undefined && current.macro === startMacro ? current.focus.rect : null;
+  const rect = currentId ? boxOf(currentId) : null;
 
   // Each problem the explorer found, boxed where it sits on the page as loaded. The replay route
   // often goes around the problem (it is the route that completes), so the box shows where it is.
@@ -61,12 +66,9 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
   const problems = (trace?.findings ?? []).flatMap((finding, index) => {
     if (!(finding.kind in PROBLEM)) return [];
     const kind = PROBLEM[finding.kind as keyof typeof PROBLEM];
-    const found = finding.nodes.flatMap((id) => {
-      const node = trace?.nodes[id];
-      return node && node.macro === startMacro && node.focus.rect ? [node.focus.rect] : [];
-    });
+    const found = finding.nodes.flatMap((id) => boxOf(id) ?? []);
     if (found.length === 0) {
-      unboxed.push(`${kind}: it happens after the page changes, so there is no control on the starting page to box.`);
+      unboxed.push(`${kind}: no control on the starting page to box. Findings, below, explains it.`);
       return [];
     }
     const x = Math.min(...found.map((r) => r.x));
@@ -100,12 +102,13 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
     <section ref={sectionRef} className="page-pane" aria-labelledby="page-heading" data-testid="page-pane">
       <h2 id="page-heading">The page</h2>
       <p className="hint">The page as it loads. The ring marks where focus is at this replay step.</p>
-      {missing === src ? (
-        <p className="hint" data-testid="page-missing">
-          No screenshot of this page yet.
-        </p>
-      ) : (
-        <div ref={boxRef} className={styles.box} style={{ height: height * scale }}>
+      {/* The box stays mounted (the ResizeObserver watches it); only its content swaps. */}
+      <div ref={boxRef} className={styles.box} style={missing === src ? undefined : { height: height * scale }}>
+        {missing === src ? (
+          <p className="hint" data-testid="page-missing">
+            No screenshot of this page yet.
+          </p>
+        ) : (
           <div className={styles.stage} style={{ width: RECORDED_WIDTH, height, transform: `scale(${scale})` }}>
             <img
               className={styles.shot}
@@ -132,8 +135,8 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
               />
             ) : null}
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <div className={styles.captions}>
         <p className="hint" data-testid="page-caption">
           {captionAt(step)}
