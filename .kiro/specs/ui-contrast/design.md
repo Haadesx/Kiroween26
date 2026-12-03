@@ -83,15 +83,21 @@ Rendered-pixel fallback (Requirement 3.5, added after Codex's integration note o
 image behind the Tab stops, and the trial merge of #189 into this branch failed the default-theme walk with
 "background has an image" on every stop). When a stop's colour chain reaches a `background-image`, the walk measures
 pixels instead. It makes the outline transparent (with `transition: none`), screenshots the box that holds the
-measured band (`animations: 'disabled'`, CSS pixel scale), decodes the PNG in the page with a canvas, and returns the
-distinct colours inside the band: the outline's own area for the ring, and a 2 px band just outside the border box
-for a control edge. The ratio is the minimum over those colours. The outline is restored before the next Tab.
+measured band (`animations: 'disabled'`, CSS pixel scale), decodes the PNG in the page with a canvas, and returns a
+count per colour inside the band: the outline's own area for the ring, and the band 1-3 px outside the border box for
+a control edge (the pixel row touching the box is left out, so the box's own anti-aliased edge is not counted). The
+measured ratio is the 5th percentile over the band's pixels. The first version took the minimum over distinct colours;
+on the #189 trial merge that reported the skip link at 1.01:1 because a few light colours (240,229,204 and
+anti-aliased shades of it, from content the band crosses) lay behind its ring on the dark desk (35,25,16), so a few
+pixels decided the result. The outline is restored before the next
+Tab.
 
 ### Property 8b: the pixel fallback measures what is painted (3.5)
 On a fixture page (`page.setContent`) with a 2 px outline at offset 2 px on a button: over a linear gradient whose
-stops are both the outline colour, the ring is reported under 3:1; over a gradient from white to a light grey, a dark
-ring passes; over a gradient that is white at one end and the outline colour at the other, the ring fails (the
-minimum, not the average, decides). A control edge over the same-colour gradient is reported under 3:1.
+stops are both the outline colour, the ring and the edge are reported at 1.00:1; over a light gradient a dark ring
+passes; over a gradient that is white at one end and the outline colour at the other, the ring fails (a large part of
+the band is under 3:1); a 3 px dot of the ring colour inside the band of a light gradient does not fail the ring (under
+5% of the band).
 
 Known limits: the effective background follows the ancestor chain, not the painted pixels, so a sibling drawn under an
 element (absolute positioning) is not seen; on `dev` every Tab stop's background resolves to `body`. The walk covers

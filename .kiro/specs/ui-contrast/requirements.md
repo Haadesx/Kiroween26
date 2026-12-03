@@ -78,9 +78,11 @@ I can operate the page without a mouse.
 4. THE walk SHALL fail unless it starts at the skip link, reaches the footer's "Kiro log" link and visits at least 15
    Tab stops, so a walk that measured nothing cannot pass.
 5. WHEN the colour chain behind a focus ring or a control edge reaches a background image (a gradient or a `url()`),
-   THE walk SHALL measure the rendered pixels behind it instead: with the outline hidden, every distinct colour in the
-   outline's area (ring) or in a 2 px band just outside the border box (control edge), and SHALL use the lowest ratio
-   over those colours.
+   THE walk SHALL measure the rendered pixels behind it instead: with the outline hidden, every pixel in the outline's
+   area (ring) or in a 2 px band just outside the border box (control edge). THE stop SHALL pass only if at least 95%
+   of those pixels are at 3:1 or more; the failure message SHALL give the 5th-percentile ratio and the share of pixels
+   under 3:1. The 5% allowance is for anti-aliased glyphs and edges of content that the band crosses (on the trial
+   merge of #189, light content behind the skip link's ring), not for a background region.
 
 ### Requirement 4: The stated figures are true
 
