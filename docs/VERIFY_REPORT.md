@@ -1,7 +1,8 @@
 # Verification report — fresh clone of `dev`
 
 Date: 2026-12-02 (America/New_York)
-Verified commit (final): `ad78a9c08fe7a3186cd996bf2a6e2ce640bf2da4` (`dev`)
+Verified commit (latest): `891294ce47b0` (`dev`) — see the first section below
+Earlier verified commits: `ad78a9c08fe7a3186cd996bf2a6e2ce640bf2da4`
 Earlier snapshot kept below: `1ddd476e9a183f067ab2fde087744c4f6c8fd380`
 Clone: `git clone https://github.com/Haadesx/Kiroween26 && git checkout dev` into a new directory
 Machine: macOS (darwin arm64), no CI runner
@@ -27,6 +28,172 @@ E2E_FIXTURES_PORT=47913 E2E_WEB_PORT=47914 pnpm verify
 The final section below is measured at `ad78a9c`; the older dated sections are kept for their own SHAs
 (`6afca05`, `1ddd476`). The first CI-recorded golden traces (`traces/golden/*.trace.json`) are part of
 the clone.
+
+## Run at `891294c` — deployed site + fresh clone (2026-12-02, 20:30–21:00 ET)
+
+Started against deploy `46979027251` for `7856585` (success, 2026-12-02 21:56Z) and finished after dev
+moved: deploy `47011242626` for `891294c` succeeded at 2026-12-03 01:28Z (20:28 ET) while the suite was
+running. Every deployed check below was re-run **after** that second deploy, and the fresh clone is
+`891294c`; the older `ad78a9c` section is kept as history.
+
+Site check: `https://haadesx.github.io/Kiroween26/` and `/fixtures/cursed-checkout/` both return 200.
+
+### AT1–AT5 + bounds · deployed fixtures — PASS (12/12)
+
+```sh
+pnpm build        # the acceptance suite imports @tabquest/core from dist, not src
+cd packages/explorer
+TABQUEST_BASE_URL=https://haadesx.github.io/Kiroween26/fixtures/ \
+  pnpm exec vitest run test/acceptance --no-file-parallelism --reporter=verbose
+```
+
+```
+ ✓ AT1 one trap in "Join the Coven", replayable in ≤15 keys, inside 90 s and not truncated 24263ms
+ ✓ AT2 intentional-loop, zero traps, completed replay reveals "Settings saved" 6397ms
+ ✓ AT3 completes keyboard-only with zero trap/blocked findings 67288ms
+ ✓ AT4 cursed-checkout: 5 runs give identical node, edge and finding sets 118096ms
+ ✓ AT4 haunted-settings: 5 runs give identical node, edge and finding sets 30459ms
+ ✓ AT4 cursed-checkout-fixed: 5 runs give identical node, edge and finding sets 329496ms
+ ✓ AT5 fails against /cursed-checkout/ and passes against /cursed-checkout/?fixed=1 30551ms
+ ✓ bounds: default not truncated, and each tightened bound truncates without asserting a trap (5 tests)
+ Test Files  6 passed (6)
+      Tests  12 passed (12)
+   Duration  656.33s
+```
+
+Verdicts as the traces record them (same deployed build, `tabquest explore` per task):
+
+| task | exit | stats | findings |
+|---|---|---|---|
+| `/cursed-checkout/` | 1 | 8 macro · 36 nodes · 840 presses · 23.8 s · not truncated | **1 trap** container `"Join the Coven"`, replay `Shift+Tab, Enter` (2 keys) · **1 blocked** |
+| `/cursed-checkout/?fixed=1` | 0 | 17 macro · 95 nodes · 2731 presses · 67.6 s · not truncated | **intentional-loop** `"Join the Coven"` · **completed**, replay `Shift+Tab, Enter, Escape, Tab, Tab, Tab, Enter` (**7 keys**) |
+| `/haunted-settings/` | 0 | 2 macro · 13 nodes · 168 presses · 6.4 s · not truncated | **intentional-loop** `"Choose your familiar"` · **completed**, replay `Shift+Tab, Enter` |
+
+Note for anyone re-running: the acceptance suite resolves `@tabquest/core` through the package's
+`dist`. With a stale `dist` (no `pnpm build` after checking out) AT1 fails on the *explanation string*
+of the blocked finding — "The goal was never reached in 36 reachable focus positions…" — while the
+graph is correct. That is a build-order trap, not a product failure; the fresh-clone run below builds
+from nothing and is authoritative.
+
+### AT6 · UI keyboard-only, axe, reduced motion, live region — PASS
+
+Covered by the **45 web e2e tests** in the fresh-clone run below (keyboard-only operation of every control,
+axe serious/critical = 0 in both themes, `prefers-reduced-motion`, the aria-live region) and by the deployed
+axe checks in the AT7 smoke run.
+
+### AT6 · dogfood on TabQuest's own UI — scoped CI run PASS; the unscoped public run is INCONCLUSIVE by design
+
+```sh
+node packages/cli/dist/bin.js explore tasks/tabquest-ui.task.json \
+  --base https://haadesx.github.io/Kiroween26/ --out /tmp/vr-dogfood.json
+# exit 3
+stats: 16 macro states · 368 nodes · 15662 presses · 235490 ms · truncated
+findings: 2
+  completed — Task completed keyboard-only in 5 key presses.
+  focus-lost — Exploration stopped at an iframe boundary: Tab left focus on 'Cursed Checkout fixture —
+    press Tab to walk it with your own keyboard' iframe, but the recorder cannot see inside the iframe;
+    whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.
+INCONCLUSIVE: the run was truncated before a verdict could be proven (no trap or blocked finding in the
+partial graph). Raise the bounds or remove the obstruction and run again.
+```
+
+This is **the explorer behaving correctly**, not a regression. The UI ships "Possess the wisp", which
+embeds the cursed fixture in a **same-origin iframe**. Focus can leave the document into that iframe and
+the recorder cannot see where it lands, so a verdict about that region would be unproven. The explorer
+therefore stops at the boundary, records the `focus-lost` explanation above, marks the trace truncated and
+exits **3** (inconclusive) rather than guessing. That is the honest answer for an *unscoped* run.
+
+The **CI dogfood** (PR [#134](https://github.com/Haadesx/Kiroween26/pull/134), `scripts/dogfood.mjs`)
+handles it properly: it serves a throwaway copy of the built site with only the embedded fixture's iframe
+hidden, and audits that. It passes untruncated on both the commit verified here and the latest dev tip —
+[run 47011242598](https://github.com/Haadesx/Kiroween26/actions/runs/47011242598) at `891294c` and
+[run 47013457419](https://github.com/Haadesx/Kiroween26/actions/runs/47013457419) at `c5d3f75`:
+
+```
+stats: 8 macro states · 176 nodes · 6491 presses · 125867 ms
+findings: 1
+  completed — Task completed keyboard-only in 5 key presses.
+```
+
+No `truncated` marker, no `focus-lost`, and the scoped audit **reported no trap or blocked finding with the
+tested keys** — it is a bounded audit, not a proof of exhaustive coverage. It takes about 108–148 s across
+the recent dev runs. The manual command above is kept because it documents the boundary behaviour; the CI
+path is the AT6 evidence.
+
+### AT7 · deployed site serves the golden traces and the fixture URLs — PASS (20/20)
+
+```sh
+node scripts/smoke-deployed.mjs
+PASS  app responds 200 — 200
+PASS  app renders its heading
+PASS  task picker lists 3 tasks — cursed-checkout,cursed-checkout-fixed,haunted-settings
+PASS  task "cursed-checkout" shows a trace (5 steps) or "Not recorded yet"
+PASS  task "cursed-checkout-fixed" shows a trace (7 steps) or "Not recorded yet"
+PASS  task "haunted-settings" shows a trace (2 steps) or "Not recorded yet"
+PASS  axe serious/critical = 0 on the app
+PASS  Cursed Checkout responds 200 — 200
+PASS  Cursed Checkout renders "Your cart" — Your cart
+PASS  axe serious/critical = 0 on Cursed Checkout
+PASS  Cursed Checkout (fixed) responds 200 — 200
+PASS  Cursed Checkout (fixed) renders "Your cart" — Your cart
+PASS  axe serious/critical = 0 on Cursed Checkout (fixed)
+PASS  Haunted Settings responds 200 — 200
+PASS  Haunted Settings renders "Account settings" — Account settings
+PASS  axe serious/critical = 0 on Haunted Settings
+PASS  Export test is enabled
+PASS  Export test downloads a .spec.ts — cursed-checkout.spec.ts
+PASS  the downloaded file is a Playwright spec — 2122 bytes
+PASS  no console errors across the run
+20/20 checks passed
+```
+
+The three `shows a trace` lines matter: the deployed bundle now carries the golden traces (5, 7 and 2
+steps), not the hand-written sample, so the hosted demo replays real recordings. This is AT7's evidence:
+the static deploy, with no backend, serves the three fixture URLs and the recorded traces.
+
+### AT8 · property-based tests — PASS
+
+```sh
+pnpm --filter @tabquest/core test
+ Test Files  5 passed (5)
+      Tests  52 passed (52)
+```
+
+### AT9 · fresh clone at `891294c` — PASS
+
+```sh
+git clone https://github.com/Haadesx/Kiroween26 /tmp/tq-verify-final
+git -C /tmp/tq-verify-final checkout dev        # 891294c
+pnpm --dir /tmp/tq-verify-final i --frozen-lockfile
+pnpm --dir /tmp/tq-verify-final exec playwright install chromium
+E2E_FIXTURES_PORT=47573 E2E_WEB_PORT=47574 \
+  pnpm --dir /tmp/tq-verify-final run verify:p1
+```
+
+```
+packages/core test:       Tests  52 passed (52)
+apps/web test:            Tests  254 passed (254)
+packages/explorer test:   Tests  91 passed (91)
+packages/cli test:        Tests  49 passed (49)
+scripts test:             Tests  29 passed (29)
+provenance: 568 commits in 34a0c0d..HEAD, 51 KIRO_LOG rows
+provenance: 0 failure(s), 156 warning(s), 54 kiro commit(s), 156 without a trailer block
+contracts OK (3348fc169138)
+.kiro is tracked (6 paths not ignored)
+ok traces/golden/*.trace.json, traces/sample/*, tasks/*
+apps/fixtures test:e2e:   12 passed (3.2s)
+apps/web test:e2e:        45 passed (29.1s)
+EXIT=0
+```
+
+### Result at `891294c`
+
+**AT6 passed with the UI tests and the scoped CI Dogfood. AT7 passed the deployed smoke (20/20). The
+supplemental audit of the full public UI is inconclusive by design at the iframe boundary (exit 3).**
+AT1–AT5, AT8 and AT9 also pass. The production verdicts the demo depends on are intact — cursed is one trap
+plus a blocked goal, the fixed checkout completes in seven keys, Haunted Settings is an intentional loop
+with a completion — and the scoped host self-audit passes on the copy CI builds
+([#134](https://github.com/Haadesx/Kiroween26/pull/134), [run 47013457419](https://github.com/Haadesx/Kiroween26/actions/runs/47013457419)).
 
 ## Final run — deployed site + fresh clone at `ad78a9c` (2026-12-02)
 
