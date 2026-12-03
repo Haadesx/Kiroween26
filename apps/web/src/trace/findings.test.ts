@@ -71,6 +71,17 @@ describe('findingStep', () => {
     expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(1);
   });
 
+  it('uses the blocked start, not an earlier matching edge, to find the last progress step (hades-codex #191 review 2, finding 1)', () => {
+    // S → A → B → A. The valid Tab edge B → A is listed before S → A, so guessing the start from
+    // the first edge into A would pre-mark B as seen and land on step 1 instead of step 2.
+    const trace = syntheticTrace([{ name: 'S' }, { name: 'A' }, { name: 'B' }], [1, 2, 1]);
+    trace.edges = [
+      { from: 'synthetic#2', key: 'Tab', to: 'synthetic#1' },
+      { from: 'synthetic#0', key: 'Tab', to: 'synthetic#1' },
+    ];
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(2);
+  });
+
   it('gives no step to a blocked finding when the trace has no steps', () => {
     const trace = syntheticTrace([{ name: 'A' }], []);
     expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBeNull();
@@ -106,11 +117,12 @@ describe('findingStep', () => {
           const step = findingStep(trace, entry);
           if (entry.kind === 'blocked') {
             // Brute-force reference: the last step whose node is not a position held before step 1
-            // (the finding's start node, or the source of step 1's edge) nor any earlier step's node.
+            // (the finding's start node, or, only when it names none, the source of step 1's edge)
+            // nor any earlier step's node.
             const start = trace.edges.find(
               (edge) => edge.to === trace.steps[0]?.node && edge.key === trace.steps[0]?.key,
             )?.from;
-            const before = start === undefined ? entry.nodes : [...entry.nodes, start];
+            const before = entry.nodes.length > 0 || start === undefined ? entry.nodes : [start];
             let expected: number | null = null;
             trace.steps.forEach((current, index) => {
               if (before.includes(current.node)) return;

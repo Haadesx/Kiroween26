@@ -25,12 +25,14 @@ export function findingHeading(finding: Finding): string {
  *
  * `known` lists positions the journey held before step 1 (a blocked finding names its start), so a
  * press that only returns to one of them is not progress even when no edge records the start.
+ * When `known` is given it is the authority: guessing the start from the first edge into step 1's
+ * node can pick a later edge (B → A listed before S → A) and wrongly pre-mark B as seen.
  */
 export function lastProgressStep(trace: Trace, known: readonly string[] = []): number | null {
   const first = trace.steps[0];
-  // Focus before the first press is the source of the edge that recorded step 1.
+  // With no known start, focus before the first press is the source of the edge that recorded step 1.
   const start =
-    first === undefined
+    first === undefined || known.length > 0
       ? undefined
       : trace.edges.find((edge) => edge.to === first.node && edge.key === first.key)?.from;
   const seen = new Set<string>(known);

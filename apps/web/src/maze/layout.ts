@@ -390,7 +390,8 @@ export function trailNodes(trace: Trace, step: number): NodeId[] {
 
 /**
  * Ring order: start at the lowest focus index and follow Tab edges, then append anything the ring
- * never reached in index order. Shift+Tab is the same ring backwards, so it needs no extra work.
+ * never reached in index order. Shift+Tab is the same ring backwards, so an observed Shift+Tab
+ * X → Y is read as Tab Y → X: a reverse-only audit still draws and counts its stops.
  *
  * Every node after the first is reached by an observed Tab. The first node is only a Tab stop if
  * a Tab was observed arriving at it or leaving it (a self-loop counts): an autofocused control on an
@@ -402,8 +403,12 @@ export function ringOrder(trace: Trace, macro: MacroId): { node: NodeId; leftove
   const inRoom = new Set(nodes);
   const tabOut = new Map<NodeId, NodeId>();
   const tabbed = new Set<NodeId>();
-  for (const edge of trace.edges) {
-    if (edge.key !== 'Tab') continue;
+  // Real Tab edges first, so they win the ring order over a reversed Shift+Tab edge.
+  const ring = [
+    ...trace.edges.filter((edge) => edge.key === 'Tab'),
+    ...trace.edges.filter((edge) => edge.key === 'Shift+Tab').map((edge) => ({ from: edge.to, to: edge.from })),
+  ];
+  for (const edge of ring) {
     tabbed.add(edge.from);
     tabbed.add(edge.to);
     if (!inRoom.has(edge.from) || !inRoom.has(edge.to)) continue;
