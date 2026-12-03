@@ -72,6 +72,9 @@ CLI does not have.
    require it to be a flag of at least one CLI command. Flags of other tools inside fenced blocks (for example
    `pnpm install --frozen-lockfile`) are not checked.
 4. THE test SHALL fail if it parses fewer than three commands from the CLI help.
+5. WHEN the test reads a flag in an invocation (3.2) or a code span (3.3), THE test SHALL take the whole option name
+   the way `packages/cli/src/args.ts` does: the token from `--` up to the first whitespace or `=`. A supported flag
+   followed by other characters (`--base_url`, `--out2`) SHALL be read as that longer name, so it fails 3.2 or 3.3.
 
 ### Requirement 4: The tabquest-cli skill states the current contract
 
