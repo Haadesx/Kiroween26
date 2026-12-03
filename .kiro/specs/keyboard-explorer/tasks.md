@@ -43,14 +43,14 @@ tests from #47 and #52, which the earlier audit missed.
   - [ ] 3.6 Add the missing recorder test step: after the modal opens, one `Escape` returns focus to the opener, in `packages/explorer/src/recorder/recorder.test.ts` _(G-11)_
     _Requirements: 10.3_
 
-- [x] 4. Explorer — fresh contexts and bounds (G-20)
+- [ ] 4. Explorer — fresh contexts and bounds (G-20)
   - [x] 4.1 `withFreshPage(browser, url, deadline, run)` with `CONTEXT_OPTIONS`, recorder installed before `goto`, and a deadline timer that closes the context, in `packages/explorer/src/reset.ts` _(G-20)_
     _Requirements: 4.7, 4.8_
   - [x] 4.2 `ExplorationTimeout extends Error` carrying the cause; timeout during exploration returns the partial trace with `truncated: true`; covered by "returns a partial trace and closes the context when a reset stalls" in `packages/explorer/src/explore.test.ts` _(G-20)_
     _Requirements: 4.7, 9.2_
   - [x] 4.3 Bound accounting in `locate`: `maxMacroStates`, `maxTabRing` (selectors per macro and ring presses), `maxDepth` (macro hops only), `timeoutMs` (whole run); a refused observation is discarded and sets `truncated` _(G-20)_
     _Requirements: 4.6_
-  - [x] 4.4 Add explorer tests that drive `maxMacroStates`, `maxDepth` and `maxTabRing` to their limit and assert `stats.truncated` plus the discarded observation. Shipped in `packages/explorer/test/acceptance/bounds.test.ts` rather than `src/explore.test.ts` (task 14.3, 14.4): each tightened bound is truncated and its count stays inside the bound _(G-56, 38637e6, #127)_
+  - [ ] 4.4 Add explorer tests that drive `maxMacroStates`, `maxDepth` and `maxTabRing` to their limit and assert `stats.truncated` plus the discarded observation. Shipped in `packages/explorer/test/acceptance/bounds.test.ts` rather than `src/explore.test.ts` (task 14.3, 14.4): each tightened bound is truncated and its count stays inside the bound _(G-56, 38637e6, #127)_. The discarded observation is asserted directly for `maxTabRing` only, by "maxTabRing: 3 - the refused ring observation leaves no node and its press leaves no transition" in the same file: it finds the refused Tab and Shift+Tab landings on a fresh page without reading the trace, then asserts that the trace has no node at either landing, no Tab edge out of the known source node of the refused Tab press and no Shift+Tab edge out of the initial node, while the two accepted Tab edges between known nodes are present _(G-73)_. **Still open:** the same direct check for `maxMacroStates` and `maxDepth`. Their cases in `bounds.test.ts` assert only `stats.truncated`, schema validity, no `trap` and the aggregate counts (the `expectTruncatedWithoutTrap` helper plus the count checks); none identifies a press whose landing macro the bound refuses and asserts that its node and its edge are absent
     _Requirements: 4.6, 11.2_
 
 - [x] 5. Explorer — level 1, the Tab ring (G-20)

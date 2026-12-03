@@ -181,8 +181,10 @@ Implemented in `packages/explorer/src/explore.ts` (`walkRing`, `walkReverse`, `p
 stalls", "discloses a one-way Tab ring inside the existing trap finding", "reports one escapable loop")
 and `packages/explorer/test/acceptance/at1-cursed-trap.test.ts` (not truncated, at most 90 000 ms).
 `packages/explorer/test/acceptance/bounds.test.ts` drives `maxMacroStates`, `maxDepth` and `maxTabRing`
-to their limit (Requirement 17, #127). No test asserts criterion 9 or the fixed context options
-directly.
+to their limit (Requirement 17, #127). The discarded observation of criterion 6 is asserted
+directly only for `maxTabRing` ("maxTabRing: 3 - the refused ring observation leaves no node and its
+press leaves no transition" in `bounds.test.ts`); for `maxMacroStates` and `maxDepth` it is still
+open (task 4.4). No test asserts criterion 9 or the fixed context options directly.
 
 ### Requirement 5: Waiting without sleeps
 
