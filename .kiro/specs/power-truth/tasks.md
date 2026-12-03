@@ -1,0 +1,10 @@
+# Implementation Plan
+
+- [x] 1. Spec (this folder)
+- [ ] 2. Test first: `scripts/__tests__/power-truth.test.mjs`; see it fail on `dev` (the `tabquest-cli` table has no
+  `3`, the "never looks at" sentence, Property 5)
+  - _Requirements: 1.1-1.4, 2.1-2.2, 3.1-3.4_
+- [ ] 3. Fix `powers/tabquest-keyboard-audit/skills/tabquest-cli/SKILL.md`
+  - _Requirements: 4.1-4.3_
+- [ ] 4. Mutation check (design.md plan M1-M8)
+- [ ] 5. `pnpm test:scripts`, `pnpm lint`, `check:encoding`, `kgit check`; PR `Closes #184`
