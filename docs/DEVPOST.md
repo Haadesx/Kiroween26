@@ -158,15 +158,16 @@ with session ids where they were recorded and the commit for each (64 rows and 7
 `Built-With:` trailer, at dev `4720301`). Both teammates ran Kiro: the teammate on his machine, and Hades on the same
 Builder ID in Kiro CLI 3.8.1. The log runs from the `kiro-cli` + Playwright MCP walk that got trapped in the shop
 (transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp feature built spec-first with ten
-numbered properties, the Kiro Power and its CI skill, the reusable GitHub Action, four custom agents (`trap-hunter`,
-`provenance-auditor`, `a11y-reviewer`, `trap-fix-runner`), six hooks including a provenance check on every agent stop, a
+numbered focus-order detector properties, the Kiro Power and its CI skill, the reusable GitHub Action, four custom agents (`trap-hunter`,
+`provenance-auditor`, `a11y-reviewer`, `trap-fix-runner`), seven hooks across six files including a Stop hook for provenance, a
 steering revision from real sessions, an independent property suite for the classifier, a 78-test web hardening pass
-with mutation checks, and Windows fixes. The bugfix spec ran red to green on camera in Kiro CLI: on each save of the
-fixed checkout the fixture hook replayed the golden traces — exit 0, then exit 1 (`DIFFERENT`) with the Escape route
-removed, then exit 0 after Kiro rewrote it from the spec (`docs/kiro-evidence/g32-hook-red-green.md`, with the terminal
-recording). That first real run also exposed that the hook could never pass, so Kiro added `replay --diff-only`
-spec-first. The `a11y-reviewer` agent reviewed our own redesign and Kiro fixed what it found (#160). The companion Kiro
-Crew app, TabQuest Patrol, runs inside Kiro Crew and patrols the live demo; the full account, with every claim tied to a
+with mutation checks, and Windows fixes. An earlier real replay showed the fixture hook could never pass (the cursed
+golden is a trap by design), so Kiro added `replay --diff-only` spec-first. Then the bugfix spec ran red to green on
+camera in Kiro CLI: on each save of the fixed checkout the hook replayed the golden traces — exit 0, then exit 1
+(`DIFFERENT`) with the Escape route removed, then exit 0 after Kiro rewrote it from the spec
+(`docs/kiro-evidence/g32-hook-red-green.md`, with the terminal recording). The `a11y-reviewer` agent reviewed our own
+redesign and Kiro addressed all four of its should-fix items (#160). The companion Kiro Crew app, TabQuest Patrol, ran a
+manual audit of the deployed Cursed Checkout inside Kiro Crew; the full account, with every claim tied to a
 file or PR, is `docs/KIRO_WRITEUP.md`. `scripts/check-provenance.mjs` cross-references the log against the commits
 that declare Kiro use and reports 0 failures; older commits without a parseable trailer block are listed as warnings,
 not hidden.
