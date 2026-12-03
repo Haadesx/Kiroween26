@@ -68,7 +68,7 @@ real Playwright runs in CI. Faking live exploration in the browser would look id
 ## What Kiro had to do with it
 
 Kiroween is where this started, and Kiro is how a lot of it got built. Both of us ran Kiro: my teammate on his
-machine, and me in Kiro CLI on the same Builder ID. `docs/KIRO_LOG.md` is the record of Kiro's work, with the commits
+machine, and me in Kiro CLI. `docs/KIRO_LOG.md` is the record of Kiro's work, with the commits
 it produced and session ids where we captured them, and `scripts/check-provenance.mjs` checks it against the commits
 that declare Kiro.
 
