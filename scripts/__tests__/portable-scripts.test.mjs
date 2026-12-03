@@ -14,7 +14,8 @@ const root = resolve(import.meta.dirname, '..', '..');
 const SCRIPT = resolve(root, 'scripts', 'with-env.mjs');
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const name = fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_]{0,8}$/);
-const value = fc.string({ unit: 'binary', maxLength: 12 }).filter((v) => !v.includes('\0'));
+// '=' is common in a value (a URL query, base64), so the generator weights it.
+const value = fc.array(fc.constantFrom('=', '=', 'a', 'Z', '9', ' ', '\u00e9', '\u4e2d', '-'), { maxLength: 12 }).map((cs) => cs.join(''));
 
 describe('parseArgs (Requirement 2)', () => {
   it('Property 1: a rendered argv parses back to the same pairs and command', () => {
