@@ -60,9 +60,9 @@ describe('DotReveal', () => {
     );
     const button = screen.getByRole('button', { name: 'Hidden control' });
     fireEvent.pointerDown(button);
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
     expect(underneath).not.toHaveBeenCalled();
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
     expect(underneath).toHaveBeenCalledTimes(1);
   });
 
@@ -89,7 +89,7 @@ describe('DotReveal', () => {
       await new Promise((resolve) => setTimeout(resolve, 650));
     });
     fireEvent.pointerUp(button, { button: 0 });
-    fireEvent.click(button);
+    fireEvent.click(button, { detail: 1 });
     expect(underneath).not.toHaveBeenCalled();
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -106,6 +106,18 @@ describe('DotReveal', () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
     });
     fireEvent.click(button);
+    expect(underneath).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a keyboard activation through while the dismissing press is still held', () => {
+    const { underneath, button } = mountOverButton();
+    fireEvent.pointerDown(button, { button: 0 });
+    // Enter or Space on a focused control dispatches a click with detail 0: a different gesture.
+    fireEvent.click(button, { detail: 0 });
+    expect(underneath).toHaveBeenCalledTimes(1);
+    // The held press is still guarded: its own click is swallowed when it lands.
+    fireEvent.pointerUp(button, { button: 0 });
+    fireEvent.click(button, { detail: 1 });
     expect(underneath).toHaveBeenCalledTimes(1);
   });
 });
