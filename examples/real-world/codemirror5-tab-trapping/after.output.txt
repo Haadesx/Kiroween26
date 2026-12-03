@@ -7,4 +7,4 @@ url:  http://127.0.0.1:47381/codemirror5-tab-trapping/after.html
 stats: 1 macro states · 8 nodes · 88 presses · 3950 ms
 findings: 1
   completed — Task completed keyboard-only in 3 key presses.
-trace: /Volumes/Auxilary/Side_Projects/Kiroween_26-wt/ds-real-widgets/examples/real-world/codemirror5-tab-trapping/after.trace.json
+trace: examples/real-world/codemirror5-tab-trapping/after.trace.json

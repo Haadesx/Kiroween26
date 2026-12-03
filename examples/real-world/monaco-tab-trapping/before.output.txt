@@ -8,5 +8,5 @@ stats: 1 macro states · 7 nodes · 70 presses · 5708 ms
 findings: 2
   trap — Keyboard trap: focus cycles through 1 control(s) ('Editor content' textbox). The tested keys offer no route to page-level focus or the goal. Reverse-ring mismatch: Shift+Tab from 'Editor content' textbox reached 'Editor content' textbox but the Tab ring predicts 'Skip to the notes' link.
   completed — Task completed keyboard-only in 3 key presses.
-trace: /Volumes/Auxilary/Side_Projects/Kiroween_26-wt/ds-real-widgets/examples/real-world/monaco-tab-trapping/before.trace.json
+trace: examples/real-world/monaco-tab-trapping/before.trace.json
  ELIFECYCLE  Command failed with exit code 1.

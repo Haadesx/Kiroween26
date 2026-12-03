@@ -10,6 +10,21 @@ commands and their real output are in each case's README.
 | [`monaco-tab-trapping/`](monaco-tab-trapping)           | `monaco-editor@0.52.2` (MIT) | `trap` — Tab never leaves the editor               | no trap; Tab and Shift+Tab leave in both directions |
 | [`codemirror5-tab-trapping/`](codemirror5-tab-trapping) | `codemirror@5.65.21` (MIT)   | `trap` — Tab and Shift+Tab both stay in the editor | no trap; both directions rebound via `extraKeys`    |
 
+## What TabQuest does not catch (yet)
+
+[`cc-preferences-shift-tab/`](cc-preferences-shift-tab) rebuilds a documented bug in `vanilla-cookieconsent` 3.1.0
+(fixed in 3.2.1), where Shift+Tab moves focus out of the preferences dialog onto a control behind the overlay. The
+explorer gives the same verdict before and after the fix: focus escaping a dialog onto a real control is none of
+trap, blocked, intentional loop or focus lost, and on that modal-first page it counted one focus position where a
+hand probe finds a three-control ring. Both are recorded there as limits rather than hidden.
+
+## Public evidence
+
+[`EVIDENCE.md`](EVIDENCE.md) collects sourced, dated public statements: organisations that list their own
+WCAG 2.1.2 No Keyboard Trap failures, the UK's 2022 to 2024 monitoring figures, the US DOJ web rule, and the
+fact that axe-core 4.14.1 has no rule for keyboard traps. It makes no claim about any site we tested; we ran
+the explorer against no third-party site.
+
 ## Running one case
 
 From the repository root, after `pnpm install --frozen-lockfile && pnpm build`:
