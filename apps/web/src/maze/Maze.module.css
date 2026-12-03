@@ -253,10 +253,11 @@
   font-size: 11.5px;
 }
 
+/* A shared Tab ring is information, so its line meets 3:1 on paper (soft ink, ~7:1). */
 .corridor {
   fill: none;
-  stroke: var(--plan-rule);
-  stroke-width: 1.5;
+  stroke: var(--plan-soft);
+  stroke-width: 1.2;
 }
 
 .ringEnd {
@@ -376,17 +377,17 @@
   stop-opacity: 0;
 }
 
-/* 0.16 of the night over cream keeps soft ink above 4.5:1 at the darkest point of the plan. */
+/* A light dusk away from the lamp: paper stays paper, and soft ink keeps well above 4.5:1. */
 .lampDark {
   stop-color: var(--plan-night);
-  stop-opacity: 0.16;
+  stop-opacity: 0.1;
 }
 
 /* Under the tiles only, so it can go deep: the floor between the cards, never behind their words.
    Room labels keep their paper knockout stroke. */
 .lampDeep {
   stop-color: var(--plan-night);
-  stop-opacity: 0.5;
+  stop-opacity: 0.22;
 }
 
 :global([data-theme='high-contrast']) [data-testid='maze-lamp-under'] {

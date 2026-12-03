@@ -326,6 +326,32 @@ footer,
   }
 }
 
+/* 320 to 420px: the wordmark gets its own row so it never runs under the High contrast button. */
+@media (max-width: 420px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-header .prefs {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .site-header .tagline {
+    grid-row: 3;
+  }
+
+  .site-header .banner {
+    grid-row: 4;
+  }
+
+  .site-header .logo {
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+}
+
 .logo {
   display: flex;
   align-items: center;
@@ -647,18 +673,24 @@ button[aria-pressed='true']:hover:not(:disabled) {
   transform: rotate(-3deg);
 }
 
+/* Six controls in three even rows: transport, then speed and fix, then the live fixture. */
 .control-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   margin-bottom: 0.7rem;
 }
 
+.control-row > button {
+  width: 100%;
+}
+
 .control-row .speed {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .control-row .speed label {
@@ -669,9 +701,31 @@ button[aria-pressed='true']:hover:not(:disabled) {
 .control-row .try-it {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
   padding: 0.45rem 0.25rem;
   font-weight: 600;
+}
+
+/* The findings' opening summary and the focus-order hints: notes on the file, not body copy. */
+.focus-gap {
+  margin: 0 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: var(--rule-weight) solid var(--rule);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+.backwards-hint {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: var(--rule-weight) solid var(--rule);
+}
+
+.backwards-hint p {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
 }
 
 .hint,
