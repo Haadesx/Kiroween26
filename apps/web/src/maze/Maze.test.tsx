@@ -6,6 +6,7 @@ import { Maze } from './Maze';
 import { layoutMaze } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
+import cursedGoldenJson from '../../../../traces/golden/cursed-checkout.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
 const sample = sampleJson as unknown as Trace;
 
@@ -835,5 +836,86 @@ describe('blocked finding stays inside the recorded evidence (G-30)', () => {
     expect(title).toContain('Separately, a keyboard trap');
     expect(title).not.toContain('holds focus');
     expect(title).not.toContain('not a button');
+  });
+});
+
+describe('maze copy is truthful (maze-copy, #122)', () => {
+  it('Requirement 1.1: collapsed, the label separates positions the toggle draws from positions it only summarises', () => {
+    // The golden replay walks 5 steps of a much larger graph, so the collapsed map hides rooms.
+    const golden = cursedGoldenJson as unknown as Trace;
+    render(<Maze trace={golden} step={0} reducedMotion />);
+    const viewport = screen.getByTestId('maze-viewport');
+    const tiles = () =>
+      new Set(
+        [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+      );
+    const all = Object.keys(golden.nodes);
+    const before = tiles();
+    const label = viewport.getAttribute('aria-label') ?? '';
+    openFullGraph();
+    const after = tiles();
+    const reveal = all.filter((node) => !before.has(node) && after.has(node)).length;
+    const folded = all.filter((node) => !after.has(node)).length;
+    // Only useful if the toggle both draws some positions and leaves others folded; counts come from the DOM.
+    expect(reveal).toBeGreaterThan(0);
+    expect(folded).toBeGreaterThan(0);
+    expect(label).toContain(
+      `${reveal + folded} focus positions are not drawn; press Show full graph to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
+    );
+    expect(label).not.toContain('every room');
+    expect(label).not.toMatch(/press Show full graph to draw (them|it)\./);
+    expect(viewport.getAttribute('aria-label')).toContain('Scroll inside this region to see every room.');
+    // After the toggle the folded positions are still omitted, each as a titled summary entry.
+    expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
+  });
+
+  it('Requirement 1.3: when the cap folds every hidden position, the label says Show full graph draws none', () => {
+    // Two visited variants fill the room's cap, so the third stays folded and the toggle draws nothing new.
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: null,
+          variants: [
+            { macro: 'v0', names: ['Logo', 'Checkout'] },
+            { macro: 'v1', names: ['Logo', 'Checkout', 'Promo'] },
+            { macro: 'v2', names: ['Logo', 'Checkout', 'Promo', 'Close'] },
+          ],
+        },
+      ],
+      ['v0#0', 'v1#0'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const viewport = screen.getByTestId('maze-viewport');
+    const tiles = () =>
+      new Set(
+        [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+      );
+    const before = tiles();
+    const label = viewport.getAttribute('aria-label') ?? '';
+    openFullGraph();
+    const after = tiles();
+    const all = Object.keys(trace.nodes);
+    const reveal = all.filter((node) => !before.has(node) && after.has(node)).length;
+    const folded = all.filter((node) => !after.has(node)).length;
+    expect(reveal).toBe(0);
+    expect(folded).toBe(4);
+    expect(after.size).toBe(before.size);
+    expect(label).toContain(
+      `${folded} focus positions are folded into summaries and not drawn; Show full graph does not draw them.`,
+    );
+    expect(label).not.toMatch(/press Show full graph to draw/);
+    expect(label).not.toContain('every room');
+    expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
+  });
+
+  it('Requirement 2.1: the blocked tombstone reads GOAL / UNREACHED and never "exit"', () => {
+    const blockedOnly: Trace = { ...sample, findings: sample.findings.filter((finding) => finding.kind === 'blocked') };
+    render(<Maze trace={blockedOnly} step={0} reducedMotion />);
+    const stone = screen.getByTestId('maze-svg').querySelector('[class*="tombstone"]');
+    expect(stone, 'blocked marker draws a tombstone').not.toBeNull();
+    const words = [...(stone?.querySelectorAll('text') ?? [])].map((text) => text.textContent);
+    expect(words).toEqual(['GOAL', 'UNREACHED']);
+    expect(screen.getByTestId('maze-svg').textContent ?? '').not.toMatch(/no (keyboard )?exit/i);
   });
 });

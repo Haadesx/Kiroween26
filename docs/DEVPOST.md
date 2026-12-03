@@ -155,8 +155,8 @@ follow-up fixes, including the reachability classifier. The initial Kiro steerin
 written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro, and it lists only sessions that really happened,
 with session ids where they were recorded and the commit for each (every row pins a commit that declares Kiro in its
-`Built-With:` trailer). Both teammates ran Kiro: the teammate on his machine, and Hades on the same
-Builder ID in Kiro CLI 3.8.1. The log runs from the `kiro-cli` + Playwright MCP walk that got trapped in the shop
+`Built-With:` trailer). Both teammates ran Kiro: the teammate on his machine, and Hades in Kiro CLI
+3.8.1. The log runs from the `kiro-cli` + Playwright MCP walk that got trapped in the shop
 (transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp feature built spec-first with ten
 numbered focus-order detector properties, the Kiro Power and its CI skill, the reusable GitHub Action, four custom agents (`trap-hunter`,
 `provenance-auditor`, `a11y-reviewer`, `trap-fix-runner`), seven hooks across six files including a Stop hook for provenance, a
