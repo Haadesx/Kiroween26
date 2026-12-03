@@ -69,20 +69,30 @@ export function DotReveal({ reducedMotion, onDone }: { reducedMotion: boolean; o
         // land on a control the visitor cannot see yet. Swallow that one click (capture phase, before
         // React), however long the press is held; disarm when the gesture ends so no later click is
         // ever eaten. A click is dispatched straight after its pointerup, before the next task.
+        // Only this pointer's events count: a keyboard activation meanwhile (detail 0, and pointerId
+        // -1 where clicks are PointerEvents) or another finger is a separate gesture and goes through.
+        const id = (event as PointerEvent).pointerId;
+        const other = (e: Event) => 'pointerId' in e && (e as PointerEvent).pointerId !== id;
         const swallow = (click: Event) => {
+          if ((click as MouseEvent).detail === 0 || other(click)) return;
           click.preventDefault();
           click.stopPropagation();
           disarm();
         };
-        const release = () => window.setTimeout(disarm, 0);
+        const release = (e: Event) => {
+          if (!other(e)) window.setTimeout(disarm, 0);
+        };
+        const cancel = (e: Event) => {
+          if (!other(e)) disarm();
+        };
         const disarm = () => {
           window.removeEventListener('click', swallow, { capture: true });
           window.removeEventListener('pointerup', release, { capture: true });
-          window.removeEventListener('pointercancel', disarm, { capture: true });
+          window.removeEventListener('pointercancel', cancel, { capture: true });
         };
         window.addEventListener('click', swallow, { capture: true });
         window.addEventListener('pointerup', release, { capture: true });
-        window.addEventListener('pointercancel', disarm, { capture: true });
+        window.addEventListener('pointercancel', cancel, { capture: true });
       }
       setPhase('leave');
       done.current();

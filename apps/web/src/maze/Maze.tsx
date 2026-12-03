@@ -871,7 +871,15 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     [layout, trace, step, currentNode, drawnNodes],
   );
   const tail = trail.slice(-3);
-  const string = current === undefined || trail.length === 0 ? null : stringGeometry([...trail, current]);
+  // The string retraces the recorded route, revisits included (the dots above are one per tile);
+  // only back-to-back repeats collapse, since a press that stays put draws no segment.
+  const route = useMemo(() => {
+    const tiles = [...trailNodes(trace, step).map((node) => layout.tiles.get(node)), current].filter(
+      (tile): tile is TileLayout => tile !== undefined && drawnNodes.has(tile.node),
+    );
+    return tiles.filter((tile, index) => index === 0 || tiles[index - 1]!.node !== tile.node);
+  }, [layout, trace, step, current, drawnNodes]);
+  const string = current === undefined || route.length < 2 ? null : stringGeometry(route);
   const connectors = layout.connectors.filter(
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );

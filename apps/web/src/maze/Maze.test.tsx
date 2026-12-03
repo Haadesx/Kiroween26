@@ -837,3 +837,14 @@ describe('blocked finding stays inside the recorded evidence (G-30)', () => {
     expect(title).not.toContain('not a button');
   });
 });
+
+describe('red string', () => {
+  it('follows the recorded route through a revisit instead of skipping it', async () => {
+    const golden = (await import('../../../../traces/golden/cursed-checkout.trace.json')).default as unknown as Trace;
+    // Steps 1-5 visit #6, then 48796dfc #0, #1, #0, #0: the string runs #6 → #0 → #1 → #0, three
+    // segments. Repeats in a row (step 4 to 5) add none.
+    render(<Maze trace={golden} step={5} reducedMotion />);
+    const d = screen.getByTestId('maze-string').getAttribute('d') ?? '';
+    expect(d.match(/M/g)).toHaveLength(3);
+  });
+});
