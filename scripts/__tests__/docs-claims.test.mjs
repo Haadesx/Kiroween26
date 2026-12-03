@@ -62,16 +62,34 @@ const DURATION = /\d+(?:\.\d+)?\s*-?\s*(?:milliseconds?|ms|seconds?|secs?|s|minu
 /** UI label strings that contain a number of seconds but describe a feature, not a run. Each must exist in the app. */
 const UI_LABELS = [['For judges: 60-second tour', 'apps/web/src/app/JudgesTour.tsx']];
 
-/** Durations in `text` that are neither the exploration time bound nor a UI label (constants of the product, not a run). */
+const BOUND_WORD = /\b(?:bounds?|bounded|budget|time-?out(?:Ms)?|limit|per task)\b/i;
+const MEASURED_WORD = /\b(?:took|takes|taken|ran|runs|running|finished|finishes|completed|lasted|lasts|elapsed|in|after)\b/i;
+
+/**
+ * Durations in `text` that are not a constant of the product. The exploration time bound is exempt only when its
+ * sentence is about the bound: a bound word in the sentence (or just after the number) and no measured-run word before
+ * the number. "an audit that took 90 seconds" is a measurement and is reported. UI labels are exempt.
+ */
 export function durationClaims(text, boundSeconds) {
   // Same-length blanking keeps line numbers and offsets intact.
   const scrubbed = UI_LABELS.reduce((t, [label]) => t.replaceAll(label, ' '.repeat(label.length)), text);
-  return claimsAbout(scrubbed, DURATION).filter(({ m }) => {
-    const n = parseFloat(m[0]);
-    const unit = m[0].replace(/[\d.\s-]/g, '').toLowerCase();
-    const seconds = /^m(?:s|illisecond)/.test(unit) ? n / 1000 : /^min/.test(unit) ? n * 60 : n;
-    return seconds !== boundSeconds;
-  });
+  const lines = scrubbed.split('\n');
+  return [...scrubbed.matchAll(DURATION)]
+    .filter((m) => {
+      const n = parseFloat(m[0]);
+      const unit = m[0].replace(/[\d.\s-]/g, '').toLowerCase();
+      const seconds = /^m(?:s|illisecond)/.test(unit) ? n / 1000 : /^min/.test(unit) ? n * 60 : n;
+      if (seconds !== boundSeconds) return true;
+      const upTo = scrubbed.slice(0, m.index);
+      const start = Math.max(upTo.lastIndexOf('\n\n'), ...[...upTo.matchAll(/[.!?]\s/g)].map((x) => x.index + 1), -1) + 1;
+      const before = upTo.slice(start);
+      const after = scrubbed.slice(m.index + m[0].length).slice(0, 12).split(/[.!?]\s/)[0] ?? '';
+      return MEASURED_WORD.test(before) || !(BOUND_WORD.test(before) || BOUND_WORD.test(after));
+    })
+    .map((m) => {
+      const line = scrubbed.slice(0, m.index).split('\n').length;
+      return { line, text: lines[line - 1], m };
+    });
 }
 
 const cursed = golden('cursed-checkout');
@@ -183,7 +201,18 @@ describe('the extractors (self-test)', () => {
     const found = (t) => durationClaims(t, 90).map((c) => c.m[0]);
     expect(found('an audit that took 24 seconds')).toEqual(['24 seconds']);
     expect(found('\u22486.4 s, 6.4s, 24-second, 6400 ms, 2 minutes')).toEqual(['6.4 s', '6.4s', '24-second', '6400 ms', '2 minutes']);
-    expect(found('a 90-second budget, 90 s, 90000 ms, 2.5 minutes, 5 presses, 40 states, 7 keys')).toEqual(['2.5 minutes']);
+    expect(found('under a 90-second budget. 2.5 minutes, 5 presses, 40 states, 7 keys')).toEqual(['2.5 minutes']);
+    // The bound is exempt only where its sentence is about the bound; a measured 90 s is a run-specific duration (Codex #164, 3428f75).
+    expect(found('bounded at 40 macro states, 80 ring positions, depth 25 and 90 seconds per task, and the trace')).toEqual([]);
+    expect(found('It is bounded: 40 states, depth 25, 90 s per task.\n**Bounded.** 40 states / 90 s. Next.')).toEqual([]);
+    expect(found('`timeoutMs` is 90000 ms, so the 90 s limit applies.')).toEqual([]);
+    expect(found('bounded at depth 25 and\n90 seconds per task')).toEqual([]);
+    expect(found('an audit that took 90 seconds')).toEqual(['90 seconds']);
+    expect(found('The bounded audit finished in 90 s.')).toEqual(['90 s']);
+    expect(found('It ran for 90000 ms, well inside the budget.')).toEqual(['90000 ms']);
+    expect(found('Done in 1.5 minutes.')).toEqual(['1.5 minutes']);
+    expect(found('We waited 90 seconds. The budget is 90 seconds per task.')).toEqual(['90 seconds']);
+    expect(found('the page loads after 90 s')).toEqual(['90 s']);
     expect(boundSeconds).toBe(90);
     for (const [label, file] of UI_LABELS) expect(read(file), `${file} no longer has the label "${label}"`).toContain(label);
     expect(found('the "For judges: 60-second tour" and 60-second runs')).toEqual(['60-second']);

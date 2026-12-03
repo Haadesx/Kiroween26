@@ -41,7 +41,8 @@ purpose. Out of scope: marketing claims that are not facts about the repo, and t
 
 1. THE README SHALL NOT contain "N key presses mapped" with a digit N, and SHALL NOT state any duration (whole or decimal, in ms, s, sec, seconds, minutes, with or without "about" or "≈", hyphenated or not) on a line that cites a golden trace.
 2. THE Devpost draft SHALL NOT contain "N rows" or "N commits declare", and SHALL NOT state any duration in the forms of 2.1.
-3. THE exploration time bound (`DEFAULT_BOUNDS.timeoutMs`, read from `types.ts`) and a UI label that exists in the app source ("For judges: 60-second tour") are constants of the product and are exempt.
+3. THE exploration time bound (`DEFAULT_BOUNDS.timeoutMs`, read from `types.ts`) is exempt only where its sentence describes the bound or budget itself: a bound word ("bounded", "bound", "budget", "timeout", "timeoutMs", "limit", "per task") sits in the same sentence, and no word for a measured run ("took", "ran", "finished", "completed", "lasted", "elapsed", "in", "after") comes before the number in that sentence. A 90-second duration anywhere else, such as "an audit that took 90 seconds", is a run-specific duration and fails 2.1/2.2.
+4. A UI label that exists in the app source ("For judges: 60-second tour") is a constant of the product and is exempt.
 
 ### Requirement 3: Counts of repository files are right
 
