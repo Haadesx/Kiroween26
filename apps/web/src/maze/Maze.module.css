@@ -415,11 +415,15 @@
 
 /* A trapped room: the pool shrinks and goes the colour of the seal. */
 .lamp[data-sealed='true'] .lampGlow {
-  --plan-lamp: var(--plan-red);
   transform: scale(0.62);
 }
 
-.lamp[data-sealed='true'] .glowCore {
+.glowSealed .glowCore,
+.glowSealed .glowEdge {
+  --plan-lamp: var(--plan-red);
+}
+
+.glowSealed .glowCore {
   stop-opacity: 0.2;
 }
 

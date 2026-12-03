@@ -60,21 +60,34 @@ export function DotReveal({ reducedMotion, onDone }: { reducedMotion: boolean; o
 
     let frame = 0;
     let cancelled = false;
-    const end = () => {
+    const end = (event?: Event) => {
       if (cancelled) return;
       cancelled = true;
       cancelAnimationFrame(frame);
+      if (event?.type === 'pointerdown') {
+        // The overlay lets the pointer through, so the click paired with this press would land on a
+        // control the visitor cannot see yet. Swallow just that click (capture phase, before React).
+        const swallow = (click: Event) => {
+          click.preventDefault();
+          click.stopPropagation();
+        };
+        window.addEventListener('click', swallow, { capture: true, once: true });
+        window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 600);
+      }
       setPhase('leave');
       done.current();
     };
-    // Any key or click means the visitor is already working: get out of the way immediately.
+    // Any key or click means the visitor is already working: get out of the way immediately. A resize
+    // would stretch the sampled bitmap, and a 1.5 s decoration is not worth laying out again.
     window.addEventListener('keydown', end, { once: true });
     window.addEventListener('pointerdown', end, { once: true });
+    window.addEventListener('resize', end, { once: true });
 
     const start = async () => {
       // The matrix is sampled from the real display face; a short wait at most, then whatever loaded.
       await Promise.race([
-        document.fonts.load('400 120px "IM Fell DW Pica"'),
+        // A failed font request rejects; fall back to Georgia rather than stranding the overlay.
+        document.fonts.load('400 120px "IM Fell DW Pica"').catch(() => []),
         new Promise((resolve) => setTimeout(resolve, 350)),
       ]);
       if (cancelled) return;
@@ -160,13 +173,14 @@ export function DotReveal({ reducedMotion, onDone }: { reducedMotion: boolean; o
       };
       frame = requestAnimationFrame(draw);
     };
-    void start();
+    void start().catch(() => end());
 
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
       window.removeEventListener('keydown', end);
       window.removeEventListener('pointerdown', end);
+      window.removeEventListener('resize', end);
     };
     // Runs while the reveal is live; once it leaves 'run' it never comes back, so it never restarts.
   }, [running]);

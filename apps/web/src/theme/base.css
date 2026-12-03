@@ -221,7 +221,8 @@ summary:focus-visible,
 
 .site-header,
 footer,
-.skip-link {
+.skip-link,
+#main:focus-visible {
   --focus: var(--focus-desk);
 }
 
@@ -1024,7 +1025,7 @@ footer {
 
   body::before {
     /* After the dot-matrix reveal (DotReveal, about 1.6 s). */
-    animation: lamp-on 1.1s ease-out 1.45s 1 both;
+    animation: lamp-on 1.1s ease-out 2.2s 1 both;
   }
 }
 

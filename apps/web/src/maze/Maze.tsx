@@ -670,9 +670,7 @@ function stringGeometry(tiles: TileLayout[]): { d: string; pins: { x: number; y:
     const bx = b.x + b.w / 2;
     const by = b.y + b.h / 2;
     const vertical = Math.abs(by - ay) >= Math.abs(bx - ax);
-    const from = vertical
-      ? { x: ax, y: by > ay ? a.y + a.h : a.y }
-      : { x: bx > ax ? a.x + a.w : a.x, y: ay };
+    const from = vertical ? { x: ax, y: by > ay ? a.y + a.h : a.y } : { x: bx > ax ? a.x + a.w : a.x, y: ay };
     const to = vertical ? { x: bx, y: by > ay ? b.y : b.y + b.h } : { x: bx > ax ? b.x : b.x + b.w, y: by };
     const sag = Math.min(26, Math.hypot(to.x - from.x, to.y - from.y) / 6);
     const cx = (from.x + to.x) / 2 + (vertical ? sag : 0);
@@ -926,7 +924,13 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             <title id="maze-title">{layout.summary}</title>
             {/* The trap room's red hatching (.roomTrap fills with it). One maze per page, so a fixed id. */}
             <defs>
-              <pattern id="maze-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <pattern
+                id="maze-hatch"
+                width="10"
+                height="10"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
                 <line x1="0" y1="0" x2="0" y2="10" className={styles.hatchLine} />
               </pattern>
               {/* The night around the lamp: clear inside LAMP_LIT, then a soft fall to the room's dark. */}
@@ -942,7 +946,9 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
                 <stop offset={(LAMP_LIT * 2.6) / lampReach} className={styles.lampDeep} />
                 <stop offset="1" className={styles.lampDeep} />
               </radialGradient>
-              <radialGradient id="maze-lamp-glow">
+              {/* The stops live here in <defs>, outside the lamp group, so the sealed tint is keyed on
+                  the gradient itself. */}
+              <radialGradient id="maze-lamp-glow" className={sealed ? styles.glowSealed : undefined}>
                 <stop offset="0" className={styles.glowCore} />
                 <stop offset="1" className={styles.glowEdge} />
               </radialGradient>
@@ -954,6 +960,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             {current === undefined ? null : (
               <g
                 data-testid="maze-lamp-under"
+                data-solved={solved ? 'true' : 'false'}
                 data-animated={reducedMotion ? 'false' : 'true'}
                 className={styles.lamp}
                 style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
