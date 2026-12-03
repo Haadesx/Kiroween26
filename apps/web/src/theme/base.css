@@ -682,8 +682,16 @@ button[aria-pressed='true']:hover:not(:disabled) {
   margin-bottom: 0.7rem;
 }
 
+/* min-width 0 lets Summon (button.primary keeps 7.5rem elsewhere) shrink to its track at 320px. */
 .control-row > button {
   width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 360px) {
+  .control-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .control-row .speed {

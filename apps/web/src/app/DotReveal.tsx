@@ -64,15 +64,25 @@ export function DotReveal({ reducedMotion, onDone }: { reducedMotion: boolean; o
       if (cancelled) return;
       cancelled = true;
       cancelAnimationFrame(frame);
-      if (event?.type === 'pointerdown') {
-        // The overlay lets the pointer through, so the click paired with this press would land on a
-        // control the visitor cannot see yet. Swallow just that click (capture phase, before React).
+      if (event?.type === 'pointerdown' && (event as MouseEvent).button === 0) {
+        // The overlay lets the pointer through, so the click that completes this primary press would
+        // land on a control the visitor cannot see yet. Swallow that one click (capture phase, before
+        // React), however long the press is held; disarm when the gesture ends so no later click is
+        // ever eaten. A click is dispatched straight after its pointerup, before the next task.
         const swallow = (click: Event) => {
           click.preventDefault();
           click.stopPropagation();
+          disarm();
         };
-        window.addEventListener('click', swallow, { capture: true, once: true });
-        window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 600);
+        const release = () => window.setTimeout(disarm, 0);
+        const disarm = () => {
+          window.removeEventListener('click', swallow, { capture: true });
+          window.removeEventListener('pointerup', release, { capture: true });
+          window.removeEventListener('pointercancel', disarm, { capture: true });
+        };
+        window.addEventListener('click', swallow, { capture: true });
+        window.addEventListener('pointerup', release, { capture: true });
+        window.addEventListener('pointercancel', disarm, { capture: true });
       }
       setPhase('leave');
       done.current();
