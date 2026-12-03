@@ -400,7 +400,10 @@ truth; no code was changed.
 5. **Truncated traces.** Should the notice (Requirement 10.4) be built, or dropped because the bundled
    goldens are never truncated? I could not check the goldens' `stats.truncated` values from here.
 6. **Contrast evidence.** Requirement 8.1 is covered only through axe's text-contrast rule. I did not
-   compute the token ratios in `src/theme/base.css` or `Maze.module.css`.
+   compute the token ratios in `src/theme/base.css` or `Maze.module.css`. Answered by G-82 (#186, spec `ui-contrast`):
+   the drawn token pairs are tested in `apps/web/src/theme/tokens.test.ts` and the focus rings and control edges in
+   `apps/web/tests/contrast.pw.ts`, both themes. The one stale figure (high-contrast amber, 6.4:1 stated, 6.56:1
+   computed) was corrected.
 7. **`scripts/dogfood.mjs` and `.github/workflows/deploy.yml`.** I confirmed they exist and the workflow
    invokes the script; I did not read the script or the deploy workflow, so 8.4 and 9.3 rest on their
    names and the `qa-live.mjs` header.

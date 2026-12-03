@@ -292,7 +292,9 @@ _Implemented in:_ `apps/web/src/theme/base.css`, `apps/web/src/maze/Maze.module.
 _Covered by:_ `apps/web/tests/a11y.pw.ts` (axe, both themes, default viewport),
 `apps/web/tests/keyboard.pw.ts`, `apps/web/tests/focus-visible.pw.ts` (every Tab stop shows an
 indicator), `apps/web/tests/reduced-motion.pw.ts`, `apps/web/src/app/autoplay.test.tsx`,
-`.github/workflows/dogfood.yml`. Criteria 8.1 (computed contrast) and 8.7 have no dedicated test;
+`.github/workflows/dogfood.yml`, and for 8.1 `apps/web/src/theme/tokens.test.ts` (drawn token pairs, both themes) and
+`apps/web/tests/contrast.pw.ts` (focus rings and control edges, both themes; spec `ui-contrast`). Criterion 8.7 has
+no dedicated test;
 axe at a 360×640 viewport is not asserted (`apps/web/tests/maze-legibility.pw.ts` uses that viewport
 for layout only).
 

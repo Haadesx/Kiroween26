@@ -17,7 +17,7 @@ below; every other task is done.
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["2.3", "3.2", "5.3", "7.3", "10.3", "10.5", "10.7", "20.1"] }
+    { "id": 0, "tasks": ["2.3", "5.3", "7.3", "10.3", "10.5", "10.7", "20.1"] }
   ]
 }
 ```
@@ -47,10 +47,10 @@ below; every other task is done.
   - [x] 2.4 Prebuild generation of the downloadable specs: `apps/web/package.json` (`prebuild`), `apps/web/scripts/gen-specs.mjs` _(G-33)_
     _Requirements: 9.6_
 
-- [ ] 3. Theme tokens (G-12, then G-30)
+- [x] 3. Theme tokens (G-12, then G-30)
   - [x] 3.1 `apps/web/src/theme/base.css` holds the palette as CSS custom properties; `data-theme` on `<html>` switches default and high contrast _(G-12)_
     _Requirements: 8.1_
-  - [ ] 3.2 Assert contrast: text ≥ 4.5:1, large text and UI boundaries ≥ 3:1, in both themes. Only axe's text-contrast rule runs today (`apps/web/tests/a11y.pw.ts`); UI-boundary contrast is not asserted _(G-12)_
+  - [x] 3.2 Assert contrast: text ≥ 4.5:1, large text and UI boundaries ≥ 3:1, in both themes. Text: axe's text-contrast rule (`apps/web/tests/a11y.pw.ts`) and the drawn token pairs in `apps/web/src/theme/tokens.test.ts`; UI boundaries: every focus ring and control edge Tab reaches, measured against what is behind it by `apps/web/tests/contrast.pw.ts`, both themes (spec `ui-contrast`) _(G-12, G-82)_
     _Requirements: 8.1_
   - [x] 3.3 `useHighContrast` sets `data-theme`, state exposed with `aria-pressed`, toggle stays reachable with no trace: `apps/web/src/controls/useHighContrast.ts`, `apps/web/src/app/App.tsx`; covered by `apps/web/src/app/App.test.tsx`, `apps/web/tests/keyboard.pw.ts` _(G-12)_
     _Requirements: 7.9, 8.6_
