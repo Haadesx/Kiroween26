@@ -66,6 +66,8 @@ const HUD = `(() => {
     const role = (el) => ({ A: 'link', BUTTON: 'button', TEXTAREA: 'text box', INPUT: 'field' })[el.tagName]
       || el.getAttribute('role') || el.tagName.toLowerCase();
     setInterval(() => {
+      // Retired (retireFocusHud): keep the last text while it fades, never relabel it.
+      if (window.__brollFocusRetired) return;
       const el = document.activeElement;
       if (!el || el === document.body || el === document.documentElement) {
         focus.textContent = 'Focus: the page itself (nothing focused)';
@@ -140,6 +142,7 @@ const aboveCaption = async (locator) => {
 // goal text leaves focus on <body>, which next to the tingle story would read as the same bug.
 const retireFocusHud = (page) =>
   page.evaluate(() => {
+    window.__brollFocusRetired = true;
     const el = document.getElementById('broll-focus');
     if (el) el.style.opacity = '0';
   });
