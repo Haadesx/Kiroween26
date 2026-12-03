@@ -156,10 +156,10 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 7.1, 11.5_
   - [x] 14.4 Mutants M23-M30 in `mutation-review.mjs` (label drops role, label without the node-ID fallback, lower-case trap sentence, a colour word in focus-lost, node ID instead of label in intentional-loop and in trap, plural-only completed and blocked); full review run; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-68)_
     _Requirements: 11.1, 11.2, 11.3, 11.5, 17.7_
-- [ ] 16. Core re-classifies the committed golden traces (G-78, #178, design open question 5)
-  - [ ] 16.1 Requirement 19 and Properties 22-23; Testing Strategy item 3 and open question 5 answered _(G-78)_
+- [x] 16. Core re-classifies the committed golden traces (G-78, #178, design open question 5)
+  - [x] 16.1 Requirement 19 and Properties 22-23; Testing Strategy item 3 and open question 5 answered _(G-78)_
     _Requirements: 19.1-19.9_
-  - [ ] 16.2 `packages/core/src/golden-traces.test.ts`: start node from the recorded replays (19.2); recorded findings are core findings, same (kind, container) pairs (19.3, 19.4); AT1-AT3 on core's verdicts (19.5-19.7); edge-order property with seeded `RUNS` (19.8) _(G-78)_
+  - [x] 16.2 `packages/core/src/golden-traces.test.ts`: start node from the recorded replays (19.2); recorded findings are core findings, same (kind, container) pairs (19.3, 19.4); AT1-AT3 on core's verdicts (19.5-19.7); edge-order property with seeded `RUNS` (19.8) _(G-78)_
     _Requirements: 19.1-19.8_
-  - [ ] 16.3 Mutants of `classify.ts` in `mutation-review.mjs` that Properties 22-23 catch; full review run; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-78)_
+  - [x] 16.3 Mutants M31-M33 of `classify.ts` in `mutation-review.mjs` (Escape not a qualifying exit, two-control ring never a trap, ring entry by edge order); full review 33 of 33; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-78)_
     _Requirements: 19.9_

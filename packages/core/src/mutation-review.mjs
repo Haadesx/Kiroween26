@@ -172,6 +172,25 @@ const MUTANTS = [
     ['M29', 'completed is always plural', "count(goal.keys.length, 'key press', 'key presses')", "count(goal.keys.length, 'key presses', 'key presses')"],
     ['M30', 'blocked is always plural', "count(reach.size, 'reachable focus position', 'reachable focus positions')", "count(reach.size, 'reachable focus positions', 'reachable focus positions')"],
   ].map(([id, what, find, replace]) => ({ id, targets: `P19 (${what})`, file: 'classify.ts', find, replace, expect: /Property 19\b/ })),
+  // G-78: the committed golden traces (Requirement 19, Properties 22-23).
+  {
+    id: 'M31', targets: 'P22 (Escape is not a qualifying exit)', file: 'classify.ts',
+    find: "edge.key === 'Escape' ||",
+    replace: 'false ||',
+    expect: /Property 22\b/,
+  },
+  {
+    id: 'M32', targets: 'P22 (a two-control ring is never a trap)', file: 'classify.ts',
+    find: 'if (!truncated && !escapes) {',
+    replace: 'if (!truncated && !escapes && component.length > 2) {',
+    expect: /Property 22\b/,
+  },
+  {
+    id: 'M33', targets: 'P23 (ring entry follows edge order)', file: 'classify.ts',
+    find: 'const first = component[0]!;',
+    replace: 'const first = [...g.out.keys()].find((node) => component.includes(node)) ?? component[0]!;',
+    expect: /Property 23\b/,
+  },
 ];
 
 const scratch = mkdtempSync(join(tmpdir(), 'tq-mutants-'));
