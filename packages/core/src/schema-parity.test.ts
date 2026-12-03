@@ -23,12 +23,13 @@ import type {
   Trace,
 } from './types.js';
 import {
+  type RandomGraph,
   RUNS,
   domSignatureArb,
   escapableRingArb,
-  focusSnapshotArb,
   keyArb,
   predicateArb,
+  sparseSnapshotGraphArb,
   trapRingArb,
 } from './test-arbitraries.js';
 
@@ -164,43 +165,8 @@ describe('Requirement 18 - schema field lists match the frozen contract (G-77)',
 // ---------------------------------------------------------------------------------------------
 // Property 20 generator: traces built to the contract and the schema-only constraints.
 
-interface Shaped {
-  nodes: Trace['nodes'];
-  edges: Edge[];
-  start: NodeId;
-  goalNodes: Set<NodeId>;
-}
-
-/** Dense Tab-weighted graphs whose snapshots are dropped at random (edges may name unknown nodes). */
-const sparseGraphArb: fc.Arbitrary<Shaped> = fc.integer({ min: 1, max: 7 }).chain((size) => {
-  const idx = fc.integer({ min: 0, max: size - 1 });
-  const key = fc.oneof(
-    { weight: 5, arbitrary: fc.constantFrom<Key>('Tab', 'Shift+Tab') },
-    { weight: 1, arbitrary: keyArb },
-  );
-  return fc
-    .record({
-      snapshots: fc.array(fc.option(focusSnapshotArb, { freq: 4 }), { minLength: size, maxLength: size }),
-      edges: fc.array(fc.tuple(idx, key, idx), { maxLength: 3 * size }),
-      start: idx,
-      goals: fc.uniqueArray(idx, { maxLength: 2 }),
-    })
-    .map(({ snapshots, edges, start, goals }) => {
-      const nodes: Trace['nodes'] = {};
-      snapshots.forEach((focus, i) => {
-        if (focus) nodes[`n${i}`] = { macro: i % 2 === 0 ? 'm' : 'm2', focus };
-      });
-      return {
-        nodes,
-        edges: edges.map(([from, k, to]) => ({ from: `n${from}`, key: k, to: `n${to}` })),
-        start: `n${start}`,
-        goalNodes: new Set(goals.map((g) => `n${g}`)),
-      };
-    });
-});
-
-const graphArb: fc.Arbitrary<Shaped> = fc.oneof(
-  { weight: 3, arbitrary: sparseGraphArb },
+const graphArb: fc.Arbitrary<RandomGraph> = fc.oneof(
+  { weight: 3, arbitrary: sparseSnapshotGraphArb },
   { weight: 1, arbitrary: fc.oneof(trapRingArb, escapableRingArb) },
 );
 

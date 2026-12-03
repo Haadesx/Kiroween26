@@ -302,7 +302,8 @@ uses, so the test checks the same validator CI runs.
 traces generated to the contract and the schema-only constraints below (one or two macros with
 IDs of hex digits, node IDs `<macro>#<index>`, focus snapshots with `null` and non-`null` `role`,
 `inDialog` and `rect`, edges and steps over those nodes, every `Key`, every `Predicate` shape
-nested up to two levels), and for both values of `truncated`, the trace whose `findings` are what
+nested up to two levels; graphs from Property 19's `sparseSnapshotGraphArb`, now shared in
+`test-arbitraries.ts`, and the ring shapes), and for both values of `truncated`, the trace whose `findings` are what
 `classify` returns on its own graph is accepted by the schema (18.5). The generator records which
 finding kinds occurred, and the test asserts after the run that `trap`, `intentional-loop`,
 `completed` and `blocked` each occurred at least once (`focus-lost` needs a body node reached from
