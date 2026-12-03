@@ -186,7 +186,7 @@ describe('invisible focus ghosts (G-35)', () => {
     const tile = svg.querySelector('[data-node="5061ba0a#3"]');
     expect(tile?.getAttribute('data-ghost')).toBe('true');
     expect(tile?.querySelector('title')?.textContent).toContain('no visible focus indicator');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 with no visible focus indicator');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 control with no visible focus indicator');
     // The body node also has visibleFocus:false in the sample; it is not a ghost.
     expect(svg.querySelector('[data-node="5061ba0a#0"]')?.getAttribute('data-ghost')).toBe('false');
   });
@@ -387,7 +387,7 @@ describe('blur and re-entry (codex graph)', () => {
         p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' },
       },
       edges,
-      // The replay never enters the dialog, so its room draws the ward symbol.
+      // The replay never enters the dialog; its room still draws the loop the finding names.
       steps: [{ i: 1, key: 'Tab', node: 'p#2', t: 0 }],
       findings,
       stats: { macroStates: 2, nodes: 5, presses: 1, ms: 0, truncated: false },
@@ -395,11 +395,14 @@ describe('blur and re-entry (codex graph)', () => {
 
     render(<Maze trace={trace} step={1} reducedMotion />);
     const svg = screen.getByTestId('maze-svg');
-    const ward = svg.querySelector('[data-testid="ward-sigil"]');
-    expect(ward, 'the unvisited loop room draws the ward').toBeTruthy();
-    expect(ward?.textContent).toContain('WARDED · KEYBOARD EXIT');
-    expect(ward?.textContent).not.toContain('ESC');
-    expect(ward?.textContent).not.toContain('ENTER');
+    // G-74: the unvisited loop room draws its Tab loop inside the warded circle, not an empty box.
+    const room = svg.querySelector('[data-testid="maze-room"][data-room="d"]');
+    expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(2);
+    expect(room?.textContent).toContain('Dialog · 2 focus stops');
+    const ward = room?.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"]');
+    expect(ward, 'the unvisited loop room draws the warded circle').toBeTruthy();
+    const door = svg.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"] text');
+    expect(door?.textContent).toBe('exit');
 
     const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
     const label = marker?.getAttribute('data-label') ?? '';
@@ -412,6 +415,41 @@ describe('blur and re-entry (codex graph)', () => {
     const clause = title.slice(title.indexOf(': ') + 2);
     expect(clause).not.toMatch(/\b(Escape|Enter|Space|Tab)\b/);
     expect(title).not.toMatch(/\d/);
+  });
+});
+
+describe('focus stops come from observed Tab navigation (hades-codex #191 finding 2)', () => {
+  it('an autofocus button on an Enter-only task reads 0 focus stops and stays drawn', () => {
+    const nodes: Trace['nodes'] = { 'p#0': { macro: 'p', focus: focus('Cast spell', 'button') } };
+    const edges: Edge[] = [{ from: 'p#0', key: 'Enter', to: 'p#0' }];
+    const trace: Trace = {
+      schema: 'tabquest.trace/v1',
+      task: {
+        id: 'enter-only',
+        title: 'Enter only',
+        startUrl: '/',
+        goal: { type: 'textVisible', text: 'Spell cast' },
+        keys: ['Enter'],
+        bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+      },
+      recordedAt: '2026-12-02T00:00:00.000Z',
+      engine: 'playwright',
+      browser: 'test',
+      nodes,
+      macros: { p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' } },
+      edges,
+      steps: [{ i: 1, key: 'Enter', node: 'p#0', t: 0 }],
+      findings: core.classify(core.buildGraph(nodes, edges), 'p#0', new Set(), nodes, false),
+      stats: { macroStates: 1, nodes: 1, presses: 1, ms: 0, truncated: false },
+    };
+
+    render(<Maze trace={trace} step={1} reducedMotion />);
+    const room = screen.getByTestId('maze-svg').querySelector('[data-testid="maze-room"]');
+    expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(1);
+    expect(room?.textContent).toContain('Page · 0 focus stops');
+    expect(room?.querySelector('title')?.textContent).toContain(
+      '0 focus stops, plus 1 focus position not on the Tab loop',
+    );
   });
 });
 
@@ -698,7 +736,10 @@ describe('show full graph toggle (G-30)', () => {
     expect(svg.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(1);
     expect(svg.querySelector('[data-testid="maze-folded"]')).toBeNull();
     expect(svg.textContent).not.toContain('Tab loop 2');
-    expect(svg.textContent).not.toContain('more Tab loops');
+    // Nothing drawn mentions the hidden loops; the titles say they sit behind the toggle.
+    const drawnText = Array.from(svg.querySelectorAll('text'), (node) => node.textContent).join(' ');
+    expect(drawnText).not.toContain('more Tab loops');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show full graph');
 
     fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
     const expanded = screen.getByTestId('maze-svg');
@@ -929,7 +970,7 @@ describe('red string', () => {
     const d = screen.getByTestId('maze-string').getAttribute('d') ?? '';
     expect(d.match(/M/g)).toHaveLength(3);
     // Each earlier tile's dot lands on that tile's own edge, not on another tile along the route.
-    const tiles = layoutMaze(golden).tiles;
+    const tiles = layoutMaze(golden, 'replay').tiles; // the view the maze renders by default
     const dots = Array.from(document.querySelectorAll('[data-testid="maze-trail"] circle'));
     expect(dots.map((dot) => dot.getAttribute('data-node'))).toEqual(['4caa2012#6', '48796dfc#1']);
     for (const dot of dots) {

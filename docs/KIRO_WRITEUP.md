@@ -13,7 +13,7 @@
 | **Agent hooks** | Running the hooks in real sessions showed they never fired on Windows. We diagnosed the cause and Kiro fixed it. Then a recorded run took the fixture hook red → green on the bugfix spec | `.kiro/hooks/`, `docs/kiro-evidence/g39-hooks-windows.md`, PR #90, `docs/kiro-evidence/g32-hook-red-green.md` (PR #163) |
 | **Powers** | We built our own power, `tabquest-keyboard-audit`, published it to this repository, and verified it activates locally from a fresh folder | `powers/tabquest-keyboard-audit/`, `docs/kiro-evidence/g47-power-activation.md`, PR #84 |
 | **Steering** | Always-on and path-scoped steering for TabQuest; steering written by Kiro for the Crew app | `.kiro/steering/`, tabquest-patrol `.kiro/steering/` |
-| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: on-demand keyboard-trap patrols with a haunted dashboard (its nightly cron ships paused; no scheduled run verified). Installed in Crew 0.14.1 and run against our deployed fixtures | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
+| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: keyboard-trap patrols with a haunted dashboard. Installed in Crew 0.14.1 and run once by hand against our deployed fixtures; its schedule ships paused | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
 | **Spec → shipped tool** | A reusable GitHub Action, built from a Kiro spec. Its first real runner caught a bug that Kiro fixed | `action.yml`, `.kiro/specs/github-action/`, PR #95 |
 
 ## 1. Kiro surfaces: IDE, CLI, Web, Crew
@@ -28,7 +28,7 @@
   - Later runs picked the model by the kind of job; see "Choosing the model per job" below.
 - **Kiro Crew.** We built a Crew app (section 10) and used a real Crew 0.14.0 install, including its built-in apps, to settle design questions the docs didn't answer.
 - **Kiro CLI V3 TUI.** The recorded bugfix spec → red → green hook run (section 4) ran here, not in the IDE: Kiro CLI 3.8.1, full-screen terminal UI, agent `trap-fix-runner`.
-- **Kiro IDE.** ⏳ open: we did not run the red → green in the IDE, and this document claims no IDE evidence.
+- **Kiro IDE.** `mate-kiro` ran one Kiro IDE session (`sess_2e4f31eb-90fa-4f5a-a03e-489a98ea2b91`) for three spec-first changes: G-66 `docs-truth-sync` (#157), G-67 `portable-scripts` (#159) and G-69 `docs-claims` (#164). Their three `docs/KIRO_LOG.md` rows have the surface `IDE (Kiro IDE, mate-kiro)`. The evidence is those rows, the `Kiro-Session:` trailer on each commit they cite, and the PR bodies, which name the IDE session; `docs/kiro-evidence/` holds no IDE screenshot or transcript. ⏳ open: we did not run the red → green in the IDE.
 - **How they differed.**
   - The CLI suits scripted, auditable, parallel sessions: we often had 2–3 Kiro sessions running in separate git worktrees.
   - The IDE suits interactive moments, such as watching hooks fire.

@@ -27,6 +27,14 @@ describe('JudgeHeadline', () => {
     expect(screen.getByTestId('judge-headline-fixed').textContent).toContain('Task completed in 7 keys');
   });
 
+  it('starts the fixed stamp with its check mark, never a stray separator dot (G-74)', () => {
+    render(<JudgeHeadline cursed={CURSED} fixed={FIXED} showingFixed />);
+
+    expect(screen.getByTestId('judge-headline-fixed').textContent).toBe('✓ Fixed: Task completed in 7 keys');
+    // Read aloud or copied, the line still separates the two verdicts.
+    expect(screen.getByTestId('judge-headline').textContent).toContain('stuck after 2 keys · ✓ Fixed:');
+  });
+
   it('never invents a verdict for a trace with no conclusive finding', () => {
     render(<JudgeHeadline cursed={{ canOrder: false, keys: null, kind: null }} fixed={null} showingFixed={false} />);
 

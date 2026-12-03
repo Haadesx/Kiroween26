@@ -92,6 +92,15 @@ export function invisibleFocusNodes(trace: Trace): InvisibleFocusControl[] {
   });
 }
 
+/**
+ * How many of `invisibleFocusNodes(trace)`'s controls were reached at one of `nodes`. The maze
+ * counts with this so a room and the findings panel name the same controls, never ghost tiles.
+ */
+export function invisibleControlCount(trace: Trace, nodes: Iterable<NodeId>): number {
+  const wanted = new Set(nodes);
+  return invisibleFocusNodes(trace).filter((control) => control.nodes.some((node) => wanted.has(node))).length;
+}
+
 /** True when this focus position was drawn without a visible focus indicator. */
 export function hasInvisibleFocus(focus: FocusSnapshot | undefined): boolean {
   return focus !== undefined && !focus.visibleFocus && !focus.isBody;
