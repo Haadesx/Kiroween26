@@ -186,7 +186,10 @@ test('judge first 10s: the dot-matrix reveal never holds the keyboard and never 
   await expect(reveal).toHaveAttribute('aria-hidden', 'true');
   await expect(reveal).toHaveCSS('pointer-events', 'none');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: /skip to main/i })).toBeFocused();
+  const skip = page.getByRole('link', { name: /skip to main/i });
+  await expect(skip).toBeFocused();
+  // The skip link's ring sits on the desk, so it takes the desk amber (11:1), not paper's ochre.
+  await expect(skip).toHaveCSS('outline-color', 'rgb(255, 203, 92)');
   await expect(reveal).toHaveAttribute('data-phase', 'leave');
   // The hand-over starts the autoplay.
   await expect(summonPause(page)).toHaveText(/Pause/);

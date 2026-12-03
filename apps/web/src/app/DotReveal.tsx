@@ -29,11 +29,24 @@ export function DotReveal({ reducedMotion, onDone }: { reducedMotion: boolean; o
 
   // The hand-over: called once, when the word has lit and the room fades in, when a key or click
   // cuts it short, or straight away when there is no reveal to show. App starts its autoplay here.
-  const done = useRef(onDone);
-  done.current = onDone;
+  const latest = useRef(onDone);
+  latest.current = onDone;
+  const handed = useRef(false);
+  const done = useRef(() => {
+    if (handed.current) return;
+    handed.current = true;
+    latest.current();
+  });
 
+  // Reduced motion switched on mid-reveal: drop the overlay now. Leaving 'run' re-runs the effect
+  // below, whose cleanup stops the frame loop and whose re-run hands over.
   useEffect(() => {
-    if (phase !== 'run') {
+    if (reducedMotion) setPhase('off');
+  }, [reducedMotion]);
+
+  const running = phase === 'run';
+  useEffect(() => {
+    if (!running) {
       done.current();
       return;
     }
@@ -155,8 +168,8 @@ export function DotReveal({ reducedMotion, onDone }: { reducedMotion: boolean; o
       window.removeEventListener('keydown', end);
       window.removeEventListener('pointerdown', end);
     };
-    // Runs once, on mount: the reveal never restarts.
-  }, []);
+    // Runs while the reveal is live; once it leaves 'run' it never comes back, so it never restarts.
+  }, [running]);
 
   // The fade itself is CSS (opacity on .dot-reveal[data-phase='leave']); unmount once it is done.
   useEffect(() => {
