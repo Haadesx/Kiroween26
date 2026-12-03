@@ -24,3 +24,9 @@ Kiroween_2026_Winning_Ideas_Visual_Portfolio.pdf
 .hook-runs/
 # Playwright MCP page snapshots and console logs (trap-hunter agent, keyboard-audit Power sessions)
 .playwright-mcp/
+
+# Real-world b-roll output (scripts/broll-real): recorded and cut locally, never committed.
+scripts/broll-real/*.webm
+scripts/broll-real/*.mp4
+scripts/broll-real/.raw/
+scripts/broll-real/.edit/

@@ -1,0 +1,8 @@
+{
+  "id": "tingle-modal-focus-lost-before",
+  "title": "tingle.js 0.16.0 (default): reach 'Terms accepted' after opening and closing the notice",
+  "startUrl": "/tingle-modal-focus-lost/before.html",
+  "goal": { "type": "textVisible", "text": "Terms accepted" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}

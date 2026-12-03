@@ -8,6 +8,8 @@ import { JudgeHeadline } from './JudgeHeadline';
 import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
 import { PossessPanel } from '../possess';
+import { PagePane } from './PagePane';
+import pageRects from './pageRects.generated.json';
 import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
@@ -95,11 +97,13 @@ export function App() {
   // reads the story first still arrives in time to watch the wisp walk into the trap.
   const [revealed, setRevealed] = useState(false);
   const mazeRef = useRef<HTMLElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
   // No IntersectionObserver (jsdom, very old browsers): behave as before and treat the maze as seen.
   const [mazeSeen, setMazeSeen] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
-    const maze = mazeRef.current;
-    if (mazeSeen || maze === null) return;
+    // The page pane sits above the maze at the top of the replay stage; either one on screen counts.
+    const stage = [pageRef.current, mazeRef.current].filter((element) => element !== null);
+    if (mazeSeen || stage.length === 0) return;
     // Seen once the maze's top edge is in the upper 60% of the viewport, not on a sliver at the
     // bottom. In pixels: a percentage rootMargin resolves against the root's width, not its height.
     // The margin is fixed when an observer is built, so a resize builds a new one.
@@ -112,7 +116,7 @@ export function App() {
         },
         { rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.4)}px 0px` },
       );
-      observer.observe(maze);
+      for (const element of stage) observer.observe(element);
     };
     watch();
     window.addEventListener('resize', watch);
@@ -181,7 +185,14 @@ export function App() {
         {/* The verdict is the first thing on the page: it is the sentence the video opens on. */}
         <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
         {/* The verdict is the hook; the case explains it, problem first, before the live tool. */}
-        <CaseStory repoUrl={REPO_URL} />
+        <CaseStory
+          repoUrl={REPO_URL}
+          onReplay={(id) => {
+            focusTaskPicker();
+            setNotice(`Showing ${getTask(id).label}.`);
+            setTaskId(id);
+          }}
+        />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}
@@ -202,13 +213,25 @@ export function App() {
               }
             }}
           >
-            {TASKS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
+            {[
+              { label: 'Our haunted test pages', options: TASKS.filter((option) => !option.realWorld) },
+              { label: 'Real libraries, as published', options: TASKS.filter((option) => option.realWorld) },
+            ].map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
           <p className="hint">{task.blurb}</p>
+          <p className="hint" data-testid="any-page">
+            These pages are examples. TabQuest runs on any page a browser can open: give it a start address and a goal,
+            and it walks the page with the same five keys. Run <code>pnpm tabquest explore</code> on your own task file,
+            or add the <a href={`${REPO_URL}/blob/main/docs/ACTION.md`}>GitHub Action</a> to check every pull request.
+          </p>
           {taskId.endsWith('-fixed') ? (
             <p className="fix-panel" data-testid="fix-panel">
               Showing the fixed trace: the same task after the fix, replayed from a fresh recording.
@@ -239,6 +262,18 @@ export function App() {
         </section>
 
         <div className="panes">
+          {/* The real page first, the maze as its map: the ring and the wisp follow the same step. */}
+          <PagePane
+            trace={trace}
+            step={replay.cursor}
+            src={`${import.meta.env.BASE_URL}pages/${taskId}.jpg`}
+            label={task.label}
+            reducedMotion={reducedMotion}
+            shotRects={
+              (pageRects as Record<string, Record<string, { x: number; y: number; w: number; h: number }>>)[taskId]
+            }
+            sectionRef={pageRef}
+          />
           <section className="maze-pane" aria-labelledby="maze-heading" ref={mazeRef}>
             <h2 id="maze-heading">Maze</h2>
             {traceEntry ? (

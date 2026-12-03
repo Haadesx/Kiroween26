@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { Trace } from '@tabquest/core';
 import { Findings } from './Findings';
+import { StepList } from '../trace/StepList';
 import { syntheticTrace } from '../trace/syntheticTrace';
+import cursedJson from '../../../../traces/golden/cursed-checkout.trace.json';
+import hauntedJson from '../../../../traces/golden/haunted-settings.trace.json';
+
+const cursed = cursedJson as unknown as Trace;
+const haunted = hauntedJson as unknown as Trace;
 
 afterEach(cleanup);
 
@@ -77,5 +84,33 @@ describe('focus-visibility summary', () => {
     render(<Findings trace={trace} onJumpToStep={vi.fn()} />);
 
     expect(screen.queryByTestId('invisible-focus-summary')).toBeNull();
+  });
+});
+
+describe('blocked goal jump link (G-74 f)', () => {
+  it('points the Cursed Checkout blocked goal at step 3, where the journey last progressed', () => {
+    render(
+      <>
+        <StepList trace={cursed} currentStep={1} />
+        <Findings trace={cursed} onJumpToStep={vi.fn()} />
+      </>,
+    );
+    const blocked = screen.getByRole('heading', { level: 3, name: 'Blocked goal' }).closest('li');
+    expect(blocked).not.toBeNull();
+    if (blocked === null) return;
+
+    const link = within(blocked).getByRole('link');
+    expect(link.textContent).toBe('Jump to step 3');
+    expect(link.getAttribute('href')).toBe('#step-3');
+    expect(document.querySelector('#step-3')).not.toBeNull();
+    expect(blocked.textContent).toContain('the last step that reached a new focus position');
+  });
+
+  it('renders no jump link for the Haunted Settings loop that no step enters', () => {
+    render(<Findings trace={haunted} onJumpToStep={vi.fn()} />);
+    const loop = screen.getByRole('heading', { level: 3, name: /^Intentional loop/ }).closest('li');
+    expect(loop).not.toBeNull();
+    if (loop === null) return;
+    expect(within(loop).queryAllByRole('link')).toHaveLength(0);
   });
 });

@@ -1,6 +1,6 @@
 import type { Trace } from '@tabquest/core';
 import styles from './CaseStory.module.css';
-import { getTrace } from '../trace/loadTraces';
+import { getTrace, type TaskId } from '../trace/loadTraces';
 import { invisibleFocusNodes } from '../trace/invisibleFocus';
 import shop from '../assets/story/shop.webp';
 import trapOpen from '../assets/story/trap-1-open.webp';
@@ -40,7 +40,7 @@ export function storyFacts(cursed: Trace | null, fixed: Trace | null, haunted: T
  *
  * Rendered by App right under the verdict and above the live tool, which it hands over to at the end.
  */
-export function CaseStory({ repoUrl }: { repoUrl: string }) {
+export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (taskId: TaskId) => void }) {
   const facts = storyFacts(
     getTrace('cursed-checkout')?.trace ?? null,
     getTrace('cursed-checkout-fixed')?.trace ?? null,
@@ -51,6 +51,15 @@ export function CaseStory({ repoUrl }: { repoUrl: string }) {
   if (facts.trapContainer === null || facts.trapKeys === null || facts.fixedKeys === null) return null;
   const trapIn = facts.trapContainer;
   const examples = `${repoUrl}/tree/main/examples/real-world`;
+  // Loads that library's recording into the live tool below (App parks focus on the task picker).
+  const replay = (taskId: TaskId, name: string) =>
+    onReplay === undefined ? null : (
+      <p>
+        <button type="button" className={styles.replay} onClick={() => onReplay(taskId)}>
+          Replay {name} in TabQuest
+        </button>
+      </p>
+    );
   return (
     <section className={styles.story} aria-labelledby="story-heading" data-testid="case-story">
       <h2 id="story-heading">The case</h2>
@@ -267,8 +276,10 @@ export function CaseStory({ repoUrl }: { repoUrl: string }) {
             <p className={styles.number}>7</p>
             <h3>Not just our test shop</h3>
             <p>
-              The same trap ships in widely used code. We rebuilt two editors from their published versions and ran each
-              one through TabQuest. Public reports, below them, show that keyboard failures are common in live services.
+              The same bugs ship in widely used code. We loaded four libraries exactly as published, ran each through
+              TabQuest, then ran it again with the fix. Each one replays in the tool below, under “Real libraries, as
+              published”, and Show fix plays the fixed run. Public reports, after them, show that keyboard failures are
+              common in live services.
             </p>
           </div>
           <ul className={styles.found}>
@@ -282,6 +293,7 @@ export function CaseStory({ repoUrl }: { repoUrl: string }) {
               <p>
                 <a href={`${examples}/monaco-tab-trapping`}>The reproduction, task and both traces</a>
               </p>
+              {replay('monaco-tab-trapping', 'Monaco')}
             </li>
             <li>
               <h4>CodeMirror 5</h4>
@@ -293,6 +305,32 @@ export function CaseStory({ repoUrl }: { repoUrl: string }) {
               <p>
                 <a href={`${examples}/codemirror5-tab-trapping`}>The reproduction, task and both traces</a>
               </p>
+              {replay('codemirror5-tab-trapping', 'CodeMirror 5')}
+            </li>
+            <li>
+              <h4>Ace editor</h4>
+              <p>
+                The editor behind Cloud9 and many config pages indents on <kbd>Tab</kbd> by default. On 1.32.7 TabQuest
+                reports a keyboard trap; with the editor's own keyboard-accessibility mode switched on, the trap is
+                gone.
+              </p>
+              <p>
+                <a href={`${examples}/ace-tab-trapping`}>The reproduction, task and both traces</a>
+              </p>
+              {replay('ace-tab-trapping', 'Ace')}
+            </li>
+            <li>
+              <h4>tingle.js modal</h4>
+              <p>
+                A different bug: opening the popup leaves focus behind it, and closing it leaves focus on the page body,
+                so the next <kbd>Tab</kbd> starts from the top. On 0.16.0 TabQuest reports focus lost. With focus moved
+                in and handed back through the library's documented callbacks (page code, since it has no focus option),
+                the focus-lost finding is gone.
+              </p>
+              <p>
+                <a href={`${examples}/tingle-modal-focus-lost`}>The reproduction, task and both traces</a>
+              </p>
+              {replay('tingle-modal-focus-lost', 'tingle.js')}
             </li>
             <li>
               <h4>A public service reports a failure of the rule</h4>

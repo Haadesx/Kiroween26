@@ -50,10 +50,14 @@ export function JudgeHeadline({ cursed, fixed, showingFixed }: JudgeHeadlineProp
       <span className={styles.sep}> · </span>
       <span className={styles.fail}>Keyboard user {keyboardVerdict(cursed)}</span>
       {fixedLine === null ? null : (
-        <span className={styles.fixed} data-testid="judge-headline-fixed">
-          {' '}
-          · {fixedLine}
-        </span>
+        <>
+          {/* The separator sits outside the stamp, like the one above: inside it, it drew a stray
+              leading dot in the box ("· ✓ Fixed: …"). */}
+          <span className={styles.sep}> · </span>
+          <span className={styles.fixed} data-testid="judge-headline-fixed">
+            {fixedLine}
+          </span>
+        </>
       )}
     </p>
   );

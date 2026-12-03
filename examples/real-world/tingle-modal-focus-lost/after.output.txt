@@ -1,0 +1,10 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/tingle-modal-focus-lost/task.after.json --base http://127.0.0.1:47392 --out examples/real-world/tingle-modal-focus-lost/after.trace.json
+
+task: tingle-modal-focus-lost-after — tingle.js 0.16.0 (focus moved in and returned): reach 'Terms accepted'
+url:  http://127.0.0.1:47392/tingle-modal-focus-lost/after.html
+stats: 2 macro states · 24 nodes · 468 presses · 12792 ms
+findings: 1
+  completed — Task completed keyboard-only in 3 key presses.
+trace: <repo>/examples/real-world/tingle-modal-focus-lost/after.trace.json

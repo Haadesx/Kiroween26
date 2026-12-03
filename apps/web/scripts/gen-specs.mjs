@@ -55,6 +55,23 @@ for (const trace of readTraces(join(repoRoot, 'traces/sample'))) {
 for (const trace of readTraces(join(repoRoot, 'traces/golden'))) {
   chosen.set(trace.task.id, { trace, source: 'golden' });
 }
+// Real-library reproductions, keyed the way src/trace/loadTraces.ts keys them: a case's before
+// recording is the task <case>, its after recording is the Show fix twin <case>-fixed.
+const realWorld = join(repoRoot, 'examples/real-world');
+for (const name of existsSync(realWorld) ? readdirSync(realWorld).sort() : []) {
+  for (const [file, taskId] of [
+    ['before', name],
+    ['after', `${name}-fixed`],
+  ]) {
+    const path = join(realWorld, name, `${file}.trace.json`);
+    if (!existsSync(path)) continue;
+    const trace = JSON.parse(readFileSync(path, 'utf8'));
+    // Recorded against examples/real-world served at its root; the site publishes the same pages under
+    // fixtures/real-world/, so the spec resolves against the same fixtures base as our own tasks.
+    trace.task.startUrl = `/real-world/${name}/${file}.html`;
+    chosen.set(taskId, { trace, source: 'real-world' });
+  }
+}
 
 if (chosen.size === 0) {
   throw new Error(`gen-specs: no traces found under ${relative(repoRoot, join(repoRoot, 'traces'))}`);
@@ -62,9 +79,29 @@ if (chosen.size === 0) {
 
 const specs = {};
 for (const taskId of [...chosen.keys()].sort()) {
-  const { trace } = chosen.get(taskId);
-  if (trace.task.id !== taskId) throw new Error('gen-specs: task id changed while reading traces');
-  specs[taskId] = { fileName: specFileName(taskId), spec: generateSpec(trace) };
+  const { trace, source } = chosen.get(taskId);
+  if (source !== 'real-world' && trace.task.id !== taskId) {
+    throw new Error('gen-specs: task id changed while reading traces');
+  }
+  let spec = generateSpec(trace);
+  // codegen exports a trap test only for a trap inside a dialog; these pages' findings are not, so the
+  // file holds just the goal test, which passes on the broken page too. Say so where it is read, and
+  // drop codegen's generic "red on a page with the reported problem" promise, which this file can't keep.
+  if (source === 'real-world' && (spec.match(/^test\(/gm) ?? []).length <= 1) {
+    const generic =
+      '// Every test asserts the DESIRED behaviour: red on a page with the reported problem,\n// green once the page is fixed. ';
+    if (!spec.includes(generic)) throw new Error(`gen-specs: codegen header changed; update the ${taskId} note`);
+    spec = spec
+      .replace(generic, '// ')
+      .replace(
+        '\n',
+        taskId.endsWith('-fixed')
+          ? '\n// NOTE: this file only checks that the goal is reachable by the recorded route on the fixed page.\n'
+          : "\n// NOTE: this page's finding is not exported (codegen exports trap tests only for traps inside a dialog).\n" +
+              '// This file only checks that the goal is reachable by the recorded route, so it passes on the broken page too.\n',
+      );
+  }
+  specs[taskId] = { fileName: specFileName(taskId), spec };
 }
 
 const header = [
