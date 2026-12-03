@@ -25,6 +25,7 @@
     "verify:p4": "pnpm verify:p3",
     "verify": "pnpm verify:p4",
     "tabquest": "node packages/cli/dist/bin.js",
+    "hook:fixture-replay": "node scripts/hook-replay.mjs",
     "test:e2e": "CI=1 pnpm -r --if-present test:e2e"
   },
   "devDependencies": {

@@ -165,8 +165,17 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
   extension only needs to add per-step key overrides and optional rect values.
 - The `.backwardsArrow` CSS class is the single source of colour; no raw hex in the component.
 - [x] 11. Fix review finding from hades-codex: coincident positions are not movement
-  - [x] 11.1 In ackwardsFocus.ts, flag a step only when the destination's (row, x) is strictly before (Tab) or strictly after (Shift+Tab) the source's; keep NodeId only for stable ordering.
+  - [x] 11.1 In `backwardsFocus.ts`, flag a step only when the destination's (row, x) is strictly before (Tab) or strictly after (Shift+Tab) the source's; keep NodeId only for stable ordering.
   - [x] 11.2 Add the A/B coincident, C farther right unit test and Property 10 (coincident positions are never flagged, numRuns 200).
+- [x] 12. Page scroll never fakes a backwards jump (G-63, #103, `mate-kiro`, branch `kiro/scroll-rects`)
+  - [x] 12.1 Write the failing tests first in `packages/explorer/src/recorder/scroll-rects.test.ts`: Property 11 (a seeded fast-check property, 200 runs) and a Tab walk down a long page whose rect y values strictly increase. Confirm that both fail on dev.
+    - _Requirements: 9.1, 9.2; Property 11_
+  - [x] 12.2 Store `rect` in document coordinates in `page-runtime.ts` `snapshot()`: `box.x + window.scrollX`, `box.y + window.scrollY`. Leave `backwardsFocus.ts`, `types.ts` and the schema unchanged.
+    - _Requirements: 9.1, 9.3_
+  - [x] 12.3 Mutation check (drop the scroll term, subtract it, apply it to x only), each restored after the run. Then run the explorer unit tests, the acceptance suite, the web tests and lint. Record a fresh `cursed-checkout-fixed` trace and run `apps/web/scripts/smoke-backwards.mjs` over it.
+    - _Requirements: 9.2_
+  - [x] 12.4 Review fix (Codex CHANGES on 1d95cc5): narrow Requirements 9.1 and 9.2 and Property 11 to scroll-stable elements, and add Requirement 9.5 for viewport-fixed and stuck sticky controls, with the review's counter-example. Spec text only: the tests already exercise only scroll-stable boxes.
+    - _Requirements: 9.1, 9.2, 9.5; Property 11_
 
 ## Task Dependency Graph
 
@@ -190,7 +199,11 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     { "id": 14, "tasks": ["10.1"] },
     { "id": 15, "tasks": ["10.2"] },
     { "id": 16, "tasks": ["11.1"] },
-    { "id": 17, "tasks": ["11.2"] }
+    { "id": 17, "tasks": ["11.2"] },
+    { "id": 18, "tasks": ["12.1"] },
+    { "id": 19, "tasks": ["12.2"] },
+    { "id": 20, "tasks": ["12.3"] },
+    { "id": 21, "tasks": ["12.4"] }
   ]
 }
 ```

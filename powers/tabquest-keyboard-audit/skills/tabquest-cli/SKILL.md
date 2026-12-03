@@ -50,7 +50,7 @@ node packages/cli/dist/bin.js explore tasks/cursed-checkout.task.json --base <ur
 node packages/cli/dist/bin.js replay traces/run/cursed-checkout.trace.json --base <url> --fail-on-diff
 ```
 
-Re-explores the trace's task and compares it with the recorded trace, a determinism check. `--fail-on-diff` makes a difference an error. A directory of traces is accepted. Replay exits 1 on a difference with `--fail-on-diff`, or when the fresh trace has a `trap` or `blocked` finding. Exit 0 carries the same caveat as `explore`: check `stats.truncated` yourself.
+Re-explores the trace's task and compares it with the recorded trace, a determinism check. `--fail-on-diff` makes a difference an error. A directory of traces is accepted. Replay exits 1 on a difference with `--fail-on-diff`, or when the fresh trace has a `trap` or `blocked` finding. Add `--diff-only` to judge drift alone: exit 1 when any trace differs, 3 when none differs and a fresh run was truncated, otherwise 0, and an unchanged `trap` or `blocked` finding no longer fails the run (a changed one is a difference). Use it for a trace of a page that is meant to stay broken (the Cursed Checkout golden). Exit 0 carries the same caveat as `explore`: check `stats.truncated` yourself.
 
 ## Codegen
 

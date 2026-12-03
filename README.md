@@ -68,8 +68,8 @@ The hosted demo replays traces recorded by real Playwright in CI, not hand-writt
 - [`.github/workflows/golden.yml`](.github/workflows/golden.yml) records all three tasks against the fixtures on
   every push to `dev` and commits the result to [`traces/golden/`](traces/golden).
 - The app bundles those files, so no task says "Not recorded yet"; under the maze it prints where the recording
-  came from, in the form _Recorded <date> by real Playwright in CI (<browser>); <N> key presses mapped._ Every value comes
-  from the trace: <N> is stats.presses, every press the explorer made, not the five in the demo replay.
+  came from, in the form `Recorded <date> by real Playwright in CI (<browser>); <N> key presses mapped.` Every value
+  comes from the trace: `<N>` is `stats.presses`, every press the explorer made, not the five in the demo replay.
 - [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml) runs `scripts/smoke-deployed.mjs` against the live
   site after a deploy: app, all three fixtures, axe and the export download.
 
@@ -103,7 +103,8 @@ Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` 
 `3` truncated without a verdict (an incomplete run is reported as INCONCLUSIVE, never as clean).
 `pnpm tabquest --help` lists the commands (`explore`, `replay`, `codegen`); `tabquest replay <trace|dir>
 --fail-on-diff` re-runs each trace's task and compares node sets, edge sets, findings and step order, ignoring only
-timings.
+timings. Plain `replay` also exits 1 when the fresh run has a trap, which a golden trace of Cursed Checkout always does;
+`--diff-only` exits on drift alone (`1` a trace differs, `3` identical but truncated, `0` identical) even when the fresh run has a trap (a changed finding still counts as a difference).
 
 Full gate: `pnpm verify` (build, typecheck, lint, unit tests, contract + `.kiro` + schema checks, and the Playwright
 suites).

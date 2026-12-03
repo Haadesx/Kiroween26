@@ -154,13 +154,20 @@ independent reviewer: it designed the two-level explorer and the determinism and
 follow-up fixes, including the reachability classifier. The initial Kiro steering files and specs in `.kiro/` were
 written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro, and it lists only sessions that really happened,
-with session ids and commits (every row pins the commit shas that declare Kiro in their `Built-With:` trailer). They run from the
-`kiro-cli` + Playwright MCP walk that got trapped in the shop (transcript and screenshot in `docs/kiro-evidence/`),
-through the backwards-wisp feature built spec-first with ten numbered properties, the Kiro Power and its CI skill, the
-reusable GitHub Action, three custom agents (`trap-hunter`, `provenance-auditor`, `a11y-reviewer`), seven hooks
-including a provenance check on every agent stop, a steering revision from real sessions, an independent property suite
-for the classifier, a 78-test web hardening pass with mutation checks, and Windows fixes. One thing is still pending and
-is not claimed: the on-screen red-to-green replay of the bugfix spec (issue #99). We would rather say that than claim
-credit Kiro has not earned. `scripts/check-provenance.mjs` cross-references the `KIRO_LOG.md` entries against the
-commits that declare Kiro use and reports 0 failures; older commits without a parseable trailer block are listed as
-warnings, not hidden.
+with session ids where they were recorded and the commit for each (every row pins a commit that declares Kiro in its
+`Built-With:` trailer). Both teammates ran Kiro: the teammate on his machine, and Hades on the same
+Builder ID in Kiro CLI 3.8.1. The log runs from the `kiro-cli` + Playwright MCP walk that got trapped in the shop
+(transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp feature built spec-first with ten
+numbered focus-order detector properties, the Kiro Power and its CI skill, the reusable GitHub Action, four custom agents (`trap-hunter`,
+`provenance-auditor`, `a11y-reviewer`, `trap-fix-runner`), seven hooks across six files including a Stop hook for provenance, a
+steering revision from real sessions, an independent property suite for the classifier, a 78-test web hardening pass
+with mutation checks, and Windows fixes. An earlier real replay showed the fixture hook could never pass (the cursed
+golden is a trap by design), so Kiro added `replay --diff-only` spec-first. Then the bugfix spec ran red to green on
+camera in Kiro CLI: on each save of the fixed checkout the hook replayed the golden traces — exit 0, then exit 1
+(`DIFFERENT`) with the Escape route removed, then exit 0 after Kiro rewrote it from the spec
+(`docs/kiro-evidence/g32-hook-red-green.md`, with the terminal recording). The `a11y-reviewer` agent reviewed our own
+redesign and Kiro addressed all four of its should-fix items (#160). The companion Kiro Crew app, TabQuest Patrol, ran a
+manual audit of the deployed Cursed Checkout inside Kiro Crew; the full account, with every claim tied to a
+file or PR, is `docs/KIRO_WRITEUP.md`. `scripts/check-provenance.mjs` cross-references the log against the commits
+that declare Kiro use and reports 0 failures; older commits without a parseable trailer block are listed as warnings,
+not hidden.

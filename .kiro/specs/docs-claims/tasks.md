@@ -6,4 +6,5 @@
 - [x] 3. Fix README (own commit, droppable) and docs/DEVPOST.md
 - [x] 4. Mutation check (design.md plan)
 - [x] 5. `pnpm test:scripts`, `check:encoding`, `check-hooks`, `kgit check`; PR `Closes #162`
-
+- [x] 6. Review fixes (hades-codex CHANGES 5439419): README placeholders in code spans (Property 7), Devpost replay claim chosen by sentence context, duration guard for decimals and every unit form
+  - _Requirements: 1.4, 2.1-2.3, 5.1_

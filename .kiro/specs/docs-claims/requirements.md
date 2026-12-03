@@ -31,7 +31,7 @@ purpose. Out of scope: marketing claims that are not facts about the repo, and t
 1. THE README's "golden recording is N presses" sentence SHALL give the key list of the Cursed Checkout golden steps, in order, and N SHALL equal their number (digits or an English number word).
 2. THE README's "N-key replay (`K1`, `K2`)" for the trap SHALL equal the `replay` of the golden's `trap` finding.
 3. EVERY "completed in N keys" in the README SHALL equal the step count of the golden for the fixture named on that line (`?fixed=1` or the fixed task: the fixed golden; Haunted Settings: the haunted golden).
-4. THE Devpost draft's "N-key replay" for the fixed page SHALL equal the fixed golden's step count.
+4. EVERY "N-key replay" in the Devpost draft SHALL equal the golden for the fixture its own sentence is about (the trap replay, or the fixed page's step count), chosen from the words before the claim and never from the number itself. The draft SHALL make one claim of each kind.
 
 ### Requirement 2: Run-specific numbers are not hard-coded in prose
 
@@ -39,8 +39,9 @@ purpose. Out of scope: marketing claims that are not facts about the repo, and t
 
 #### Acceptance Criteria
 
-1. THE README SHALL NOT contain "N key presses mapped" with a digit N, and SHALL NOT contain "about N s" or "≈N s" on a line that cites a golden trace.
-2. THE Devpost draft SHALL NOT contain "N rows" or "N commits declare", and SHALL NOT state an audit duration in seconds.
+1. THE README SHALL NOT contain "N key presses mapped" with a digit N, and SHALL NOT state any duration (whole or decimal, in ms, s, sec, seconds, minutes, with or without "about" or "≈", hyphenated or not) on a line that cites a golden trace.
+2. THE Devpost draft SHALL NOT contain "N rows" or "N commits declare", and SHALL NOT state any duration in the forms of 2.1.
+3. THE exploration time bound (`DEFAULT_BOUNDS.timeoutMs`, read from `types.ts`) and a UI label that exists in the app source ("For judges: 60-second tour") are constants of the product and are exempt.
 
 ### Requirement 3: Counts of repository files are right
 
@@ -52,3 +53,7 @@ purpose. Out of scope: marketing claims that are not facts about the repo, and t
 ### Requirement 4: Failures explain themselves
 
 1. WHEN a claim does not match, THE test message SHALL name the file, the claim text and the value from the repo.
+
+### Requirement 5: The README renders as written
+
+1. TEXT outside code spans and fenced blocks in the README SHALL NOT contain a tag-like `<name ...>` that GitHub would strip as HTML (autolinks and common HTML elements are exempt). Placeholders such as `<date>` go in code spans.

@@ -27,6 +27,53 @@ export function claimsAbout(text, re) {
   return out;
 }
 
+/**
+ * Every match of `re` (global) anywhere in `text`, with its 1-based line and `before`: the paragraph's text up to the
+ * match. Lets a claim be tied to the sentence it sits in even when the sentence wraps over several lines.
+ */
+export function paragraphClaims(text, re) {
+  return [...text.matchAll(re)].map((m) => {
+    const start = text.lastIndexOf('\n\n', m.index) + 2;
+    return { line: text.slice(0, m.index).split('\n').length, before: text.slice(Math.max(start, 0), m.index), m };
+  });
+}
+
+/** Which fixture a Devpost "N-key replay" is about: the nearer of "trap" and "fixed"/"completes" before it. */
+export function replayTarget(before) {
+  const at = (re) => Math.max(...[...before.matchAll(re)].map((x) => x.index), -1);
+  const trapAt = at(/\btrap\b/gi);
+  const fixedAt = at(/\bfixed\b|\bcompletes?\b/gi);
+  if (trapAt < 0 && fixedAt < 0) return undefined;
+  return fixedAt > trapAt ? 'fixed' : 'trap';
+}
+
+/** HTML-like tags GitHub would drop: text outside code that looks like `<name ...>`. Autolinks and known elements pass. */
+export function strippedTags(md) {
+  const prose = md.replace(/```[\s\S]*?```/g, '').replace(/`[^`]+`/g, '');
+  return [...prose.matchAll(/<\/?([A-Za-z][\w-]*)[^>\n]*>/g)]
+    .filter((m) => !/^<(?:https?|mailto):/i.test(m[0]) && !KNOWN_HTML.has(m[1].toLowerCase()))
+    .map((m) => m[0]);
+}
+const KNOWN_HTML = new Set(['a', 'br', 'code', 'details', 'summary', 'img', 'kbd', 'p', 'picture', 'source', 'sub', 'sup', 'div', 'span', 'b', 'i', 'em', 'strong']);
+
+/** A duration with a unit: 24 seconds, 6.4 s, 6.4s, 24-second, 6400 ms, about 2 minutes. */
+const DURATION = /\d+(?:\.\d+)?\s*-?\s*(?:milliseconds?|ms|seconds?|secs?|s|minutes?|mins?)\b/gi;
+
+/** UI label strings that contain a number of seconds but describe a feature, not a run. Each must exist in the app. */
+const UI_LABELS = [['For judges: 60-second tour', 'apps/web/src/app/JudgesTour.tsx']];
+
+/** Durations in `text` that are neither the exploration time bound nor a UI label (constants of the product, not a run). */
+export function durationClaims(text, boundSeconds) {
+  // Same-length blanking keeps line numbers and offsets intact.
+  const scrubbed = UI_LABELS.reduce((t, [label]) => t.replaceAll(label, ' '.repeat(label.length)), text);
+  return claimsAbout(scrubbed, DURATION).filter(({ m }) => {
+    const n = parseFloat(m[0]);
+    const unit = m[0].replace(/[\d.\s-]/g, '').toLowerCase();
+    const seconds = /^m(?:s|illisecond)/.test(unit) ? n / 1000 : /^min/.test(unit) ? n * 60 : n;
+    return seconds !== boundSeconds;
+  });
+}
+
 const cursed = golden('cursed-checkout');
 const fixed = golden('cursed-checkout-fixed');
 const haunted = golden('haunted-settings');
@@ -35,6 +82,8 @@ const trap = cursed.findings.find((f) => f.kind === 'trap');
 const README = read('README.md');
 const DEVPOST = read('docs/DEVPOST.md');
 const WORD = '(?:\\d+|[a-z]+)';
+
+const boundSeconds = Number(/timeoutMs:\s*([\d_]+)/.exec(read('packages/core/src/types.ts'))?.[1].replace(/_/g, '')) / 1000;
 
 const hookCount = readdirSync(resolve(root, '.kiro/hooks'))
   .filter((f) => f.endsWith('.json'))
@@ -70,14 +119,18 @@ describe('claims that equal the goldens (Requirement 1)', () => {
       expect(target, `README:${line} "${m[0]}" names no fixture`).toBeTruthy();
       expect(Number(m[1]), `README:${line} "${m[0]}" vs ${keysOf(target).length} golden steps`).toBe(keysOf(target).length);
     }
-    const devpost = claimsAbout(DEVPOST, new RegExp(`(${WORD})-key replay`, 'g'));
+    const devpost = paragraphClaims(DEVPOST, new RegExp(`(${WORD})-key replay`, 'g'));
     expect(devpost.length, 'DEVPOST: no "N-key replay" claim found').toBeGreaterThan(0);
-    for (const { m, line, text } of devpost) {
-      // The Devpost sentence names the trap replay first and the fixed page second.
-      const want = /two-key replay/.test(m[0]) ? trap.replay.length : keysOf(fixed).length;
-      expect(words(m[1]), `DEVPOST:${line} "${m[0]}" vs ${want}`).toBe(want);
-      expect(text.length).toBeGreaterThan(0);
+    const seen = new Set();
+    for (const { m, line, before } of devpost) {
+      // Pick the golden from the sentence the claim sits in, not from the number being checked.
+      const target = replayTarget(before);
+      expect(target, `DEVPOST:${line} "${m[0]}" is not about the trap or the fixed page`).toBeTruthy();
+      seen.add(target);
+      const want = target === 'trap' ? trap.replay.length : keysOf(fixed).length;
+      expect(words(m[1]), `DEVPOST:${line} "${m[0]}" is about the ${target}; the golden has ${want}`).toBe(want);
     }
+    expect([...seen].sort(), 'DEVPOST: expected one trap replay claim and one fixed-page replay claim').toEqual(['fixed', 'trap']);
   });
 });
 
@@ -85,11 +138,18 @@ describe('no run-specific numbers in prose (Requirement 2)', () => {
   it('Property 4: README and Devpost point at the trace instead of copying run numbers', () => {
     const bad = [];
     for (const { line, m } of claimsAbout(README, /\d+ key presses mapped/g)) bad.push(`README:${line} "${m[0]}"`);
-    for (const { line, m, text } of claimsAbout(README, /(?:about |\u2248\s*)\d+\s*s\b/g)) {
-      if (/trace\.json|golden trace/.test(text)) bad.push(`README:${line} "${m[0]}" next to a golden trace`);
+    for (const { line, m, text } of durationClaims(README, boundSeconds)) {
+      if (/trace\.json|golden/i.test(text)) bad.push(`README:${line} "${m[0]}" next to a golden trace`);
     }
-    for (const { line, m } of claimsAbout(DEVPOST, /\d+ rows|\d+ commits declare|audit of about \d+ seconds/g)) bad.push(`DEVPOST:${line} "${m[0]}"`);
+    for (const { line, m } of claimsAbout(DEVPOST, /\d+ rows|\d+ commits declare/g)) bad.push(`DEVPOST:${line} "${m[0]}"`);
+    for (const { line, m } of durationClaims(DEVPOST, boundSeconds)) bad.push(`DEVPOST:${line} "${m[0]}"`);
     expect(bad, 'run-specific numbers copied into prose').toEqual([]);
+  });
+});
+
+describe('the README renders as written (Requirement 5)', () => {
+  it('Property 7: placeholders such as <date> sit in code spans, so GitHub does not strip them as HTML tags', () => {
+    expect(strippedTags(README), 'README: tag-like text outside code spans').toEqual([]);
   });
 });
 
@@ -113,6 +173,20 @@ describe('the extractors (self-test)', () => {
     expect(claimsAbout('x\nsix hooks and 3 hooks', /(\d+|[a-z]+) hooks/g).map((c) => [c.line, c.m[1]])).toEqual([[2, 'six'], [2, '3']]);
     expect(claimsAbout('784 key presses mapped', /\d+ key presses mapped/g)).toHaveLength(1);
     expect(claimsAbout('key presses mapped', /\d+ key presses mapped/g)).toHaveLength(0);
+    expect(strippedTags('Recorded <date> by CI (<browser>); <N> mapped.')).toEqual(['<date>', '<browser>', '<N>']);
+    expect(strippedTags('`Recorded <date>` and <https://x.y/> and <details>\n`a <b\nc>`')).toEqual([]);
+    // Replay claims are tied to their sentence, whatever the numbers say (Codex #164 finding 2).
+    const para = 'the trap is reproduced by a two-key replay; the fixed\npage **completes** \u2014 a seven-key replay \u2014 done';
+    expect(paragraphClaims(para, /(\w+)-key replay/g).map((c) => replayTarget(c.before))).toEqual(['trap', 'fixed']);
+    expect(replayTarget('nothing relevant')).toBeUndefined();
+    // Every common duration form is found; the exploration bound and non-durations are not (finding 3).
+    const found = (t) => durationClaims(t, 90).map((c) => c.m[0]);
+    expect(found('an audit that took 24 seconds')).toEqual(['24 seconds']);
+    expect(found('\u22486.4 s, 6.4s, 24-second, 6400 ms, 2 minutes')).toEqual(['6.4 s', '6.4s', '24-second', '6400 ms', '2 minutes']);
+    expect(found('a 90-second budget, 90 s, 90000 ms, 2.5 minutes, 5 presses, 40 states, 7 keys')).toEqual(['2.5 minutes']);
+    expect(boundSeconds).toBe(90);
+    for (const [label, file] of UI_LABELS) expect(read(file), `${file} no longer has the label "${label}"`).toContain(label);
+    expect(found('the "For judges: 60-second tour" and 60-second runs')).toEqual(['60-second']);
     expect(hookCount).toBeGreaterThan(0);
     expect(agentCount).toBeGreaterThan(0);
   });
