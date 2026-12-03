@@ -3,7 +3,7 @@
 // with \u escapes so the file passes the check it tests.
 import { Buffer } from 'node:buffer';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import fc from 'fast-check';
@@ -264,6 +264,31 @@ describe('encoding-guard CLI', () => {
         const { code, out } = capture(argv, cwd);
         expect(code).toBe(0);
         expect(out).toContain('notes.md: symbolic link, skipped');
+        expect(readFileSync(target, 'utf8')).toBe(garbled);
+      }
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('skips a tracked file under a directory replaced by a link, even with --fix (hades-codex bfe6da5 on #141)', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tq-encoding-outside-'));
+    try {
+      const target = join(outside, 'notes.md');
+      const garbled = 'outside \u251c\u00f9\n';
+      writeFileSync(target, garbled);
+      const cwd = repo({ 'a.md': 'clean\n' });
+      mkdirSync(join(cwd, 'docs'));
+      writeFileSync(join(cwd, 'docs', 'notes.md'), 'clean\n');
+      execFileSync('git', ['add', '-A'], { cwd });
+      rmSync(join(cwd, 'docs'), { recursive: true });
+      // 'junction' needs no Developer Mode on Windows; other systems ignore the type and make a symlink.
+      symlinkSync(outside, join(cwd, 'docs'), 'junction');
+      expect(execFileSync('git', ['ls-files'], { cwd, encoding: 'utf8' })).toContain('docs/notes.md');
+      for (const argv of [['--fix'], ['--fix', 'docs/notes.md'], [], ['docs/notes.md']]) {
+        const { code, out } = capture(argv, cwd);
+        expect(code).toBe(0);
+        expect(out).toContain('docs/notes.md: inside symbolic link docs, skipped');
         expect(readFileSync(target, 'utf8')).toBe(garbled);
       }
     } finally {

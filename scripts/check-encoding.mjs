@@ -9,11 +9,11 @@
 // No paths: every file git tracks (plus untracked, not ignored). Exit 0 clean, 1 mojibake or invalid
 // UTF-8 found, 2 the checker crashed. `--fix` replaces each sequence with the character it encodes.
 // Detection is a heuristic: real cp437 text (box drawing such as U+251C U+2502) has the same shape and
-// `--fix` would rewrite it, so read the reported lines before running `--fix`. Symbolic links are
-// skipped, never read or written.
+// `--fix` would rewrite it, so read the reported lines before running `--fix`. A symbolic link, and
+// any path under a symlinked directory, is skipped, never read or written.
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TextDecoder, TextEncoder } from 'node:util';
 
@@ -131,16 +131,37 @@ function listFiles(cwd) {
 function regularFiles(paths, cwd, log) {
   const files = [];
   for (const path of paths) {
+    const abs = resolve(cwd, path);
+    let link;
     let stat;
     try {
-      stat = lstatSync(resolve(cwd, path));
+      link = firstLink(cwd, abs);
+      stat = lstatSync(abs);
     } catch {
       continue; // listed by git but deleted on disk
     }
-    if (stat.isSymbolicLink()) log(`${path}: symbolic link, skipped`);
+    if (link === abs) log(`${path}: symbolic link, skipped`);
+    else if (link !== undefined) log(`${path}: inside symbolic link ${relative(cwd, link).split(sep).join('/')}, skipped`);
     else if (stat.isFile()) files.push(path);
   }
   return files;
+}
+
+/**
+ * The first symbolic link (or Windows junction) on the way to `abs`, `abs` itself included, or
+ * undefined. `lstatSync(abs)` alone follows links in parent directories, so a tracked `docs/notes.md`
+ * under a `docs/` link let `--fix` write outside the repository (#141). The walk starts at `cwd` when
+ * `abs` is inside it, and at the filesystem root otherwise. Throws if a component does not exist.
+ */
+function firstLink(cwd, abs) {
+  const rel = relative(cwd, abs);
+  const inside = rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+  let at = inside ? resolve(cwd) : parse(abs).root;
+  for (const part of relative(at, abs).split(sep).filter(Boolean)) {
+    at = join(at, part);
+    if (lstatSync(at).isSymbolicLink()) return at;
+  }
+  return undefined;
 }
 
 /** Reads one file: `{ kind: 'binary' }`, `{ kind: 'invalid' }` or `{ kind: 'text', text }`. */
