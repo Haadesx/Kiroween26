@@ -1,7 +1,8 @@
 # Verification report — fresh clone of `dev`
 
 Date: 2026-12-02 (America/New_York)
-Verified commit (latest): `891294ce47b0` (`dev`) — see the first section below
+Verified commit (latest): `1eb576a` (`dev`, 2026-12-03) — see the first section below
+Earlier verified: `891294ce47b0`
 Earlier verified commits: `ad78a9c08fe7a3186cd996bf2a6e2ce640bf2da4`
 Earlier snapshot kept below: `1ddd476e9a183f067ab2fde087744c4f6c8fd380`
 Clone: `git clone https://github.com/Haadesx/Kiroween26 && git checkout dev` into a new directory
@@ -28,6 +29,51 @@ E2E_FIXTURES_PORT=47913 E2E_WEB_PORT=47914 pnpm verify
 The final section below is measured at `ad78a9c`; the older dated sections are kept for their own SHAs
 (`6afca05`, `1ddd476`). The first CI-recorded golden traces (`traces/golden/*.trace.json`) are part of
 the clone.
+
+## Run at `1eb576a` — deployed site after the paper restyle and the Kiro red→green (2026-12-03, 00:59–01:11 ET)
+
+Pages finished deploying `1eb576a` at 00:59:38 ET; it carries #150 (maze), #153 (paper restyle), #160 (Kiro a11y
+fixes), #163 (Kiro red→green + `replay --diff-only`), #152 (scroll-invariant rects) and the docs. The acceptance run
+below started at 01:00:27 and ended about 01:11:17. A docs-only deploy of `761f0ab` landed at 01:10:35, near the end;
+the two source trees differ only in `docs/BLOG_DRAFT.md`, so the same fixture code was under test throughout.
+Exact-head CI at `1eb576a` passed: core 64, web 253, explorer 93, cli 56, scripts 53, fixtures e2e 12, web e2e 45
+([run 47045577761](https://github.com/Haadesx/Kiroween26/actions/runs/47045577761); smoke after deploy:
+[run 47046646565](https://github.com/Haadesx/Kiroween26/actions/runs/47046646565)).
+
+### AT7 · deployed smoke — PASS (20/20)
+
+```sh
+node scripts/smoke-deployed.mjs
+```
+
+All 20 checks passed, including: app 200 + heading, three tasks, Cursed/Fixed/Settings 200 with their headings,
+axe serious/critical = 0 on all three fixtures, Export test enabled and downloading a 2153-byte Playwright spec, and
+no console errors across the run.
+
+### AT1–AT5 + bounds · deployed fixtures — PASS (12/12)
+
+```sh
+pnpm build
+cd packages/explorer
+TABQUEST_BASE_URL=https://haadesx.github.io/Kiroween26/fixtures/ \
+  pnpm exec vitest run test/acceptance --no-file-parallelism --reporter=verbose
+```
+
+```
+ ✓ AT1 one trap in "Join the Coven", replayable in ≤15 keys, inside 90 s and not truncated 23450ms
+ ✓ AT2 intentional-loop, zero traps, completed replay reveals "Settings saved" 5946ms
+ ✓ AT3 completes keyboard-only with zero trap/blocked findings 64052ms
+ ✓ AT4 cursed-checkout: 5 runs give identical node, edge and finding sets 113058ms
+ ✓ AT4 haunted-settings: 5 runs give identical node, edge and finding sets 28895ms
+ ✓ AT4 cursed-checkout-fixed: 5 runs give identical node, edge and finding sets 335751ms
+ ✓ AT5 fails against /cursed-checkout/ and passes against /cursed-checkout/?fixed=1 29893ms
+ ✓ bounds: default not truncated, and each tightened bound truncates without asserting a trap (5 tests)
+      Tests  12 passed (12)
+```
+
+AT6 (UI keyboard-only, axe both themes, reduced motion, live region) is covered by the 45 web e2e tests above.
+AT8/AT9 remain passing in the same exact-head CI run at `1eb576a` (64 core tests, provenance 0 failures); their
+commands are unchanged from the `891294c` section below.
 
 ## Run at `891294c` — deployed site + fresh clone (2026-12-02, 20:30–21:00 ET)
 
