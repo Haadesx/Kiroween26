@@ -460,7 +460,7 @@ main > section > h2,
 }
 
 /* Wide screens: the plan is the stage. The verdict runs across the top, the case card, controls and
-   log stack in a column beside the plan. The grid areas follow the DOM order (headline, task,
+   log stack in a column beside the plan. The grid areas follow the DOM order (headline, story, task,
    replay, maze, trace, tour, ...), so the focus order matches what is on screen. */
 @media (min-width: 1080px) {
   main {
@@ -468,6 +468,7 @@ main > section > h2,
     grid-template-columns: minmax(0, 370px) minmax(0, 1fr);
     grid-template-areas:
       'verdict verdict'
+      'story story'
       'task maze'
       'replay maze'
       'trace maze'
@@ -476,7 +477,7 @@ main > section > h2,
       'possess possess'
       'export export'
       'how how';
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     column-gap: 2.25rem;
     row-gap: 2.6rem;
     align-items: start;
@@ -492,6 +493,10 @@ main > section > h2,
   main > [data-testid='judge-headline'] {
     grid-area: verdict;
     margin-bottom: 0;
+  }
+
+  main > [data-testid='case-story'] {
+    grid-area: story;
   }
 
   .task-picker {
@@ -741,6 +746,9 @@ button[aria-pressed='true']:hover:not(:disabled) {
   color: var(--ink-soft);
   font-size: var(--text-small);
   line-height: 1.5;
+  /* Equal-width digits: "Step 1 of 5" and "Step 2 of 5" must wrap the same, or the text (and the
+     page under a reader's eyes) jumps a line as the replay ticks. */
+  font-variant-numeric: tabular-nums;
 }
 
 .trace-meta {

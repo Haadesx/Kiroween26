@@ -60,7 +60,12 @@ test('judge first 10s: without reduced motion the cursed replay plays itself int
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await gotoApp(page);
 
-  // Autoplay starts without a key press...
+  // The case story sits above the maze, so nothing plays while the judge is still reading it...
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('button', { name: 'Summon' })).toBeVisible();
+  await expect(page.locator('[aria-current="step"]')).toHaveAttribute('id', 'step-1');
+  // ...and autoplay starts, without a key press, once the maze is on screen...
+  await page.locator('.maze-pane').scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   // ...and finishes on the last recorded step, which is inside the trap dialog.
   await expect(page.getByRole('button', { name: 'Summon' })).toBeVisible({ timeout: 15000 });
@@ -191,7 +196,8 @@ test('judge first 10s: the dot-matrix reveal never holds the keyboard and never 
   // The skip link's ring sits on the desk, so it takes the desk amber (11:1), not paper's ochre.
   await expect(skip).toHaveCSS('outline-color', 'rgb(255, 203, 92)');
   await expect(reveal).toHaveAttribute('data-phase', 'leave');
-  // The hand-over starts the autoplay.
+  // The hand-over arms the autoplay, which starts once the maze is on screen.
+  await page.locator('.maze-pane').scrollIntoViewIfNeeded();
   await expect(summonPause(page)).toHaveText(/Pause/);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
