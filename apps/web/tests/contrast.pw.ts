@@ -45,10 +45,10 @@ const PAGE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
 
 /**
- * Requirement 3.5: the distinct colours painted in the band between `inner` and `outer` (viewport CSS pixels), read
- * from a screenshot with the focused element's outline made transparent. Null when no pixel of the band is on screen.
+ * Requirement 3.5: the colours painted in the band between `inner` and `outer` (viewport CSS pixels), with a pixel count
+ * each, read from a screenshot with the focused element's outline made transparent. Null when no band pixel is on screen.
  */
-async function bandColours(page: Page, outer: Box, inner: Box): Promise<Rgba[] | null> {
+async function bandColours(page: Page, outer: Box, inner: Box): Promise<Sample[] | null> {
   const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
   const x0 = Math.max(0, Math.floor(outer.x));
   const y0 = Math.max(0, Math.floor(outer.y));
@@ -79,14 +79,15 @@ async function bandColours(page: Page, outer: Box, inner: Box): Promise<Rgba[] |
         const sy = canvas.height / clip.height;
         const within = (b: { x: number; y: number; width: number; height: number }, x: number, y: number) =>
           x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
-        const seen = new Set<string>();
+        const seen = new Map<string, number>();
         for (let j = 0; j < canvas.height; j += 1) {
           for (let i = 0; i < canvas.width; i += 1) {
             const x = clip.x + (i + 0.5) / sx;
             const y = clip.y + (j + 0.5) / sy;
             if (!within(outer, x, y) || within(inner, x, y)) continue;
             const k = (j * canvas.width + i) * 4;
-            seen.add(`${px[k]},${px[k + 1]},${px[k + 2]}`);
+            const key = `${px[k]},${px[k + 1]},${px[k + 2]}`;
+            seen.set(key, (seen.get(key) ?? 0) + 1);
           }
         }
         return [...seen];
@@ -94,9 +95,9 @@ async function bandColours(page: Page, outer: Box, inner: Box): Promise<Rgba[] |
       { data: png.toString('base64'), clip, outer, inner },
     );
     if (keys.length === 0) return null;
-    return keys.map((k) => {
+    return keys.map(([k, n]) => {
       const [r = 0, g = 0, b = 0] = k.split(',').map(Number);
-      return { r, g, b, a: 1 };
+      return { color: { r, g, b, a: 1 }, count: n };
     });
   } finally {
     await page.evaluate(() => {
@@ -107,9 +108,30 @@ async function bandColours(page: Page, outer: Box, inner: Box): Promise<Rgba[] |
   }
 }
 
-/** The lowest ratio of `fg` over any of `backgrounds`. */
-const worstRatio = (fg: Rgba, backgrounds: readonly Rgba[]): number =>
-  Math.min(...backgrounds.map((bg) => contrastRatio(composite(fg, bg), bg)));
+/** A background colour and how many band pixels show it (1 for a solid colour from the chain). */
+interface Sample {
+  readonly color: Rgba;
+  readonly count: number;
+}
+
+/** Share of band pixels that may be under 3:1: anti-aliased glyphs and edges the band crosses (Requirement 3.5). */
+const BAND_ALLOWANCE = 0.05;
+
+/** The 5th-percentile ratio of `fg` over the band, and the share of band pixels under 3:1. */
+function bandRatio(fg: Rgba, samples: readonly Sample[]): { ratio: number; under: number } {
+  const rated = samples
+    .map((s) => ({ ratio: contrastRatio(composite(fg, s.color), s.color), count: s.count }))
+    .sort((a, b) => a.ratio - b.ratio);
+  const total = rated.reduce((n, s) => n + s.count, 0);
+  const under = rated.filter((s) => s.ratio < NON_TEXT_MIN).reduce((n, s) => n + s.count, 0) / total;
+  let seen = 0;
+  const p5 = rated.find((s) => (seen += s.count) > total * BAND_ALLOWANCE) ?? rated[rated.length - 1];
+  return { ratio: p5?.ratio ?? 0, under };
+}
+
+const solid = (c: Rgba | null): Sample[] | null => (c === null ? null : [{ color: c, count: 1 }]);
+const share = (under: number, samples: readonly Sample[]): string =>
+  samples.length === 1 && samples[0]?.count === 1 ? '' : ` (${(under * 100).toFixed(1)}% of the band's pixels under 3:1)`;
 
 /** Rendered colours behind the ring: the outline's own area. A pixel touching the border box is left out (3.5). */
 function ringBand(stop: Stop): { outer: Box; inner: Box } {
@@ -178,13 +200,13 @@ async function checkStop(page: Page, stop: Stop): Promise<string[]> {
   const failures: string[] = [];
   const outerColour = effectiveBackground(stop.outerLayers);
   const own = effectiveBackground(stop.ownLayers);
-  const outer = outerColour === null ? null : [outerColour];
+  const outer = solid(outerColour);
 
   // An outline with a negative offset is drawn inside the box, on the element's own background. A chain that
   // reaches a background image is measured from the rendered pixels instead (Requirement 3.5).
   const chain = stop.outlineOffset < 0 ? own : outerColour;
   const ringDrawn = stop.outlineStyle !== 'none' && stop.outlineWidth > 0;
-  let ringBackground: Rgba[] | null = chain === null ? null : [chain];
+  let ringBackground = solid(chain);
   if (ringBackground === null && ringDrawn) {
     const band = ringBand(stop);
     ringBackground = await bandColours(page, band.outer, band.inner);
@@ -199,10 +221,10 @@ async function checkStop(page: Page, stop: Stop): Promise<string[]> {
       `${stop.description}: focus ring not measurable (colour ${stop.outlineColor}, background has an image or an unknown colour)`,
     );
   } else {
-    const ratio = worstRatio(ring, ringBackground);
-    if (ratio < NON_TEXT_MIN)
+    const { ratio, under } = bandRatio(ring, ringBackground);
+    if (under > BAND_ALLOWANCE)
       failures.push(
-        `${stop.description}: focus ring ${stop.outlineColor} is ${ratio.toFixed(2)}:1 against its background`,
+        `${stop.description}: focus ring ${stop.outlineColor} is ${ratio.toFixed(2)}:1 against its background${share(under, ringBackground)}`,
       );
   }
 
@@ -212,10 +234,10 @@ async function checkStop(page: Page, stop: Stop): Promise<string[]> {
     if (edge === null || around === null) {
       failures.push(`${stop.description}: control edge not measurable (colour ${stop.borderColor})`);
     } else {
-      const ratio = worstRatio(edge, around);
-      if (ratio < NON_TEXT_MIN)
+      const { ratio, under } = bandRatio(edge, around);
+      if (under > BAND_ALLOWANCE)
         failures.push(
-          `${stop.description}: control edge ${stop.borderColor} is ${ratio.toFixed(2)}:1 against the background around it`,
+          `${stop.description}: control edge ${stop.borderColor} is ${ratio.toFixed(2)}:1 against the background around it${share(under, around)}`,
         );
     }
   }
@@ -270,9 +292,9 @@ test('contrast: every focus ring and control edge is at least 3:1 in the high-co
 
 // Property 8b (Requirement 3.5): the pixel fallback measures what is painted, and the lowest ratio decides.
 const BROWN = '#8a4f00';
-async function fixtureStop(page: Page, background: string, ring: string, border: string): Promise<string[]> {
+async function fixtureStop(page: Page, background: string, ring: string, border: string, dot = ''): Promise<string[]> {
   await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff">
-    <div style="padding:16px;width:400px;background:${background}">
+    <div style="position:relative;padding:16px;width:400px;background:${background}">${dot}
       <button style="display:block;width:100%;height:40px;font:16px sans-serif;background:#fff;color:#000;
         border:2px solid ${border};outline:2px solid ${ring};outline-offset:2px">Fixture</button>
     </div></body></html>`);
@@ -292,7 +314,13 @@ test('contrast: the pixel fallback passes a dark ring and edge on a light gradie
   expect(await fixtureStop(page, 'linear-gradient(90deg, #ffffff, #eeeeee)', '#1f1a14', '#1f1a14')).toEqual([]);
 });
 
-test('contrast: the pixel fallback takes the lowest ratio over the band, not the average', async ({ page }) => {
+test('contrast: the pixel fallback fails a ring when a large part of its band is under 3:1', async ({ page }) => {
   const failures = await fixtureStop(page, `linear-gradient(90deg, #ffffff, ${BROWN})`, BROWN, '#000000');
   expect(failures.join('\n')).toMatch(/focus ring rgb\(138, 79, 0\) is 1\.\d\d:1/);
+});
+
+test('contrast: the pixel fallback allows a few pixels of content under the ring', async ({ page }) => {
+  // A 3 px dot of the ring colour sits inside the ring band (the band starts 2 px outside the 16 px padding box).
+  const dot = `<span style="position:absolute;left:100px;top:12px;width:3px;height:3px;background:${BROWN}"></span>`;
+  expect(await fixtureStop(page, 'linear-gradient(90deg, #ffffff, #f4f4f4)', BROWN, '#1f1a14', dot)).toEqual([]);
 });
