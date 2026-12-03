@@ -1,10 +1,12 @@
 /*
- * The maze as a floor plan (G-64): ink outlines on paper, rooms as plan rectangles, the page ring
- * dashed, the trap room hatched red under its sigil, the ward a violet stamp outline, and the wisp
- * an amber dot in a soft ring. Colours come from the shell's tokens (src/theme/base.css) with
- * literal fallbacks, so the plan renders before the stylesheet loads and follows high contrast.
- * Every edge that separates a tile from its room is full ink (>= 3:1), and each finding carries a
- * drawn shape plus a text label, so nothing means colour alone. No glows, no blur, no texture.
+ * The maze as the case file's floor plan, read at night (Night Shift, after G-64): ink outlines on
+ * cream paper, the trap room hatched oxblood under its seal, the ward a chalk-violet ring, and the
+ * wisp a lamp. The lamp is the only light: the plan is clear around the wisp and falls into a soft
+ * dark further out, capped so the farthest soft ink still clears 4.5:1. It gutters in a trapped
+ * room, burns full when a fixed journey completes, and red string pins the path walked so far.
+ * Colours come from the shell's tokens (src/theme/base.css) with literal fallbacks; high contrast
+ * switches the lamp, the string and every glow off ("lights on"). Each finding still carries a
+ * drawn shape plus a text label, so nothing means colour alone.
  */
 
 .frame {
@@ -61,6 +63,7 @@
   position: relative;
   display: block;
   border: var(--rule-weight, 1px) solid var(--ink, #1d1b18);
+  background: var(--paper, #f4ecd8);
 }
 
 .fogTop,
@@ -171,12 +174,14 @@
   --plan-highlight: var(--highlight, #fbe08c);
   --plan-focus: var(--focus, #8a4f00);
   --plan-mono: var(--font-mono, ui-monospace, monospace);
+  --plan-display: var(--font-display, var(--font-serif, Georgia, serif));
+  --plan-night: var(--night, #2a1a0c);
+  --plan-lamp: var(--lamp-light, #ffb84d);
+  --plan-string: var(--string, #b3261e);
 }
 
-/* Room and plan labels get a paper knockout so they stay legible over hatching and corridors. */
-.roomLabel,
-.roomMeta,
-.ringEnd,
+/* Plan labels outside a title strip get a paper knockout so they stay legible over hatching and
+   corridors. */
 .variantLabel,
 .trapLabel,
 .wardLabel {
@@ -190,9 +195,17 @@
 
 .room {
   rx: 0;
-  fill: var(--plan-paper);
+  /* Transparent: the plan's floor (and its night, and the string) shows through the room; only
+     the tiles and labels are paper. */
+  fill: none;
   stroke: var(--plan-ink);
   stroke-width: 1.5;
+}
+
+.roomHead {
+  fill: var(--plan-paper);
+  stroke: var(--plan-rule);
+  stroke-width: 1;
 }
 
 .roomTrap {
@@ -230,9 +243,9 @@
 
 .roomLabel {
   fill: var(--plan-ink);
-  font-family: var(--font-serif, 'Iowan Old Style', Palatino, Georgia, serif);
-  font-size: 19px;
-  font-weight: 700;
+  font-family: var(--plan-display);
+  font-size: 21px;
+  font-weight: 400;
 }
 
 .roomMeta {
@@ -338,9 +351,94 @@
   font-size: 11px;
 }
 
+/* Pins: where the red string touches each tile the wisp has already left. */
 .trail {
-  fill: var(--plan-focus);
-  opacity: 0.55;
+  fill: var(--plan-string);
+  stroke: var(--plan-ink);
+  stroke-width: 1.5;
+}
+
+.string {
+  fill: none;
+  stroke: var(--plan-string);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+/* ── The lamp: the night around the wisp, and its warm pool ─────────── */
+
+.lamp {
+  pointer-events: none;
+}
+
+.lampClear {
+  stop-color: var(--plan-night);
+  stop-opacity: 0;
+}
+
+/* 0.16 of the night over cream keeps soft ink above 4.5:1 at the darkest point of the plan. */
+.lampDark {
+  stop-color: var(--plan-night);
+  stop-opacity: 0.16;
+}
+
+/* Under the tiles only, so it can go deep: the floor between the cards, never behind their words.
+   Room labels keep their paper knockout stroke. */
+.lampDeep {
+  stop-color: var(--plan-night);
+  stop-opacity: 0.5;
+}
+
+:global([data-theme='high-contrast']) [data-testid='maze-lamp-under'] {
+  display: none;
+}
+
+.glowCore {
+  stop-color: var(--plan-lamp);
+  stop-opacity: 0.34;
+}
+
+.glowEdge {
+  stop-color: var(--plan-lamp);
+  stop-opacity: 0;
+}
+
+.lampGlow,
+.wisp .halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.lampGlow {
+  mix-blend-mode: multiply;
+}
+
+/* A trapped room: the pool shrinks and goes the colour of the seal. */
+.lamp[data-sealed='true'] .lampGlow {
+  --plan-lamp: var(--plan-red);
+  transform: scale(0.62);
+}
+
+.lamp[data-sealed='true'] .glowCore {
+  stop-opacity: 0.2;
+}
+
+/* The fixed journey reached its goal: the whole plan is lit. */
+.lamp[data-solved='true'] .lampNight {
+  opacity: 0;
+}
+
+.lamp[data-solved='true'] .lampGlow {
+  transform: scale(1.6);
+}
+
+:global([data-theme='high-contrast']) .lamp,
+:global([data-theme='high-contrast']) .string {
+  display: none;
+}
+
+:global([data-theme='high-contrast']) .trail {
+  fill: var(--plan-ink);
 }
 
 /* ── Trap sigil ────────────────────────────────────────────────────────── */
@@ -370,9 +468,9 @@
 .trapLabel {
   fill: var(--plan-red);
   font-family: var(--plan-mono);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -570,16 +668,16 @@
 
 .wisp .halo {
   fill: var(--plan-amber);
-  fill-opacity: 0.18;
-  stroke: var(--plan-amber);
+  fill-opacity: 0.22;
+  stroke: var(--plan-focus);
   stroke-width: 2;
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.9;
 }
 
 .wisp .core {
   fill: var(--plan-amber);
   stroke: var(--plan-ink);
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
 
 .wispTail {
@@ -600,7 +698,54 @@
 
 /* 380 ms fits inside the 2x replay tick (~450 ms), so the wisp arrives before the next press. */
 @media (prefers-reduced-motion: no-preference) {
-  .wisp[data-animated='true'] {
+  .wisp[data-animated='true'],
+  .lamp[data-animated='true'] {
     transition: transform 380ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .lamp[data-animated='true'] .lampGlow,
+  .lamp[data-animated='true'] .lampNight {
+    transition:
+      transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 900ms ease;
+  }
+
+  /* The flame breathes; slower than once a second, so it is never a flash. */
+  .wisp[data-animated='true'] .halo {
+    animation: breathe 2.8s ease-in-out infinite alternate;
+  }
+
+  /* In a trapped room the lamp gutters twice and settles low: three dips over 1.4 s, well under
+     the three-flashes-a-second limit, and a dim rather than a flash. */
+  .lamp[data-animated='true'][data-sealed='true'] .lampGlow {
+    animation: gutter 1.4s ease-out 1;
+  }
+
+}
+
+@keyframes breathe {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes gutter {
+  0% {
+    opacity: 1;
+  }
+  22% {
+    opacity: 0.45;
+  }
+  38% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
   }
 }

@@ -29,6 +29,8 @@ export interface MazeProps {
 
 /** How far the fog strips reach into the viewport; keep in step with `.fogTop` etc. in the CSS. */
 const FOG_X = 28;
+/** Radius, in plan units, of the pool the lamp keeps fully lit around the wisp. */
+const LAMP_LIT = 240;
 const FOG_Y = 36;
 
 const BADGE_ICON_X = 14;
@@ -545,6 +547,16 @@ function Room({
     >
       <title>{roomTitle(room)}</title>
       <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={14} className={cx(styles.room, roomTint(room))} />
+      {/* The room's title strip: paper under its name, so the label reads at full contrast however
+          deep the lamp's night falls on the floor around it. */}
+      <rect
+        x={room.x + 1.5}
+        y={room.y + 1.5}
+        width={room.w - 3}
+        height={ROOM_PAD + 44}
+        className={styles.roomHead}
+        aria-hidden="true"
+      />
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 16} className={styles.roomLabel}>
         {room.label}
       </text>
@@ -642,6 +654,39 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
 }
 
 /**
+ * The red string pinned from tile to tile in visit order. Each run leaves the tile from the edge
+ * that faces the next one, so the string mostly crosses the gaps between tiles rather than their
+ * names, and bows slightly like a real thread under its own weight. Decoration only: the trace list
+ * says the same thing in words.
+ */
+function stringGeometry(tiles: TileLayout[]): { d: string; pins: { x: number; y: number }[] } {
+  const parts: string[] = [];
+  const pins: { x: number; y: number }[] = [];
+  for (let index = 1; index < tiles.length; index += 1) {
+    const a = tiles[index - 1]!;
+    const b = tiles[index]!;
+    const ax = a.x + a.w / 2;
+    const ay = a.y + a.h / 2;
+    const bx = b.x + b.w / 2;
+    const by = b.y + b.h / 2;
+    const vertical = Math.abs(by - ay) >= Math.abs(bx - ax);
+    const from = vertical
+      ? { x: ax, y: by > ay ? a.y + a.h : a.y }
+      : { x: bx > ax ? a.x + a.w : a.x, y: ay };
+    const to = vertical ? { x: bx, y: by > ay ? b.y : b.y + b.h } : { x: bx > ax ? b.x : b.x + b.w, y: by };
+    const sag = Math.min(26, Math.hypot(to.x - from.x, to.y - from.y) / 6);
+    const cx = (from.x + to.x) / 2 + (vertical ? sag : 0);
+    const cy = (from.y + to.y) / 2 + (vertical ? 0 : sag);
+    parts.push(`M${from.x} ${from.y} Q${cx} ${cy} ${to.x} ${to.y}`);
+    // A tile is pinned where the string first touches it: its departure for the first tile, its
+    // arrival for every later one.
+    if (index === 1) pins.push(from);
+    pins.push(to);
+  }
+  return { d: parts.join(' '), pins };
+}
+
+/**
  * The haunted maze: one panelled room per macro state, one tile per focusable node, a will-o'-wisp
  * on the node focus stands on at `step`, and a tail for the last three presses. Macros that share a
  * dialog and URL are one room with variant rings, so a real 87-node trace stays readable; the viewport
@@ -695,6 +740,13 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   );
 
   const currentRoom = current === undefined ? undefined : roomOfMacro.get(current.macro);
+
+  // The lamp's mood: it gutters while the wisp stands in a trapped room, and burns full once a
+  // completed journey reaches its last step. Both are decoration over facts the trace list states.
+  const sealed =
+    currentRoom !== undefined && layout.markers.some((marker) => marker.kind === 'trap' && marker.room === currentRoom);
+  const solved = step >= trace.steps.length && layout.markers.some((marker) => marker.kind === 'completed');
+  const lampReach = Math.ceil(Math.hypot(layout.width, layout.height)) + LAMP_LIT;
 
   // (a) On every replay step, bring the wisp into view inside the maze pane — and only there. The
   // pane is scrolled by the target's overflow rather than with scrollIntoView, which would also
@@ -821,6 +873,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     [layout, trace, step, currentNode, drawnNodes],
   );
   const tail = trail.slice(-3);
+  const string = current === undefined || trail.length === 0 ? null : stringGeometry([...trail, current]);
   const connectors = layout.connectors.filter(
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );
@@ -876,7 +929,42 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
               <pattern id="maze-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <line x1="0" y1="0" x2="0" y2="10" className={styles.hatchLine} />
               </pattern>
+              {/* The night around the lamp: clear inside LAMP_LIT, then a soft fall to the room's dark. */}
+              <radialGradient id="maze-lamp-dark">
+                <stop offset="0" className={styles.lampClear} />
+                <stop offset={LAMP_LIT / lampReach} className={styles.lampClear} />
+                <stop offset={(LAMP_LIT * 2.2) / lampReach} className={styles.lampDark} />
+                <stop offset="1" className={styles.lampDark} />
+              </radialGradient>
+              <radialGradient id="maze-lamp-under">
+                <stop offset="0" className={styles.lampClear} />
+                <stop offset={LAMP_LIT / lampReach} className={styles.lampClear} />
+                <stop offset={(LAMP_LIT * 2.6) / lampReach} className={styles.lampDeep} />
+                <stop offset="1" className={styles.lampDeep} />
+              </radialGradient>
+              <radialGradient id="maze-lamp-glow">
+                <stop offset="0" className={styles.glowCore} />
+                <stop offset="1" className={styles.glowEdge} />
+              </radialGradient>
             </defs>
+
+            {/* Under the cards: the plan's floor falls into deep night away from the lamp, and the
+                red string runs between the tiles. Tiles are opaque paper drawn on top, so neither
+                ever sits over a tile's words. */}
+            {current === undefined ? null : (
+              <g
+                data-testid="maze-lamp-under"
+                data-animated={reducedMotion ? 'false' : 'true'}
+                className={styles.lamp}
+                style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
+                aria-hidden="true"
+              >
+                <circle r={lampReach} fill="url(#maze-lamp-under)" className={styles.lampNight} />
+              </g>
+            )}
+            {string === null ? null : (
+              <path data-testid="maze-string" d={string.d} className={styles.string} aria-hidden="true" />
+            )}
 
             {shown.map(({ room, variants }) => (
               <Room
@@ -896,12 +984,30 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
               ))}
             </g>
 
+            {current === undefined ? null : (
+              <g
+                data-testid="maze-lamp"
+                data-sealed={sealed ? 'true' : 'false'}
+                data-solved={solved ? 'true' : 'false'}
+                data-animated={reducedMotion ? 'false' : 'true'}
+                className={styles.lamp}
+                style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
+                aria-hidden="true"
+              >
+                <circle r={lampReach} fill="url(#maze-lamp-dark)" className={styles.lampNight} />
+                <circle r={LAMP_LIT * 1.15} fill="url(#maze-lamp-glow)" className={styles.lampGlow} />
+              </g>
+            )}
+
             <g data-testid="maze-trail" aria-hidden="true">
-              {trail.map((tile, index) => (
-                <g key={`${tile.node}-${index}`}>
-                  <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
-                </g>
-              ))}
+              {trail.map((tile, index) => {
+                const pin = string?.pins[index] ?? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 };
+                return (
+                  <g key={`${tile.node}-${index}`}>
+                    <circle cx={pin.x} cy={pin.y} r={4} className={styles.trail} />
+                  </g>
+                );
+              })}
             </g>
 
             <g data-testid="wisp-tail" aria-hidden="true">
