@@ -1,0 +1,10 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/pikaday-enter-blurs-field/task.before.json --base http://127.0.0.1:47393 --out examples/real-world/pikaday-enter-blurs-field/before.trace.json
+
+task: pikaday-enter-blurs-field-before — Pikaday 1.8.2 (before): reach 'Terms accepted' after the date field
+url:  http://127.0.0.1:47393/pikaday-enter-blurs-field/before.html
+stats: 2 macro states · 10 nodes · 121 presses · 5005 ms
+findings: 1
+  completed — Task completed keyboard-only in 3 key presses.
+trace: <repo>/examples/real-world/pikaday-enter-blurs-field/before.trace.json
