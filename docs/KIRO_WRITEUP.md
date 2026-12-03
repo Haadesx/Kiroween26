@@ -13,7 +13,7 @@
 | **Agent hooks** | Running the hooks in real sessions showed they never fired on Windows. We diagnosed the cause and Kiro fixed it. Then a recorded run took the fixture hook red → green on the bugfix spec | `.kiro/hooks/`, `docs/kiro-evidence/g39-hooks-windows.md`, PR #90, `docs/kiro-evidence/g32-hook-red-green.md` (PR #163) |
 | **Powers** | We built our own power, `tabquest-keyboard-audit`, published it to this repository, and verified it activates locally from a fresh folder | `powers/tabquest-keyboard-audit/`, `docs/kiro-evidence/g47-power-activation.md`, PR #84 |
 | **Steering** | Always-on and path-scoped steering for TabQuest; steering written by Kiro for the Crew app | `.kiro/steering/`, tabquest-patrol `.kiro/steering/` |
-| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: nightly keyboard-trap patrols with a haunted dashboard. Installed in Crew 0.14.1 and run against our deployed fixtures | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
+| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: on-demand keyboard-trap patrols with a haunted dashboard (its nightly cron ships paused; no scheduled run verified). Installed in Crew 0.14.1 and run against our deployed fixtures | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
 | **Spec → shipped tool** | A reusable GitHub Action, built from a Kiro spec. Its first real runner caught a bug that Kiro fixed | `action.yml`, `.kiro/specs/github-action/`, PR #95 |
 
 ## 1. Kiro surfaces: IDE, CLI, Web, Crew
@@ -133,7 +133,7 @@
 ## 10. Kiro Crew: the TabQuest Patrol app
 
 - **Repo:** https://github.com/MuditxGarg/tabquest-patrol (MIT).
-- **What it does.** A Crew app that patrols a watch-list of sites for keyboard traps every night. It contributes:
+- **What it does.** A Crew app that patrols a watch-list of sites for keyboard traps when a run is started; its nightly cron ships paused. It contributes:
   - in-gateway Python routes (`targets`, `run`, `report`, `codegen`, `state`) that run the real TabQuest CLI;
   - a `patrol` agent and a `keyboard-trap-triage` skill;
   - a nightly cron that ships paused and silent, so an idle install costs nothing;
@@ -142,7 +142,7 @@
 - **Tests.** At the original build: 111 pytest passing and 17 Hypothesis properties. At patrol `6b439dd`: 21 numbered properties, 30 UI test cases (22 at the original build `74a7e14`; v1.1 added 8 for Draft fix in `ui/tests/draftFix.test.tsx`), and a backend run of 148 passed, 1 skipped by hades-codex, which excluded the live-fixture integration tests.
 - **Installed in Kiro Crew 0.14.1.** TabQuest Patrol is installed and enabled in Kiro Crew 0.14.1 on Hades's machine (screenshot: [`g55-crew-patrol-enabled.jpg`](kiro-evidence/g55-crew-patrol-enabled.jpg)).
 - **A real patrol through Crew.** We patrolled https://haadesx.github.io/Kiroween26/fixtures/ (the cursed-checkout task). The result was a **trap** in "Join the Coven" plus a **blocked** goal, and a baseline diff, shown in the screenshot [`g55-crew-patrol-log.jpg`](kiro-evidence/g55-crew-patrol-log.jpg), which also shows the Draft fix buttons. The Draft fix markdown and codegen spec are supported by the app's implementation and tests and by the API run, not by that screenshot.
-- **The install found a real bug.** The Patrol page would not load on Crew 0.14: `ui.entry` was `ui/dist/index.mjs`, which Crew resolves relative to `ui/`, so it asked for `ui/ui/dist/index.mjs`. Kiro (`claude-haiku-5.5`) fixed it in [tabquest-patrol PR #1](https://github.com/MuditxGarg/tabquest-patrol/pull/1) (open at the time of writing, not merged). After `kirocrew app update` the bundle returned 200, per the PR description.
+- **The install found a real bug.** The Patrol page would not load on Crew 0.14: `ui.entry` was `ui/dist/index.mjs`, which Crew resolves relative to `ui/`, so it asked for `ui/ui/dist/index.mjs`. Kiro (`claude-haiku-5.5`) fixed it in [tabquest-patrol PR #1](https://github.com/MuditxGarg/tabquest-patrol/pull/1) (merged into tabquest-patrol `main` as `4af0e57` with Kiro's follow-up regression test, PR #2). After `kirocrew app update` the bundle returned 200, per the PR description.
 - ⏳ **open:** we did not verify a scheduled (nightly) patrol; the cron ships paused and the run above was started by hand. The Crew install and patrol have no row in this repo's `KIRO_LOG.md`; their evidence is the two screenshots and the tabquest-patrol PR above.
 
 ## Day two: Kiro as the reviewer, the tester and the auditor
