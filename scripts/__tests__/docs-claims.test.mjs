@@ -105,14 +105,49 @@ const SCHEDULE_WORD = anyWord(SCHEDULE_WORDS);
 const QUALIFIER = anyWord(QUALIFIERS);
 /** Sentence borders (6.2): end punctuation + whitespace, a blank line, a newline before a list item, a table cell border. */
 const SENTENCE_END = /[.!?](?=\s)|\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)|\|/g;
+/** Clause borders inside a sentence (6.5): `;`, a spaced dash, and before a coordinating or contrast conjunction. */
+const CLAUSE_END = /;|\s(?:\u2014|\u2013|--)\s|\s(?=(?:and|but|while|whereas|although|though)\b)/gi;
+const SCHEDULE_AT = new RegExp(SCHEDULE_WORD.source, 'gi');
+/** Always adverbs: they say when the sentence's patrol runs (6.3). */
+const ALWAYS_ADVERB = /^(?:every night|each night|on a schedule)$/i;
+/** A word after an adjective schedule word that makes it an adverb instead ("run daily at 03:00"). */
+const LINKERS = new Set(['at', 'on', 'in', 'for', 'from', 'to', 'by', 'with', 'since', 'until', 'when', 'and', 'or', 'but', 'while', 'whereas', 'although', 'though', 'so', 'if', 'unless', 'via', 'after', 'before', 'around', 'of']);
+const PATROL_HEAD = /^(?:patrol|patrols|cron)$/i;
 
-/** Every sentence of `text` that claims a Patrol schedule with no qualifier, with its 1-based line. */
+/** Does the schedule word at `[at, end)` of `sentence` describe a patrol or the cron (6.3)? */
+function describesPatrol(sentence, word, end) {
+  if (ALWAYS_ADVERB.test(word)) return PATROL_WORD.test(sentence);
+  const rest = sentence.slice(end);
+  // Adverb: the word ends the clause, or a linker follows it ("Patrols run daily at 03:00").
+  if (/^\s*(?:$|[.,;:!?)\]|]|\s(?:\u2014|\u2013|--)\s)/.test(rest)) return PATROL_WORD.test(sentence);
+  const tokens = rest.trim().split(/\s+/).slice(0, 3);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const raw = tokens[i];
+    const tok = raw.replace(/^[("'*_`[]+|[)"'*_`\].,;:!?]+$/g, '');
+    if (!tok) continue;
+    if (LINKERS.has(tok.toLowerCase())) return i === 0 ? PATROL_WORD.test(sentence) : false;
+    if (PATROL_HEAD.test(tok)) return true;
+    if (/[.,;:!?]$/.test(raw)) return false; // the noun phrase ended on another noun
+  }
+  return false;
+}
+
+/** Every sentence of `text` that claims a Patrol schedule with no qualifier in the same clause, with its 1-based line. */
 export function scheduleClaims(text) {
   const out = [];
   let start = 0;
   for (const end of [...text.matchAll(SENTENCE_END)].map((m) => m.index).concat(text.length)) {
     const sentence = text.slice(start, end);
-    if (PATROL_WORD.test(sentence) && SCHEDULE_WORD.test(sentence) && !QUALIFIER.test(sentence)) {
+    const borders = [...sentence.matchAll(CLAUSE_END)].map((m) => m.index);
+    const clauseOf = (i) => {
+      const from = Math.max(0, ...borders.filter((b) => b < i));
+      const to = Math.min(sentence.length, ...borders.filter((b) => b >= i));
+      return sentence.slice(from, to);
+    };
+    const unexcused = [...sentence.matchAll(SCHEDULE_AT)].some(
+      (m) => describesPatrol(sentence, m[0], m.index + m[0].length) && !QUALIFIER.test(clauseOf(m.index)),
+    );
+    if (unexcused) {
       const lead = sentence.length - sentence.trimStart().length;
       out.push({ line: text.slice(0, start + lead).split('\n').length, sentence: sentence.trim() });
     }
@@ -223,6 +258,30 @@ describe('the Patrol schedule as it ships (Requirement 6)', () => {
     // Out of scope (6.3): a schedule word about something else.
     expect(scheduleClaims('a "new" trap could hide behind an old one in the nightly diff.')).toEqual([]);
     expect(scheduleClaims('Patrols run daily\nat 03:00. Fine.')).toEqual([{ line: 1, sentence: 'Patrols run daily\nat 03:00' }]);
+    // Codex CHANGES dfb4a45 on #183 (6.3, 6.5): the qualifier and the schedule word must describe the patrol.
+    expect(scheduleClaims('The Patrol runs nightly; the daytime dashboard is disabled.')).toHaveLength(1);
+    expect(scheduleClaims('The on-demand Patrol shows the nightly diff.')).toEqual([]);
+    expect(scheduleClaims('A nightly summary of patrols.')).toEqual([]);
+    expect(scheduleClaims('Patrols run nightly \u2014 the dashboard is paused.')).toHaveLength(1);
+  });
+
+  it('Property 8b (seeded): schedule word and qualifier are matched to what they describe', () => {
+    // Oracle written from Requirement 6.3 and 6.5, not from the lists under test.
+    const patrol = fc.constantFrom('patrol', 'patrols', 'cron', 'Patrol');
+    const adverb = fc.constantFrom('nightly', 'daily', 'every night', 'each night', 'on a schedule');
+    const adjective = fc.constantFrom('nightly', 'daily', 'scheduled');
+    const qualifier = fc.constantFrom('paused', 'disabled', 'not verified', 'unverified', 'did not verify', 'never verified', 'by hand', 'off by default');
+    const joiner = fc.constantFrom('; ', ' \u2014 ', ' and ', ', but ', ' while ');
+    const noun = fc.constantFrom('diff', 'summary', 'report', 'digest', 'dashboard');
+    fc.assert(
+      fc.property(patrol, adverb, adjective, qualifier, joiner, noun, (p, s, a, q, j, n) => {
+        expect(scheduleClaims(`The ${p} runs ${s}${j}the dashboard is ${q}.`)).toHaveLength(1);
+        expect(scheduleClaims(`The ${p} runs ${s} (${q}).`)).toEqual([]);
+        expect(scheduleClaims(`The on-demand ${p} shows the ${a} ${n}.`)).toEqual([]);
+        expect(scheduleClaims(`It runs ${a} keyboard-trap ${p}.`)).toHaveLength(1);
+      }),
+      RUNS,
+    );
   });
 
   it('Property 8 (seeded): a sentence is reported exactly when it has a patrol word and a schedule word and no qualifier', () => {
