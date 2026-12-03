@@ -424,8 +424,14 @@ export function ringOrder(trace: Trace, macro: MacroId): { node: NodeId; leftove
     const next = tabOut.get(current);
     current = next !== undefined && !seen.has(next) ? next : undefined;
   }
+  // The walk can stop early (an open Shift+Tab path leaves the seed with no outgoing edge), so a
+  // node it never visited is still a stop when a Tab or Shift+Tab press was observed arriving at
+  // it. Only leaving it is not enough: a skip-link target reached by Enter stays off the loop.
+  const reached = new Set(
+    trace.edges.filter((edge) => edge.key === 'Tab' || edge.key === 'Shift+Tab').map((edge) => edge.to),
+  );
   for (const node of nodes) {
-    if (!seen.has(node)) ordered.push({ node, leftover: true });
+    if (!seen.has(node)) ordered.push({ node, leftover: !reached.has(node) });
   }
   return ordered;
 }

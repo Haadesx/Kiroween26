@@ -210,6 +210,31 @@ describe('layout helpers', () => {
     expect(room === undefined ? null : countFocusStops(room.tiles)).toEqual({ stops: 2, offLoop: 0 });
   });
 
+  it('a reverse-only audit that stops at B before returning to body still counts both stops (hades-codex #191 review 3)', () => {
+    // Open path body → A → B by Shift+Tab: after inversion body has no outgoing edge, so the
+    // ordering walk visits only body and A and B arrive through the append pass.
+    const body = node('aa', 0, 'Page');
+    body.focus.isBody = true;
+    const nodes = { 'aa#0': body, 'aa#1': node('aa', 1, 'A'), 'aa#2': node('aa', 2, 'B') };
+    const edges: Edge[] = [
+      { from: 'aa#0' as NodeId, key: 'Shift+Tab', to: 'aa#1' as NodeId },
+      { from: 'aa#1' as NodeId, key: 'Shift+Tab', to: 'aa#2' as NodeId },
+    ];
+    const base = makeTrace({
+      nodes,
+      macros: { aa: { url: '/', openDialogs: [], expanded: [], focusableHash: 'aa' } },
+      edges,
+      steps: [
+        { i: 1, key: 'Shift+Tab', node: 'aa#1' as NodeId, t: 0 },
+        { i: 2, key: 'Shift+Tab', node: 'aa#2' as NodeId, t: 0 },
+      ],
+    });
+    const trace = { ...base, task: { ...base.task, keys: ['Shift+Tab' as const] } };
+
+    const room = layoutMaze(trace, 'replay').rooms[0];
+    expect(room === undefined ? null : countFocusStops(room.tiles)).toEqual({ stops: 2, offLoop: 0 });
+  });
+
   it('a first control whose only Tab is a self-loop is still one Tab stop', () => {
     // A lone control Tab keeps focus on: the trace observed one Tab stop.
     const nodes = { 'aa#0': node('aa', 0, 'Only') };
