@@ -15,3 +15,5 @@
 - [x] 9. Sonar follow-up on PR #187: split the rgb() regex (S5843), no nested template (S4624), no async without await (S7503); mutants M11-M16 6 of 6 killed after two rejection tests were added
 - [x] 10. Codex integration note on #187 (#189 adds gradients and an image behind the Tab stops): rendered-pixel fallback (Requirement 3.5, Property 8b); Requirement 3.6 settled pixels; trial merge of #189: the walk now measures every stop and reports one real finding (skip link ring over the lit logo); mutants M17-M21 5 of 5 killed
   - _Requirements: 3.3, 3.5, 3.6_
+- [x] 11. Integration with #189 (Night Shift theme): drawn pairs and stated figures re-derived from dev's base.css (desk, manila, `::selection`); two understated comment figures corrected and the skip-link ring moved inside its box, each in a droppable commit; mutants M22-M25 killed; web 340 unit and 55 e2e passed
+  - _Requirements: 2.1-2.4, 4.1, 4.2_

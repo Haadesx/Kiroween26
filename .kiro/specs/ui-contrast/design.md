@@ -50,6 +50,10 @@ Revised after #189 (Night Shift theme, merged into dev at 182fdd0): the page now
 `--desk-raised`) with its own text and focus tokens, sections carry manila folder tabs, and link hover no longer uses
 `--highlight`. The token table only checks flat token pairs. Where the desk ring crosses drawn content (the skip
 link over the lit logo), only the browser walk (Property 8) can see it.
+Mutants for this revision (2026-12-03 14:25-14:26 ET, one at a time in `base.css`, restored): M22 `--focus-desk` dimmed
+(4 tests fail), M23 `--desk-soft` dimmed (4 fail), M24 `--manila` darkened (1 fails), M25 the high-contrast
+`::selection` override renamed (1 fails): 4 of 4 killed. The skip-link ring on the trial merge was the red case for
+Property 8 (1 of 7 walk tests failed), and it passes with the inner ink ring.
 
 Not a drawn pair: high-contrast `--ink` on `--highlight` (both `#000000`, 1:1). Every place that puts `--highlight`
 behind text in high contrast overrides the text to white (`base.css` current line, `::selection`; `possess.css`
