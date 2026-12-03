@@ -130,6 +130,8 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 15.3_
   - [ ] 12.5 Add CLI tests for `replay` (diff output, `--fail-on-diff`, exit 1 on a fresh blocking finding) and `codegen` (counts, placeholder warning) through the injected `Engine` in `packages/cli/src/cli.test.ts` _(G-21)_
     _Requirements: 14.3, 14.4_
+  - [x] 12.6 `tabquest replay --diff-only`: exit 1 only when a trace differs, 3 when none differs and a fresh run is truncated, else 0; the fresh trap/blocked verdict is printed but ignored; wins over `--fail-on-diff`; no flag means unchanged. Flag in `COMMAND_OPTIONS` and help text, logic in `replayCommand`, six tests in `cli.test.ts`, and `.kiro/hooks/fixture-replay.json` points at it _(Requirement 14.3, G-32)_
+    _Requirements: 14.3_
 
 - [x] 13. Task files (G-04, G-31)
   - [x] 13.1 `tasks/cursed-checkout.task.json`, `tasks/cursed-checkout-fixed.task.json`, `tasks/haunted-settings.task.json` with `DEFAULT_BOUNDS` values, and `tasks/tabquest-ui.task.json` (no `Enter`, `timeoutMs` 300 000) for the dogfood run _(G-04)_

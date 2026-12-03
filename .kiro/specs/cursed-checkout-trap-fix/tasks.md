@@ -32,7 +32,7 @@ hook fire in the IDE.
   - [x] 4.3 Static-scan parity: both profiles, both confirmation pages and Haunted Settings stay at zero serious/critical axe violations: `apps/fixtures/tests/axe.e2e.ts:13-19` _(Requirement 12.1)_
 
 - [x] 5. Wire the fixture hook (G-24)
-  - [x] 5.1 `.kiro/hooks/fixture-replay.json` runs `pnpm -s tabquest replay traces/golden --fail-on-diff` on any save under `apps/fixtures/`, so the fixed trace cannot drift silently _(Requirement 9.2, AT3 evidence)_
+  - [x] 5.1 `.kiro/hooks/fixture-replay.json` runs `pnpm -s tabquest replay traces/golden --diff-only` on any save under `apps/fixtures/`, so the fixed trace cannot drift silently _(Requirement 9.2, AT3 evidence)_
   - [x] 5.2 `scripts/check-hooks.mjs` validates the hook files and resolves the command against the repo's pnpm scripts and the CLI's command registry
 
 - [x] 6. TabQuest's verdict on the fixed page

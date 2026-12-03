@@ -87,6 +87,7 @@ export async function replayCommand(positionals: string[], values: Values, conte
     throw new UsageError('replay takes exactly one trace file or directory');
   const baseUrl = context.baseUrl ?? DEFAULT_BASE_URL;
   const failOnDiff = values.get('--fail-on-diff') === true;
+  const diffOnly = values.get('--diff-only') === true;
   const paths = await collectTracePaths(resolve(context.cwd, target));
 
   let differs = false;
@@ -112,7 +113,8 @@ export async function replayCommand(positionals: string[], values: Values, conte
     context.io.out('\n');
     context.io.out(`${paths.length} traces replayed · ${differs ? 'differences found' : 'all identical'}\n`);
   }
-  if (blocking || (failOnDiff && differs)) return 1;
+  // --diff-only judges drift alone: a golden trace of a deliberately cursed page always has a fresh trap.
+  if (diffOnly ? differs : blocking || (failOnDiff && differs)) return 1;
   return inconclusive ? 3 : 0;
 }
 
