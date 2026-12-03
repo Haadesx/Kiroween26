@@ -6,5 +6,5 @@
   - _Requirements: 1.1-1.4, 2.1-2.2, 3.1-3.4_
 - [x] 3. Fix `powers/tabquest-keyboard-audit/skills/tabquest-cli/SKILL.md`
   - _Requirements: 4.1-4.3_
-- [ ] 4. Mutation check (design.md plan M1-M8)
+- [x] 4. Mutation check (design.md plan M1-M8)
 - [ ] 5. `pnpm test:scripts`, `pnpm lint`, `check:encoding`, `kgit check`; PR `Closes #184`

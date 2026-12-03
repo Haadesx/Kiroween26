@@ -66,7 +66,10 @@ Each must fail the suite, then be restored:
 - M2 add "The exit code never looks at `trace.stats.truncated`." to the Exit codes section.
 - M3 change `--fail-on-diff` to `--fail-on-drift` in the Replay code block.
 - M4 rename `codegen` to `generate` in the Codegen code block.
-- M5 add `4 unknown` to `GLOBAL_HELP`'s `Exit codes:` line (a copy of the source text, not the real file).
+- M5 add `4 unknown` to `GLOBAL_HELP`'s `Exit codes:` line in `cli.ts` (restored from git after the run).
 - M6 change the code `2` meaning in the `keyboard-trap-ci` table to "Something else".
 - M7 delete the whole `tabquest-cli` exit table but keep its heading.
 - M8 break `exitTables` so it matches no header (Property 4's at-least-one guard must fail).
+
+Result (2026-12-03, `node` script applying each mutant, `vitest run --dir scripts power-truth`, `git checkout` after
+each): 8 of 8 killed. Failing tests per mutant: M1 2, M2 1, M3 1, M4 1, M5 3, M6 1, M7 2, M8 6 (of 28).
