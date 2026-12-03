@@ -1,0 +1,10 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/codemirror5-tab-trapping/task.after.json --base http://127.0.0.1:47381 --out examples/real-world/codemirror5-tab-trapping/after.trace.json
+
+task: codemirror5-tab-trapping-after — CodeMirror 5.65.21 (after): reach 'Terms accepted' after the editor
+url:  http://127.0.0.1:47381/codemirror5-tab-trapping/after.html
+stats: 1 macro states · 8 nodes · 88 presses · 3950 ms
+findings: 1
+  completed — Task completed keyboard-only in 3 key presses.
+trace: examples/real-world/codemirror5-tab-trapping/after.trace.json
