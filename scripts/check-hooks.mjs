@@ -44,6 +44,10 @@ const MAX_TIMEOUT_SECONDS = 300;
 // Every matcher must accept both separators and must not rely on a leading `^`. This table pins
 // that: one sample inside each hook's target folder (POSIX and Windows form) and one outside it.
 const MATCHER_SAMPLES = {
+  'encoding-guard.json': {
+    inside: ['/home/dev/Kiroween26/docs/KIRO_LOG.md', 'D:\\Projects\\TabQuest\\Kiroween26\\.kiro\\specs\\encoding-guard\\tasks.md'],
+    outside: 'packages/core/src/scc.ts',
+  },
   'contracts.json': {
     inside: ['/home/dev/Kiroween26/packages/core/src/types.ts', 'D:\\Projects\\TabQuest\\Kiroween26\\packages\\core\\src\\types.ts'],
     outside: 'packages/core/src/scc.ts',
