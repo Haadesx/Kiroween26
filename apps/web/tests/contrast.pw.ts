@@ -45,6 +45,22 @@ const PAGE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
 const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
 
 /**
+ * Requirement 3.6: a screenshot of `clip` that equals the one taken 100 ms before it, within 3 s; null if the pixels
+ * never settle. A fade driven by a JavaScript frame loop is not stopped by `animations: 'disabled'`.
+ */
+async function settledScreenshot(page: Page, clip: Box): Promise<Buffer | null> {
+  const shot = () => page.screenshot({ clip, animations: 'disabled', scale: 'css' });
+  let previous = await shot();
+  for (let tries = 0; tries < 30; tries += 1) {
+    await page.waitForTimeout(100);
+    const next = await shot();
+    if (next.equals(previous)) return next;
+    previous = next;
+  }
+  return null;
+}
+
+/**
  * Requirement 3.5: the colours painted in the band between `inner` and `outer` (viewport CSS pixels), with a pixel count
  * each, read from a screenshot with the focused element's outline made transparent. Null when no band pixel is on screen.
  */
@@ -62,7 +78,8 @@ async function bandColours(page: Page, outer: Box, inner: Box): Promise<Sample[]
     el?.style.setProperty('outline-color', 'transparent', 'important');
   });
   try {
-    const png = await page.screenshot({ clip, animations: 'disabled', scale: 'css' });
+    const png = await settledScreenshot(page, clip);
+    if (png === null) return null;
     const keys = await page.evaluate(
       async ({ data, clip, outer, inner }) => {
         const img = new Image();
@@ -323,4 +340,14 @@ test('contrast: the pixel fallback allows a few pixels of content under the ring
   // A 3 px dot of the ring colour sits inside the ring band (the band starts 2 px outside the 16 px padding box).
   const dot = `<span style="position:absolute;left:100px;top:12px;width:3px;height:3px;background:${BROWN}"></span>`;
   expect(await fixtureStop(page, 'linear-gradient(90deg, #ffffff, #f4f4f4)', BROWN, '#1f1a14', dot)).toEqual([]);
+});
+
+test('contrast: the pixel fallback waits for a script-driven fade to finish (3.6)', async ({ page }) => {
+  // A full-page overlay of the ring colour fades out over 600 ms from a frame loop, the way #189's reveal leaves.
+  const overlay = `<div id="veil" style="position:fixed;inset:0;background:${BROWN}"></div><script>
+    const veil = document.getElementById('veil'); const t0 = performance.now();
+    const step = (t) => { const k = (t - t0) / 600; if (k >= 1) { veil.remove(); return; }
+      veil.style.opacity = String(1 - k); requestAnimationFrame(step); };
+    requestAnimationFrame(step);</script>`;
+  expect(await fixtureStop(page, 'linear-gradient(90deg, #ffffff, #f4f4f4)', BROWN, '#1f1a14', overlay)).toEqual([]);
 });
