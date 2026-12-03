@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { FindingKind, MacroId, Trace } from '@tabquest/core';
+import type { FindingKind, MacroId, NodeId, Trace } from '@tabquest/core';
 import {
   layoutMaze,
   nodeAtStep,
@@ -880,6 +880,12 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     return tiles.filter((tile, index) => index === 0 || tiles[index - 1]!.node !== tile.node);
   }, [layout, trace, step, current, drawnNodes]);
   const string = current === undefined || route.length < 2 ? null : stringGeometry(route);
+  // A trail dot sits where the string first touches its tile; pins follow the route, not the trail.
+  const pinOf = new Map<NodeId, { x: number; y: number }>();
+  route.forEach((tile, index) => {
+    const pin = string?.pins[index];
+    if (pin !== undefined && !pinOf.has(tile.node)) pinOf.set(tile.node, pin);
+  });
   const connectors = layout.connectors.filter(
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );
@@ -1016,10 +1022,10 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
 
             <g data-testid="maze-trail" aria-hidden="true">
               {trail.map((tile, index) => {
-                const pin = string?.pins[index] ?? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 };
+                const pin = pinOf.get(tile.node) ?? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 };
                 return (
                   <g key={`${tile.node}-${index}`}>
-                    <circle cx={pin.x} cy={pin.y} r={4} className={styles.trail} />
+                    <circle cx={pin.x} cy={pin.y} r={4} className={styles.trail} data-node={tile.node} />
                   </g>
                 );
               })}
