@@ -1,21 +1,19 @@
-/* The judges' tour: a ruled field like the rest of the report. Native <details> keeps the
-   disclosure behaviour; on a wide screen its four steps read as a strip of columns. */
+/* The judges' tour: the cover note clipped to the file. Native <details> keeps the disclosure
+   behaviour; on a wide screen its four steps read as a strip of columns. The sheet itself (paper,
+   shadow) comes from the shell's section rule in base.css. */
 
 .tour {
-  margin-bottom: 1.75rem;
-  padding-top: 0.6rem;
-  border-top: var(--rule-weight, 1px) solid var(--ink, #1d1b18);
+  border-top: 5px solid var(--manila-edge, #b89b5c);
 }
 
 .summary {
   cursor: pointer;
-  font-family: var(--font-serif, 'Iowan Old Style', Palatino, Georgia, serif);
-  font-size: var(--text-h3, 1.25rem);
-  font-weight: 600;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: var(--text-h3, 1.4rem);
 }
 
 .steps {
-  margin: 0.75rem 0 0.5rem;
+  margin: 0.85rem 0 0.6rem;
   padding-left: 1.75rem;
   max-width: 68ch;
 }
@@ -26,7 +24,8 @@
 
 .steps li::marker {
   font-family: var(--font-mono, ui-monospace, monospace);
-  color: var(--ink-soft, #575046);
+  font-weight: 700;
+  color: var(--ink-soft, #594d3d);
 }
 
 @media (min-width: 1080px) {
@@ -48,7 +47,7 @@
   }
 
   .steps li + li {
-    border-left: 1px solid var(--rule, #9c9384);
+    border-left: 1px solid var(--rule, #a8987a);
   }
 }
 

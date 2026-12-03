@@ -1,0 +1,97 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "cc-preferences-shift-tab-after",
+    "title": "Dismiss the cookie popup and reach 'Order placed' (vanilla-cookieconsent 3.2.1)",
+    "startUrl": "/cc-preferences-shift-tab/after.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Order placed"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 120000
+    }
+  },
+  "recordedAt": "2026-12-03T16:57:55.885Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "a163ccd6#0": {
+      "macro": "a163ccd6",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "a163ccd6": {
+      "url": "/cc-preferences-shift-tab/after.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "50065697"
+    }
+  },
+  "edges": [
+    {
+      "from": "a163ccd6#0",
+      "key": "Enter",
+      "to": "a163ccd6#0"
+    },
+    {
+      "from": "a163ccd6#0",
+      "key": "Escape",
+      "to": "a163ccd6#0"
+    },
+    {
+      "from": "a163ccd6#0",
+      "key": "Shift+Tab",
+      "to": "a163ccd6#0"
+    },
+    {
+      "from": "a163ccd6#0",
+      "key": "Space",
+      "to": "a163ccd6#0"
+    },
+    {
+      "from": "a163ccd6#0",
+      "key": "Tab",
+      "to": "a163ccd6#0"
+    }
+  ],
+  "steps": [],
+  "findings": [
+    {
+      "kind": "blocked",
+      "nodes": [
+        "a163ccd6#0"
+      ],
+      "container": null,
+      "replay": [],
+      "explanation": "The goal was never reached with the tested keys (1 reachable focus position)."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 1,
+    "presses": 5,
+    "ms": 633.942917,
+    "truncated": false
+  }
+}
