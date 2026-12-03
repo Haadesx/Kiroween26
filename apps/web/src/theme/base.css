@@ -738,6 +738,9 @@ button[aria-pressed='true']:hover:not(:disabled) {
   color: var(--ink-soft);
   font-size: var(--text-small);
   line-height: 1.5;
+  /* Equal-width digits: "Step 1 of 5" and "Step 2 of 5" must wrap the same, or the text (and the
+     page under a reader's eyes) jumps a line as the replay ticks. */
+  font-variant-numeric: tabular-nums;
 }
 
 .trace-meta {

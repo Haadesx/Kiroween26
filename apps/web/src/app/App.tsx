@@ -83,15 +83,33 @@ export function App() {
   // Play the cursed recording once, unprompted, so the first ten seconds show the wisp landing in
   // the red room. Motion is decoration here, not information, so reduced motion skips it and the
   // page simply loads on step 1. It waits for the dot-matrix reveal to hand over (DotReveal calls
-  // back at once when it does not run), so the first press is never spent under the reveal.
+  // back at once when it does not run), so the first press is never spent under the reveal. The
+  // case story now sits above the maze, so it also waits until the maze is on screen: a judge who
+  // reads the story first still arrives in time to watch the wisp walk into the trap.
   const autoplayed = useRef(false);
   const [revealed, setRevealed] = useState(false);
+  const mazeRef = useRef<HTMLElement>(null);
+  // No IntersectionObserver (jsdom, very old browsers): behave as before and treat the maze as seen.
+  const [mazeSeen, setMazeSeen] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
-    if (!revealed || autoplayed.current || reducedMotion) return;
+    const maze = mazeRef.current;
+    if (mazeSeen || maze === null) return;
+    // Seen once the maze's top edge is in the upper 60% of the viewport, not on a sliver at the bottom.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setMazeSeen(true);
+      },
+      { rootMargin: '0px 0px -40% 0px' },
+    );
+    observer.observe(maze);
+    return () => observer.disconnect();
+  }, [mazeSeen]);
+  useEffect(() => {
+    if (!revealed || !mazeSeen || autoplayed.current || reducedMotion) return;
     if (taskId !== 'cursed-checkout' || trace === null) return;
     autoplayed.current = true;
     controls.play();
-  }, [revealed, reducedMotion, taskId, trace, controls]);
+  }, [revealed, mazeSeen, reducedMotion, taskId, trace, controls]);
 
   // With no trace for the current task every replay control is disabled, which leaves the task
   // select as the only way out — a dead end for a keyboard user with no arrow-key model (the
@@ -204,7 +222,7 @@ export function App() {
         </section>
 
         <div className="panes">
-          <section className="maze-pane" aria-labelledby="maze-heading">
+          <section className="maze-pane" aria-labelledby="maze-heading" ref={mazeRef}>
             <h2 id="maze-heading">Maze</h2>
             {traceEntry ? (
               <>
