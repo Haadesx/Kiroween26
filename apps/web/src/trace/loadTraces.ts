@@ -25,7 +25,11 @@ export type TaskId =
   | 'monaco-tab-trapping'
   | 'monaco-tab-trapping-fixed'
   | 'codemirror5-tab-trapping'
-  | 'codemirror5-tab-trapping-fixed';
+  | 'codemirror5-tab-trapping-fixed'
+  | 'ace-tab-trapping'
+  | 'ace-tab-trapping-fixed'
+  | 'tingle-modal-focus-lost'
+  | 'tingle-modal-focus-lost-fixed';
 
 export interface TaskOption {
   id: TaskId;
@@ -84,6 +88,37 @@ export const TASKS: readonly TaskOption[] = [
     label: 'CodeMirror 5.65.21 (fixed)',
     blurb: "The same version with Tab and Shift+Tab rebound through the editor's documented extraKeys option.",
     fixturePath: 'real-world/codemirror5-tab-trapping/after.html',
+    realWorld: true,
+  },
+  {
+    id: 'ace-tab-trapping',
+    label: 'Ace editor 1.32.7',
+    blurb:
+      'The code editor behind Cloud9 and many config pages, as published, default settings: Tab indents, so focus cannot leave the editor.',
+    fixturePath: 'real-world/ace-tab-trapping/before.html',
+    realWorld: true,
+  },
+  {
+    id: 'ace-tab-trapping-fixed',
+    label: 'Ace editor 1.32.7 (fixed)',
+    blurb: "The same version with the editor's own opt-in keyboard-accessibility mode switched on.",
+    fixturePath: 'real-world/ace-tab-trapping/after.html',
+    realWorld: true,
+  },
+  {
+    id: 'tingle-modal-focus-lost',
+    label: 'tingle.js 0.16.0 modal',
+    blurb:
+      'A popup library, as published, default settings: focus never moves into the modal, and when it closes focus falls back to the page body.',
+    fixturePath: 'real-world/tingle-modal-focus-lost/before.html',
+    realWorld: true,
+  },
+  {
+    id: 'tingle-modal-focus-lost-fixed',
+    label: 'tingle.js 0.16.0 modal (fixed)',
+    blurb:
+      "The same version with focus moved in and handed back through the library's documented open and close callbacks (page code; the library has no focus option).",
+    fixturePath: 'real-world/tingle-modal-focus-lost/after.html',
     realWorld: true,
   },
 ];

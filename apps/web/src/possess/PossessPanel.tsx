@@ -49,6 +49,26 @@ const POSSESSED: Record<TaskId, { fixturePath: string; escapeNote: string }> = {
     escapeNote:
       'This is the real CodeMirror 5 with its default keymap: inside the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
   },
+  'ace-tab-trapping': {
+    fixturePath: 'real-world/ace-tab-trapping/before.html',
+    escapeNote:
+      'This is the real Ace editor with its default settings: once you are in the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'ace-tab-trapping-fixed': {
+    fixturePath: 'real-world/ace-tab-trapping/after.html',
+    escapeNote:
+      'This is the same Ace version with its keyboard-accessibility mode on: Tab leaves the editor. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'tingle-modal-focus-lost': {
+    fixturePath: 'real-world/tingle-modal-focus-lost/before.html',
+    escapeNote:
+      'This is the real tingle.js modal with its default settings: opening it leaves focus behind the overlay, and closing it drops focus on the page body. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'tingle-modal-focus-lost-fixed': {
+    fixturePath: 'real-world/tingle-modal-focus-lost/after.html',
+    escapeNote:
+      'This is the same tingle.js version with focus moved into the modal and handed back to the button that opened it. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
   'codemirror5-tab-trapping-fixed': {
     fixturePath: 'real-world/codemirror5-tab-trapping/after.html',
     escapeNote:

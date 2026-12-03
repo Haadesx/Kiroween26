@@ -13,6 +13,10 @@ describe('task data', () => {
       'monaco-tab-trapping-fixed',
       'codemirror5-tab-trapping',
       'codemirror5-tab-trapping-fixed',
+      'ace-tab-trapping',
+      'ace-tab-trapping-fixed',
+      'tingle-modal-focus-lost',
+      'tingle-modal-focus-lost-fixed',
     ]);
     for (const task of TASKS) expect(isTaskId(task.id)).toBe(true);
     for (const value of ['', 'cursed', 'Cursed-Checkout', 'haunted-settings-fixed', 'cursed-checkout ']) {

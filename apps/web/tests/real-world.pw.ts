@@ -6,6 +6,7 @@ import { gotoApp } from './helpers';
 for (const library of [
   { option: 'monaco-tab-trapping', title: /Monaco Editor 0\.52\.2/ },
   { option: 'codemirror5-tab-trapping', title: /CodeMirror 5\.65\.21/ },
+  { option: 'ace-tab-trapping', title: /Ace editor 1\.32\.7/ },
 ]) {
   test(`real library: ${library.option} shows its trap, and Show fix replays the fixed run`, async ({ page }) => {
     await gotoApp(page);
@@ -19,3 +20,15 @@ for (const library of [
     await expect(page.getByTestId('findings')).toContainText(/Completed/i);
   });
 }
+
+test('real library: tingle.js loses focus on close, and Show fix replays a run that keeps it', async ({ page }) => {
+  await gotoApp(page);
+  await page.locator('#task-select').selectOption('tingle-modal-focus-lost');
+  await expect(page.locator('[data-testid="task-title"]')).toContainText(/tingle\.js 0\.16\.0/);
+  await expect(page.getByTestId('findings')).toContainText(/Focus lost|focus fell back/i);
+
+  await page.getByRole('button', { name: 'Show fix' }).click();
+  await expect(page.locator('#task-select')).toHaveValue('tingle-modal-focus-lost-fixed');
+  await expect(page.getByTestId('findings')).not.toContainText(/Focus lost|focus fell back/i);
+  await expect(page.getByTestId('findings')).toContainText(/Completed/i);
+});
