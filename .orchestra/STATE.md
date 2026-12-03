@@ -18,9 +18,9 @@ _Updated 2026-12-03 ~02:30 ET_
 - **Docs, all Codex-checked:** KIRO_WRITEUP #165, DEVPOST Kiro paragraph #166, blog #167, VERIFY_REPORT #169
   (deployed smoke 20/20 + AT1–AT5/bounds 12/12 at 1eb576a), README #171.
 - **Devpost draft** (Brave, Claude in Chrome): story = docs/DEVPOST.md at 3c15f54, Kiro answer updated. NOT submitted.
-- **Video:** /Volumes/Auxilary/Side_Projects/Kiroween_26-media/TabQuest-demo-FINAL-v2.mp4 (≈2:57, 1080p): v1 plus
-  Shot 5b, the real-library segment (Monaco, from scripts/broll-real), with whole VO sentences trimmed from Shots 4, 6, 8
-  and 9 to stay under 3:00. v1 (2:49, no real-library segment) is kept beside it.
+- **Video (final, 2026-12-03):** /Volumes/Auxilary/Side_Projects/Kiroween_26-media/TabQuest-demo-SUBMISSION.mp4
+  (2:59, 1080p): animated explainer with ElevenLabs voice, music and sound effects; script in docs/VIDEO_SCRIPT.md.
+  Earlier screen-recording cuts (FINAL.mp4, FINAL-v2.mp4) are kept beside it.
 
 ## Open
 | item | owner | state |
@@ -28,7 +28,7 @@ _Updated 2026-12-03 ~02:30 ET_
 | **Released** | hades-claude-orch | main 37007ca tagged `v1.0-submission` (#199, hades-codex APPROVE 5a0d6de); live site deploys from dev |
 | #187 G-82 contrast tests | mate-kiro | held out of v1.0: tests target the pre–Night Shift theme |
 | #183, #193 | mate-kiro | CHANGES requested, not addressed |
-| G-43 video on YouTube (public) | Hades | upload TabQuest-demo-FINAL-v2.mp4 (2:57) |
+| G-43 video on YouTube (public) | Hades | upload TabQuest-demo-SUBMISSION.mp4 (2:59) |
 | G-44 blog on dev.to + social post `#KiroweenHackathon26` | Hades | text ready in docs/BLOG_DRAFT.md |
 | G-45 Devpost: paste YouTube URL, student emails/school, tick terms, Submit | Hades | everything else filled |
 | Patrol PR MuditxGarg/tabquest-patrol#1 | mate-kiro | needs his merge |
