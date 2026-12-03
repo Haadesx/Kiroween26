@@ -343,7 +343,8 @@ test('contrast: the pixel fallback allows a few pixels of content under the ring
 });
 
 test('contrast: the pixel fallback waits for a script-driven fade to finish (3.6)', async ({ page }) => {
-  // A full-page overlay of the ring colour fades out over 600 ms from a frame loop, the way #189's reveal leaves.
+  // A full-page overlay of the ring colour fades out over 600 ms from a frame loop, which animations: 'disabled'
+  // does not stop.
   const overlay = `<div id="veil" style="position:fixed;inset:0;background:${BROWN}"></div><script>
     const veil = document.getElementById('veil'); const t0 = performance.now();
     const step = (t) => { const k = (t - t0) / 600; if (k >= 1) { veil.remove(); return; }

@@ -91,10 +91,18 @@ on the #189 trial merge that reported the skip link at 1.01:1 because a few ligh
 anti-aliased shades of it, from content the band crosses) lay behind its ring on the dark desk (35,25,16), so a few
 pixels decided the result. The outline is restored before the next Tab.
 
-Settled pixels (3.6): a screenshot is used only when it equals one taken 100 ms earlier (up to 3 s). On the #189 trial
-merge the first Tab ends the decorative dot-matrix reveal, which then fades out from a JavaScript frame loop that
-`animations: 'disabled'` does not stop; a screenshot taken during the fade shows the reveal's dark canvas and its
-lit dots instead of the page. If the band never settles, the stop fails as not measurable.
+Settled pixels (3.6): a screenshot is used only when it equals one taken 100 ms earlier (up to 3 s). The first Tab
+ends #189's decorative dot-matrix reveal, which then fades out (450 ms opacity transition, then unmount), and a
+separate screenshot taken right after the first Tab showed the area dark with no skip link. With settling in place,
+the walk's result on the trial merge did not change (27.5%), so the fade was not the cause of that finding; the
+settle stays as a guard, and the fixture test covers a fade driven by a frame loop. If the band never settles, the
+stop fails as not measurable.
+
+Finding on the #189 trial merge (reported on #189, not fixed here: web CSS is Hades's lane): the skip link's
+3 px amber ring at offset 3 px crosses the lit "TabQuest" logo right under it (saved band screenshot), so 27.5% of
+its visible band is at 1.15:1 or less; the ring's top edge is also above the viewport (`top: 0`). Adding
+`.skip-link:focus-visible { outline-color: var(--ink); outline-offset: -6px; }` to the merged `base.css` (ring drawn
+inside the paper box) made all 7 contrast tests pass on the trial merge.
 
 ### Property 8b: the pixel fallback measures what is painted (3.5)
 On a fixture page (`page.setContent`) with a 2 px outline at offset 2 px on a button: over a linear gradient whose
@@ -126,3 +134,7 @@ Each change must fail a test, then be restored:
   instead of a fourth (M14), unanchor the channel pattern (M15), unanchor the alpha pattern (M16). M11, M12 and M15
   survived the first suite; the malformed-argument cases and the "one argument is not a number" property were added
   for them.
+- M17-M21 `contrast.pw.ts` (Requirement 3.5/3.6, Property 8b; 2026-12-03 11:55 ET, each applied alone, the contrast
+  file run with Playwright, restored with `git checkout`): M17 no pixel fallback (5 of 7 tests fail), M18 allowance 0
+  (1 fails: the few-pixels test, so its dot is inside the band), M19 allowance 0.5 (1 fails), M20 the first screenshot
+  is used without settling (1 fails), M21 the outline is not hidden before the screenshot (3 fail). 5 of 5 killed.
