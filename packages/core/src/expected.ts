@@ -785,7 +785,7 @@ export const expectedScenarios: ScenarioExpectation[] =
         "replay": [
           "Tab"
         ],
-        "explanation": "Task completed keyboard-only in 1 key presses."
+        "explanation": "Task completed keyboard-only in 1 key press."
       }
     ],
     "replay": [
