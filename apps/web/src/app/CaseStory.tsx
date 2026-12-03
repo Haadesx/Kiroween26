@@ -267,8 +267,8 @@ export function CaseStory({ repoUrl }: { repoUrl: string }) {
             <p className={styles.number}>7</p>
             <h3>Not just our test shop</h3>
             <p>
-              The same trap ships in real, widely used code, and the people responsible for real services say so in
-              public. Each case below was rebuilt from the library's published version and run through TabQuest.
+              The same trap ships in widely used code. We rebuilt two editors from their published versions and ran each
+              one through TabQuest. Public reports, below them, show that keyboard failures are common in live services.
             </p>
           </div>
           <ul className={styles.found}>
@@ -295,10 +295,11 @@ export function CaseStory({ repoUrl }: { repoUrl: string }) {
               </p>
             </li>
             <li>
-              <h4>A public service says it in writing</h4>
+              <h4>A public service reports a failure of the rule</h4>
               <p>
-                The UK government's accessibility statement for the GOV.UK One Login app lists a failure of “2.1.2 No
-                Keyboard Trap (Level A)”.
+                The accessibility statement for the GOV.UK One Login app lists a failure of “2.1.2 No Keyboard Trap
+                (Level A)”: keyboard users cannot scroll to see a whole document preview. We have not reproduced this
+                one.
               </p>
               <p>
                 <a href="https://www.gov.uk/guidance/govuk-one-login-app-accessibility-statement">

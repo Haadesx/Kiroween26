@@ -77,6 +77,19 @@ describe('autoplay of the cursed recording', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
+  it('keeps the band in step with the viewport when the window is resized before the maze is seen', () => {
+    stubReducedMotion(false);
+    const io = stubIntersection();
+    vi.stubGlobal('innerHeight', 1000);
+    render(<App />);
+    expect(io.observers.at(-1)?.options?.rootMargin).toBe('0px 0px -400px 0px');
+    vi.stubGlobal('innerHeight', 380);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(io.observers.at(-1)?.options?.rootMargin).toBe('0px 0px -152px 0px');
+  });
+
   it('never starts by itself after the visitor has stepped', () => {
     stubReducedMotion(false);
     const io = stubIntersection();

@@ -102,14 +102,24 @@ export function App() {
     if (mazeSeen || maze === null) return;
     // Seen once the maze's top edge is in the upper 60% of the viewport, not on a sliver at the
     // bottom. In pixels: a percentage rootMargin resolves against the root's width, not its height.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setMazeSeen(true);
-      },
-      { rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.4)}px 0px` },
-    );
-    observer.observe(maze);
-    return () => observer.disconnect();
+    // The margin is fixed when an observer is built, so a resize builds a new one.
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) setMazeSeen(true);
+        },
+        { rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.4)}px 0px` },
+      );
+      observer.observe(maze);
+    };
+    watch();
+    window.addEventListener('resize', watch);
+    return () => {
+      window.removeEventListener('resize', watch);
+      observer?.disconnect();
+    };
   }, [mazeSeen]);
   useEffect(() => {
     if (!revealed || !mazeSeen || autoplayed.current || reducedMotion) return;

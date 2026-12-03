@@ -61,5 +61,9 @@ describe('CaseStory', () => {
     expect(text).toMatch(/from none of them do the five keys lead there/);
     expect(text).toMatch(/intentional loop with a tested exit/);
     expect(text).toMatch(/The trap also exports as a Playwright regression test/);
+    // Only the two editors were run through TabQuest; the public statement is reported, not reproduced.
+    expect(text).not.toMatch(/Each case below was rebuilt/);
+    expect(text).toMatch(/We rebuilt two editors/);
+    expect(text).toMatch(/We have not reproduced this one/);
   });
 });
