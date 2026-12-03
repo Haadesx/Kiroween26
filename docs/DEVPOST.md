@@ -152,22 +152,25 @@ A two-person team, each running several coding agents. Claude Code (Opus) orches
 workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex acted as senior engineer and
 independent reviewer: it designed the two-level explorer and the determinism and acceptance criteria, and wrote the
 follow-up fixes, including the reachability classifier. The initial Kiro steering files and specs in `.kiro/` were
-written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs.
-`docs/KIRO_LOG.md` is the canonical record of work done inside Kiro, and it lists only sessions that really happened,
-with session ids where they were recorded and the commit for each (every row pins a commit that declares Kiro in its
-`Built-With:` trailer). Both teammates ran Kiro: the teammate on his machine, and Hades in Kiro CLI
-3.8.1. The log runs from the `kiro-cli` + Playwright MCP walk that got trapped in the shop
-(transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp feature built spec-first with ten
-numbered focus-order detector properties, the Kiro Power and its CI skill, the reusable GitHub Action, four custom agents (`trap-hunter`,
-`provenance-auditor`, `a11y-reviewer`, `trap-fix-runner`), seven hooks across six files including a Stop hook for provenance, a
-steering revision from real sessions, an independent property suite for the classifier, a 78-test web hardening pass
-with mutation checks, and Windows fixes. An earlier real replay showed the fixture hook could never pass (the cursed
-golden is a trap by design), so Kiro added `replay --diff-only` spec-first. Then the bugfix spec ran red to green on
-camera in Kiro CLI: on each save of the fixed checkout the hook replayed the golden traces — exit 0, then exit 1
-(`DIFFERENT`) with the Escape route removed, then exit 0 after Kiro rewrote it from the spec
-(`docs/kiro-evidence/g32-hook-red-green.md`, with the terminal recording). The `a11y-reviewer` agent reviewed our own
-redesign and Kiro addressed all four of its should-fix items (#160). The companion Kiro Crew app, TabQuest Patrol, ran a
-manual audit of the deployed Cursed Checkout inside Kiro Crew; the full account, with every claim tied to a
-file or PR, is `docs/KIRO_WRITEUP.md`. `scripts/check-provenance.mjs` cross-references the log against the commits
-that declare Kiro use and reports 0 failures; older commits without a parseable trailer block are listed as warnings,
-not hidden.
+written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs. Both
+teammates ran Kiro: the teammate on his machine, and Hades in Kiro CLI 3.8.1.
+
+What Kiro did, from the TL;DR of `docs/KIRO_WRITEUP.md`:
+
+| Kiro surface | What Kiro did | Evidence |
+|---|---|---|
+| Spec-driven development | Built `backwards-wisp` spec-first (spec, review, revision, tasks) and wrote the later specs | `.kiro/specs/`, PR #75 |
+| Property-based testing | Ten numbered focus-order detector properties (fast-check, 200 runs), an independent property suite for the classifier, and a 78-test web hardening pass with mutation checks | `apps/web/src/trace/backwardsFocus.test.ts`, `packages/core/src/kiro-properties.test.ts`, `.kiro/specs/web-test-hardening/` |
+| MCP | `kiro-cli` drove a real browser through the Playwright MCP, keyboard only, and got trapped in the shop | `docs/kiro-evidence/k2-mcp-transcript.md`, `docs/kiro-evidence/k2-mcp-trap.png` |
+| Custom agents | Built four custom agents: `trap-hunter` walked Haunted Settings and cross-checked the explorer, `provenance-auditor` audits the log, `a11y-reviewer` reviewed our redesign (Kiro fixed all four should-fix items, #160), `trap-fix-runner` ran the bugfix spec | `.kiro/agents/`, `docs/kiro-evidence/g39-trap-hunter.md`, `docs/kiro-evidence/g54-a11y-reviews.md` |
+| Hooks | Wrote or fixed seven hooks across six files, including a Stop hook for provenance, and made their matchers fire on Windows. A real replay showed the fixture hook could never pass (the cursed golden is a trap by design), so Kiro added `replay --diff-only` spec-first. Then the bugfix spec ran red to green in Kiro CLI: on each save of the fixed checkout the hook exited 0, then 1 (`DIFFERENT`) with the Escape route removed, then 0 after Kiro rewrote it from the spec | `.kiro/hooks/`, `docs/kiro-evidence/g39-hooks-windows.md`, `docs/kiro-evidence/g32-hook-red-green.md` (PR #163) |
+| Powers | Built the `tabquest-keyboard-audit` power and its CI skill, published in this repository, verified to activate from a fresh folder | `powers/tabquest-keyboard-audit/`, `docs/kiro-evidence/g47-power-activation.md`, PR #84 |
+| Steering | Revised the steering from real sessions | `.kiro/steering/` |
+| Kiro Crew | Built the TabQuest Patrol Crew app and ran a manual audit of the deployed Cursed Checkout inside Kiro Crew | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
+| Spec to shipped tool | Built the reusable GitHub Action from a Kiro spec; its first real runner caught a bug that Kiro fixed | `action.yml`, `.kiro/specs/github-action/`, PR #95 |
+
+`docs/KIRO_LOG.md` is the canonical record of work done inside Kiro. It lists only sessions that really happened, with
+session ids where they were recorded, and every row pins a commit that declares Kiro in its `Built-With:` trailer.
+`scripts/check-provenance.mjs` cross-references the log against those commits and reports 0 failures; older commits
+without a parseable trailer block are listed as warnings, not hidden. The full account, with every claim tied to a file
+or PR, is `docs/KIRO_WRITEUP.md`.

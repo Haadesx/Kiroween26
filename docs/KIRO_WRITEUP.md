@@ -28,7 +28,7 @@
   - Later runs picked the model by the kind of job; see "Choosing the model per job" below.
 - **Kiro Crew.** We built a Crew app (section 10) and used a real Crew 0.14.0 install, including its built-in apps, to settle design questions the docs didn't answer.
 - **Kiro CLI V3 TUI.** The recorded bugfix spec → red → green hook run (section 4) ran here, not in the IDE: Kiro CLI 3.8.1, full-screen terminal UI, agent `trap-fix-runner`.
-- **Kiro IDE.** ⏳ open: we did not run the red → green in the IDE, and this document claims no IDE evidence.
+- **Kiro IDE.** `mate-kiro` ran one Kiro IDE session (`sess_2e4f31eb-90fa-4f5a-a03e-489a98ea2b91`) for three spec-first changes: G-66 `docs-truth-sync` (#157), G-67 `portable-scripts` (#159) and G-69 `docs-claims` (#164). Their three `docs/KIRO_LOG.md` rows have the surface `IDE (Kiro IDE, mate-kiro)`. The evidence is those rows, the `Kiro-Session:` trailer on each commit they cite, and the PR bodies, which name the IDE session; `docs/kiro-evidence/` holds no IDE screenshot or transcript. ⏳ open: we did not run the red → green in the IDE.
 - **How they differed.**
   - The CLI suits scripted, auditable, parallel sessions: we often had 2–3 Kiro sessions running in separate git worktrees.
   - The IDE suits interactive moments, such as watching hooks fire.

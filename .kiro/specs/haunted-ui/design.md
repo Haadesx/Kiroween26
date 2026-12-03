@@ -212,7 +212,8 @@ The properties below are what the audit found asserted. Enumerated browser check
 
 For the bundled sample and golden traces, the maze
 `<svg>` has `role="img"`, `aria-labelledby="maze-title"`, `aria-describedby="trace-list"`, and every
-tile, room and finding marker has a `<title>`. _(`Maze.test.tsx`; generated-trace version open, task 10.3.)_
+tile, room and finding marker has a `<title>`. _(`Maze.test.tsx`; generated traces in `Maze.property.test.tsx`,
+fast-check, 200 runs, task 10.3, #126.)_
 
 **Validates: Requirements 2.3, 2.4, 11.5**
 
@@ -220,7 +221,8 @@ tile, room and finding marker has a `<title>`. _(`Maze.test.tsx`; generated-trac
 
 For the bundled traces and every cursor, the list has one item per
 step, item text equals `describeStep(...).text`, and exactly one item carries `aria-current="step"`, the
-cursor's. _(`App.test.tsx`, `StepList.test.tsx`; generated-trace version open, task 10.3.)_
+cursor's. _(`App.test.tsx`, `StepList.test.tsx`; generated traces in `StepList.property.test.tsx`, fast-check,
+200 runs, task 10.3, #126.)_
 
 **Validates: Requirements 4.1, 4.2**
 
@@ -267,8 +269,9 @@ the page, and Space on a focused button still activates that button. _(`keyboard
 ### Property 8: axe is clean
 
 Zero serious/critical violations (wcag2a, wcag2aa, wcag21a, wcag21aa) in the
-default and high-contrast themes at the default Chromium viewport, also with the backwards hint rendered.
-_(`a11y.pw.ts`; 360×640 not asserted, task 10.7.)_
+default and high-contrast themes at the default Chromium viewport, also with the backwards hint rendered,
+and at 360×640. _(`a11y.pw.ts`; 360×640 in "on a 360x640 phone" in `haunted-settings.pw.ts`, task 10.7,
+#126.)_
 
 **Validates: Requirements 8.3, 11.2**
 
@@ -312,7 +315,8 @@ numbers from the trace and invent nothing when the trace has no conclusive findi
 
 1. **Vitest** (`pnpm --filter @tabquest/web test`, `vitest run --dir src`) colocated with the source:
    `layout`, `reveal`, `Maze`, `stepText`, `StepList`, `invisibleFocus`, `backwardsFocus` (fast-check,
-   200 runs), `judgeOutcome`, `tourFacts`, `possess/describe`, `possess/pathReducer`, `App`,
+   200 runs), the `*.property.test.ts(x)` files from `.kiro/specs/web-test-hardening/` (fast-check,
+   200 runs, shared `RUNS` in `src/trace/traceArbitrary.ts`), `judgeOutcome`, `tourFacts`, `possess/describe`, `possess/pathReducer`, `App`,
    `autoplay`, `Findings`, `JudgeHeadline`, `JudgesTour`.
 2. **Playwright** (Chromium only, `*.pw.ts`, `reducedMotion: 'reduce'` by default, `workers: 1`,
    `retries: 0`) over the built page via `vite preview`: keyboard, replay, task picker, show fix, export
@@ -321,8 +325,8 @@ numbers from the trace and invent nothing when the trace has no conclusive findi
 3. **Dogfood in CI:** build, then `scripts/dogfood.mjs` explores the built UI; zero trap and blocked.
 4. **Scripts:** `apps/web/scripts/gen-specs.mjs` (prebuild), `smoke-backwards.mjs` (prints counts, not an
    assertion), `qa-live.mjs` (manual judge-experience QA against the deployed URL).
-5. **Known gap:** `judge-first-10s.pw.ts` uses `page.waitForTimeout` twice (task 10.5), against
-   `.kiro/steering/tech.md`.
+5. **No fixed sleeps:** `judge-first-10s.pw.ts` waits on state, not on `page.waitForTimeout` (task 10.5,
+   b88f1d1, #132).
 
 ## Drift found (Kiro audit, 2026-12-02)
 
@@ -360,6 +364,7 @@ truth; no code was changed.
 12. **Footer.** The spec said a "Kiro write-up" link; the code links "Kiro log" (`docs/KIRO_LOG.md`).
 13. **Axe viewports.** The spec said axe at 1280×720 and 360×640. `a11y.pw.ts` runs at the default viewport
     only; 360×640 is used by `maze-legibility.pw.ts` for layout. Reworded 8.3; task 10.7 open.
+    _Resolved after the audit:_ `haunted-settings.pw.ts` runs axe at 360×640 in both themes (12acb92, #126).
 14. **Dogfood task.** The spec named "reach Export test and activate it". The file is
     `tasks/tabquest-ui.task.json` with goal text "Download requested: cursed-checkout.spec.ts", the status
     line written by the Export button. Updated 8.4 and Requirement 18.
@@ -367,11 +372,16 @@ truth; no code was changed.
     missing-trace state exists. Reworded 9.4; task 2.3 open.
 16. **Truncation notice.** Requirement 10.4 is not implemented: no component reads `stats.truncated`.
     Kept as a requirement; task 7.3 open.
+    _Resolved after the audit:_ `Findings.tsx` renders `truncated-note` when `stats.truncated` is true,
+    covered by `Findings.property.test.tsx` (12acb92, #126).
 17. **Properties 1 to 6 (generated traces).** The spec promised fast-check rendering properties at 200 runs.
     Only `backwardsFocus.test.ts` uses fast-check. Rewrote the properties to what is asserted and kept
     the generated-trace version as task 10.3.
+    _Resolved after the audit:_ the web-test-hardening spec added fast-check properties at 200 runs,
+    including `StepList.property.test.tsx` and `Maze.property.test.tsx` (12acb92, #126).
 18. **Sleeps in tests.** Requirement 11.7 and tech steering forbid fixed sleeps; `judge-first-10s.pw.ts`
     uses `waitForTimeout` twice. Recorded as task 10.5.
+    _Resolved after the audit:_ replaced by state-based waits (b88f1d1, #132).
 19. **New requirements for shipped work:** maze scaled layout (12), ghosts (13), backwards hint (14,
     referencing `backwards-wisp`), possess the wisp (15), judges' tour (16), judge headline and autoplay
     (17), export test (18), how it works (19).
@@ -397,8 +407,8 @@ truth; no code was changed.
    budgets line planned?
 4. **Invalid traces.** Is a schema check at load time wanted (task 2.3), or is `pnpm check:schema` in CI
    deemed enough?
-5. **Truncated traces.** Should the notice (Requirement 10.4) be built, or dropped because the bundled
-   goldens are never truncated? I could not check the goldens' `stats.truncated` values from here.
+5. Resolved by #126: the notice (Requirement 10.4) is built in `Findings.tsx` (`truncated-note`). The
+   bundled goldens are not truncated, so only the unit test shows it.
 6. **Contrast evidence.** Requirement 8.1 is covered only through axe's text-contrast rule. I did not
    compute the token ratios in `src/theme/base.css` or `Maze.module.css`.
 7. **`scripts/dogfood.mjs` and `.github/workflows/deploy.yml`.** I confirmed they exist and the workflow
