@@ -28,7 +28,7 @@ can drop it. Out of scope: other scripts (none use an env prefix today), adding 
 
 #### Acceptance Criteria
 
-1. THE test SHALL read every tracked `package.json` and fail for each script that contains a POSIX env prefix, naming the file, the script and the prefix.
+1. THE test SHALL read every tracked `package.json` and fail for each script that contains a POSIX env prefix, naming the file, the script and the prefix. An empty value (`CI= cmd`) is a prefix too, because cmd.exe rejects it the same way.
 2. THE root `test:e2e` script SHALL run through `with-env` and set `CI=1`.
 
 ### Requirement 2: with-env runs a command with extra variables
@@ -37,7 +37,8 @@ can drop it. Out of scope: other scripts (none use an env prefix today), adding 
 
 #### Acceptance Criteria
 
-1. WHEN invoked as `with-env A=1 B=x=y -- cmd args`, THE tool SHALL run `cmd args` with `A=1` and `B=x=y` added to the environment (the value is everything after the first `=`).
+1. WHEN invoked as `with-env A=1 B=x=y -- cmd args`, THE tool SHALL run `cmd args` with `A=1` and `B=x=y` added to the environment (the value is everything after the first `=`). A name that is special on a plain object (`__proto__`, `constructor`) SHALL still be set as a variable, in the parsed result and in the child's environment.
 2. THE tool SHALL exit with the command's exit status, and with 1 and a message on stderr if the command cannot start.
 3. IF an assignment is malformed (no `=`, or a name that is not `[A-Za-z_][A-Za-z0-9_]*`), or `--` or the command is missing, THEN THE tool SHALL exit 2 with a message that names the argument, and SHALL NOT run anything.
-4. THE tool SHALL run `pnpm` on Windows (it is a `.cmd` shim) and SHALL write nothing to stdout itself.
+4. THE tool SHALL start the command without a shell, so every argument reaches it unchanged, spaces, quotes and `%` included. The one exception is `pnpm` on Windows (a `.cmd` shim Node cannot start without a shell): THE tool SHALL run pnpm's own script (`npm_execpath`) with `node`, and only if that is unavailable SHALL it start `pnpm.cmd` through cmd.exe with every argument quoted.
+5. THE tool SHALL write nothing to stdout itself.

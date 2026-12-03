@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NUM_RUNS } from '../../packages/core/src/test-arbitraries.ts';
-import { parseArgs } from '../with-env.mjs';
+import { parseArgs, quoteForCmd, resolveLaunch } from '../with-env.mjs';
 
 const run = { numRuns: NUM_RUNS };
 const root = resolve(import.meta.dirname, '..', '..');
@@ -30,6 +30,15 @@ describe('parseArgs (Requirement 2)', () => {
       }),
       run,
     );
+  });
+
+  it('Property 6: names that are special on a plain object stay own properties', () => {
+    for (const key of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+      const got = parseArgs([`${key}=sentinel`, '--', 'node']);
+      expect(Object.hasOwn(got.env, key)).toBe(true);
+      expect(Object.getOwnPropertyDescriptor(got.env, key)?.value).toBe('sentinel');
+      expect(Object.keys(got.env)).toEqual([key]);
+    }
   });
 
   it('Property 2: malformed input throws and names the offending argument', () => {
@@ -61,6 +70,9 @@ describe('with-env process (Requirement 2)', () => {
     const ok = spawnSync('node', [SCRIPT, 'PROBE_A=1', 'PROBE_B=x=y z', '--', 'node', 'probe.mjs'], { cwd, encoding: 'utf8' });
     expect(ok.stdout).toBe('1|x=y z');
     expect(ok.status).toBe(0);
+    // __proto__ must reach the child as a variable, not vanish into the prototype chain (Property 6).
+    const proto = spawnSync('node', [SCRIPT, '__proto__=sentinel', '--', 'node', '-e', 'process.stdout.write(Object.entries(process.env).filter(([k]) => k === "__proto__").join())'], { cwd, encoding: 'utf8' });
+    expect(proto.stdout).toBe('__proto__,sentinel');
     const seven = spawnSync('node', [SCRIPT, 'PROBE_EXIT=7', '--', 'node', 'probe.mjs'], { cwd, encoding: 'utf8' });
     expect(seven.status).toBe(7);
   });
@@ -76,9 +88,52 @@ describe('with-env process (Requirement 2)', () => {
   });
 });
 
+describe('launching without a shell (Requirement 2.4, Property 7)', () => {
+  const dirs = [];
+  afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+  const awkward = ['two words', 'say "hi"', '100%', '', 'a=b c', '--', '\u4e2d \u6587'];
+
+  it('runs anything but pnpm directly, with the argv untouched, on every platform', () => {
+    for (const platform of ['win32', 'linux', 'darwin']) {
+      expect(resolveLaunch('node', awkward, { platform, env: {} })).toEqual({ file: 'node', args: awkward, shell: false });
+    }
+    expect(resolveLaunch('pnpm', awkward, { platform: 'linux', env: {} })).toEqual({ file: 'pnpm', args: awkward, shell: false });
+  });
+
+  it("on Windows, runs pnpm as node + pnpm's own script, and a literal argument with spaces survives", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'with-env-pnpm-'));
+    dirs.push(dir);
+    const fake = join(dir, 'pnpm.cjs');
+    writeFileSync(fake, 'process.stdout.write(JSON.stringify(process.argv.slice(2)));\n');
+    const launch = resolveLaunch('pnpm', awkward, { platform: 'win32', env: { npm_execpath: fake }, execPath: process.execPath });
+    expect(launch.shell).toBe(false);
+    expect(launch.args).toEqual([fake, ...awkward]);
+    // the same spawnSync call main() makes, so the arguments really cross a process boundary
+    const r = spawnSync(launch.file, launch.args, { encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual(awkward);
+  });
+
+  it("on Windows without pnpm's script, falls back to one cmd.exe command line with every argument quoted", () => {
+    for (const env of [{}, { npm_execpath: 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js' }]) {
+      const launch = resolveLaunch('pnpm', ['run', 'two words', 'say "hi"', '100%'], { platform: 'win32', env });
+      expect(launch.shell).toBe(true);
+      expect(launch.args).toEqual([]);
+      expect(launch.file).toBe('"pnpm.cmd" "run" "two words" "say ""hi""" "100%%"');
+    }
+    expect(quoteForCmd('')).toBe('""');
+  });
+});
+
 describe('package.json scripts (Requirement 1)', () => {
   const files = execFileSync('git', ['ls-files', '*package.json'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
-  const POSIX_PREFIX = /(^|&&|;|\|)\s*([A-Za-z_][A-Za-z0-9_]*)=\S/;
+  // An empty value (`CI= pnpm ...`) is a valid POSIX assignment and breaks cmd.exe just the same.
+  const POSIX_PREFIX = /(^|&&|;|\|)\s*([A-Za-z_][A-Za-z0-9_]*)=/;
+
+  it('the guard recognises empty and non-empty prefixes at every position, and not flags', () => {
+    for (const cmd of ['CI=1 pnpm x', 'CI= pnpm --version', 'a && CI= b', 'a; B=2 c', 'a | D= c', '  E=1 x']) expect(POSIX_PREFIX.test(cmd), cmd).toBe(true);
+    for (const cmd of ['pnpm x', 'node scripts/with-env.mjs CI=1 -- pnpm x', 'tsc --outDir=dist', 'vite --mode=prod && node a=b.js']) expect(POSIX_PREFIX.test(cmd), cmd).toBe(false);
+  });
 
   it('Property 4: no tracked package.json script starts a command with NAME=value', () => {
     expect(files.length).toBeGreaterThan(3);

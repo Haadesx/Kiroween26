@@ -11,19 +11,38 @@ const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export function parseArgs(argv) {
   const sep = argv.indexOf('--');
   if (sep < 0) throw new Error(`with-env: missing "--" before the command (got: ${argv.join(' ') || 'nothing'})`);
-  const env = {};
+  // A Map, then Object.fromEntries: a plain `env[key] = v` would drop `__proto__=x` (it sets the prototype).
+  const pairs = new Map();
   for (const arg of argv.slice(0, sep)) {
     const eq = arg.indexOf('=');
     const key = eq < 0 ? '' : arg.slice(0, eq);
     if (!NAME.test(key)) throw new Error(`with-env: "${arg}" is not NAME=value (NAME is letters, digits, underscore; no leading digit)`);
-    env[key] = arg.slice(eq + 1);
+    pairs.set(key, arg.slice(eq + 1));
   }
+  const env = Object.fromEntries(pairs);
   const [command, ...args] = argv.slice(sep + 1);
   if (!command) throw new Error('with-env: no command after "--"');
   return { env, command, args };
 }
 
-export function main(argv) {
+// cmd.exe quoting for the one fallback that needs a shell. Doubling " is how cmd reads a literal quote
+// inside quotes; % is doubled so the shell does not expand a variable out of an argument.
+export function quoteForCmd(arg) {
+  return `"${arg.replaceAll('"', '""').replaceAll('%', '%%')}"`;
+}
+
+// Decide how to start the command without a shell wherever possible. A shell joins argv with spaces and
+// no escaping (Node DEP0190), so `two words` would become two arguments. On Windows only `pnpm` needs
+// help (it is pnpm.cmd, which Node 22 refuses to start without a shell): pnpm puts its own script in
+// npm_execpath, so run that with node. Without it, fall back to one quoted command line for cmd.exe.
+export function resolveLaunch(command, args, { platform = process.platform, env = process.env, execPath = process.execPath } = {}) {
+  if (platform !== 'win32' || command !== 'pnpm') return { file: command, args, shell: false };
+  const script = env.npm_execpath ?? '';
+  if (/pnpm[^\\/]*\.(c|m)?js$/i.test(script)) return { file: execPath, args: [script, ...args], shell: false };
+  return { file: ['pnpm.cmd', ...args].map(quoteForCmd).join(' '), args: [], shell: true };
+}
+
+export function main(argv, opts = {}) {
   let parsed;
   try {
     parsed = parseArgs(argv);
@@ -31,11 +50,11 @@ export function main(argv) {
     process.stderr.write(`${err.message}\n`);
     return 2;
   }
-  // pnpm is pnpm.cmd on Windows, which only a shell can start.
-  const r = spawnSync(parsed.command, parsed.args, {
+  const launch = resolveLaunch(parsed.command, parsed.args, opts);
+  const r = spawnSync(launch.file, launch.args, {
     stdio: 'inherit',
     env: { ...process.env, ...parsed.env },
-    shell: process.platform === 'win32',
+    shell: launch.shell,
   });
   if (r.error) {
     process.stderr.write(`with-env: cannot run "${parsed.command}": ${r.error.message}\n`);
