@@ -147,12 +147,12 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 15, 17.7_
   - [x] 13.4 `pnpm --filter @tabquest/core test` green (64 tests), typecheck and lint clean, mutant review 22 of 22 _(G-65)_
     _Requirements: 17.7_
-- [ ] 14. Explanations are tested sentences (G-68, #161, #123 open question 3)
-  - [ ] 14.1 Requirement 11.5 (singular count) and 11.6 (word list, bare node ID); Requirement 7.1 wording; Property 19; open question 3 answered _(G-68)_
+- [x] 14. Explanations are tested sentences (G-68, #161, #123 open question 3)
+  - [x] 14.1 Requirement 11.5 (singular count) and 11.6 (word list, bare node ID); Requirement 7.1 wording; Property 19; open question 3 answered _(G-68)_
     _Requirements: 7.1, 11.1-11.6_
-  - [ ] 14.2 `packages/core/src/explanation.test.ts`: Property 19 with seeded `RUNS` (200), mixed generator, missing snapshots, per-kind coverage assertion; confirm it fails on dev ("1 key presses") _(G-68)_
+  - [x] 14.2 `packages/core/src/explanation.test.ts`: Property 19 with seeded `RUNS` (200), mixed generator, missing snapshots, per-kind coverage assertion; confirm it fails on dev ("1 key presses") _(G-68)_
     _Requirements: 11.1, 11.2, 11.3, 11.5_
-  - [ ] 14.3 `classify.ts`: "1 key press" for a one-press goal; `expected.ts` updated for the one scenario that has one press _(G-68)_
+  - [x] 14.3 `classify.ts`: "1 key press" and "1 reachable focus position" for counts of one; `expected.ts` updated for the one scenario that has one press _(G-68)_
     _Requirements: 7.1, 11.5_
-  - [ ] 14.4 Mutants M23-M28 in `mutation-review.mjs` (label drops role, label without the node-ID fallback, lower-case trap sentence, a colour word in focus-lost, node ID instead of label in intentional-loop, plural-only completed); full review run; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-68)_
+  - [x] 14.4 Mutants M23-M30 in `mutation-review.mjs` (label drops role, label without the node-ID fallback, lower-case trap sentence, a colour word in focus-lost, node ID instead of label in intentional-loop and in trap, plural-only completed and blocked); full review run; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-68)_
     _Requirements: 11.1, 11.2, 11.3, 11.5, 17.7_

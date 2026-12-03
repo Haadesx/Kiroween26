@@ -298,7 +298,8 @@ nonvisual trace carries the same information as the maze (guardrail 3).
    `blocked`, then `focus-lost`.
 5. WHEN an explanation states a count of one with a plain noun, THEN the system SHALL use the
    singular ("1 key press"). The notation "N control(s)" reads correctly at every count and stays
-   as it is. (G-68: before this, a one-press goal read "1 key presses".)
+   as it is. (G-68: before this, a one-press goal read "1 key presses" and a `blocked` start with
+   no edges read "1 reachable focus positions".)
 6. For criteria 1-3 and 5, "colour/shape language" means any of these words, case-insensitive and
    as whole words, outside the accessible names and dialog names the explanation quotes: red,
    green, blue, yellow, orange, purple, violet, pink, gold, golden, black, white, grey, gray, colour,
