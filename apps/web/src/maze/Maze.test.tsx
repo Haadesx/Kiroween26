@@ -863,9 +863,49 @@ describe('maze copy is truthful (maze-copy, #122)', () => {
       `${reveal + folded} focus positions are not drawn; press Show full graph to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
     );
     expect(label).not.toContain('every room');
-    expect(label).not.toMatch(/draw them\./);
+    expect(label).not.toMatch(/press Show full graph to draw (them|it)\./);
     expect(viewport.getAttribute('aria-label')).toContain('Scroll inside this region to see every room.');
     // After the toggle the folded positions are still omitted, each as a titled summary entry.
+    expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
+  });
+
+  it('Requirement 1.3: when the cap folds every hidden position, the label says Show full graph draws none', () => {
+    // Two visited variants fill the room's cap, so the third stays folded and the toggle draws nothing new.
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: null,
+          variants: [
+            { macro: 'v0', names: ['Logo', 'Checkout'] },
+            { macro: 'v1', names: ['Logo', 'Checkout', 'Promo'] },
+            { macro: 'v2', names: ['Logo', 'Checkout', 'Promo', 'Close'] },
+          ],
+        },
+      ],
+      ['v0#0', 'v1#0'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const viewport = screen.getByTestId('maze-viewport');
+    const tiles = () =>
+      new Set(
+        [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+      );
+    const before = tiles();
+    const label = viewport.getAttribute('aria-label') ?? '';
+    openFullGraph();
+    const after = tiles();
+    const all = Object.keys(trace.nodes);
+    const reveal = all.filter((node) => !before.has(node) && after.has(node)).length;
+    const folded = all.filter((node) => !after.has(node)).length;
+    expect(reveal).toBe(0);
+    expect(folded).toBe(4);
+    expect(after.size).toBe(before.size);
+    expect(label).toContain(
+      `${folded} focus positions are folded into summaries and not drawn; Show full graph does not draw them.`,
+    );
+    expect(label).not.toMatch(/press Show full graph to draw/);
+    expect(label).not.toContain('every room');
     expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
   });
 

@@ -105,8 +105,9 @@ describe('Maze properties', () => {
             } else {
               expect(collapsed).toContain('every room');
             }
-            // The label never promises more than the toggle draws.
-            if (folded > 0) expect(collapsed).not.toMatch(/draw them\./);
+            // The label never promises that the toggle draws folded positions. Scoped to the promise:
+            // the folded-only label legitimately says "Show full graph does not draw them."
+            if (folded > 0) expect(collapsed).not.toMatch(/press Show full graph to draw (them|it)\./);
             const full = viewport.getAttribute('aria-label') ?? '';
             expect(full).toContain('every room');
             expect(full).not.toContain('not drawn');

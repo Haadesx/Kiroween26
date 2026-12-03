@@ -16,7 +16,8 @@
 ### Property 12: the viewport label is truthful (1.1-1.4)
 For any generated trace and step, read the collapsed label, press the toggle, and compare the DOM before and after
 (trace nodes with a `[data-testid="maze-tile"][data-node]`). R = nodes with no tile before and a tile after; F = nodes
-with no tile after. The label states exactly the counts of the matching case above, and never "draw them." while F > 0.
+with no tile after. The label states exactly the counts of the matching case above, and, while F > 0, never promises the draw: it does not match `press Show full graph to draw (them|it).` (the R = 0 label
+legitimately ends "Show full graph does not draw them.", so the check is scoped to the promise).
 If R + F = 0 it contains `every room`. After the toggle the label contains `every room` and no "not drawn", the room
 counts equal the number of drawn `maze-room` elements and the layout room count, and the number of `maze-folded-node`
 elements equals F. The reference is the DOM, not the `drawnNodes` set used by the code.
@@ -27,6 +28,7 @@ For any generated trace (full graph shown), if the SVG text matches `/no (keyboa
 
 ### Unit tests (Maze.test.tsx)
 - The Cursed Checkout golden collapsed (36 positions): the label gives R and F read from the DOM before and after the toggle, and F is still omitted after it, each with a `maze-folded-node` (1.1, 1.2).
+- A synthetic room whose two visited variants fill the cap and leave a third folded (R = 0, F = 4): the label says the button does not draw them, never "press Show full graph to draw", the tile count is unchanged by the toggle, and F `maze-folded-node` elements remain (1.2). The generated traces of Property 12 never reach this case (the shared generator has three macros, at most two variants per room), so this deterministic test covers it.
 - A blocked-only trace: tombstone text is `GOAL` and `UNREACHED`, no `EXIT` (2.1).
 
 ## Mutation plan
