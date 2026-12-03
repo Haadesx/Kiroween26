@@ -8,7 +8,7 @@ export const GLOBAL_HELP = `tabquest — a bounded keyboard audit for the web
 
 Usage:
   tabquest explore <task.json> [--base <url>] [--out <trace.json>] [--headed]
-  tabquest replay <trace.json|dir> [--base <url>] [--fail-on-diff]
+  tabquest replay <trace.json|dir> [--base <url>] [--fail-on-diff] [--diff-only]
   tabquest codegen <trace.json> --out <dir>
   tabquest --help | <command> --help
 
@@ -36,7 +36,7 @@ Exit codes: 0 no trap/blocked findings · 1 trap or blocked findings · 2 usage 
 const REPLAY_HELP = `tabquest replay — re-explore each trace's task and compare (determinism check)
 
 Usage:
-  tabquest replay <trace.json|dir> [--base <url>] [--fail-on-diff]
+  tabquest replay <trace.json|dir> [--base <url>] [--fail-on-diff] [--diff-only]
 
 Compares the node set, the edge set, the findings and the step order. Timing only is
 ignored: recordedAt, stats.ms and steps[].t.
@@ -44,10 +44,15 @@ ignored: recordedAt, stats.ms and steps[].t.
 Options:
   --base <url>     Base URL for the fixtures. Default: $TABQUEST_BASE_URL or ${DEFAULT_BASE_URL}
                    (--base-url is accepted as an alias)
-  --fail-on-diff   Exit 1 when any trace differs from its fresh run.
+  --fail-on-diff   Also exit 1 when any trace differs from its fresh run.
+  --diff-only      Judge drift only: exit 1 when any trace differs from its fresh run, 3 when none
+                   differs and a fresh run was truncated, else 0. A trap or blocked finding that
+                   matches the recording no longer changes the exit code, so a golden trace of a
+                   deliberately cursed page can pass. Wins over --fail-on-diff.
   -h, --help       Show this help.
 
 Exit codes: 0 no trap/blocked findings and no differences · 1 differences or trap/blocked findings · 2 usage error or crash · 3 a fresh run was truncated without a verdict.
+With --diff-only: 0 no differences · 1 differences · 2 usage error or crash · 3 no differences but a fresh run was truncated.
 `;
 
 const CODEGEN_HELP = `tabquest codegen — turn a trace's findings into a @playwright/test file
@@ -84,7 +89,7 @@ type Command = {
  */
 export const COMMAND_OPTIONS = {
   explore: { '--base': 'value', '--base-url': 'value', '--out': 'value', '--headed': 'flag', '--help': 'flag' },
-  replay: { '--base': 'value', '--base-url': 'value', '--fail-on-diff': 'flag', '--help': 'flag' },
+  replay: { '--base': 'value', '--base-url': 'value', '--fail-on-diff': 'flag', '--diff-only': 'flag', '--help': 'flag' },
   codegen: { '--out': 'value', '--help': 'flag' },
 } as const satisfies Record<string, CommandOptions>;
 

@@ -75,8 +75,9 @@ export function mountFixed(page: CursedPage): void {
       return;
     }
     if (event.key === 'Escape') {
-      // Swallow the default too, so the handler keeps working if G-32 ever swaps the promo
-      // for a real <dialog> (where Escape would otherwise close it a second time).
+      // Escape is a real exit: hide the promo, reveal the details step, and put focus back on
+      // the Checkout button that opened it. preventDefault keeps a future native <dialog> from
+      // also closing itself and restoring focus a second time.
       event.preventDefault();
       closeAndRestoreFocus(page);
       return;

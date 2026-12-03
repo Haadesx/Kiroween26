@@ -241,9 +241,12 @@ export function pageRuntime(cmd: PageCommand): PageResult {
       name: accName(active),
       tag: active.tagName.toLowerCase(),
       inDialog: dialog ? accName(dialog) : null,
+      // Document coordinates, not viewport ones: each node's rect is captured once, when it is first
+      // focused, and the page may scroll between two captures. Viewport rects made a forward Tab
+      // that scrolled the page look like "focus jumped backwards" (#103).
       rect: {
-        x: Math.round(box.x),
-        y: Math.round(box.y),
+        x: Math.round(box.x + window.scrollX),
+        y: Math.round(box.y + window.scrollY),
         w: Math.round(box.width),
         h: Math.round(box.height),
       },

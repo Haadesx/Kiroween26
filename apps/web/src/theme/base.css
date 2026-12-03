@@ -622,9 +622,11 @@ button[aria-pressed='true']:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-/* The current line is marked like a highlighter pass: amber wash and bold, so it is never colour alone. */
+/* The current line is marked like a highlighter pass: amber wash, bold, and a 5px ink bar in the
+   left margin, so it is never colour alone. */
 .trace-list li[aria-current='step'] {
   background: var(--highlight);
+  box-shadow: inset 5px 0 0 var(--ink);
   font-weight: 700;
 }
 
@@ -641,6 +643,11 @@ button[aria-pressed='true']:hover:not(:disabled) {
   border-color: #ffffff;
   background: #000000;
   color: #ffffff;
+}
+
+/* The row is inverted here (black wash), so the bar flips to paper to stay visible. */
+:root[data-theme='high-contrast'] .trace-list li[aria-current='step'] {
+  box-shadow: inset 5px 0 0 var(--paper);
 }
 
 /* ── Findings: ruled entries, each with an outlined stamp for its kind ──── */
@@ -663,7 +670,7 @@ button[aria-pressed='true']:hover:not(:disabled) {
 
 .finding h3 {
   margin-bottom: 0.35rem;
-  padding-right: 8rem;
+  padding-right: 9rem;
 }
 
 /* The kind as a stamp. `/ ''` keeps it out of the accessibility tree: the heading already names it. */
@@ -688,28 +695,28 @@ button[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .finding--trap::after {
-  content: 'Trap' / '';
+  content: '✖ Trap' / '';
   text-transform: uppercase;
 }
 
 .finding--intentional-loop::after {
-  content: 'Warded' / '';
+  content: '↻ Warded' / '';
   text-transform: uppercase;
   color: var(--violet);
 }
 
 .finding--blocked::after {
-  content: 'Blocked' / '';
+  content: '⊘ Blocked' / '';
   text-transform: uppercase;
 }
 
 .finding--completed::after {
-  content: 'Completed' / '';
+  content: '⚑ Completed' / '';
   text-transform: uppercase;
 }
 
 .finding--focus-lost::after {
-  content: 'Focus lost' / '';
+  content: '☁ Focus lost' / '';
   text-transform: uppercase;
 }
 

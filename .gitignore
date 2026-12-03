@@ -19,3 +19,6 @@ coverage
 Kiroween_2026_Winning_Ideas_Visual_Portfolio.pdf
 
 # NOTE: .kiro/ must NEVER be ignored (hackathon rule; CI checks it)
+
+# fixture-replay hook run log (scripts/hook-replay.mjs); evidence is copied into docs/kiro-evidence/
+.hook-runs/

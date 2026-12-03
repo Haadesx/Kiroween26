@@ -215,3 +215,43 @@ codebase stays consistent and the tests cover the correctness properties.
     any exception is thrown. Its output SHALL be reviewed by a human to confirm that dialog ring
     wrap-around steps (e.g., the Email → Join → Email ring in `cursed.sample.trace.json`) produce
     zero flags. This is a manual-review gate, not an automated assertion.
+
+### Requirement 9: Page scroll never fakes a backwards jump (G-63, #103)
+
+**User Story:** As a developer auditing a long form, I want a forward Tab that scrolls the page to
+stay a forward move, so that the hint does not report a focus-order problem that is not there.
+
+**Context.** The detector compares each node's `rect`, and each node's rect is captured once, at the
+moment that node was first focused. Before G-63 the recorder stored `getBoundingClientRect()`, which is
+relative to the *viewport*. On `?fixed=1`, closing the promo scrolls the page about 490 px, so
+Checkout was captured at y=573 and 'Ship to' at y=337. A forward Tab then looked like "focus jumped
+backwards". The frozen `FocusSnapshot` has no scroll-offset field, so the detector cannot correct for
+scroll itself. The fix therefore belongs in the recorder (keyboard-explorer Requirement 2.7). This
+requirement amends Requirement 8.3, which limited the original feature to `apps/web/src/`: G-63
+changes `packages/explorer/src/recorder/page-runtime.ts` and no file in `apps/web`.
+
+#### Acceptance Criteria
+
+1. THE BackwardsFocus_Detector SHALL receive `FocusSnapshot.rect` values in document coordinates
+   (the element's box position relative to the top-left of the document), as produced by
+   keyboard-explorer Requirement 2.7. For a scroll-stable element, that is an element whose
+   document position does not change when the window scrolls (normal flow, `relative` or
+   `absolute` positioning without a `fixed` or stuck `sticky` ancestor), this value is
+   independent of the window's scroll position.
+2. WHEN a Tab moves focus from a scroll-stable element to a scroll-stable element that is lower
+   on the page, and the window scrolls between the two captures, THEN THE
+   BackwardsFocus_Detector SHALL NOT flag that step.
+3. THE system SHALL NOT change `backwardsFocus.ts`, `packages/core/src/types.ts` or
+   `trace.v1.json` for this requirement: only the recorder's coordinate space changes.
+4. Known limit: scrolling inside an inner scroll container (an element with `overflow: auto`, not
+   the window) still shifts the captured rects of the elements inside it, and can still produce a
+   false hint. The window scroll is the case reported in #103 and the common case for long forms.
+5. Known limit: a scroll-dependent element, that is a viewport-fixed control (`position: fixed`)
+   or a `position: sticky` control while it is stuck, keeps its *viewport* position as the window
+   scrolls, so its document position changes with scroll and its captured rect depends on the
+   scroll position at capture time. A step to or from such an element can still produce a false
+   hint, or hide a real one. Example from the G-63 review (Codex on 1d95cc5): a fixed button at
+   viewport y=50 captured at scrollY=1000 records y=1050; a field visibly below it at viewport
+   y=150 captured at scrollY=750 records y=900, so the Tab from the button to the field is
+   flagged. With both captures at scrollY=750 the same Tab is not flagged. Criteria 1 and 2 make
+   no promise for these elements. (CSS Positioned Layout Level 3, `position` property.)

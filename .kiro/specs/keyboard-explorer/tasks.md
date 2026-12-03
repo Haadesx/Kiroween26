@@ -130,6 +130,8 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 15.3_
   - [ ] 12.5 Add CLI tests for `replay` (diff output, `--fail-on-diff`, exit 1 on a fresh blocking finding) and `codegen` (counts, placeholder warning) through the injected `Engine` in `packages/cli/src/cli.test.ts` _(G-21)_
     _Requirements: 14.3, 14.4_
+  - [x] 12.6 `tabquest replay --diff-only`: exit 1 only when a trace differs, 3 when none differs and a fresh run is truncated, else 0; the fresh trap/blocked verdict is printed but ignored; wins over `--fail-on-diff`; no flag means unchanged. Flag in `COMMAND_OPTIONS` and help text, logic in `replayCommand`, six tests in `cli.test.ts`, and `.kiro/hooks/fixture-replay.json` points at it _(Requirement 14.3, G-32)_
+    _Requirements: 14.3_
 
 - [x] 13. Task files (G-04, G-31)
   - [x] 13.1 `tasks/cursed-checkout.task.json`, `tasks/cursed-checkout-fixed.task.json`, `tasks/haunted-settings.task.json` with `DEFAULT_BOUNDS` values, and `tasks/tabquest-ui.task.json` (no `Enter`, `timeoutMs` 300 000) for the dogfood run _(G-04)_
@@ -176,3 +178,13 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 11.7_
   - [x] 15.3 Iframe and shadow-root boundaries (`focusBoundary`, #109): stop the walk, set `truncated`, add an inconclusive `focus-lost`; the CLI exits 3 for a truncated run with no blocking finding (`exitCodeFor`). Covered by "stops at an iframe boundary without calling it a keyboard trap" and "reports shadow-blur as inconclusive at the shadow-root boundary" in `explore.test.ts`, and the exit-3 cases in `packages/cli/src/cli.test.ts` _(G-20)_
     _Requirements: 11.8, 14.2, 14.3, 14.7_
+
+- [x] 16. Rects in document coordinates (G-63, #103, `mate-kiro`, branch `kiro/scroll-rects`)
+  - [x] 16.1 Add `fast-check` as a dev dependency of `@tabquest/explorer`. Write `src/recorder/scroll-rects.test.ts`: Property 18 (200 seeded runs) and the Tab walk down a long page. Confirm that both fail on dev _(G-63)_
+    _Requirements: 2.7; Property 18_
+  - [x] 16.2 `snapshot()` in `page-runtime.ts`: add `window.scrollX` / `window.scrollY` to the rect origin _(G-63)_
+    _Requirements: 2.7_
+  - [x] 16.3 Mutation check. Then run `pnpm --filter @tabquest/explorer test`, `test:acceptance`, `typecheck`, `pnpm lint`, and the web tests. The goldens are re-recorded by `golden.yml` after the merge _(G-63)_
+    _Requirements: 2.7, 10.5_
+  - [x] 16.4 Review fix (Codex CHANGES on 1d95cc5): narrow Requirement 2.7 and Property 18 to scroll-stable elements; viewport-fixed and stuck sticky controls are a stated limit (backwards-wisp Requirement 9.5) _(G-63)_
+    _Requirements: 2.7; Property 18_

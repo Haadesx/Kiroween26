@@ -120,5 +120,5 @@
 }
 
 :root[data-theme='high-contrast'] .possess__tile--current {
-  color: #ffffff;
+  color: var(--paper);
 }
