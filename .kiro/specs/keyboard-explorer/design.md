@@ -197,11 +197,11 @@ carries `t` (ms since the replay began). `stats` counts what actually happened: 
 
 ## Correctness Properties
 
-Each is a statement about the shipped behaviour. **None is a fast-check property in
-`packages/explorer`**: the package has no `fast-check` or `ajv` dependency
-(`packages/explorer/package.json`). They are covered by example-based Chromium tests, the AT1–AT4
-acceptance suite and the CI scripts named under each one; a property marked "not covered" has no test
-today.
+Each is a statement about the shipped behaviour. Properties 1–17 are **not** fast-check properties:
+they are covered by example-based Chromium tests, the AT1–AT4 acceptance suite and the CI scripts
+named under each one. A property marked "not covered" has no test today. Property 18 is the first
+fast-check property in `packages/explorer`. `fast-check` is a dev dependency of the package since
+G-63; `ajv` is not.
 
 **Property 1 — Traces are deterministic.** For all tasks and fixtures, two `explore` runs on the same
 build produce equal node ids, edges and findings (kind, nodes, container, replay, explanation); only
@@ -329,6 +329,15 @@ Shift+Tab ring are strictly sequential, so the third context is always the rever
 small `timeoutMs` is not used: whether 50 ms elapses before or after the initial state depends on
 machine speed, and a deadline before the initial state makes `explore` throw `ExplorationTimeout`
 because there is no start node to build a trace on. (Requirement 17.6.)
+
+**Property 18 - Window scroll does not move a captured rect (G-63).** For any element placed at
+document position (x, y) and any two window scroll positions, `snapshotFocus` returns the same
+`rect` at both positions, and `rect.x = x`, `rect.y = y`. A Tab walk down a page taller than the
+viewport therefore gives strictly increasing `rect.y` values, although Chromium scrolls the page
+on each Tab. This is the first fast-check property in `packages/explorer`. It runs 200 seeded
+cases (`FC_SEED`, default 20261204, as in the web suite) against one real Chromium page, which
+avoids starting a page per case. Covered by `packages/explorer/src/recorder/scroll-rects.test.ts`.
+backwards-wisp Property 11 is the same statement seen from the detector. (Requirement 2.7.)
 
 ## Error Handling
 

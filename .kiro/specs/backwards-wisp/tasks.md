@@ -165,8 +165,15 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
   extension only needs to add per-step key overrides and optional rect values.
 - The `.backwardsArrow` CSS class is the single source of colour; no raw hex in the component.
 - [x] 11. Fix review finding from hades-codex: coincident positions are not movement
-  - [x] 11.1 In ackwardsFocus.ts, flag a step only when the destination's (row, x) is strictly before (Tab) or strictly after (Shift+Tab) the source's; keep NodeId only for stable ordering.
+  - [x] 11.1 In `backwardsFocus.ts`, flag a step only when the destination's (row, x) is strictly before (Tab) or strictly after (Shift+Tab) the source's; keep NodeId only for stable ordering.
   - [x] 11.2 Add the A/B coincident, C farther right unit test and Property 10 (coincident positions are never flagged, numRuns 200).
+- [ ] 12. Page scroll never fakes a backwards jump (G-63, #103, `mate-kiro`, branch `kiro/scroll-rects`)
+  - [ ] 12.1 Write the failing tests first in `packages/explorer/src/recorder/scroll-rects.test.ts`: Property 11 (a seeded fast-check property, 200 runs) and a Tab walk down a long page whose rect y values strictly increase. Confirm that both fail on dev.
+    - _Requirements: 9.1, 9.2; Property 11_
+  - [ ] 12.2 Store `rect` in document coordinates in `page-runtime.ts` `snapshot()`: `box.x + window.scrollX`, `box.y + window.scrollY`. Leave `backwardsFocus.ts`, `types.ts` and the schema unchanged.
+    - _Requirements: 9.1, 9.3_
+  - [ ] 12.3 Mutation check (drop the scroll term, subtract it, apply it to x only), each restored after the run. Then run the explorer unit tests, the acceptance suite, the web tests and lint. Record a fresh `cursed-checkout-fixed` trace and run `apps/web/scripts/smoke-backwards.mjs` over it.
+    - _Requirements: 9.2_
 
 ## Task Dependency Graph
 
