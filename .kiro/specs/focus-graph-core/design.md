@@ -285,6 +285,22 @@ trap and escapable-ring shapes from `test-arbitraries.ts`, so that every finding
 The test asserts after each run that each of the five kinds was produced at least once, so the
 property cannot pass by never seeing a kind.
 
+**Property 22 - The committed goldens hold core's own verdicts (G-78).** For each of the three
+golden traces: exactly one node satisfies the start rule of Requirement 19.2. Classifying the
+recorded graph from it, with the recorded `completed` nodes as goals and the recorded `truncated`
+flag, gives findings that contain every recorded non-`focus-lost` finding (kind, nodes,
+container, replay, explanation prefix) and that have the same (kind, container) pairs (19.3,
+19.4). Core's own findings meet AT1, AT2 or AT3 (19.5-19.7). This is a fixed check over three
+real recorded graphs, not a generated one. It is the only place where the classifier meets graphs
+recorded by Playwright from the fixtures instead of generated shapes. Test:
+`packages/core/src/golden-traces.test.ts`.
+
+**Property 23 - Golden verdicts do not depend on edge order (G-78).** For all permutations of a
+golden trace's edge array (seeded `RUNS`, 200 per trace), core's non-`focus-lost` findings have
+the same kinds, node sets, containers and replay lengths as for the recorded order (19.8).
+Property 10 states the same for generated graphs. This case runs it on real recordings, whose
+dialogs repeat across macro states.
+
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a
@@ -315,7 +331,9 @@ property cannot pass by never seeing a kind.
    the recorded findings (a `trap` and a `blocked`, empty goal set). Golden traces under
    `traces/golden/` are recorded by CI (`.github/workflows/golden.yml`): cursed checkout holds a
    `trap` and a `blocked`; the fixed checkout holds an `intentional-loop` and a `completed`; haunted
-   settings holds an `intentional-loop` and a `completed`. No core-side test classifies the goldens.
+   settings holds an `intentional-loop` and a `completed`. `golden-traces.test.ts` (G-78) re-classifies
+   the committed goldens with core on every run and checks AT1-AT3 on core's own verdicts
+   (Properties 22 and 23).
 4. **Determinism.** `packages/explorer/src/explore.test.ts` records the trap room five times and
    compares node, edge and finding sets (AT4); core-level edge-shuffle independence is Property 10.
 5. **Explorer-side boundaries.** The `iframe`, `variant-loop`, `same-document` and `inline-goal` cases
@@ -441,8 +459,10 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
    11.1-11.3 and 11.5. It found two number-agreement defects: a one-press goal read "1 key
    presses", and a `blocked` start with no edges read "1 reachable focus positions".
 4. Answered (G-65): the mutant review is recorded in Testing Strategy above (22 of 22 killed).
-5. Golden traces are recorded by CI, but no core or explorer test classifies them against AT1–AT3;
-   it is unconfirmed which job asserts them.
+5. Answered (G-78): `packages/explorer/test/acceptance/check-traces.mjs` asserts AT1-AT3 on the
+   recorded fields of fresh recordings in `golden.yml`, after merge, without running core.
+   `packages/core/src/golden-traces.test.ts` now re-classifies the committed goldens with core on
+   every pull request (Requirement 19, Properties 22 and 23).
 6. Answered (G-65): Property 17 tests repeated-call determinism and edge-order effects, and an
    example pins the input-order tie-break.
 7. A recoverable ring with a qualifying exit but no dialog name yields no finding at all (5.6). Is that intended for
