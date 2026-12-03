@@ -86,29 +86,6 @@ function corridorPath(tiles: TileLayout[]): string {
   return segments.join(' ');
 }
 
-/** Cobweb in a room corner: two strands and three sagging threads, drawn up-left. */
-function Cobweb({ x, y, flipY = false }: { x: number; y: number; flipY?: boolean }) {
-  return (
-    <g className={styles.cobweb} aria-hidden="true" transform={`translate(${x} ${y})${flipY ? ' scale(1,-1)' : ''}`}>
-      <path d="M0 0 h-40 M0 0 v40 M0 0 L-34 34" />
-      <path d="M-14 0 Q-10 10 0 14" />
-      <path d="M-26 0 Q-18 18 0 26" />
-      <path d="M-36 0 Q-26 26 0 36" />
-    </g>
-  );
-}
-
-/** A sconce on the room frame: bracket, cup, flame. The flame flickers only when allowed. */
-function Sconce({ x, y }: { x: number; y: number }) {
-  return (
-    <g className={styles.sconce} aria-hidden="true" transform={`translate(${x} ${y})`}>
-      <path className={styles.sconceBracket} d="M0 -6 v10 M-5 -6 h10" />
-      <path className={styles.sconceCup} d="M-5 -6 h10 l-2 6 h-6 z" />
-      <path className={styles.sconceFlame} d="M0 -16 c3 4 4.5 6.5 4.5 9a4.5 4.5 0 1 1-9 0c0-2.5 1.5-5 4.5-9z" />
-    </g>
-  );
-}
-
 function MarkerIcon({ kind }: { kind: FindingKind }) {
   switch (kind) {
     case 'trap':
@@ -165,14 +142,13 @@ function MarkerFrame({ marker, children }: { marker: MarkerLayout; children: Rea
   );
 }
 
-/** The trap is carved into the room: a large circle-slash rune with its own blood glow. */
+/** The trap is marked in the room: a large circle-slash sigil over the red hatching. */
 function TrapSigil({ marker }: { marker: MarkerLayout }) {
   const rune = marker.rune;
   if (rune === undefined) return null;
   const { cx: x, cy: y, r } = rune;
   return (
     <MarkerFrame marker={marker}>
-      <circle cx={x} cy={y} r={r + 26} className={styles.trapGlow} aria-hidden="true" />
       <circle cx={x} cy={y} r={r} className={styles.trapRune} />
       <circle cx={x} cy={y} r={r - 7} className={styles.trapRuneInner} aria-hidden="true" />
       <line x1={x - r * 0.62} y1={y + r * 0.62} x2={x + r * 0.62} y2={y - r * 0.62} className={styles.trapSlash} />
@@ -225,7 +201,6 @@ function WardSigil({ room, markers }: { room: RoomLayout; markers: MarkerLayout[
 
   return (
     <g data-testid="ward-sigil" aria-hidden="true">
-      <circle cx={cx} cy={cy} r={r + 26} className={styles.wardGlow} />
       <path
         d={`M${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A${r} ${r} 0 1 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)}`}
         className={styles.wardCircle}
@@ -409,7 +384,6 @@ function MarkerDecorOver({ marker }: { marker: MarkerLayout }) {
         <g className={styles.lanterns}>
           {marker.lanterns.map((lantern, index) => (
             <g key={`${lantern.x}-${lantern.y}-${index}`} transform={`translate(${lantern.x} ${lantern.y})`}>
-              <circle r={13} className={styles.lanternGlow} />
               <rect x={-5} y={-8} width={10} height={16} rx={3} className={styles.lanternBody} />
               <circle r={2.4} className={styles.lanternFlame} />
             </g>
@@ -559,10 +533,7 @@ function Room({
   backwards: BackwardsStep[];
   fullGraph: boolean;
 }) {
-  const firstVariant = variants[0];
-  const tilesTop = firstVariant?.y ?? room.y + ROOM_PAD;
   const drawnTiles = variants.flatMap((variant) => variant.tiles);
-  const tilesBottom = drawnTiles.reduce((bottom, tile) => Math.max(bottom, tile.y + tile.h), tilesTop);
   const foldedTop = room.y + room.h - ROOM_PAD - BADGE_H + 2;
   return (
     <g
@@ -574,57 +545,6 @@ function Room({
     >
       <title>{roomTitle(room)}</title>
       <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={14} className={cx(styles.room, roomTint(room))} />
-      <rect
-        x={room.x + 5}
-        y={room.y + 5}
-        width={room.w - 10}
-        height={room.h - 10}
-        rx={10}
-        className={styles.roomInset}
-        aria-hidden="true"
-      />
-      {[
-        [room.x + 5, room.y + 5],
-        [room.x + room.w - 5, room.y + 5],
-        [room.x + 5, room.y + room.h - 5],
-        [room.x + room.w - 5, room.y + room.h - 5],
-      ].map(([x, y]) => (
-        <rect
-          key={`${x}-${y}`}
-          x={(x ?? 0) - 7}
-          y={(y ?? 0) - 7}
-          width={14}
-          height={14}
-          rx={3}
-          className={styles.stoneBlock}
-          aria-hidden="true"
-        />
-      ))}
-      <Cobweb x={room.x + room.w - 8} y={room.y + room.h - 8} flipY />
-      {room.kinds.includes('trap') ? (
-        <g className={styles.drips} aria-hidden="true">
-          {[0.16, 0.44, 0.72].map((fraction, index) => (
-            <rect
-              key={fraction}
-              x={room.x + room.w * fraction}
-              y={room.y + 2}
-              width={5}
-              height={18}
-              rx={2.5}
-              className={styles.drip}
-              style={{ animationDelay: `${index * 2.3}s` }}
-            />
-          ))}
-        </g>
-      ) : null}
-      <ellipse
-        cx={room.x + room.w / 2}
-        cy={(tilesTop + tilesBottom) / 2}
-        rx={room.w / 2 - ROOM_PAD - 6}
-        ry={(tilesBottom - tilesTop) / 2 + 8}
-        className={styles.roomFog}
-        aria-hidden="true"
-      />
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 16} className={styles.roomLabel}>
         {room.label}
       </text>
@@ -633,7 +553,6 @@ function Room({
         {drawnTiles.length === 1 ? 'focus stop' : 'focus stops'}
         {variants.length > 1 ? ` · ${variants.length} Tab loops` : ''}
       </text>
-      <Sconce x={room.x + room.w - ROOM_PAD - 6} y={room.y + ROOM_PAD + 10} />
       {drawnTiles.length === 0
         ? markers
             .filter((marker) => marker.kind === 'intentional-loop')
@@ -952,6 +871,12 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             style={{ minWidth: layout.width }}
           >
             <title id="maze-title">{layout.summary}</title>
+            {/* The trap room's red hatching (.roomTrap fills with it). One maze per page, so a fixed id. */}
+            <defs>
+              <pattern id="maze-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="10" className={styles.hatchLine} />
+              </pattern>
+            </defs>
 
             {shown.map(({ room, variants }) => (
               <Room
@@ -1007,10 +932,8 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
                 style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
                 aria-hidden="true"
               >
-                <circle r={40} className={styles.haloOuter} />
                 <circle r={26} className={styles.halo} />
                 <circle r={11} className={styles.core} />
-                <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
               </g>
             )}
           </svg>

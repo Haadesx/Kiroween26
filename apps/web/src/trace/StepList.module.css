@@ -1,19 +1,19 @@
-/* Ghost marker for a step whose control had no visible focus indicator (G-35).
+/* Marker for a step whose control had no visible focus indicator (G-35): an empty dashed square,
+   the outline that should have been there. It sits in the log's right margin.
 
-   The glyph is generated content, not a text node: the step sentence already says "— no visible
-   focus indicator", so this span is aria-hidden decoration and must never add words of its own. */
+   The mark is drawn, not a text node: the step sentence already says "— no visible focus
+   indicator", so this span is aria-hidden decoration and must never add words of its own. */
 
 .ghost {
-  display: inline-block;
-  width: 1.25em;
-  margin-right: 0.35em;
-  text-align: center;
-  opacity: 0.85;
-  vertical-align: baseline;
+  position: absolute;
+  top: 0.6rem;
+  right: 0.5rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1.5px dashed currentColor;
 }
 
-.ghost::before {
-  content: '👻';
-  font-size: 0.95em;
-  line-height: 1;
+/* Keep the sentence clear of the mark. */
+li:has(> .ghost) {
+  padding-right: 1.9rem;
 }
