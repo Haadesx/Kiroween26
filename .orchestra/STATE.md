@@ -1,34 +1,38 @@
 # STATE — orchestrator handoff (hades-claude-orch)
-_Updated 2026-12-02 ~16:00 ET_
+_Updated 2026-12-03 ~02:30 ET_
 
 ## Done
-- **Phase 1 + 2 on main**, tagged `phase-1` and `phase-2` (22bc1b4). dev is ahead with everything below. Integrated verify:p1 is green at fb2af64+ (core 52, explorer 91, web 254, cli 49, fixtures e2e 12, web e2e 45).
-- **Adversarial round (critique + engineering review), all merged:**
-  - Judge UX: #100 (hero strip, autoplay, tour), #101 (fixtures), #102 (README/DEVPOST/VIDEO_SCRIPT), #105, #106 (maze legibility).
-  - Correctness: #107 (codegen guard), #108 (**trap classifier rewrite**, reachability rule, GOAL Decision c559718; 4 independent verification rounds), #109 (exit 3 = inconclusive, task validation, shadow/iframe boundaries), #136 (restored "a focus loop isn't a trap if you can leave").
-  - Dogfood (#96, closed): #134 (reduced motion + scope out the embedded fixture iframe; about 110–150 s of 300 s). Lint follow-up fb2af64.
-- **Teammate (mate-kiro), merged:** #110, #115, #116, #117, #121, #124, #126, #127, #131, #132, #133, #135, #139. check-provenance: 0 failures, 53 Kiro commits.
-- **Video b-roll:** 8 silent clips in /Volumes/Auxilary/Side_Projects/Kiroween_26-media/broll/ (README.txt there). Recorded before #108/#134; the UI is unchanged visually.
+- **Release on main:** PR #170 (dev 5e061f8 → main e5755e7), Codex phase-gate APPROVE 5e061f8 (fresh clone, contracts,
+  `.kiro` tracked, MIT detected, provenance 0 failures, gitleaks clean, all 23 merges individually approved). Tag
+  `phase-3`. `v1.0-submission` follows once #172 is decided (see Open).
+- **Design:** maze polish #148–#150, then the paper case-file restyle #153 (user rejected the dark purple/gold as AI
+  slop; Decision in GOAL.md). Kiro's a11y-reviewer reviewed it; Kiro fixed its four should-fix items (#160).
+- **Kiro, now run on both machines** (Hades runs Kiro CLI 3.8.1 on the Builder ID Mudit shared; `kiro-cli update
+  --rollout` gives 3.8.1; repo agents/hooks load only with `--trust-workspace`):
+  - #163 G-32/G-39: spec-first `replay --diff-only` (the fixture hook could never pass before), `trap-fix-runner`
+    agent, hook logs its own result, recorded red→green (exit 0 → 1 DIFFERENT → 0). Evidence:
+    docs/kiro-evidence/g32-hook-red-green.md + g32-red-green.cast.
+  - Crew: TabQuest Patrol installed and enabled in Kiro Crew 0.14.1, manual audit of the deployed Cursed Checkout
+    (trap + blocked, Draft fix). Kiro fixed a real Patrol bug (ui.entry) → MuditxGarg/tabquest-patrol#1 (open).
+  - Mudit's #152, #155, #157, #159, #164, #168 merged (the last three finished by hades-kiro on his branches).
+- **Docs, all Codex-checked:** KIRO_WRITEUP #165, DEVPOST Kiro paragraph #166, blog #167, VERIFY_REPORT #169
+  (deployed smoke 20/20 + AT1–AT5/bounds 12/12 at 1eb576a), README #171.
+- **Devpost draft** (Brave, Claude in Chrome): story = docs/DEVPOST.md at 3c15f54, Kiro answer updated. NOT submitted.
+- **Video:** /Volumes/Auxilary/Side_Projects/Kiroween_26-media/TabQuest-demo-FINAL.mp4 (2:49, 1080p, Kokoro voice
+  af_heart, captions, real Kiro red→green footage). Project: Kiroween_26-media/video-v1/hf (HyperFrames, gen7.py).
 
 ## Open
 | item | owner | state |
 |---|---|---|
-| G-32 + G-39: Kiro IDE red→green hook run of cursed-checkout-trap-fix (brief: issue #99) | mate-kiro | not done yet; the on-camera Kiro moment |
-| G-41 KIRO_WRITEUP (#92) | mate-kiro | draft; updated after each merge |
-| G-37/G-55 TabQuest Patrol (separate repo) | mate-kiro | built / v1.1 in progress |
-| #103 backwards-wisp false hint on scroll | open | not fixed; documented workaround in fixtures |
-| G-43 video, G-44 blog/social, G-45 Devpost | Hades | pre-filled in docs/HUMAN_ACTIONS.md, docs/VIDEO_SCRIPT.md |
-| Phase 3 PR + tag, then G-46 `v1.0-submission` | hades-claude-orch | after G-32/G-41; re-run the deployed AT suite on the final dev first. Freeze Thu Dec 3 18:00 ET |
-
-## Workers (Herdr `tabquest`)
-OpenCode/DeepSeek: wp1-fixtures, wp6-ui-shell, wp7-maze, a11y-audit, ds-review, explorer-at, kiro-extras (all idle). hades-codex = the gate (`[hades-codex] APPROVE <sha>`). Codex can't approve its own PRs: use an independent Opus adversarial verifier plus an integration run.
+| #172 G-70 maze copy | mate-kiro | in Codex review; if approved, merge → dev → main, then tag `v1.0-submission` |
+| G-43 video on YouTube (public) | Hades | file ready (above) |
+| G-44 blog on dev.to + social post `#KiroweenHackathon26` | Hades | text ready in docs/BLOG_DRAFT.md |
+| G-45 Devpost: paste YouTube URL, student emails/school, tick terms, Submit | Hades | everything else filled |
+| Patrol PR MuditxGarg/tabquest-patrol#1 | mate-kiro | needs his merge |
 
 ## Gotchas
-- Commit trailers: Goal/Agent/Built-With MUST be in the final paragraph together with Co-Authored-By (no blank line between); put any 'Approved:' or notes paragraph BEFORE them. 64 early orchestrator commits are unparseable (check-provenance warns); can't rewrite history.
-- E2E ports collide between agents: orchestrator verifies with `E2E_FIXTURES_PORT=47273 E2E_WEB_PORT=47274 pnpm verify:p1`.
-- `agentintercom inbox` returns max 100 and defaults to 20: use `--limit 100` (watch.sh does).
-- Playwright e2e: always start its own server (root test:e2e sets CI=1); other workers' preview servers sit on 4173/4174.
-- Kiro hook format: `.kiro/hooks/<name>.json`, `{"version":"v1","hooks":[{name,trigger:"PostFileSave",matcher(regex),action:{type:"command",command}}]}`.
-
-## Next
-Merge the teammate's G-41 / G-32 / G-39 PRs on Codex APPROVE, then the Phase 3 PR (dev → main) and tag. P4: final README pass, re-run the deployed AT suite on the final dev, the dev → main merge, tag `v1.0-submission`.
+- Trailers: Goal/Agent/Built-With and Co-Authored-By in ONE final paragraph.
+- Verify in a clean worktree (`git worktree add --detach … HEAD`): the main checkout's local `.claude/skills/impeccable`
+  files (git-excluded) fail `pnpm lint` there.
+- KIRO_LOG merge conflicts: keep both sides' rows (scratchpad kiromerge.py pattern).
+- Recording Kiro hooks against a live dev server on the external volume: Vite needs polling and HMR off.

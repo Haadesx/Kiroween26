@@ -85,7 +85,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [ ] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio)
 - [ ] G-44 · human · Hades · — · Blog (dev.to, states it's for Kiroween 2026) + social post `#KiroweenHackathon26` in own voice
 - [ ] G-45 · human · both · — · Devpost form: Costume Contest, Best Student Project fields for both, repo + URL + video — **submitted**
-- [ ] G-46 · claude · — · main · `dev → main` final merge, tag `v1.0-submission`, repo public, license visible in About
+- [~] G-46 · claude · — · main · `dev → main` final merge, tag `v1.0-submission`, repo public, license visible in About — main e5755e7 via #170 (Codex APPROVE 5e061f8), tag phase-3; `v1.0-submission` after #172
 - [x] G-60 · kiro · mate-kiro · kiro/evidence-encoding · Restore UTF-8 in docs/kiro-evidence/g54-a11y-reviews.md — 0 cp437 mojibake sequences in tracked text files on dev; content otherwise byte-identical → merged (#139)
 - [x] G-61 · kiro · mate-kiro · kiro/encoding-guard · Encoding guard: catch cp437 mojibake at save time and in verify — scripts/check-encoding.mjs finds every UTF-8-as-cp437 sequence (fast-check, 200 runs), 0 hits on dev, a .kiro hook runs it on save — merged (#141)
 - [x] G-62 · kiro · mate-kiro · kiro/line-endings · .gitattributes LF so a Windows fresh clone passes verify (#48) — a core.autocrlf=true clone checks out LF everywhere and passes check:contracts and verify:p0 — merged a23af6d (#151, Codex APPROVE ace6358)
