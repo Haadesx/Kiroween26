@@ -56,6 +56,10 @@ Seeded (`RUNS`), oracle written from Requirement 6 in the test:
 Mutants for this revision: M8 clause split removed (qualifier anywhere in the sentence again), M9 adjective rule
 removed (every schedule word counts), M10 the spaced-dash split removed, M11 Codex's first probe appended to the
 write-up. Each must fail.
+Result (2026-12-03 11:30 ET, applied one at a time, `vitest run scripts/__tests__/docs-claims.test.mjs`, restored with
+`git checkout`): 4 of 4 killed. M8 fails 2 tests (self-test, 8b), M9 fails 3 (Property 8 on the real docs, self-test, 8b),
+M10 fails 2 (self-test, 8b), M11 fails 1 (Property 8). Codex's second probe appended to the write-up passes all 11 tests.
+M1-M7 were not re-run for this revision.
 
 ## Mutation plan
 Edit a golden key list copy in the test fixture, change "seven" to "six", reinstate "784 key presses mapped", change "five hooks" to "four", change the agent count; each must fail.
