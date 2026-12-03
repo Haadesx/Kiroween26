@@ -75,6 +75,11 @@ S, with the N Q." are reported, and "The P runs S, Q by default." and "There are
 
 Mutants for this revision: M12 the forward rule accepts any following word (Codex's probe passes again), M13 the
 determiner/"with" check in the predicate rule removed, M14 Codex's probe appended to the write-up. Each must fail.
+Result (2026-12-03 14:12-14:16 ET, one at a time, restored and `git status` clean): M12 fails 2 tests (self-test, 8c),
+M13 fails 2 (self-test, 8c), M14 fails 1 (Property 8 on the real write-up), and the old bare-word qualifier rule
+fails 2 (self-test, 8c). Re-run of M11: still fails 1. M8 (clause split removed) and M10 (spaced-dash split removed)
+first survived: 6.7 alone rejects "the dashboard is Q" in the next clause. Property 8b now also checks "The P runs S J
+the P is Q." (a qualifier said of a patrol in another clause, 6.5), and M8 and M10 each fail 1 test (8b).
 
 ## Mutation plan
 Edit a golden key list copy in the test fixture, change "seven" to "six", reinstate "784 key presses mapped", change "five hooks" to "four", change the agent count; each must fail.

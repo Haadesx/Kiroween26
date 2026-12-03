@@ -133,7 +133,6 @@ function describesPatrol(sentence, word, end) {
 }
 
 /** Words that start another noun phrase between a patrol word and a qualifier said of it (6.7). */
-const DETERMINER = /^(?:the|a|an|its|their|our|your|this|these|those)$/i;
 const OTHER_PHRASE = /\b(?:the|a|an|its|their|our|your|this|these|those|with|without)\b/i;
 /** What a qualifier can describe (6.7): a patrol, the cron, the schedule or a run. */
 const QUALIFIED_HEAD = /^(?:patrol|patrols|cron|schedule|run|runs)$/i;
@@ -337,6 +336,8 @@ describe('the Patrol schedule as it ships (Requirement 6)', () => {
     fc.assert(
       fc.property(patrol, adverb, adjective, qualifier, joiner, noun, (p, s, a, q, j, n) => {
         expect(scheduleClaims(`The ${p} runs ${s}${j}the dashboard is ${q}.`)).toHaveLength(1);
+        // 6.5 after 6.7: a qualifier said of a patrol in another clause still excuses nothing.
+        expect(scheduleClaims(`The ${p} runs ${s}${j}the ${p} is ${q}.`)).toHaveLength(1);
         expect(scheduleClaims(`The ${p} runs ${s} (${q}).`)).toEqual([]);
         expect(scheduleClaims(`The on-demand ${p} shows the ${a} ${n}.`)).toEqual([]);
         expect(scheduleClaims(`It runs ${a} keyboard-trap ${p}.`)).toHaveLength(1);
