@@ -1,0 +1,12 @@
+# Implementation Plan
+
+- [x] 1. Spec (this folder)
+- [x] 2. Test first: `scripts/__tests__/docs-claims.test.mjs`; see it fail on dev (784, 56 s, 5 s, five hooks, 51 rows)
+  - _Requirements: 1.1-1.4, 2.1-2.2, 3.1-3.2, 4.1_
+- [x] 3. Fix README (own commit, droppable) and docs/DEVPOST.md
+- [x] 4. Mutation check (design.md plan)
+- [x] 5. `pnpm test:scripts`, `check:encoding`, `check-hooks`, `kgit check`; PR `Closes #162`
+- [x] 6. Review fixes (hades-codex CHANGES 5439419): README placeholders in code spans (Property 7), Devpost replay claim chosen by sentence context, duration guard for decimals and every unit form
+  - _Requirements: 1.4, 2.1-2.3, 5.1_
+- [x] 7. Review fix (hades-codex CHANGES 3428f75): the 90 s exemption applies only to a sentence about the bound or budget; "an audit that took 90 seconds" fails
+  - _Requirements: 2.3, 2.4_

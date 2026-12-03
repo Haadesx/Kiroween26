@@ -29,14 +29,14 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 10.1, 10.3, 10.4_
   - [x] 3.3 Property test: the replay is a real path of BFS-distance length, `[]` for `from === to`, `null` when unreachable (Property 9, 200 runs) in `packages/core/src/pbt.test.ts` _(G-15)_
     _Requirements: 10.1, 13.1_
-  - [ ] 3.4 Test that repeated calls and shuffled edge order give the same `shortestReplay` keys (Requirement 10.2); true by construction, untested
-    _Requirements: 10.2_
+  - [x] 3.4 Test that repeated calls give the same `shortestReplay` keys and that a reordered edge array keeps the length and the keys when the shortest path is unique (Requirement 10.2). The old wording ("shuffled edge order gives the same keys") contradicted 10.2, which breaks ties by input order; the diamond example in `building-blocks.test.ts` shows a reorder flipping a tie (Property 17, 200 seeded runs) _(G-65)_
+    _Requirements: 10.2, 17.1, 17.2_
 
 - [x] 4. `scc` — rings over Tab/Shift+Tab (G-15)
   - [x] 4.1 Implement `packages/core/src/scc.ts` as iterative Tarjan with sorted roots and sorted components _(G-15)_
     _Requirements: 3.1, 3.4_
-  - [ ] 4.2 Dedicated unit tests: an 80-node Tab ring is one component; nodes joined only by `Escape` stay separate once the graph is restricted. Only the generated property covers `scc` today _(G-15)_
-    _Requirements: 3.2, 3.3_
+  - [x] 4.2 Dedicated unit tests: an 80-node Tab ring is one sorted component; two rings joined back only by `Escape` stay separate once the graph is restricted and merge when it is not; an acyclic node is its own component (`building-blocks.test.ts`) _(G-65)_
+    _Requirements: 3.1, 3.2, 3.3, 17.3, 17.4_
   - [x] 4.3 Property test: `scc` equals brute-force mutual reachability and partitions the node set (Property 2, 200 runs) in `packages/core/src/pbt.test.ts` _(G-15)_
     _Requirements: 3.5, 13.1, 13.3_
 
@@ -57,8 +57,8 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
 - [x] 6. `evaluate` — the five predicate forms (G-15)
   - [x] 6.1 Implement `packages/core/src/predicate.ts`: substring for `textVisible`, `RegExp` for `urlMatches` (invalid pattern throws), exact role+name for `focused`, `all`/`any` via `every`/`some`, no mutation _(G-15)_
     _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5_
-  - [ ] 6.2 Dedicated unit tests for the empty `all`/`any` edges, `focused`, and an invalid `urlMatches` pattern. Only the stub's `all` + `textVisible` + `urlMatches` case is tested today (`packages/core/src/core.test.ts`)
-    _Requirements: 9.2, 9.3, 9.4_
+  - [x] 6.2 Dedicated unit tests for the empty `all`/`any` edges, `focused` (role and name both exact), and an invalid `urlMatches` pattern, also nested; plus the `all`/`any` laws (Property 18, 200 seeded runs) in `building-blocks.test.ts`. Short-circuiting means core does not compile a pattern after a deciding child; recorded as design open question 8 _(G-65)_
+    _Requirements: 9.2, 9.3, 9.4, 9.5, 17.5, 17.6_
 
 - [x] 7. Assemble the API and switch the entry point (G-15, G-16)
   - [x] 7.1 `packages/core/src/core.ts` exports `kiroCore: CoreApi` as a plain object; no class, no module state, no `console` _(G-15)_
@@ -79,8 +79,8 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
 - [x] 9. Guard the scope in writing and in code (G-15)
   - [x] 9.1 No screen-reader, iframe, multi-browser or WCAG 2.4.11 logic in `packages/core/src`; the iframe boundary is handled in the explorer (task 10.2) _(G-15)_
     _Requirements: 12.1, 12.2, 12.3, 12.4_
-  - [ ] 9.2 Review pass: every property broken by at least one deliberate mutant (drop the `truncated` guard, drop the `<body>` filter, use all-key SCCs); no evidence recorded in the repo _(G-15)_
-    _Requirements: 13.3_
+  - [x] 9.2 Review pass: `node packages/core/src/mutation-review.mjs` runs 22 mutants (including the three named here: M09, M06, M07). Each one fails a test of the property it targets; table in design.md, Testing Strategy. The first run found M13 surviving Property 10, which led to the decoy-exit case _(G-65)_
+    _Requirements: 13.3, 17.7_
 
 - [x] 10. Shipped work not in the original plan
   - [x] 10.1 Qualifying exits apply to every ring, not only dialog rings, in `packages/core/src/classify.ts`; covered by `packages/core/src/exits.test.ts` (fix for fragmented page rings reported as false traps)
@@ -138,3 +138,21 @@ and visible in the named file; `[ ]` means it is not done or has no evidence in 
     _Requirements: 16.1, 16.3, 16.4, 16.5_
   - [x] 12.8 Codex review of #115 (fde226d): two more classifier mutants survived (no internal-cycle guard; no `recoversOutside` check). P14 now compares reported and expected trap rings in both directions, and P12 gains a re-entry case (qualifying exit that blurs back into the ring, separate non-qualifying route to recovery: no trap, no intentional-loop). Both mutants now fail _(G-49)_
     _Requirements: 16.3, 16.5_
+- [x] 13. Direct evidence for the building blocks (G-65, #123, #154)
+  - [x] 13.1 Requirement 17 and Properties 17-18; Property 9's "not tested" note and design open questions 2, 4 and 6 answered; open question 8 (short-circuit) added _(G-65)_
+    _Requirements: 17.1-17.7_
+  - [x] 13.2 Seeded `RUNS` in `test-arbitraries.ts` (`FC_SEED`, default 20261204, as in the web suite); the new properties use it _(G-65)_
+    _Requirements: 13.1_
+  - [x] 13.3 Property 10 second case: shuffled edges of an escapable dialog ring with two decoy exits keep the `intentional-loop` (kills M13) _(G-65)_
+    _Requirements: 15, 17.7_
+  - [x] 13.4 `pnpm --filter @tabquest/core test` green (64 tests), typecheck and lint clean, mutant review 22 of 22 _(G-65)_
+    _Requirements: 17.7_
+- [x] 14. Explanations are tested sentences (G-68, #161, #123 open question 3)
+  - [x] 14.1 Requirement 11.5 (singular count) and 11.6 (word list, bare node ID); Requirement 7.1 wording; Property 19; open question 3 answered _(G-68)_
+    _Requirements: 7.1, 11.1-11.6_
+  - [x] 14.2 `packages/core/src/explanation.test.ts`: Property 19 with seeded `RUNS` (200), mixed generator, missing snapshots, per-kind coverage assertion; confirm it fails on dev ("1 key presses") _(G-68)_
+    _Requirements: 11.1, 11.2, 11.3, 11.5_
+  - [x] 14.3 `classify.ts`: "1 key press" and "1 reachable focus position" for counts of one; `expected.ts` updated for the one scenario that has one press _(G-68)_
+    _Requirements: 7.1, 11.5_
+  - [x] 14.4 Mutants M23-M30 in `mutation-review.mjs` (label drops role, label without the node-ID fallback, lower-case trap sentence, a colour word in focus-lost, node ID instead of label in intentional-loop and in trap, plural-only completed and blocked); full review run; `pnpm --filter @tabquest/core test`, typecheck, lint _(G-68)_
+    _Requirements: 11.1, 11.2, 11.3, 11.5, 17.7_

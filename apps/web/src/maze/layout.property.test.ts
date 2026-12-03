@@ -47,13 +47,18 @@ describe('wrapLabel', () => {
 
   it('Property 9: lines stay within the width and line count, and an un-ellipsised result loses nothing', () => {
     fc.assert(
-      fc.property(valueArb, fc.integer({ min: 2, max: 30 }), fc.integer({ min: 1, max: 12 }), (value, maxChars, maxLines) => {
-        const lines = wrapLabel(value, maxChars, maxLines);
-        expect(lines.length).toBeGreaterThanOrEqual(1);
-        expect(lines.length).toBeLessThanOrEqual(maxLines);
-        for (const line of lines) expect(line.length).toBeLessThanOrEqual(maxChars);
-        if (!lines.some((line) => line.includes('…'))) expect(lines.join(' ')).toBe(clean(value));
-      }),
+      fc.property(
+        valueArb,
+        fc.integer({ min: 2, max: 30 }),
+        fc.integer({ min: 1, max: 12 }),
+        (value, maxChars, maxLines) => {
+          const lines = wrapLabel(value, maxChars, maxLines);
+          expect(lines.length).toBeGreaterThanOrEqual(1);
+          expect(lines.length).toBeLessThanOrEqual(maxLines);
+          for (const line of lines) expect(line.length).toBeLessThanOrEqual(maxChars);
+          if (!lines.some((line) => line.includes('…'))) expect(lines.join(' ')).toBe(clean(value));
+        },
+      ),
       RUNS,
     );
   });

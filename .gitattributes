@@ -1,0 +1,13 @@
+# LF in every checkout, whatever core.autocrlf says (Git for Windows defaults it to true). Byte checks
+# such as check:contracts hash types.ts and fail on CRLF (#48). Spec: .kiro/specs/line-endings/.
+* text=auto eol=lf
+
+# Never convert images or fonts. Bracket classes because patterns are case-sensitive on Linux.
+*.[pP][nN][gG] binary
+*.[gG][iI][fF] binary
+*.[jJ][pP][gG] binary
+*.[jJ][pP][eE][gG] binary
+*.[iI][cC][oO] binary
+*.[wW][eE][bB][pP] binary
+*.[wW][oO][fF][fF] binary
+*.[wW][oO][fF][fF]2 binary

@@ -22,7 +22,7 @@
       "timeoutMs": 90000
     }
   },
-  "recordedAt": "2026-12-02T19:39:15.963Z",
+  "recordedAt": "2026-12-03T06:06:31.279Z",
   "engine": "playwright",
   "browser": "chromium 159.0.8154.6",
   "nodes": {
@@ -121,7 +121,7 @@
         "inDialog": null,
         "rect": {
           "x": 200,
-          "y": 675,
+          "y": 702,
           "w": 512,
           "h": 45
         },
@@ -139,7 +139,7 @@
         "inDialog": null,
         "rect": {
           "x": 200,
-          "y": 484,
+          "y": 828,
           "w": 182,
           "h": 47
         },
@@ -157,7 +157,7 @@
         "inDialog": null,
         "rect": {
           "x": 394,
-          "y": 484,
+          "y": 828,
           "w": 161,
           "h": 47
         },
@@ -175,7 +175,7 @@
         "inDialog": null,
         "rect": {
           "x": 200,
-          "y": 76,
+          "y": 420,
           "w": 880,
           "h": 495
         },
@@ -193,7 +193,7 @@
         "inDialog": null,
         "rect": {
           "x": 394,
-          "y": 484,
+          "y": 828,
           "w": 161,
           "h": 47
         },
@@ -211,7 +211,7 @@
         "inDialog": "Choose your familiar",
         "rect": {
           "x": 427,
-          "y": 379,
+          "y": 723,
           "w": 427,
           "h": 41
         },
@@ -229,7 +229,7 @@
         "inDialog": "Choose your familiar",
         "rect": {
           "x": 427,
-          "y": 440,
+          "y": 784,
           "w": 109,
           "h": 47
         },
@@ -247,7 +247,7 @@
         "inDialog": "Choose your familiar",
         "rect": {
           "x": 548,
-          "y": 440,
+          "y": 784,
           "w": 99,
           "h": 47
         },
@@ -594,13 +594,13 @@
       "i": 1,
       "key": "Shift+Tab",
       "node": "248b18d8#7",
-      "t": 30.730008999999882
+      "t": 28.351034000000254
     },
     {
       "i": 2,
       "key": "Enter",
       "node": "248b18d8#9",
-      "t": 63.593705999999656
+      "t": 61.01741399999992
     }
   ],
   "findings": [
@@ -636,7 +636,7 @@
     "macroStates": 2,
     "nodes": 13,
     "presses": 168,
-    "ms": 6390.585537,
+    "ms": 6405.79527,
     "truncated": false
   }
 }

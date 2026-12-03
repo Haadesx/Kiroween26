@@ -187,3 +187,58 @@ Exit Code: -1
 
 **Verdict:** `approve`, with no Blocking or Should fix items in apps/fixtures. `apps/web` was not part of this review, and the fixtures e2e run is still needed to confirm the new test.
 ````
+
+## Review of #153 (paper case-file restyle), 2026-12-03
+
+Reviewer: `a11y-reviewer` Kiro agent, session `sess_63664d46-9c44-4d8d-a7cd-8e7f41c23d55`, model `claude-opus-5.5`, reviewing `dcfd362...9bdfb2ed67d651087eefe64ffaca4aaa105f3708`. The output below is the review verbatim. The fixes were made by `hades-kiro` (Kiro CLI) on branch `kiro/a11y-followups`.
+
+````
+## a11y review: dcfd362...9bdfb2ed67d651087eefe64ffaca4aaa105f3708
+
+### Blocking
+no findings
+
+### Should fix
+- `apps/web/src/theme/base.css:626` — The current trace step lost its 6px left bar and is now marked only by `background: var(--highlight);` plus `font-weight: 700;`. `--highlight` #fbe08c on `--paper` #f4f0e6 is 1.14:1, so in the default theme the bold weight is the only cue that doesn't depend on colour, and the step has no shape cue. The doc comment at `apps/web/src/trace/StepList.tsx:9` ("the marker is an amber wash and bold text") records the change. A left rule or a marker glyph in the 4.25rem step-number column would restore one. In high contrast the row is fully inverted (`base.css:635–643`), so that theme is fine. Rule: `a11y-ui.md › The bar › No meaning carried by colour alone` (current step).
+- `apps/web/src/theme/base.css:690` — The per-kind finding glyphs (✖ ↻ ⊘ ⚑ ☁) were replaced by word stamps (`content: 'Trap' / '';` through `'Focus lost' / ''` at 691–712). These stamps are all the same outlined rectangle, so the findings panel now pairs colour with text but has no per-kind sigil. The `/ ''` alt text correctly keeps them out of the accessibility tree, and `findingHeading` already names the kind. The maze's `MarkerIcon` shapes are unchanged. Rule: `a11y-ui.md › The bar › No meaning carried by colour alone` ("pairs its colour with an icon-ish sigil **and** text").
+- `apps/web/src/maze/Maze.module.css:297` — `fill: #ffffff;` is a raw hex in a component. It is the high-contrast `--paper` value, so `var(--plan-paper)` gives the same result. Rule: `a11y-ui.md › Never` (raw hex colours in components; theme tokens live in `src/theme/**`).
+- `apps/web/src/possess/possess.css:123` — `color: #ffffff;` in the high-contrast `.possess__tile--current` is a raw hex in a component. `var(--paper)` is the same value. Rule: `a11y-ui.md › Never` (raw hex colours in components).
+
+### Nit
+- `apps/web/src/maze/Maze.module.css:245` — `.corridor` strokes with `var(--plan-rule)`, which is #9c9384 on #f4f0e6, about 2.7:1. It is not a control boundary, and the trace list carries the Tab order, so this is not a contrast failure under the rule. The corridor is still the drawn Tab ring, though, and `--ink-soft` (7.0:1) would make it readable. Rule: `a11y-ui.md › The bar › Contrast` (3:1 for UI component boundaries, applied here only by analogy).
+- `apps/web/src/trace/StepList.tsx:43` — When the regex doesn't match, `return <>{text}</>;` puts the whole sentence into a `display: grid` `<li>` (`base.css:608–609`), where it lands in the 4.25rem first column. The text stays intact, but it wraps into a narrow strip. This would happen if a trace records Space as the literal `' '`: `describeStep` emits `${step.key}`, and `(\S+)` can't match a space. I could not check how traces record Space, because `packages/` is outside what this profile can read.
+
+### Looks good
+- `apps/web/src/theme/base.css:18–27` and `:47–57` — Contrast numbers I computed from the tokens:
+  - Default theme on `--paper` #f4f0e6: `--ink` #1d1b18 15.1:1, `--ink-soft` #575046 7.0:1, `--red` #b3221b 5.8:1, `--violet` #5b4790 6.7:1, `--focus` #8a4f00 5.8:1. Ink on `--highlight` #fbe08c is 13.2:1.
+  - High contrast on #ffffff: `--red` #9b0000 8.8:1, `--violet` #3d2370 12.5:1, dark amber #8a4f00 6.6:1 (the commit says 6.4:1; it passes either way).
+  - Ink-filled buttons: paper text on `#3a3631` hover is 10.5:1.
+- `apps/web/src/theme/base.css:158–165` — The global `:focus-visible` ring is kept, and `summary:focus-visible` was added. That covers the removed `.summary:focus-visible` in `JudgesTour.module.css`. No `outline: none` was added anywhere.
+- High contrast sets `--highlight` to black, and every place that fills with it also sets a light text or fill colour: `base.css:635–643` (current step and its `kbd`), the `a:hover` and `::selection` overrides, `Maze.module.css:296–299`, and `possess.css:122–124`.
+- `apps/web/src/maze/Maze.module.css:602–604` — The decorative animations (pulse, flicker, fog drift, drips) are deleted rather than overridden. The wisp's transform transition is the only motion left in the maze, and it sits inside `prefers-reduced-motion: no-preference`. The shell's new `transform: translateY(1px)` on `:active` is also inside that query.
+- `apps/web/src/trace/StepList.tsx:41–51` — `LogLine` only wraps the sentence in spans and a `<kbd>`, so the `<li>` text is still exactly what `describeStep` wrote. The `currentStepNumber` test helper normalises whitespace before matching `^Step\s+(\d+):`.
+- `apps/web/src/trace/StepList.module.css` — The ghost marker is now a drawn dashed square instead of an emoji, and it stays `aria-hidden`.
+- `apps/web/src/possess/possess.css:112` — Dialog tiles are marked with `border-style: dashed`, a shape cue instead of the old violet hue.
+- `apps/web/src/maze/Maze.tsx` — The removed cobwebs, sconces, drips, glows and the flame path were all `aria-hidden` decoration. Room and tile `<title>`s, the sigils and the badge text are unchanged. The new `<pattern id="maze-hatch">` sits in `<defs>` and adds no text to the SVG.
+- `apps/fixtures` — The diff is empty, so the cursed and fixed fixture contract is untouched.
+
+### Checks to request
+Each of these needs a human to authorize it and run it in an isolated checkout. Run `git worktree add <scratch-dir> 9bdfb2ed67d651087eefe64ffaca4aaa105f3708`, then inside `<scratch-dir>` run `pnpm install --frozen-lockfile`, with `E2E_WEB_PORT` set to a free port. Remove the worktree afterwards with `git worktree remove <scratch-dir>`.
+- `pnpm --filter @tabquest/web test:e2e` (Chromium only):
+  - Confirms the axe scan finds no contrast violations in either theme for text drawn over the trap-room hatching and for the finding stamps. I could only reason about these from the tokens.
+  - Confirms the reduced-motion check (`document.getAnimations()` empty) still passes.
+  - Confirms the trace-list and live-region assertions still pass with the new `LogLine` markup.
+- `pnpm --filter @tabquest/web test` — Confirms that unit tests on `StepList` text or on the `ghost-icon` test id still pass.
+
+**Verdict:** `approve with suggestions`. Nothing is Blocking. Focus rings, contrast in both themes, reduced motion, the permanent banner and the fixtures are intact. The suggestions are the weakened current-step and finding-kind cues and two raw hex values in components. This is a review of the diff against TabQuest's steering, not a certification.
+
+````
+
+### How the four Should fix items were addressed
+
+- `base.css:626` (current step has no non-colour cue): `.trace-list li[aria-current='step']` now also draws `box-shadow: inset 5px 0 0 var(--ink)`, a 5px ink bar in the left margin, next to the amber wash and bold text. In high contrast the row is inverted, so the bar uses `var(--paper)` there. The `StepList.tsx` doc comment now names the bar.
+- `base.css:690` (finding kinds lost their sigil): each stamp now leads with its old glyph, `✖ Trap`, `↻ Warded`, `⊘ Blocked`, `⚑ Completed`, `☁ Focus lost`. The `/ ''` alt text is kept, so the glyphs stay out of the accessibility tree and `findingHeading` still names the kind. `.finding h3` padding-right went from 8rem to 9rem to leave room for the wider stamp.
+- `Maze.module.css:297` (raw `#ffffff`): replaced with `var(--plan-paper)`.
+- `possess.css:123` (raw `#ffffff`): replaced with `var(--paper)`.
+
+Checks after the fixes: `pnpm --filter @tabquest/web test` 35 files, 253 tests passed; `pnpm lint` clean; `E2E_WEB_PORT=47284 E2E_FIXTURES_PORT=47283 pnpm --filter @tabquest/web test:e2e` 45 passed. The two Nit items in the review were not changed.

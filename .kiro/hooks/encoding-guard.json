@@ -1,0 +1,20 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Encoding check when the agent stops",
+      "description": "Text written through a Windows console set to code page 437 stores each UTF-8 byte as a cp437 character, so an em dash becomes three box-drawing letters. That reached the repo three times on 2026-12-02 (#138/#139, twice on #124), each time from a shell write, and each time a reviewer found it. When an agent turn ends, scan every tracked file so mojibake shows up before the work is pushed. Fix with `node scripts/check-encoding.mjs --fix <path>`.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "pnpm -s check:encoding" },
+      "timeout": 60
+    },
+    {
+      "name": "Encoding check on docs and .kiro save",
+      "description": "Docs, specs and evidence are where pasted console output lands. Run the same mojibake scan when a file under docs/ or .kiro/ is saved in the IDE.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])(docs|\\.kiro)[\\\\/]",
+      "action": { "type": "command", "command": "pnpm -s check:encoding" },
+      "timeout": 60
+    }
+  ]
+}

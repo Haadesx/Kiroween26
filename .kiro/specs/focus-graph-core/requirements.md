@@ -206,7 +206,8 @@ task finishes without a mouse.
 
 1. WHEN at least one node of `goalNodes` is reachable from `start`, THEN the system SHALL report
    exactly one `completed` finding whose `nodes` is that node, `container` is `null`, and
-   `explanation` is "Task completed keyboard-only in N key presses."
+   `explanation` is "Task completed keyboard-only in N key presses.", with "1 key press" when N
+   is 1 (Requirement 11.5).
 2. WHEN several goal nodes are reachable, THEN the system SHALL choose one whose replay has the
    fewest keys, breaking ties by node ID (goals are sorted before a stable minimum is taken), so the
    choice is deterministic. Covered by `packages/core/src/pbt.test.ts` (Property 8).
@@ -295,6 +296,17 @@ nonvisual trace carries the same information as the maze (guardrail 3).
    than throwing.
 4. The system SHALL keep finding order deterministic: rings in component order, then `completed` or
    `blocked`, then `focus-lost`.
+5. WHEN an explanation states a count of one with a plain noun, THEN the system SHALL use the
+   singular ("1 key press"). The notation "N control(s)" reads correctly at every count and stays
+   as it is. (G-68: before this, a one-press goal read "1 key presses" and a `blocked` start with
+   no edges read "1 reachable focus positions".)
+6. For criteria 1-3 and 5, "colour/shape language" means any of these words, case-insensitive and
+   as whole words, outside the accessible names and dialog names the explanation quotes: red,
+   green, blue, yellow, orange, purple, violet, pink, gold, golden, black, white, grey, gray, colour,
+   color, coloured, colored, circle, square, triangle, diamond, shape, dot, glow, highlighted. A
+   "bare node ID" is an explanation equal to one of the graph's node IDs. A node ID quoted inside a
+   sentence as the 11.3 fallback is allowed. Covered by `packages/core/src/explanation.test.ts`
+   (Property 19, G-68).
 
 ### Requirement 12: Scope
 
@@ -417,3 +429,41 @@ their own work.
    return equal IDs; WHEN they differ in any one field, THEN it SHALL return different IDs.
 8. IF a property finds a counterexample, THEN the system SHALL record it as a bugfix requirement in
    this spec before the fix, and the fix SHALL carry a regression test.
+
+### Requirement 17 - Direct evidence for the building blocks (G-65, #123)
+
+**User Story:** As a reviewer, I want `shortestReplay`, `scc` and `evaluate` tested on their own, and
+every correctness property shown to catch a deliberate bug, so that the suite's green run means
+something and the four tasks the G-52 audit left open are closed with evidence.
+
+#### Acceptance Criteria
+
+1. WHEN `shortestReplay` is called twice on the same graph with the same endpoints, THEN the system
+   SHALL return equal results (Requirement 10.2).
+2. WHEN the edge array of a graph is reordered, THEN `shortestReplay` SHALL return `null` for the
+   same targets and replays of the same length for the others. It SHALL return the same keys when
+   the target has exactly one shortest key sequence; WHEN several exist, it SHALL return the one a
+   breadth-first search finds first when it walks each node's edges in input order (Requirement
+   10.2), so a reorder MAY change the keys but never the length.
+3. WHEN `scc` runs on an 80-node `Tab` cycle, THEN the system SHALL return exactly one component
+   with all 80 node IDs, sorted (Requirement 3.1).
+4. WHEN two Tab rings are joined only by `Escape` edges and the graph is restricted to
+   `Tab`/`Shift+Tab` edges, THEN `scc` SHALL return the two rings as separate components; WHEN the
+   same graph is not restricted, THEN `scc` SHALL merge them (Requirement 3.2). A node on no cycle
+   SHALL be its own component (Requirement 3.3).
+5. WHEN `evaluate` gets an empty `all`, THEN it SHALL return `true`; an empty `any` SHALL return
+   `false`; `focused` SHALL return `true` only when both role and name are exactly equal; WHEN
+   evaluation reaches an invalid `urlMatches` pattern, also inside `all` or `any`, THEN it SHALL
+   throw a `SyntaxError` naming the pattern (Requirement 9). `all` and `any` short-circuit, so a
+   pattern after a child that already decides the result is not compiled by core. The guarantee
+   that every pattern in a task file is checked at load belongs to the CLI (`validatePredicate` in
+   `packages/cli/src/traces.ts`). Every shipped explore path goes through it: `explore()` is called
+   only from `packages/cli/src/engine.ts`, and `scripts/explore-task.mjs` (golden.yml) and the
+   Action run the CLI (found by this work, G-65).
+6. WHEN `evaluate` combines predicates, THEN `all` and `any` SHALL be invariant to child order,
+   SHALL distribute over concatenation (`all(xs ++ ys)` is `all(xs) && all(ys)`, `any(xs ++ ys)` is
+   `any(xs) || any(ys)`), a one-child `all` or `any` SHALL equal its child, and the predicate SHALL be
+   left unchanged (Requirement 9.4, 9.5).
+7. WHEN the suite is reviewed, THEN each of Properties 1-18 SHALL fail on at least one deliberate
+   mutant of the code it covers, and the mutants, the tests that failed and the restore SHALL be
+   recorded in this spec.
