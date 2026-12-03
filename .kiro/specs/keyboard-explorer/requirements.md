@@ -180,8 +180,9 @@ Implemented in `packages/explorer/src/explore.ts` (`walkRing`, `walkReverse`, `p
 `packages/explorer/src/explore.test.ts` ("returns a partial trace and closes the context when a reset
 stalls", "discloses a one-way Tab ring inside the existing trap finding", "reports one escapable loop")
 and `packages/explorer/test/acceptance/at1-cursed-trap.test.ts` (not truncated, at most 90 000 ms).
-No test drives `maxMacroStates`, `maxDepth` or `maxTabRing` to their limit on purpose, and none asserts
-criterion 9 or the fixed context options directly.
+`packages/explorer/test/acceptance/bounds.test.ts` drives `maxMacroStates`, `maxDepth` and `maxTabRing`
+to their limit (Requirement 17, #127). No test asserts criterion 9 or the fixed context options
+directly.
 
 ### Requirement 5: Waiting without sleeps
 
@@ -453,8 +454,8 @@ desired behaviour, so that the test is red before the fix and green after it.
 Implemented in `packages/explorer/src/codegen/index.ts`. Covered by
 `packages/explorer/src/codegen/codegen.test.ts` (byte stability, trap test shape, container-less trap
 comment, no close-control test without a focusable close control). AT5 (cursed spec fails, `?fixed=1`
-passes) is recorded in GOAL.md G-21 and is not asserted by a test in `packages/explorer` or
-`packages/cli`.
+passes) is asserted by `packages/explorer/test/acceptance/at5-codegen-polarity.test.ts` (Requirement 16,
+#127).
 
 ### Requirement 14: CLI
 
@@ -496,8 +497,10 @@ run already found a trap") and `packages/cli/src/url.test.ts`.
 exits 0 although the fresh run has a trap, differing trace exits 1, truncated identical trace exits 3, a
 differing trace that is also a trap exits 1, `--diff-only` wins over `--fail-on-diff`; the existing
 "exits 1 when the fresh run finds a trap, even with identical traces" keeps the no-flag behaviour);
-task 12.6. The rest of `replay`, `diff.ts` and
-`codegen` command output are covered by task 12.5.
+task 12.6. The rest of `replay` and `diff.ts` output is covered by the `replay` block of `cli.test.ts`
+(timing fields ignored, a changed edge, a changed node set and finding, `--fail-on-diff`, a fresh trap),
+and `codegen` output by its `codegen` block (byte stability, test and comment counts, the placeholder
+warning); task 12.5.
 
 ### Requirement 15: Task files
 

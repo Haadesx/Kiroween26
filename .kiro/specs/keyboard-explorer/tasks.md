@@ -3,7 +3,9 @@
 `(G-11)` is the recorder (`wp2-recorder`), `(G-20)` the explorer (`hades-codex`), `(G-21)` the CLI and
 codegen (`wp5-cli`), `(G-23)` golden traces. All of them are merged into `dev`. Audited against the
 shipped code on 2026-12-02 (G-52, issue #114): `[x]` means the implementing file exists today and the
-named test, workflow or script covers it; an open box means nothing ships for it yet.
+named test, workflow or script covers it; an open box means nothing ships for it yet. Re-checked against
+`dev` on 2026-12-04 (G-73): 4.4 and 11.3 were closed by #127, and 12.5 was already covered by the CLI
+tests from #47 and #52, which the earlier audit missed.
 
 - [x] 1. Contracts and ground truth (G-04)
   - [x] 1.1 Read `packages/core/src/types.ts`, `packages/core/schema/trace.v1.json` and `traces/sample/cursed.sample.trace.json`; confirm the trace shape the explorer must emit _(G-04)_
@@ -41,14 +43,14 @@ named test, workflow or script covers it; an open box means nothing ships for it
   - [ ] 3.6 Add the missing recorder test step: after the modal opens, one `Escape` returns focus to the opener, in `packages/explorer/src/recorder/recorder.test.ts` _(G-11)_
     _Requirements: 10.3_
 
-- [ ] 4. Explorer — fresh contexts and bounds (G-20)
+- [x] 4. Explorer — fresh contexts and bounds (G-20)
   - [x] 4.1 `withFreshPage(browser, url, deadline, run)` with `CONTEXT_OPTIONS`, recorder installed before `goto`, and a deadline timer that closes the context, in `packages/explorer/src/reset.ts` _(G-20)_
     _Requirements: 4.7, 4.8_
   - [x] 4.2 `ExplorationTimeout extends Error` carrying the cause; timeout during exploration returns the partial trace with `truncated: true`; covered by "returns a partial trace and closes the context when a reset stalls" in `packages/explorer/src/explore.test.ts` _(G-20)_
     _Requirements: 4.7, 9.2_
   - [x] 4.3 Bound accounting in `locate`: `maxMacroStates`, `maxTabRing` (selectors per macro and ring presses), `maxDepth` (macro hops only), `timeoutMs` (whole run); a refused observation is discarded and sets `truncated` _(G-20)_
     _Requirements: 4.6_
-  - [ ] 4.4 Add explorer tests that drive `maxMacroStates`, `maxDepth` and `maxTabRing` to their limit and assert `stats.truncated` plus the discarded observation, in `packages/explorer/src/explore.test.ts` _(G-20)_
+  - [x] 4.4 Add explorer tests that drive `maxMacroStates`, `maxDepth` and `maxTabRing` to their limit and assert `stats.truncated` plus the discarded observation. Shipped in `packages/explorer/test/acceptance/bounds.test.ts` rather than `src/explore.test.ts` (task 14.3, 14.4): each tightened bound is truncated and its count stays inside the bound _(G-56, 38637e6, #127)_
     _Requirements: 4.6, 11.2_
 
 - [x] 5. Explorer — level 1, the Tab ring (G-20)
@@ -76,7 +78,7 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 7.2, 7.3, 7.4, 7.5_
   - [x] 7.3 Schema validation in CI: `pnpm check:schema` (`scripts/validate-traces.mjs`) and `packages/explorer/test/acceptance/check-traces.mjs` run on the recorded traces in `.github/workflows/golden.yml` _(G-23)_
     _Requirements: 7.7_
-  - [ ] 7.4 Validate every trace produced by an explorer unit test against `packages/core/schema/trace.v1.json` with `ajv`, truncated or not (neither `ajv` nor `fast-check` is a dependency of `packages/explorer` today) _(G-20)_
+  - [ ] 7.4 Validate every trace produced by an explorer unit test against `packages/core/schema/trace.v1.json` with `ajv`, truncated or not. The acceptance traces are validated (`assertSchemaValid` in `test/acceptance/harness.ts`, #127); the traces built in `src/explore.test.ts` are not. `ajv` resolves from the root `package.json`; `fast-check` became an explorer dev dependency in G-63 _(G-20)_
     _Requirements: 7.7_
   - [x] 7.5 Determinism: five runs deep-compare equal on node ids, edges and findings for each fixture task, and each run is not truncated (AT4), in `packages/explorer/test/acceptance/at4-determinism.test.ts` _(G-20)_
     _Requirements: 7.6_
@@ -108,18 +110,18 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 11.5_
   - [x] 10.4 Concurrent probes applied in `task.keys` order so completion order cannot change node ids (`probeMacro`) _(G-20)_
     _Requirements: 4.3_
-  - [ ] 10.5 Add an explorer-level test that a truncated run yields no `trap` or `blocked` finding (only core tests cover this today) _(G-20)_
+  - [ ] 10.5 Add an explorer-level test that a truncated run yields no `trap` or `blocked` finding. Half done: every truncated run in `test/acceptance/bounds.test.ts` asserts no `trap` (#127). No explorer-level test asserts no `blocked`, although the full Cursed Checkout run has a `blocked` finding; core tests cover that half _(G-20)_
     _Requirements: 11.2_
 
-- [ ] 11. Codegen (G-21)
+- [x] 11. Codegen (G-21)
   - [x] 11.1 `generateSpec(trace)` and `specFileName(taskId)` in `packages/explorer/src/codegen/index.ts`: byte-stable, trap test (replay, `Escape`, dialog hidden, focus left), close-control test, goal test from the shortest `completed` replay, comment for container-less traps, skipped placeholder when nothing is testable, `TABQUEST_BASE_URL`/`TABQUEST_TASK_URL` _(G-21)_
     _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7_
   - [x] 11.2 Codegen tests in `packages/explorer/src/codegen/codegen.test.ts`: byte stability, trap test shape, container-less comment, no close-control test without a focusable close control _(G-21)_
     _Requirements: 13.1, 13.2, 13.3_
-  - [ ] 11.3 Add a test that asserts AT5 (generated spec red on the cursed page, green on `?fixed=1`); today it is only recorded in GOAL.md G-21 _(G-21)_
+  - [x] 11.3 Add a test that asserts AT5 (generated spec red on the cursed page, green on `?fixed=1`): `packages/explorer/test/acceptance/at5-codegen-polarity.test.ts` (task 14.1, 14.2) _(G-56, 38637e6, #127)_
     _Requirements: 13.2_
 
-- [ ] 12. CLI (G-21)
+- [x] 12. CLI (G-21)
   - [x] 12.1 `tabquest explore`, `replay`, `codegen` in `packages/cli/src/cli.ts` and `commands.ts`, with the injected `Engine` in `engine.ts` and `bin.ts` as the only printer _(G-21)_
     _Requirements: 14.1, 14.3, 14.4, 14.6_
   - [x] 12.2 Exit codes 0 / 1 (trap or blocked) / 2 (usage error or crash) in `traces.ts` (`exitCodeFor`, `UsageError`) and `cli.ts`; covered by `packages/cli/src/cli.test.ts` _(G-21)_
@@ -128,7 +130,7 @@ named test, workflow or script covers it; an open box means nothing ships for it
     _Requirements: 8.3, 14.5_
   - [x] 12.4 Task and trace shape checks in `readTask` and `readTrace` _(G-21)_
     _Requirements: 15.3_
-  - [ ] 12.5 Add CLI tests for `replay` (diff output, `--fail-on-diff`, exit 1 on a fresh blocking finding) and `codegen` (counts, placeholder warning) through the injected `Engine` in `packages/cli/src/cli.test.ts` _(G-21)_
+  - [x] 12.5 Add CLI tests for `replay` (diff output, `--fail-on-diff`, exit 1 on a fresh blocking finding) and `codegen` (counts, placeholder warning) through the injected `Engine` in `packages/cli/src/cli.test.ts`: the `replay` block ("catches a changed edge and exits 1 only with --fail-on-diff", "reports a changed node set and a changed finding", "exits 1 when the fresh run finds a trap, even with identical traces") from 78e4b2a (#47), and the `codegen` count and placeholder-warning cases from d3fc2ad (#52) _(G-21)_
     _Requirements: 14.3, 14.4_
   - [x] 12.6 `tabquest replay --diff-only`: exit 1 only when a trace differs, 3 when none differs and a fresh run is truncated, else 0; the fresh trap/blocked verdict is printed but ignored; wins over `--fail-on-diff`; no flag means unchanged. Flag in `COMMAND_OPTIONS` and help text, logic in `replayCommand`, six tests in `cli.test.ts`, and `.kiro/hooks/fixture-replay.json` points at it _(Requirement 14.3, G-32)_
     _Requirements: 14.3_
