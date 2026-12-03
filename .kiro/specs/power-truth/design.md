@@ -87,3 +87,8 @@ Each must fail the suite, then be restored:
 
 Result (2026-12-03, `node` script applying each mutant, `vitest run --dir scripts power-truth`, `git checkout` after
 each): 8 of 8 killed. Failing tests per mutant: M1 2, M2 1, M3 1, M4 1, M5 3, M6 1, M7 2, M8 6 (of 28).
+
+Result for M9-M11 (2026-12-03 11:15 ET, applied one at a time, `vitest run scripts/__tests__/power-truth.test.mjs`,
+`git checkout` after each): 3 of 3 killed. M9 fails 3 tests (Property 2 and both Property 2b tests), M10 fails 2
+(both Property 2b tests), M11 fails 1 (Property 4, `tabquest-cli` invocations). M11 passed all 28 tests before this
+change, as the review showed. The built CLI rejects the M11 line: `tabquest: unknown option --base_url`, exit 2.
