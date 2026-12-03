@@ -21,13 +21,15 @@ TabQuest takes a task — a start URL plus a completion predicate such as "the t
 audits it with real keystrokes: Tab, Shift+Tab, Enter, Space and Escape, nothing else, no mouse. It records every focus
 position, builds a graph of where each key sends you, and classifies what it finds:
 
-- **trap** — a focus ring you cannot leave and cannot complete the task from;
-- **intentional-loop** — a modal that loops correctly, with a real way out (Escape, or a focusable close control). Never
-  reported as a trap;
-- **blocked** — the goal is unreachable and the graph is complete; the report says how many focus positions it
-  reached and that the target is likely not keyboard-focusable;
+- **trap** — a focus ring from which no tested key reaches the goal or the page itself;
+- **intentional-loop** — a modal that loops correctly, with a real way out (Escape, or a focusable close control) that
+  actually takes focus out of the dialog. Never reported as a trap;
+- **blocked** — the goal is unreachable and the graph is complete; the report says how many focus positions the tested
+  keys reached, and notes when a widget it reached (a radio group, tabs) may need arrow keys;
 - **completed** — with the shortest key replay that gets there;
-- **focus-lost** — a warning when focus falls back to `<body>` after the page changes.
+- **focus-lost** — a warning when focus falls back to `<body>` after the page changes;
+- **inconclusive** (exit code 3) — the search hit a bound, a shadow-DOM or iframe boundary, or an ambiguous route, so
+  TabQuest refuses to call it either way.
 
 The web UI replays a recorded trace as a haunted maze of rooms and corridors: a will-o'-the-wisp marks the current focus,
 a trap is a blood-red room with a "No keyboard exit" sigil, an escapable loop is a purple ward, a blocked goal is a
@@ -65,12 +67,13 @@ a fresh browser context, replay the shortest deterministic prefix, press the key
 bounded at 40 macro states, 80 ring positions, depth 25 and 90 seconds per task, and the trace records when a bound was
 hit.
 
-Classification is where the judgement lives. Rings are SCCs over Tab/Shift+Tab edges, but exits are judged with edges of
-_all_ keys. A ring that Escape leaves is an `intentional-loop` even though it is topologically closed; a trap requires
-that no qualifying exit leaves, that no path returns to the page's top-level ring or the goal, and that the trace is not
-truncated. Truncation must never produce a trap verdict — an incomplete graph is not evidence of a prison. A native
-`<dialog>` that Tabs through `<body>` while still open stays an intentional loop, because the body vertex does not get
-to vote on "is this a dialog ring".
+Classification is where the judgement lives. Rings are SCCs over Tab/Shift+Tab edges, but escape is judged by
+reachability over edges of _all_ keys: a ring is a trap only when no tested key path reaches the goal or genuine
+page-level focus (Tab leaving a control onto the page with no modal open). Merely changing focus is not an escape — an
+Escape that only blurs to `<body>` while the dialog stays open, then Tabs straight back in, is still a trap. A modal ring
+with an Escape or close control that really reaches the page is an `intentional-loop`. Truncation, and any route the
+explorer could not test from every way it arrived, never produce a trap verdict: an incomplete graph is not evidence of
+a prison, so those runs are reported as inconclusive.
 
 Determinism was a design constraint, not an afterthought: the recorder stabilises with two `requestAnimationFrame` ticks
 and never sleeps, every trace is schema-checked, and `tabquest replay --fail-on-diff` re-runs a trace and compares node
@@ -80,9 +83,15 @@ recorded by CI; we never fake exploration in the browser, because synthetic `Key
 ## Challenges
 
 **Trap versus intentional loop.** Our first classifier called every closed focus component a trap, which flagged a
-perfectly good modal. Fixing it meant separating "the ring" (Tab edges) from "the exit" (all keys), adding the
-top-level-ring comparison and the truncation rule, and encoding the whole thing as property-based tests so a later
-refactor could not quietly reintroduce the false positive.
+perfectly good modal. Fixing it meant separating "the ring" (Tab edges) from "the exit" (all keys) and adding the
+truncation rule, encoded as property-based tests.
+
+**Then we attacked it.** With the demo working, we pointed an adversarial reviewer at the classifier with pages built to
+break it. It found false traps on ordinary pages (a link to a page with no way back, a single-page-app view swap) and
+missed real ones (a modal that opens on page load, a cookie bar the first Tab lands in, an Escape that only blurs focus).
+The rewrite decides traps by reachability instead of "did any key change focus", and went through four rounds of
+independent verification against 27+ hand-built pages before it merged — each round finding a narrower case, until the
+explorer learned that when it cannot be sure, it should say "inconclusive" rather than accuse a page.
 
 **Fixtures that fail the journey but pass the scan.** We had to write deliberately broken pages that no static rule
 would flag: a `<div>` with a click handler, a keydown wrapper, an Escape handler that only calls `preventDefault`. They
@@ -121,7 +130,8 @@ run.
 ## What's next
 
 - Firefox and WebKit runs, since tab order and dialog focus differ at the edges.
-- Traps in iframes and shadow DOM, both currently out of scope.
+- Exploring inside iframes and shadow DOM; today those runs are reported as inconclusive rather than guessed.
+- Arrow-key widgets (radio groups, tabs, menus), which the five-key model cannot complete.
 - Richer predicates (element visibility, ARIA state) so a task can express more than text and URL.
 - Recording a "before/after" pair per fix and treating the red-to-green transition as the regression signal.
 
@@ -138,9 +148,12 @@ follow-up fixes; the explorer itself, the AT1–AT4 harness and the golden-trace
 workers (`hades-ds-explorer-at` for the G-20/G-23 work) against that design. The Kiro steering files and specs in
 `.kiro/` were written by those agents in Kiro's formats, and the classifier core was implemented against those specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro itself, and it lists only sessions that really
-happened: fifteen rows, with session ids and commits. They run from the `kiro-cli` + Playwright MCP walk that got
-trapped in the shop (transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp spec and its eight
-property tests, the Kiro Power, the `trap-hunter` agent run and the Windows hook fix, to the reusable GitHub Action.
-One thing is still pending and is not claimed: the on-screen red-to-green replay of the bugfix spec (issue #99). We
-would rather say that than claim credit Kiro has not earned. Every commit names the tool that wrote it in its
-`Built-With:` trailer.
+happened, with session ids and commits (51 rows, 54 Kiro-authored commits). They run from the `kiro-cli` + Playwright
+MCP walk that got trapped in the shop (transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp
+feature built spec-first with ten property tests, the Kiro Power and its CI skill, the reusable GitHub Action, three
+custom agents (`trap-hunter`, `provenance-auditor`, `a11y-reviewer`), five hooks including a provenance check on every
+agent stop, a steering revision from real sessions, an independent property suite for the classifier, a 78-test web
+hardening pass with mutation checks, and Windows fixes. One thing is still pending and is not claimed: the on-screen
+red-to-green replay of the bugfix spec (issue #99). We would rather say that than claim credit Kiro has not earned.
+Commits carry a `Built-With:` trailer naming the tool that wrote them, and `scripts/check-provenance.mjs` checks every
+Kiro claim against them.
