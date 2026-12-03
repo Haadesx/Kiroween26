@@ -1,6 +1,6 @@
 # G-32 / G-39 · Kiro hook red → green, recorded
 
-**Kiro CLI 3.8.1 (V3, full-screen TUI)** on Hades's Mac, Builder ID shared by the teammate, operated by `hades-kiro`.
+**Kiro CLI 3.8.1 (V3, full-screen TUI)** on Hades's Mac, operated by `hades-kiro`.
 Agent: `.kiro/agents/trap-fix-runner.json` (reads the repo, writes only `apps/fixtures/src/cursed-checkout/fixed.ts`,
 no shell, so the fix cannot come from git history). Model `claude-sonnet-5.5`. Session
 `sess_f3c7c490-a78c-46a4-a363-7444646cb71c`, 2026-12-03 00:24–00:29 ET, 2.02 credits.

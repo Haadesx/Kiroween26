@@ -172,6 +172,49 @@ const MUTANTS = [
     ['M29', 'completed is always plural', "count(goal.keys.length, 'key press', 'key presses')", "count(goal.keys.length, 'key presses', 'key presses')"],
     ['M30', 'blocked is always plural', "count(reach.size, 'reachable focus position', 'reachable focus positions')", "count(reach.size, 'reachable focus positions', 'reachable focus positions')"],
   ].map(([id, what, find, replace]) => ({ id, targets: `P19 (${what})`, file: 'classify.ts', find, replace, expect: /Property 19\b/ })),
+  // G-77: schema mutants for Requirement 18 and Properties 20-21. Contract-side mutants (types.ts is
+  // frozen) are applied by hand and recorded in design.md; they fail `tsc`, not vitest.
+  ...[
+    ['M31', 'R18.1, P21 (FocusSnapshot.isBody not required)',
+      '"required": ["selector", "role", "name", "tag", "inDialog", "rect", "visibleFocus", "isBody"]',
+      '"required": ["selector", "role", "name", "tag", "inDialog", "rect", "visibleFocus"]', /Requirement 18\b|Property 21\b/],
+    ['M32', 'R18.1, P21 (Edge accepts unknown fields)',
+      '"type": "object", "additionalProperties": false, "required": ["from", "key", "to"]',
+      '"type": "object", "additionalProperties": true, "required": ["from", "key", "to"]', /Requirement 18\b|Property 21\b/],
+    ['M33', 'R18.3, P20 (inDialog not nullable)',
+      '"inDialog": { "type": ["string", "null"] }', '"inDialog": { "type": "string" }', /Requirement 18\b|Property 20\b/],
+    ['M34', 'R18.4, P20 (Space missing from Key)',
+      '"key": { "enum": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"] }',
+      '"key": { "enum": ["Tab", "Shift+Tab", "Enter", "Escape"] }', /Requirement 18\b|Property 20\b/],
+    ['M35', 'R18.3, P20 (Finding.container not nullable)',
+      '"container": { "type": ["string", "null"] }', '"container": { "type": "string" }', /Requirement 18\b|Property 20\b/],
+    ['M36', 'R18.1, P20 (stats.truncated dropped from properties)',
+      '"ms": { "type": "number", "minimum": 0 },\n        "truncated": { "type": "boolean" }',
+      '"ms": { "type": "number", "minimum": 0 }', /Requirement 18\b|Property 20\b/],
+    ['M37', 'R18.7 (empty explanation accepted)',
+      '"explanation": { "type": "string", "minLength": 1 }', '"explanation": { "type": "string" }', /Requirement 18\.7\b/],
+    ['M38', 'R18.7 (duplicate task keys accepted)',
+      '"minItems": 1, "uniqueItems": true,', '"minItems": 1,', /Requirement 18\.7\b/],
+  ].map(([id, targets, find, replace, expect]) => ({ id, targets, file: '../schema/trace.v1.json', find, replace, expect })),
+  // G-78: the committed golden traces (Requirement 19, Properties 22-23).
+  {
+    id: 'M39', targets: 'P22 (Escape is not a qualifying exit)', file: 'classify.ts',
+    find: "edge.key === 'Escape' ||",
+    replace: 'false ||',
+    expect: /Property 22\b/,
+  },
+  {
+    id: 'M40', targets: 'P22 (a two-control ring is never a trap)', file: 'classify.ts',
+    find: 'if (!truncated && !escapes) {',
+    replace: 'if (!truncated && !escapes && component.length > 2) {',
+    expect: /Property 22\b/,
+  },
+  {
+    id: 'M41', targets: 'P23 (ring entry follows edge order)', file: 'classify.ts',
+    find: 'const first = component[0]!;',
+    replace: 'const first = [...g.out.keys()].find((node) => component.includes(node)) ?? component[0]!;',
+    expect: /Property 23\b/,
+  },
 ];
 
 const scratch = mkdtempSync(join(tmpdir(), 'tq-mutants-'));

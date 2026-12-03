@@ -285,6 +285,68 @@ trap and escapable-ring shapes from `test-arbitraries.ts`, so that every finding
 The test asserts after each run that each of the five kinds was produced at least once, so the
 property cannot pass by never seeing a kind.
 
+**Schema parity (G-77, Requirement 18).** `packages/core/src/schema-parity.test.ts` declares, for
+each fixed-shape contract object, a literal map from field name to `true` (required, never `null`)
+or `'nullable'` (required, may be `null`), checked with `satisfies Shape<T>`, where
+`Shape<T> = { [K in keyof T]-?: {} extends Pick<T, K> ? 'optional' : null extends T[K] ? 'nullable' : true }`.
+`satisfies` rejects a missing key and an excess key, and a field the contract makes optional
+needs the value `'optional'`, which no map uses, so all three kinds of contract drift fail
+`tsc` (18.2). The test then compares each map with the schema: `properties` keys equal the map's
+keys, `required` equals them too, and the field's sub-schema accepts `null` exactly when the map
+says `'nullable'` (18.1, 18.3). Literal unions use `satisfies Record<Union, true>` the same way and
+are compared with the schema's `enum` or `const` (18.4). The schema is read with `readFileSync`
+(it sits outside the package's `rootDir`) and compiled with the options `scripts/validate-traces.mjs`
+uses, so the test checks the same validator CI runs.
+
+**Property 20 - Contract-shaped traces and core's own findings are schema-valid (G-77).** For all
+traces generated to the contract and the schema-only constraints below (one or two macros with
+IDs of hex digits, node IDs `<macro>#<index>`, focus snapshots with `null` and non-`null` `role`,
+`inDialog` and `rect`, edges and steps over those nodes, every `Key`, every `Predicate` shape
+nested up to two levels; graphs from Property 19's `sparseSnapshotGraphArb`, now shared in
+`test-arbitraries.ts`, and the ring shapes), and for both values of `truncated`, the trace whose `findings` are what
+`classify` returns on its own graph is accepted by the schema (18.5). The generator records which
+finding kinds occurred, and the test asserts after the run that `trap`, `intentional-loop`,
+`completed` and `blocked` each occurred at least once (`focus-lost` needs a body node reached from
+a focused control; it is asserted too).
+
+**Property 21 - The schema rejects a missing or an unknown field at every level (G-77).** For all
+traces from Property 20 and every fixed-shape object inside them (the trace itself, `task`,
+`bounds`, `goal` and nested predicates, each `nodes` entry, its `focus` and non-`null` `rect`, each
+`macros` entry, each edge, step and finding, `stats`), deleting any one of the object's fields, or
+adding the field `__extra`, makes the schema reject the trace (18.6). The test tries every field of
+every such object, one mutation at a time, and asserts afterwards that the walk reached each kind
+of object, including a non-`null` `rect`, a `macros` entry and a nested predicate. The `nodes` and `macros`
+records themselves are open maps and are not mutated.
+
+**Schema-only constraints (Requirement 18.7).** The schema is stricter than the contract in
+exactly these places, each pinned by an example that the schema rejects:
+1. `task.id` matches `^[a-z0-9-]+$`.
+2. `task.keys` has at least one key and no duplicates.
+3. Each `bounds` field is an integer of at least 1.
+4. `recordedAt` starts with `YYYY-MM-DDTHH:MM:SS`.
+5. Each `nodes` key matches `^[^#]+#[0-9]+$` (the `NodeId` comment in the contract).
+6. `steps[].i` is an integer of at least 1, and `steps[].t` is at least 0.
+7. `findings[].explanation` is not empty (Property 19 shows core never returns an empty one).
+8. `stats.macroStates`, `stats.nodes` and `stats.presses` are integers of at least 0, and
+   `stats.ms` is at least 0.
+JSON cannot carry `NaN` or `Infinity`, so the contract's `number` fields are finite in any trace
+file; the generator uses finite numbers only.
+**Property 22 - The committed goldens hold core's own verdicts (G-78).** For each of the three
+golden traces: exactly one node satisfies the start rule of Requirement 19.2. Classifying the
+recorded graph from it, with the recorded `completed` nodes as goals and the recorded `truncated`
+flag, gives findings that contain every recorded non-`focus-lost` finding (kind, nodes,
+container, replay, explanation prefix) and that have the same (kind, container) pairs (19.3,
+19.4). Core's own findings meet AT1, AT2 or AT3 (19.5-19.7). This is a fixed check over three
+real recorded graphs, not a generated one. It is the only place where the classifier meets graphs
+recorded by Playwright from the fixtures instead of generated shapes. Test:
+`packages/core/src/golden-traces.test.ts`.
+
+**Property 23 - Golden verdicts do not depend on edge order (G-78).** For all permutations of a
+golden trace's edge array (seeded `RUNS`, 200 per trace), core's non-`focus-lost` findings have
+the same kinds, node sets, containers and replay lengths as for the recorded order (19.8).
+Property 10 states the same for generated graphs. This case runs it on real recordings, whose
+dialogs repeat across macro states.
+
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a
@@ -315,7 +377,9 @@ property cannot pass by never seeing a kind.
    the recorded findings (a `trap` and a `blocked`, empty goal set). Golden traces under
    `traces/golden/` are recorded by CI (`.github/workflows/golden.yml`): cursed checkout holds a
    `trap` and a `blocked`; the fixed checkout holds an `intentional-loop` and a `completed`; haunted
-   settings holds an `intentional-loop` and a `completed`. No core-side test classifies the goldens.
+   settings holds an `intentional-loop` and a `completed`. `golden-traces.test.ts` (G-78) re-classifies
+   the committed goldens with core on every run and checks AT1-AT3 on core's own verdicts
+   (Properties 22 and 23).
 4. **Determinism.** `packages/explorer/src/explore.test.ts` records the trap room five times and
    compares node, edge and finding sets (AT4); core-level edge-shuffle independence is Property 10.
 5. **Explorer-side boundaries.** The `iframe`, `variant-loop`, `same-document` and `inline-goal` cases
@@ -361,10 +425,50 @@ dialog ring with several leaving edges. Property 10 now has a second case over
 | M28 | trap lists node IDs instead of labels | P19 | 2 | 1 |
 | M29 | `completed` always says "key presses" (the dev text before G-68) | P19 | 3 | 2 |
 | M30 | `blocked` always says "reachable focus positions" (the dev text before G-68) | P19 | 2 | 2 |
+| M31 | schema: `FocusSnapshot.isBody` not required | R18.1, P21 | 2 | 2 |
+| M32 | schema: `Edge` accepts unknown fields | R18.1, P21 | 2 | 2 |
+| M33 | schema: `inDialog` not nullable | R18.3, P20 | 3 | 3 |
+| M34 | schema: `Space` missing from `Key` | R18.4, P20 | 3 | 3 |
+| M35 | schema: `Finding.container` not nullable | R18.3, P20 | 3 | 3 |
+| M36 | schema: `stats.truncated` dropped from `properties` | R18.1, P20 | 4 | 4 |
+| M37 | schema: empty `explanation` accepted | R18.7 | 1 | 1 |
+| M38 | schema: duplicate `task.keys` accepted | R18.7 | 1 | 1 |
+| M39 | `Escape` is not a qualifying exit | P22 | 13 | 2 |
+| M40 | a two-control ring is never a trap | P22 | 19 | 3 |
+| M41 | ring entry is the first ring node in edge-insertion order, not the first sorted one | P23 | 6 | 3 |
 
 G-68 run (2026-12-03, Windows, 67 tests in the baseline): 30 of 30 killed, M01-M22 with the
 counts above except M05 11 and M15 4 failing tests this run (M13 2). Property 19's per-kind coverage check sits in
 `afterAll`, a hook rather than a test. The script counts failing tests only, so no kill above relies on it.
+
+G-77 run (2026-12-03, Windows, 116 tests in the baseline): 38 of 38 killed. Failing-test counts for
+M01-M30 match the table except M04 3, M05 11, M12 3, M15 4 and M24 4 (M24 also fails Properties
+20 and 21, whose generator drops snapshots). M31-M38 mutate
+`packages/core/schema/trace.v1.json`. The schema test found no drift between the schema and
+`types.ts` at `1ff5019`; Requirement 18 is a guard, not a fix.
+
+Contract mutants (Requirement 18.2). `types.ts` is frozen, so these were applied by hand to the
+working tree, `pnpm --filter @tabquest/core typecheck` was run, and the file was restored from git
+(never committed; `git status` clean for it afterwards). Each failed `tsc` with an error on a field
+map in `schema-parity.test.ts`:
+
+| Mutant | Change to `types.ts` | `tsc` errors in the parity test |
+|---|---|---|
+| T1 | `FocusSnapshot` gains `foo: string` | TS1360 (`satisfies Shape<FocusSnapshot>`) |
+| T2 | `Trace.browser` becomes optional | TS2322 (`satisfies Shape<Trace>`) |
+| T3 | `FocusSnapshot.inDialog` drops `null` | TS2322 (`satisfies Shape<FocusSnapshot>`) |
+| T4 | `Key` gains `'ArrowDown'` | TS1360 (`satisfies Record<Key, true>`) |
+| T5 | `Edge` loses `to` | TS2353 (`satisfies Shape<Edge>`) |
+G-78 run (2026-12-03, Windows, 82 tests in the baseline, the 15 new ones in
+`golden-traces.test.ts`): 33 of 33 killed. The three new mutants ran as M31-M33 and are now
+M39-M41, because G-77 (#177) numbers its schema mutants M31-M38. A second run restricted to `golden-traces.test.ts`
+shows which older mutants the goldens also catch, with their failing golden tests: M05 3, M07 3,
+M08 1, M10 2, M12 11, M15 2, M23 3, M25 1, M27 2 and M28 1. The other older mutants pass
+it. M09 is an example: the goldens are not truncated. One candidate was dropped because it survived
+Property 22. With goals removed from the recovery positions (`new Set([...pageBoundaries])`), all
+three goldens keep their verdicts, because every recovering ring in them also reaches a
+page-level Tab boundary. The goldens cannot tell that mutant apart, and 4 tests in the
+generated-graph properties fail on it.
 
 The script is a manual check, not part of `pnpm test`, because it runs the suite once per mutant.
 The older suites (`pbt.test.ts`, `kiro-properties.test.ts`) are unseeded, so a count can move by
@@ -432,8 +536,9 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
 
 ## Open questions
 
-1. Is `packages/core/schema/trace.v1.json` still an exact mirror of `Trace`? It was not re-audited
-   here and no test in `packages/core/src` checks it; `pnpm check:schema` is the guard.
+1. Answered (G-77, #176): `packages/core/src/schema-parity.test.ts` checks the schema against the
+   contract (Requirement 18, Properties 20-21). `pnpm check:schema` still validates the committed
+   traces and task files.
 2. Answered (G-65): `packages/core/src/building-blocks.test.ts` tests the `evaluate` edge cases
    (empty `all` true, empty `any` false, `focused` exact match, invalid `urlMatches` throws, also
    nested), and Property 18 tests the `all`/`any` laws.
@@ -441,8 +546,10 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
    11.1-11.3 and 11.5. It found two number-agreement defects: a one-press goal read "1 key
    presses", and a `blocked` start with no edges read "1 reachable focus positions".
 4. Answered (G-65): the mutant review is recorded in Testing Strategy above (22 of 22 killed).
-5. Golden traces are recorded by CI, but no core or explorer test classifies them against AT1–AT3;
-   it is unconfirmed which job asserts them.
+5. Answered (G-78): `packages/explorer/test/acceptance/check-traces.mjs` asserts AT1-AT3 on the
+   recorded fields of fresh recordings in `golden.yml`, after merge, without running core.
+   `packages/core/src/golden-traces.test.ts` now re-classifies the committed goldens with core on
+   every pull request (Requirement 19, Properties 22 and 23).
 6. Answered (G-65): Property 17 tests repeated-call determinism and edge-order effects, and an
    example pins the input-order tie-break.
 7. A recoverable ring with a qualifying exit but no dialog name yields no finding at all (5.6). Is that intended for
