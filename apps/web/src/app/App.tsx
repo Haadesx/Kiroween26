@@ -181,7 +181,14 @@ export function App() {
         {/* The verdict is the first thing on the page: it is the sentence the video opens on. */}
         <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
         {/* The verdict is the hook; the case explains it, problem first, before the live tool. */}
-        <CaseStory repoUrl={REPO_URL} />
+        <CaseStory
+          repoUrl={REPO_URL}
+          onReplay={(id) => {
+            focusTaskPicker();
+            setNotice(`Showing ${getTask(id).label}.`);
+            setTaskId(id);
+          }}
+        />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}

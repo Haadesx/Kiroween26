@@ -32,3 +32,11 @@ test('real library: tingle.js loses focus on close, and Show fix replays a run t
   await expect(page.getByTestId('findings')).not.toContainText(/Focus lost|focus fell back/i);
   await expect(page.getByTestId('findings')).toContainText(/Completed/i);
 });
+
+test('story page 7: Replay Ace in TabQuest loads its recording and parks focus on the picker', async ({ page }) => {
+  await gotoApp(page);
+  await page.getByRole('button', { name: 'Replay Ace in TabQuest' }).click();
+  await expect(page.locator('#task-select')).toHaveValue('ace-tab-trapping');
+  await expect(page.locator('#task-select')).toBeFocused();
+  await expect(page.getByTestId('findings')).toContainText(/Keyboard trap/i);
+});

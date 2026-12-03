@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CaseStory, storyFacts } from './CaseStory';
 import * as traces from '../trace/loadTraces';
 import { getTrace } from '../trace/loadTraces';
@@ -63,7 +63,18 @@ describe('CaseStory', () => {
     expect(text).toMatch(/The trap also exports as a Playwright regression test/);
     // Only the two editors were run through TabQuest; the public statement is reported, not reproduced.
     expect(text).not.toMatch(/Each case below was rebuilt/);
-    expect(text).toMatch(/We rebuilt two editors/);
+    expect(text).toMatch(/We loaded four libraries exactly as published/);
     expect(text).toMatch(/We have not reproduced this one/);
+  });
+
+  it('offers a replay of each real library only when the tool can load it', () => {
+    const onReplay = vi.fn();
+    render(<CaseStory repoUrl="https://example.test/repo" onReplay={onReplay} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Replay Monaco in TabQuest' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Replay tingle.js in TabQuest' }));
+    expect(onReplay.mock.calls).toEqual([['monaco-tab-trapping'], ['tingle-modal-focus-lost']]);
+    cleanup();
+    render(<CaseStory repoUrl="https://example.test/repo" />);
+    expect(screen.queryByRole('button', { name: /Replay .* in TabQuest/ })).toBeNull();
   });
 });
