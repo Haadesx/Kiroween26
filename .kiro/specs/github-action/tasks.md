@@ -46,11 +46,13 @@ or pushed yet.
   - [x] 9.4 Dogfood: `truncated-gate` and `consumer` jobs _(G-48)_
     _Requirements: 7.5, 7.6_
 
-- [ ] 8. Needs a real GitHub run (cannot be checked locally)
-  - [ ] 8.1 Run `action-dogfood.yml` via `workflow_dispatch` after the branch is pushed; confirm the npm-installed pnpm, the `consumer` job, the artifact uploads and the assertions behave on a runner _(G-48)_
+- [x] 8. Needs a real GitHub run (cannot be checked locally)
+  - [x] 8.1 Run `action-dogfood.yml` via `workflow_dispatch` after the branch is pushed; confirm the npm-installed pnpm, the `consumer` job, the artifact uploads and the assertions behave on a runner _(G-48)_
     _Requirements: 7.1-7.3_
-  - [ ] 8.2 Ask the README owner to link `docs/ACTION.md` _(G-48)_
+    Done (G-79, issue #180): `workflow_dispatch` run 47083272270 on `dev` ae29b7e, all 6 jobs green. Each audit job logs `npm install --global "pnpm@10.27.0"`, the consumer job pins pnpm 9.15.0 in its own workspace, the cursed job's outcome is `failure` with `traps=1`, fixed checkout and Haunted Settings pass, and the run uploaded `tabquest-cursed`, `tabquest-consumer` and `tabquest-clean`.
+  - [x] 8.2 Ask the README owner to link `docs/ACTION.md` _(G-48)_
     _Requirements: 8.2_
+    Done: `README.md` on `dev` ae29b7e links [`docs/ACTION.md`](../../../docs/ACTION.md) in its GitHub Action section.
 
 - [x] 10. Hardening (issue #99)
   - [x] 10.1 Spec updated first: requirements 3.9, 3.10, 6.2, 7.7; design error table _(G-48)_

@@ -9,7 +9,7 @@ It is a bounded keyboard audit. It is not WCAG certification.
 | Path | Purpose |
 |------|---------|
 | `plugin.json` | Manifest: name, version, description, author, activation keywords |
-| `mcp.json` | Playwright MCP server (`npx @playwright/mcp@latest`) |
+| `mcp.json` | Playwright MCP server (`npx @playwright/mcp@0.0.86`) |
 | `skills/keyboard-trap-audit/` | Walk a page with Tab, Shift+Tab, Enter, Space, Escape; classify trap, intentional loop, blocked, focus lost; stop rules; report shape |
 | `skills/keyboard-trap-fix/` | Fix patterns with code, and how to verify by replaying the same keys |
 | `skills/tabquest-cli/` | Run TabQuest's explorer for a recorded audit, replay it, generate a Playwright regression test |

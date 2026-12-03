@@ -1,0 +1,11 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/quill-tab-trapping/task.before.json --base http://127.0.0.1:47391 --out examples/real-world/quill-tab-trapping/before.trace.json
+
+task: quill-tab-trapping-before — Quill 2.0.3 (default): reach 'Terms accepted' after the editor
+url:  http://127.0.0.1:47391/quill-tab-trapping/before.html
+stats: 2 macro states · 32 nodes · 675 presses · 15494 ms
+findings: 2
+  completed — Task completed keyboard-only in 3 key presses.
+  focus-lost — Focus fell back to the page body after the page changed.
+trace: <repo>/examples/real-world/quill-tab-trapping/before.trace.json

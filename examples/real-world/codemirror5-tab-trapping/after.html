@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CodeMirror 5.65.21 — Tab leaves the editor</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-85).
+      Library loaded from jsDelivr at an exact version, MIT licensed:
+        codemirror@5.65.21  https://github.com/codemirror/codemirror5 (MIT)
+      After: the same version, with CodeMirror's documented extraKeys hook (manual, "extraKeys")
+      binding Tab to move focus to the next control instead of calling defaultTab.
+      CodeMirror 5 has no built-in Tab-moves-focus keymap; see README.md for the sources and
+      for what that means for the case.
+    -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.css" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 46rem;
+      }
+      #terms {
+        display: none;
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 2px solid #070;
+      }
+      #terms:target {
+        display: block;
+      }
+    </style>
+  </head>
+  <body id="top">
+    <h1>Query notes</h1>
+    <p><a href="#notes">Skip to the notes</a></p>
+    <textarea id="notes">
+-- monthly totals
+select region, sum(total) from orders group by region;
+</textarea>
+    <p><a id="terms-link" href="#terms">Show the terms</a></p>
+    <p id="terms">Terms accepted: the editor released the Tab key.</p>
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.js"></script>
+    <script>
+      var TABBABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+      // Move focus to the next (+1) or previous (-1) tabbable element in document order, skipping
+      // everything inside the editor itself (the editor's hidden textarea is in TABBABLE too).
+      function moveFocus(cm, step) {
+        var wrapper = cm.getWrapperElement();
+        var list = Array.prototype.filter.call(document.querySelectorAll(TABBABLE), function (el) {
+          return !wrapper.contains(el) && el.offsetParent !== null;
+        });
+        var target = null;
+        for (var i = 0; i < list.length; i++) {
+          var after = (wrapper.compareDocumentPosition(list[i]) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+          if (step > 0 && after) {
+            target = list[i];
+            break;
+          }
+          if (step < 0 && !after) target = list[i];
+        }
+        if (target) target.focus();
+      }
+
+      window.editor = CodeMirror.fromTextArea(document.getElementById('notes'), {
+        lineNumbers: true,
+        mode: 'text/x-sql',
+        extraKeys: {
+          // Documented hook: CodeMirror lets a site replace the Tab bindings. Both directions hand
+          // focus to the next/previous tabbable element, the way a native text field behaves.
+          // (CodeMirror 5 binds "Tab" to defaultTab and "Shift-Tab" to indentAuto by default.)
+          Tab: function (cm) {
+            moveFocus(cm, 1);
+          },
+          'Shift-Tab': function (cm) {
+            moveFocus(cm, -1);
+          },
+        },
+      });
+    </script>
+  </body>
+</html>

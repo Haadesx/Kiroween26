@@ -1,0 +1,8 @@
+{
+  "id": "pikaday-enter-blurs-field-before",
+  "title": "Pikaday 1.8.2 (before): reach 'Terms accepted' after the date field",
+  "startUrl": "/pikaday-enter-blurs-field/before.html",
+  "goal": { "type": "textVisible", "text": "Terms accepted" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}

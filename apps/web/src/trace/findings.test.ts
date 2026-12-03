@@ -1,7 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { Finding } from '@tabquest/core';
-import { FINDING_LABEL, findingHeading, findingLabel, findingStep } from './findings';
+import type { Finding, Trace } from '@tabquest/core';
+import { FINDING_LABEL, findingHeading, findingLabel, findingStep, lastProgressStep } from './findings';
+import cursedJson from '../../../../traces/golden/cursed-checkout.trace.json';
+import hauntedJson from '../../../../traces/golden/haunted-settings.trace.json';
 import { syntheticTrace } from './syntheticTrace';
 import { RUNS, traceArb } from './traceArbitrary';
 
@@ -40,23 +42,106 @@ describe('findingStep', () => {
     expect(findingStep(trace, finding({ nodes: ['synthetic#1', 'synthetic#2'] }))).toBe(2);
   });
 
-  it('falls back to step 1 for a start-state finding no step visits', () => {
-    const trace = syntheticTrace([{ name: 'A' }, { name: 'B' }], [1, 1]);
+  it('sends a blocked start-state finding to the last step that reached a new focus position', () => {
+    // A, B, C, then B and C again: step 3 is the last press that got anywhere new.
+    const trace = syntheticTrace([{ name: 'S' }, { name: 'A' }, { name: 'B' }, { name: 'C' }], [1, 2, 3, 2, 3]);
+    expect(lastProgressStep(trace)).toBe(3);
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(3);
+  });
+
+  it('does not send a blocked goal to a step that only returned to the start (hades-codex #191 finding 1)', () => {
+    // Start on body, then A, body, B, A. Step 2 visits the blocked finding's start node, but a
+    // return to the start is not progress: the link must land on step 3 (B), not step 2.
+    const trace = syntheticTrace(
+      [{ name: 'Page', isBody: true, role: null, tag: 'body' }, { name: 'A' }, { name: 'B' }],
+      [1, 0, 2, 1],
+    );
+    trace.edges = [{ from: 'synthetic#0', key: 'Tab', to: 'synthetic#1' }];
+    const blocked = finding({ kind: 'blocked', nodes: ['synthetic#0'] });
+    expect(lastProgressStep(trace)).toBe(3);
+    expect(findingStep(trace, blocked)).toBe(3);
+  });
+
+  it('does not count a return to the blocked start as progress when no edge names the start', () => {
+    // Same journey with no recorded edges: the finding itself names the start node.
+    const trace = syntheticTrace(
+      [{ name: 'Page', isBody: true, role: null, tag: 'body' }, { name: 'A' }, { name: 'B' }],
+      [1, 0, 1],
+    );
     expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(1);
   });
 
-  it('Property 4 (pure half): the target is in range and is the first visiting step, or 1', () => {
+  it('uses the blocked start, not an earlier matching edge, to find the last progress step (hades-codex #191 review 2, finding 1)', () => {
+    // S → A → B → A. The valid Tab edge B → A is listed before S → A, so guessing the start from
+    // the first edge into A would pre-mark B as seen and land on step 1 instead of step 2.
+    const trace = syntheticTrace([{ name: 'S' }, { name: 'A' }, { name: 'B' }], [1, 2, 1]);
+    trace.edges = [
+      { from: 'synthetic#2', key: 'Tab', to: 'synthetic#1' },
+      { from: 'synthetic#0', key: 'Tab', to: 'synthetic#1' },
+    ];
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(2);
+  });
+
+  it('gives no step to a blocked finding when the trace has no steps', () => {
+    const trace = syntheticTrace([{ name: 'A' }], []);
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBeNull();
+  });
+
+  it('gives no step to any other finding no step visits, instead of an unrelated step 1', () => {
+    const trace = syntheticTrace([{ name: 'A' }, { name: 'B' }, { name: 'C' }], [0, 1]);
+    expect(findingStep(trace, finding({ kind: 'intentional-loop', nodes: ['synthetic#2'] }))).toBeNull();
+  });
+
+  it('on the Cursed Checkout golden trace, the blocked goal lands on step 3, not step 1 (G-74)', () => {
+    const trace = cursedJson as unknown as Trace;
+    const blocked = trace.findings.find((entry) => entry.kind === 'blocked');
+    expect(blocked).toBeDefined();
+    if (blocked === undefined) return;
+    // Steps: Shift+Tab → Checkout, Enter → Email (dialog), Tab → Join, Tab → Email, Escape → Email.
+    // Step 3 is the last press that reached a new focus position; after it the trap only cycles.
+    expect(findingStep(trace, blocked)).toBe(3);
+  });
+
+  it('on the Haunted Settings golden trace, the warded dialog no step enters gets no jump link', () => {
+    const trace = hauntedJson as unknown as Trace;
+    const loop = trace.findings.find((entry) => entry.kind === 'intentional-loop');
+    expect(loop).toBeDefined();
+    if (loop === undefined) return;
+    expect(findingStep(trace, loop)).toBeNull();
+  });
+
+  it('Property 4 (pure half): a blocked goal lands on a step that reached a never-held position, any other finding on its first visiting step', () => {
     fc.assert(
       fc.property(traceArb(), (trace) => {
         for (const entry of trace.findings) {
           const step = findingStep(trace, entry);
-          expect(step).toBeGreaterThanOrEqual(1);
-          expect(step).toBeLessThanOrEqual(Math.max(trace.steps.length, 1));
+          if (entry.kind === 'blocked') {
+            // Brute-force reference: the last step whose node is not a position held before step 1
+            // (the finding's start node, or, only when it names none, the source of step 1's edge)
+            // nor any earlier step's node.
+            const start = trace.edges.find(
+              (edge) => edge.to === trace.steps[0]?.node && edge.key === trace.steps[0]?.key,
+            )?.from;
+            const before = entry.nodes.length > 0 || start === undefined ? entry.nodes : [start];
+            let expected: number | null = null;
+            trace.steps.forEach((current, index) => {
+              if (before.includes(current.node)) return;
+              if (trace.steps.slice(0, index).some((earlier) => earlier.node === current.node)) return;
+              expected = index + 1;
+            });
+            expect(step).toBe(expected);
+            if (step !== null) expect(entry.nodes).not.toContain(trace.steps[step - 1]?.node);
+            continue;
+          }
           const visits = (index: number) => entry.nodes.includes(trace.steps[index]?.node ?? '');
           const first = trace.steps.findIndex((_, index) => visits(index));
           if (first === -1) {
-            expect(step).toBe(1);
+            expect(step).toBeNull();
           } else {
+            expect(step).not.toBeNull();
+            if (step === null) return;
+            expect(step).toBeGreaterThanOrEqual(1);
+            expect(step).toBeLessThanOrEqual(trace.steps.length);
             expect(visits(step - 1)).toBe(true);
             for (let earlier = 0; earlier < step - 1; earlier += 1) expect(visits(earlier)).toBe(false);
           }

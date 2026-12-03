@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Monaco Editor 0.52.2 — Tab moves focus</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-85).
+      Library loaded from jsDelivr at an exact version, MIT licensed:
+        monaco-editor@0.52.2  https://github.com/microsoft/monaco-editor (MIT)
+      After: the same version with the documented Tab-moves-focus mode switched on, the way
+      VS Code does it (Ctrl+M) — see README.md for the sources, including the workaround in
+      microsoft/monaco-editor#4424 (tabFocusMode in create() alone does not take effect).
+    -->
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem;
+        max-width: 46rem;
+      }
+      #editor {
+        width: 100%;
+        height: 220px;
+        border: 1px solid #333;
+      }
+      #terms {
+        display: none;
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 2px solid #070;
+      }
+      #terms:target {
+        display: block;
+      }
+    </style>
+  </head>
+  <body id="top">
+    <h1>Release notes</h1>
+    <p><a href="#notes">Skip to the notes</a></p>
+    <div id="editor"></div>
+    <p><a id="terms-link" href="#terms">Show the terms</a></p>
+    <p id="terms">Terms accepted: the editor released the Tab key.</p>
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+    <script>
+      require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
+      require(['vs/editor/editor.main'], function () {
+        window.editor = monaco.editor.create(document.getElementById('editor'), {
+          value: '// release notes\nconst version = "0.52.2";\n',
+          language: 'javascript',
+          automaticLayout: true,
+        });
+        // The documented action behind VS Code's Ctrl+M; `tabFocusMode: true` inside create() is
+        // ignored (microsoft/monaco-editor#4424).
+        window.editor.trigger('a11y', 'editor.action.toggleTabFocusMode', null);
+      });
+    </script>
+  </body>
+</html>

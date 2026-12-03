@@ -21,8 +21,7 @@ the phase merge. Nobody pushes to `dev` except the orchestrator.
 
 ### How the review gate is recorded
 
-All of Hades's agents share the `Haadesx` GitHub login, so GitHub cannot record distinct approvals. The gate is a
-comment review instead:
+The review gate is a comment review tied to the exact head commit:
 
 - **Approve:** `hades-codex` submits a review of type **Comment** whose body starts `[hades-codex] APPROVE <head sha>`.
 - **Request changes:** same channel, body starts `[hades-codex] CHANGES <sha>`, followed by the findings.

@@ -34,6 +34,11 @@ describe('Findings panel properties', () => {
             expect(heading?.nextElementSibling?.textContent).toBe(finding.explanation);
 
             const step = findingStep(trace, finding);
+            if (step === null) {
+              // No useful target: the finding renders without a link (G-74).
+              expect(within(item as HTMLElement).queryAllByRole('link')).toHaveLength(0);
+              return;
+            }
             const link = within(item as HTMLElement).getByRole('link');
             expect(link.textContent).toBe(`Jump to step ${step}`);
             const href = link.getAttribute('href') ?? '';

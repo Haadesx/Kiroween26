@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { FindingKind, MacroId, Trace } from '@tabquest/core';
+import type { FindingKind, MacroId, NodeId, Trace } from '@tabquest/core';
 import {
+  countFocusStops,
+  focusStopsPhrase,
   layoutMaze,
   nodeAtStep,
   trailNodes,
   BADGE_H,
-  ROOM_HEADER,
   ROOM_PAD,
   TILE_FIRST_LINE,
   TILE_GAP,
@@ -17,6 +18,7 @@ import {
   type TileLayout,
 } from './layout';
 import { backwardsFocusSteps, type BackwardsStep } from '../trace/backwardsFocus';
+import { invisibleControlCount } from '../trace/invisibleFocus';
 import { revealWithin } from './reveal';
 import styles from './Maze.module.css';
 
@@ -29,6 +31,8 @@ export interface MazeProps {
 
 /** How far the fog strips reach into the viewport; keep in step with `.fogTop` etc. in the CSS. */
 const FOG_X = 28;
+/** Radius, in plan units, of the pool the lamp keeps fully lit around the wisp. */
+const LAMP_LIT = 240;
 const FOG_Y = 36;
 
 const BADGE_ICON_X = 14;
@@ -55,17 +59,27 @@ function roomTint(room: RoomLayout): string {
   return '';
 }
 
-function roomTitle(room: RoomLayout): string {
-  const stops = room.tiles.length === 1 ? 'focus stop' : 'focus stops';
+function roomTitle(trace: Trace, room: RoomLayout): string {
   const kind = room.dialog === null ? 'page' : `dialog "${room.dialog}"`;
-  const ghosts = room.tiles.filter((tile) => tile.ghost).length;
-  const ghostNote = ghosts === 0 ? '' : `, ${ghosts} with no visible focus indicator`;
+  const { stops, offLoop } = countFocusStops(room.tiles);
+  const offNote =
+    offLoop === 0
+      ? ''
+      : `, plus ${offLoop} focus position${offLoop === 1 ? '' : 's'} not on the Tab loop`;
+  const startNote = room.tiles.some((tile) => tile.isBody) ? ', and the page start' : '';
+  // Per control, like the findings panel: one checkbox seen in two DOM states is one control.
+  const ghosts = invisibleControlCount(
+    trace,
+    room.tiles.map((tile) => tile.node),
+  );
+  const ghostNote =
+    ghosts === 0 ? '' : `, ${ghosts} ${ghosts === 1 ? 'control' : 'controls'} with no visible focus indicator`;
   const variants = room.variants.length <= 1 ? '' : `, ${room.variants.length} Tab loops`;
   const folded =
     room.hiddenVariants === 0
       ? ''
       : `, ${room.hiddenVariants} more Tab loop${room.hiddenVariants === 1 ? '' : 's'} not drawn`;
-  return `Room "${room.label}" (${kind}${variants}): ${room.tiles.length} ${stops}${ghostNote}${folded}.`;
+  return `Room "${room.label}" (${kind}${variants}): ${focusStopsPhrase(stops)}${offNote}${startNote}${ghostNote}${folded}.`;
 }
 
 /** The Tab ring reads as a corridor: consecutive tiles are joined in the gap between rows. */
@@ -175,47 +189,6 @@ function TrapSigil({ marker }: { marker: MarkerLayout }) {
   );
 }
 
-/**
- * The purple counterpart of the trap's carved rune. A loop room the replay never entered has no
- * tiles, so without this its panel is an empty box and the red-vs-purple contrast — the point of
- * the classifier — has nothing to look at. Decorative: the badge and the findings carry the text.
- */
-function WardSigil({ room, markers }: { room: RoomLayout; markers: MarkerLayout[] }) {
-  const top = room.y + ROOM_PAD + ROOM_HEADER;
-  // Sit above the whole finding stack (badges, a trap band, the fold row), not just one badge.
-  const stackTop =
-    markers.length === 0 ? room.y + room.h - ROOM_PAD : Math.min(...markers.map((markerLayout) => markerLayout.y));
-  const bottom = Math.max(top + 40, stackTop - 8);
-  const cx = room.x + room.w / 2;
-  const available = Math.max(80, bottom - top);
-  const r = Math.max(18, Math.min(44, (available - 74) / 2));
-  const cy = top + available / 2;
-  // A 28-degree gap at the bottom is the door; the arc is dashed like the ring ward.
-  const gap = (14 * Math.PI) / 180;
-  const start = Math.PI / 2 + gap;
-  const end = Math.PI / 2 - gap;
-  // The ward never names a key. A dialog name or a single edge out of the ring can make any parse
-  // read "ESC LEAVES" on a loop that only recovers by another key, so the symbol stays neutral and
-  // the badge beside it keeps the graph's exit list.
-  const label = 'WARDED · KEYBOARD EXIT';
-
-  return (
-    <g data-testid="ward-sigil" aria-hidden="true">
-      <path
-        d={`M${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A${r} ${r} 0 1 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)}`}
-        className={styles.wardCircle}
-      />
-      <g transform={`translate(${cx} ${cy + r})`}>
-        <rect x={-7} y={-3} width={14} height={16} rx={2} className={styles.wardDoor} />
-        <circle cx={3} cy={5} r={1.6} className={styles.wardDoorKnob} />
-      </g>
-      <text x={cx} y={cy + r + 34} textAnchor="middle" className={styles.wardLabel}>
-        {label}
-      </text>
-    </g>
-  );
-}
-
 /** Blocked: a tombstone slab engraved with the reason, beside the text label. */
 function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
   const stone = marker.stone;
@@ -253,7 +226,7 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
             GOAL
           </text>
           <text x={stone.x + stone.w / 2} y={stone.y + 53} textAnchor="middle" className={styles.tombstoneText}>
-            NO EXIT
+            UNREACHED
           </text>
         </g>
       )}
@@ -518,6 +491,7 @@ function Variant({
 }
 
 function Room({
+  trace,
   room,
   variants,
   markers,
@@ -525,8 +499,9 @@ function Room({
   backwards,
   fullGraph,
 }: {
+  trace: Trace;
   room: RoomLayout;
-  /** The variants to draw: all of them when the full graph is shown, else only replayed ones. */
+  /** The variants to draw: every variant the current view's layout placed in this room. */
   variants: RoomVariant[];
   markers: MarkerLayout[];
   current: TileLayout | undefined;
@@ -543,21 +518,25 @@ function Room({
       data-variants={room.variants.length}
       data-folded={room.hiddenVariants}
     >
-      <title>{roomTitle(room)}</title>
+      <title>{roomTitle(trace, room)}</title>
       <rect x={room.x} y={room.y} width={room.w} height={room.h} rx={14} className={cx(styles.room, roomTint(room))} />
+      {/* The room's title strip: paper under its name, so the label reads at full contrast however
+          deep the lamp's night falls on the floor around it. */}
+      <rect
+        x={room.x + 1.5}
+        y={room.y + 1.5}
+        width={room.w - 3}
+        height={ROOM_PAD + 44}
+        className={styles.roomHead}
+        aria-hidden="true"
+      />
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 16} className={styles.roomLabel}>
         {room.label}
       </text>
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 33} className={styles.roomMeta}>
-        {room.dialog === null ? 'Page' : 'Dialog'} · {drawnTiles.length}{' '}
-        {drawnTiles.length === 1 ? 'focus stop' : 'focus stops'}
+        {room.dialog === null ? 'Page' : 'Dialog'} · {focusStopsPhrase(countFocusStops(drawnTiles).stops)}
         {variants.length > 1 ? ` · ${variants.length} Tab loops` : ''}
       </text>
-      {drawnTiles.length === 0
-        ? markers
-            .filter((marker) => marker.kind === 'intentional-loop')
-            .map((_marker, index) => <WardSigil key={`ward-${index}`} room={room} markers={markers} />)
-        : null}
       {variants.map((variant) => (
         <Variant
           key={variant.macro}
@@ -642,6 +621,37 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
 }
 
 /**
+ * The red string pinned from tile to tile in visit order. Each run leaves the tile from the edge
+ * that faces the next one, so the string mostly crosses the gaps between tiles rather than their
+ * names, and bows slightly like a real thread under its own weight. Decoration only: the trace list
+ * says the same thing in words.
+ */
+function stringGeometry(tiles: TileLayout[]): { d: string; pins: { x: number; y: number }[] } {
+  const parts: string[] = [];
+  const pins: { x: number; y: number }[] = [];
+  for (let index = 1; index < tiles.length; index += 1) {
+    const a = tiles[index - 1]!;
+    const b = tiles[index]!;
+    const ax = a.x + a.w / 2;
+    const ay = a.y + a.h / 2;
+    const bx = b.x + b.w / 2;
+    const by = b.y + b.h / 2;
+    const vertical = Math.abs(by - ay) >= Math.abs(bx - ax);
+    const from = vertical ? { x: ax, y: by > ay ? a.y + a.h : a.y } : { x: bx > ax ? a.x + a.w : a.x, y: ay };
+    const to = vertical ? { x: bx, y: by > ay ? b.y : b.y + b.h } : { x: bx > ax ? b.x : b.x + b.w, y: by };
+    const sag = Math.min(26, Math.hypot(to.x - from.x, to.y - from.y) / 6);
+    const cx = (from.x + to.x) / 2 + (vertical ? sag : 0);
+    const cy = (from.y + to.y) / 2 + (vertical ? 0 : sag);
+    parts.push(`M${from.x} ${from.y} Q${cx} ${cy} ${to.x} ${to.y}`);
+    // A tile is pinned where the string first touches it: its departure for the first tile, its
+    // arrival for every later one.
+    if (index === 1) pins.push(from);
+    pins.push(to);
+  }
+  return { d: parts.join(' '), pins };
+}
+
+/**
  * The haunted maze: one panelled room per macro state, one tile per focusable node, a will-o'-wisp
  * on the node focus stands on at `step`, and a tail for the last three presses. Macros that share a
  * dialog and URL are one room with variant rings, so a real 87-node trace stays readable; the viewport
@@ -649,9 +659,11 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
  * trace list next to it is the full text equivalent.
  */
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
-  const layout = useMemo(() => layoutMaze(trace), [trace]);
-  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   const [fullGraph, setFullGraph] = useState(false);
+  // Each view has its own geometry: the collapsed map is laid out from only what it draws, so a
+  // room never keeps blank space for hidden variants and the blocked tombstone stays near the top.
+  const layout = useMemo(() => layoutMaze(trace, fullGraph ? 'full' : 'replay'), [trace, fullGraph]);
+  const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   // Which sides of the scroll window still have content beyond the edge. The fog strips are
   // siblings of the viewport, so the viewport's own focus ring is never clipped by a mask.
   const [fog, setFog] = useState({ top: false, bottom: false, left: false, right: false });
@@ -664,10 +676,6 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const currentNode = nodeAtStep(trace, step);
   const current = currentNode === null ? undefined : layout.tiles.get(currentNode);
 
-  // Which macros have a finding: a room that holds one stays visible even when the replay never
-  // stood in it, because hiding the trap behind a toggle would hide the point of the map.
-  const findingRooms = useMemo(() => new Set(layout.markers.map((marker) => marker.room)), [layout]);
-
   // Room each macro belongs to, so the wisp's room can be scrolled into view when it changes.
   const roomOfMacro = useMemo(() => {
     const map = new Map<MacroId, MacroId>();
@@ -677,16 +685,13 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     return map;
   }, [layout]);
 
-  // Collapsed by default: the map shows what the replay walks. Unvisited variants, unvisited rooms
-  // and the fold counts sit behind one button, which is the difference between a map and a diagram.
-  const shown = useMemo(() => {
-    const rooms: { room: RoomLayout; variants: RoomVariant[] }[] = [];
-    for (const room of layout.rooms) {
-      const variants = fullGraph ? room.variants : room.variants.filter((variant) => variant.visited);
-      if (fullGraph || variants.length > 0 || findingRooms.has(room.macro)) rooms.push({ room, variants });
-    }
-    return rooms;
-  }, [fullGraph, layout, findingRooms]);
+  // Collapsed by default: the map shows what the replay walks, plus every room and Tab loop a
+  // finding points at (hiding the trap behind a toggle would hide the point of the map). The rest
+  // and the fold counts sit behind one button. The replay-view layout already holds exactly that.
+  const shown = useMemo(
+    () => layout.rooms.map((room): { room: RoomLayout; variants: RoomVariant[] } => ({ room, variants: room.variants })),
+    [layout],
+  );
 
   const drawnNodes = useMemo(
     () =>
@@ -695,6 +700,13 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   );
 
   const currentRoom = current === undefined ? undefined : roomOfMacro.get(current.macro);
+
+  // The lamp's mood: it gutters while the wisp stands in a trapped room, and burns full once a
+  // completed journey reaches its last step. Both are decoration over facts the trace list states.
+  const sealed =
+    currentRoom !== undefined && layout.markers.some((marker) => marker.kind === 'trap' && marker.room === currentRoom);
+  const solved = step >= trace.steps.length && layout.markers.some((marker) => marker.kind === 'completed');
+  const lampReach = Math.ceil(Math.hypot(layout.width, layout.height)) + LAMP_LIT;
 
   // (a) On every replay step, bring the wisp into view inside the maze pane — and only there. The
   // pane is scrolled by the target's overflow rather than with scrollIntoView, which would also
@@ -821,10 +833,57 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     [layout, trace, step, currentNode, drawnNodes],
   );
   const tail = trail.slice(-3);
+  // The string retraces the recorded route, revisits included (the dots above are one per tile);
+  // only back-to-back repeats collapse, since a press that stays put draws no segment.
+  const route = useMemo(() => {
+    const tiles = [...trailNodes(trace, step).map((node) => layout.tiles.get(node)), current].filter(
+      (tile): tile is TileLayout => tile !== undefined && drawnNodes.has(tile.node),
+    );
+    return tiles.filter((tile, index) => index === 0 || tiles[index - 1]!.node !== tile.node);
+  }, [layout, trace, step, current, drawnNodes]);
+  const string = current === undefined || route.length < 2 ? null : stringGeometry(route);
+  // A trail dot sits where the string first touches its tile; pins follow the route, not the trail.
+  const pinOf = new Map<NodeId, { x: number; y: number }>();
+  route.forEach((tile, index) => {
+    const pin = string?.pins[index];
+    if (pin !== undefined && !pinOf.has(tile.node)) pinOf.set(tile.node, pin);
+  });
   const connectors = layout.connectors.filter(
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );
-  const roomWord = shown.length === 1 ? 'room' : 'rooms';
+  const roomWord = layout.totalRooms === 1 ? 'room' : 'rooms';
+  // Collapsed, scrolling cannot reveal what is behind the toggle, so the label says so (#122). The
+  // toggle does not draw everything either: the per-room cap (MAX_VARIANTS_PER_ROOM) still folds the
+  // rest into badges, so the label separates positions the toggle draws from positions it only summarises.
+  // Collapsed, `layout` is the replay view and holds only the rooms the replay stands in, so what
+  // the toggle would draw comes from the full view's layout.
+  const drawnWhenFull = useMemo(
+    () =>
+      new Set(
+        layoutMaze(trace, 'full').rooms.flatMap((room) =>
+          room.variants.flatMap((variant) => variant.tiles.map((tile) => tile.node)),
+        ),
+      ),
+    [trace],
+  );
+  const hiddenNodes = fullGraph ? [] : Object.keys(trace.nodes).filter((node) => !drawnNodes.has(node));
+  const hiddenCount = hiddenNodes.length;
+  const foldedCount = hiddenNodes.filter((node) => !drawnWhenFull.has(node)).length;
+  const revealCount = hiddenCount - foldedCount;
+  const positions = (n: number) => `${n} focus position${n === 1 ? '' : 's'}`;
+  const scrollNote = 'Scroll inside this region to see the rooms drawn.';
+  let hiddenNote = '';
+  if (revealCount > 0 && foldedCount === 0) {
+    hiddenNote = `${positions(revealCount)} ${revealCount === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw ${revealCount === 1 ? 'it' : 'them'}.`;
+  } else if (revealCount > 0) {
+    hiddenNote = `${positions(hiddenCount)} ${hiddenCount === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw ${revealCount} of them. The other ${foldedCount} stay folded into summaries.`;
+  } else if (foldedCount > 0) {
+    hiddenNote = `${positions(foldedCount)} ${foldedCount === 1 ? 'is' : 'are'} folded into summaries and not drawn; Show full graph does not draw ${foldedCount === 1 ? 'it' : 'them'}.`;
+  }
+  const viewportLabel =
+    hiddenCount === 0
+      ? `Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. Scroll inside this region to see every room.`
+      : `Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. ${hiddenNote} ${scrollNote}`;
 
   return (
     <div className={styles.frame} data-testid="maze-frame">
@@ -856,7 +915,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           data-full-graph={fullGraph ? 'true' : 'false'}
           tabIndex={0}
           role="group"
-          aria-label={`Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`}
+          aria-label={viewportLabel}
         >
           <svg
             className={styles.maze}
@@ -873,14 +932,59 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             <title id="maze-title">{layout.summary}</title>
             {/* The trap room's red hatching (.roomTrap fills with it). One maze per page, so a fixed id. */}
             <defs>
-              <pattern id="maze-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <pattern
+                id="maze-hatch"
+                width="10"
+                height="10"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
                 <line x1="0" y1="0" x2="0" y2="10" className={styles.hatchLine} />
               </pattern>
+              {/* The night around the lamp: clear inside LAMP_LIT, then a soft fall to the room's dark. */}
+              <radialGradient id="maze-lamp-dark">
+                <stop offset="0" className={styles.lampClear} />
+                <stop offset={LAMP_LIT / lampReach} className={styles.lampClear} />
+                <stop offset={(LAMP_LIT * 2.2) / lampReach} className={styles.lampDark} />
+                <stop offset="1" className={styles.lampDark} />
+              </radialGradient>
+              <radialGradient id="maze-lamp-under">
+                <stop offset="0" className={styles.lampClear} />
+                <stop offset={LAMP_LIT / lampReach} className={styles.lampClear} />
+                <stop offset={(LAMP_LIT * 2.6) / lampReach} className={styles.lampDeep} />
+                <stop offset="1" className={styles.lampDeep} />
+              </radialGradient>
+              {/* The stops live here in <defs>, outside the lamp group, so the sealed tint is keyed on
+                  the gradient itself. */}
+              <radialGradient id="maze-lamp-glow" className={sealed ? styles.glowSealed : undefined}>
+                <stop offset="0" className={styles.glowCore} />
+                <stop offset="1" className={styles.glowEdge} />
+              </radialGradient>
             </defs>
+
+            {/* Under the cards: the plan's floor falls into deep night away from the lamp, and the
+                red string runs between the tiles. Tiles are opaque paper drawn on top, so neither
+                ever sits over a tile's words. */}
+            {current === undefined ? null : (
+              <g
+                data-testid="maze-lamp-under"
+                data-solved={solved ? 'true' : 'false'}
+                data-animated={reducedMotion ? 'false' : 'true'}
+                className={styles.lamp}
+                style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
+                aria-hidden="true"
+              >
+                <circle r={lampReach} fill="url(#maze-lamp-under)" className={styles.lampNight} />
+              </g>
+            )}
+            {string === null ? null : (
+              <path data-testid="maze-string" d={string.d} className={styles.string} aria-hidden="true" />
+            )}
 
             {shown.map(({ room, variants }) => (
               <Room
                 key={room.macro}
+                trace={trace}
                 room={room}
                 variants={variants}
                 markers={layout.markers.filter((marker) => marker.room === room.macro)}
@@ -896,12 +1000,30 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
               ))}
             </g>
 
+            {current === undefined ? null : (
+              <g
+                data-testid="maze-lamp"
+                data-sealed={sealed ? 'true' : 'false'}
+                data-solved={solved ? 'true' : 'false'}
+                data-animated={reducedMotion ? 'false' : 'true'}
+                className={styles.lamp}
+                style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
+                aria-hidden="true"
+              >
+                <circle r={lampReach} fill="url(#maze-lamp-dark)" className={styles.lampNight} />
+                <circle r={LAMP_LIT * 1.15} fill="url(#maze-lamp-glow)" className={styles.lampGlow} />
+              </g>
+            )}
+
             <g data-testid="maze-trail" aria-hidden="true">
-              {trail.map((tile, index) => (
-                <g key={`${tile.node}-${index}`}>
-                  <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
-                </g>
-              ))}
+              {trail.map((tile, index) => {
+                const pin = pinOf.get(tile.node) ?? { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 };
+                return (
+                  <g key={`${tile.node}-${index}`}>
+                    <circle cx={pin.x} cy={pin.y} r={4} className={styles.trail} data-node={tile.node} />
+                  </g>
+                );
+              })}
             </g>
 
             <g data-testid="wisp-tail" aria-hidden="true">

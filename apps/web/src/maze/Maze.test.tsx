@@ -6,6 +6,7 @@ import { Maze } from './Maze';
 import { layoutMaze } from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
+import cursedGoldenJson from '../../../../traces/golden/cursed-checkout.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
 const sample = sampleJson as unknown as Trace;
 
@@ -185,7 +186,7 @@ describe('invisible focus ghosts (G-35)', () => {
     const tile = svg.querySelector('[data-node="5061ba0a#3"]');
     expect(tile?.getAttribute('data-ghost')).toBe('true');
     expect(tile?.querySelector('title')?.textContent).toContain('no visible focus indicator');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 with no visible focus indicator');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 control with no visible focus indicator');
     // The body node also has visibleFocus:false in the sample; it is not a ghost.
     expect(svg.querySelector('[data-node="5061ba0a#0"]')?.getAttribute('data-ghost')).toBe('false');
   });
@@ -386,7 +387,7 @@ describe('blur and re-entry (codex graph)', () => {
         p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' },
       },
       edges,
-      // The replay never enters the dialog, so its room draws the ward symbol.
+      // The replay never enters the dialog; its room still draws the loop the finding names.
       steps: [{ i: 1, key: 'Tab', node: 'p#2', t: 0 }],
       findings,
       stats: { macroStates: 2, nodes: 5, presses: 1, ms: 0, truncated: false },
@@ -394,11 +395,14 @@ describe('blur and re-entry (codex graph)', () => {
 
     render(<Maze trace={trace} step={1} reducedMotion />);
     const svg = screen.getByTestId('maze-svg');
-    const ward = svg.querySelector('[data-testid="ward-sigil"]');
-    expect(ward, 'the unvisited loop room draws the ward').toBeTruthy();
-    expect(ward?.textContent).toContain('WARDED · KEYBOARD EXIT');
-    expect(ward?.textContent).not.toContain('ESC');
-    expect(ward?.textContent).not.toContain('ENTER');
+    // G-74: the unvisited loop room draws its Tab loop inside the warded circle, not an empty box.
+    const room = svg.querySelector('[data-testid="maze-room"][data-room="d"]');
+    expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(2);
+    expect(room?.textContent).toContain('Dialog · 2 focus stops');
+    const ward = room?.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"]');
+    expect(ward, 'the unvisited loop room draws the warded circle').toBeTruthy();
+    const door = svg.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"] text');
+    expect(door?.textContent).toBe('exit');
 
     const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
     const label = marker?.getAttribute('data-label') ?? '';
@@ -411,6 +415,41 @@ describe('blur and re-entry (codex graph)', () => {
     const clause = title.slice(title.indexOf(': ') + 2);
     expect(clause).not.toMatch(/\b(Escape|Enter|Space|Tab)\b/);
     expect(title).not.toMatch(/\d/);
+  });
+});
+
+describe('focus stops come from observed Tab navigation (hades-codex #191 finding 2)', () => {
+  it('an autofocus button on an Enter-only task reads 0 focus stops and stays drawn', () => {
+    const nodes: Trace['nodes'] = { 'p#0': { macro: 'p', focus: focus('Cast spell', 'button') } };
+    const edges: Edge[] = [{ from: 'p#0', key: 'Enter', to: 'p#0' }];
+    const trace: Trace = {
+      schema: 'tabquest.trace/v1',
+      task: {
+        id: 'enter-only',
+        title: 'Enter only',
+        startUrl: '/',
+        goal: { type: 'textVisible', text: 'Spell cast' },
+        keys: ['Enter'],
+        bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+      },
+      recordedAt: '2026-12-02T00:00:00.000Z',
+      engine: 'playwright',
+      browser: 'test',
+      nodes,
+      macros: { p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' } },
+      edges,
+      steps: [{ i: 1, key: 'Enter', node: 'p#0', t: 0 }],
+      findings: core.classify(core.buildGraph(nodes, edges), 'p#0', new Set(), nodes, false),
+      stats: { macroStates: 1, nodes: 1, presses: 1, ms: 0, truncated: false },
+    };
+
+    render(<Maze trace={trace} step={1} reducedMotion />);
+    const room = screen.getByTestId('maze-svg').querySelector('[data-testid="maze-room"]');
+    expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(1);
+    expect(room?.textContent).toContain('Page · 0 focus stops');
+    expect(room?.querySelector('title')?.textContent).toContain(
+      '0 focus stops, plus 1 focus position not on the Tab loop',
+    );
   });
 });
 
@@ -697,7 +736,10 @@ describe('show full graph toggle (G-30)', () => {
     expect(svg.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(1);
     expect(svg.querySelector('[data-testid="maze-folded"]')).toBeNull();
     expect(svg.textContent).not.toContain('Tab loop 2');
-    expect(svg.textContent).not.toContain('more Tab loops');
+    // Nothing drawn mentions the hidden loops; the titles say they sit behind the toggle.
+    const drawnText = Array.from(svg.querySelectorAll('text'), (node) => node.textContent).join(' ');
+    expect(drawnText).not.toContain('more Tab loops');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show full graph');
 
     fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
     const expanded = screen.getByTestId('maze-svg');
@@ -835,5 +877,110 @@ describe('blocked finding stays inside the recorded evidence (G-30)', () => {
     expect(title).toContain('Separately, a keyboard trap');
     expect(title).not.toContain('holds focus');
     expect(title).not.toContain('not a button');
+  });
+});
+
+describe('maze copy is truthful (maze-copy, #122)', () => {
+  it('Requirement 1.1: collapsed, the label separates positions the toggle draws from positions it only summarises', () => {
+    // The golden replay walks 5 steps of a much larger graph, so the collapsed map hides rooms.
+    const golden = cursedGoldenJson as unknown as Trace;
+    render(<Maze trace={golden} step={0} reducedMotion />);
+    const viewport = screen.getByTestId('maze-viewport');
+    const tiles = () =>
+      new Set(
+        [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+      );
+    const all = Object.keys(golden.nodes);
+    const before = tiles();
+    const label = viewport.getAttribute('aria-label') ?? '';
+    openFullGraph();
+    const after = tiles();
+    const reveal = all.filter((node) => !before.has(node) && after.has(node)).length;
+    const folded = all.filter((node) => !after.has(node)).length;
+    // Only useful if the toggle both draws some positions and leaves others folded; counts come from the DOM.
+    expect(reveal).toBeGreaterThan(0);
+    expect(folded).toBeGreaterThan(0);
+    expect(label).toContain(
+      `${reveal + folded} focus positions are not drawn; press Show full graph to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
+    );
+    expect(label).not.toContain('every room');
+    expect(label).not.toMatch(/press Show full graph to draw (them|it)\./);
+    expect(viewport.getAttribute('aria-label')).toContain('Scroll inside this region to see every room.');
+    // After the toggle the folded positions are still omitted, each as a titled summary entry.
+    expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
+  });
+
+  it('Requirement 1.3: when the cap folds every hidden position, the label says Show full graph draws none', () => {
+    // Two visited variants fill the room's cap, so the third stays folded and the toggle draws nothing new.
+    const trace = syntheticTrace(
+      [
+        {
+          url: '/checkout/',
+          dialog: null,
+          variants: [
+            { macro: 'v0', names: ['Logo', 'Checkout'] },
+            { macro: 'v1', names: ['Logo', 'Checkout', 'Promo'] },
+            { macro: 'v2', names: ['Logo', 'Checkout', 'Promo', 'Close'] },
+          ],
+        },
+      ],
+      ['v0#0', 'v1#0'],
+    );
+    render(<Maze trace={trace} step={2} reducedMotion />);
+    const viewport = screen.getByTestId('maze-viewport');
+    const tiles = () =>
+      new Set(
+        [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+      );
+    const before = tiles();
+    const label = viewport.getAttribute('aria-label') ?? '';
+    openFullGraph();
+    const after = tiles();
+    const all = Object.keys(trace.nodes);
+    const reveal = all.filter((node) => !before.has(node) && after.has(node)).length;
+    const folded = all.filter((node) => !after.has(node)).length;
+    expect(reveal).toBe(0);
+    expect(folded).toBe(4);
+    expect(after.size).toBe(before.size);
+    expect(label).toContain(
+      `${folded} focus positions are folded into summaries and not drawn; Show full graph does not draw them.`,
+    );
+    expect(label).not.toMatch(/press Show full graph to draw/);
+    expect(label).not.toContain('every room');
+    expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
+  });
+
+  it('Requirement 2.1: the blocked tombstone reads GOAL / UNREACHED and never "exit"', () => {
+    const blockedOnly: Trace = { ...sample, findings: sample.findings.filter((finding) => finding.kind === 'blocked') };
+    render(<Maze trace={blockedOnly} step={0} reducedMotion />);
+    const stone = screen.getByTestId('maze-svg').querySelector('[class*="tombstone"]');
+    expect(stone, 'blocked marker draws a tombstone').not.toBeNull();
+    const words = [...(stone?.querySelectorAll('text') ?? [])].map((text) => text.textContent);
+    expect(words).toEqual(['GOAL', 'UNREACHED']);
+    expect(screen.getByTestId('maze-svg').textContent ?? '').not.toMatch(/no (keyboard )?exit/i);
+  });
+});
+
+describe('red string', () => {
+  it('follows the recorded route through a revisit instead of skipping it', async () => {
+    const golden = (await import('../../../../traces/golden/cursed-checkout.trace.json')).default as unknown as Trace;
+    // Steps 1-5 visit #6, then 48796dfc #0, #1, #0, #0: the string runs #6 → #0 → #1 → #0, three
+    // segments. Repeats in a row (step 4 to 5) add none.
+    render(<Maze trace={golden} step={5} reducedMotion />);
+    const d = screen.getByTestId('maze-string').getAttribute('d') ?? '';
+    expect(d.match(/M/g)).toHaveLength(3);
+    // Each earlier tile's dot lands on that tile's own edge, not on another tile along the route.
+    const tiles = layoutMaze(golden, 'replay').tiles; // the view the maze renders by default
+    const dots = Array.from(document.querySelectorAll('[data-testid="maze-trail"] circle'));
+    expect(dots.map((dot) => dot.getAttribute('data-node'))).toEqual(['4caa2012#6', '48796dfc#1']);
+    for (const dot of dots) {
+      const tile = tiles.get(dot.getAttribute('data-node')!)!;
+      const x = Number(dot.getAttribute('cx'));
+      const y = Number(dot.getAttribute('cy'));
+      expect(x).toBeGreaterThanOrEqual(tile.x);
+      expect(x).toBeLessThanOrEqual(tile.x + tile.w);
+      expect(y).toBeGreaterThanOrEqual(tile.y);
+      expect(y).toBeLessThanOrEqual(tile.y + tile.h);
+    }
   });
 });

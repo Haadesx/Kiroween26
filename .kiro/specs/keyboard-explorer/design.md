@@ -226,7 +226,8 @@ selectors per macro `≤ maxTabRing`, macro hops `≤ maxDepth`, and `truncated`
 refused new state or a replay missed. Wall clock stays near `timeoutMs`: the stalled-reset test asserts
 `ms < 2500` for `timeoutMs = 1500` and that no context stays open. Partly covered by
 `packages/explorer/src/explore.test.ts` ("returns a partial trace and closes the context when a reset
-stalls"); the three count bounds are not covered.
+stalls"); the three count bounds are covered by `test/acceptance/bounds.test.ts` (Properties 15 and 16,
+#127).
 
 **Property 3 — Every edge is observed.** For all traces: each edge's `from` and `to` exist in `nodes`,
 and the edge corresponds to a recorded press (a ring-walk step or a probe whose replay was verified).
@@ -281,8 +282,9 @@ includes the completing press. Covered by `explore.test.ts` ("records an inline 
 
 **Property 11 — Truncation is never a verdict.** For all runs with `stats.truncated`, the trace holds
 no `trap` and no `blocked` finding (the explorer passes `truncated` to `core.classify`). Covered in
-core by `packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`; not covered at explorer
-level.
+core by `packages/core/src/core.test.ts` and `packages/core/src/pbt.test.ts`. At explorer level,
+`test/acceptance/bounds.test.ts` asserts the `trap` half on every truncated run (#127); no explorer test
+asserts the `blocked` half (task 10.5).
 
 **Property 12 — An iframe boundary never yields a trap.** For all traces: no `trap` finding consists
 only of `iframe` focus positions, and a walk that stops at an iframe or shadow-root boundary leaves
@@ -469,7 +471,8 @@ Audited against `packages/explorer/src/**`, `packages/explorer/test/acceptance/*
 6. `writeTrace` does not validate before writing, so a truncated or malformed trace could be written.
    The earlier spec required "never write a trace that fails schema validation". Should that be code or
    remain a CI gate?
-7. No test drives `maxMacroStates`, `maxDepth` or `maxTabRing` to their limits, and none checks that a
-   truncated exploration yields no `trap` at explorer level. Are these wanted as new tasks?
+7. Resolved by #127: `test/acceptance/bounds.test.ts` drives `maxMacroStates`, `maxDepth`, `maxTabRing`
+   and `timeoutMs` to their limits and asserts no `trap` on each truncated run. The `blocked` half stays
+   open as task 10.5.
 8. The golden workflow commits with `Built-With: claude` while the spec's commit rules say the trailer
    names the tool that wrote the change. Not an explorer behaviour; left for the orchestrator.

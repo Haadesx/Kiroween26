@@ -1,0 +1,12 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/monaco-tab-trapping/task.before.json --base http://127.0.0.1:47381 --out examples/real-world/monaco-tab-trapping/before.trace.json
+
+task: monaco-tab-trapping-before — Monaco Editor 0.52.2 (default): reach 'Terms accepted' after the editor
+url:  http://127.0.0.1:47381/monaco-tab-trapping/before.html
+stats: 1 macro states · 7 nodes · 70 presses · 5708 ms
+findings: 2
+  trap — Keyboard trap: focus cycles through 1 control(s) ('Editor content' textbox). The tested keys offer no route to page-level focus or the goal. Reverse-ring mismatch: Shift+Tab from 'Editor content' textbox reached 'Editor content' textbox but the Tab ring predicts 'Skip to the notes' link.
+  completed — Task completed keyboard-only in 3 key presses.
+trace: examples/real-world/monaco-tab-trapping/before.trace.json
+ ELIFECYCLE  Command failed with exit code 1.

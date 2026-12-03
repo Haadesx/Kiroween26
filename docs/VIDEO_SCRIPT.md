@@ -3,6 +3,11 @@
 Kiroween 2026 · Costume Contest · hard limit 3:00, target 2:45. 1920×1080, browser at 100% zoom, bookmarks bar off,
 mouse never touches the page except where the script says so. Captions on. No music we do not own.
 
+**Timing with Shot 5b (added 2026-12-03):** 5b adds 33 s. To stay under the 3:00 hard limit, Shot 4 keeps only
+the purple ward and the intentional-loop finding (18 s to 8 s, drop the Try it yourself walk), Shot 8 drops its second
+beat (17 s to 10 s) and Shot 9 closes on the URL sooner (35 s to 25 s): about 2:51 in total. The shot headings below
+still carry the original 2:45 times.
+
 **Voice-over budget:** ~370 words at ~150 wpm ≈ 148 s, leaving ~17 s of breathing room in the 165 s runtime.
 
 Every URL is the deployed site (<https://haadesx.github.io/Kiroween26/>) unless a shot says localhost. The one
@@ -60,6 +65,29 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 - **VO:** "Here's the fixed page. Escape closes the promo, focus returns to the checkout button, Place order is a real
   button, and the order completes with the keyboard alone. TabQuest exports the finding as a Playwright test. Red
   against the broken page, green against the fixed one. A bug report that can't rot."
+
+## Shot 5b — after Shot 5 · A real-life test (33 s)
+
+- **On screen:** the pre-cut clip `real-world-monaco-short.mp4` (recorded by `scripts/broll-real/record.mjs`, cut by
+  `LIB=monaco SHORT=1 node scripts/broll-real/edit.mjs`; the ~48 s long cut is `real-world-monaco-segment.mp4`, and
+  the same pair exists for Ace and for tingle.js with `LIB=ace` and `LIB=tingle`; they run 35 s and each needs its
+  own VO, below).
+  Monaco Editor 0.52.2, the editor inside VS Code, loaded exactly as published (`examples/real-world/monaco-tab-trapping/`): two **Tab**s reach
+  the editor, more **Tab**s only indent, **Shift+Tab** and **Escape** do not get out. Then TabQuest with that
+  recording picked under "Real libraries, as published": the ghost on _Editor content_ and the **Keyboard trap**
+  card. **Show fix**: the trap card is gone. Then the fixed page: **Tab** leaves the editor, **Enter** shows "Terms
+  accepted". End card: Ace and CodeMirror 5 trap Tab too; the tingle.js modal drops focus when it closes.
+- **VO:** "That was our test shop. So we pointed TabQuest at real code: Monaco, the editor inside VS Code, exactly as
+  published. A keyboard user tabs in, and Tab only indents. Shift+Tab, Escape: still stuck. TabQuest names it, a
+  keyboard trap in the editor. Switch on Monaco's own Tab-moves-focus mode and the trap is gone. Ace and CodeMirror
+  trap Tab the same way."
+- **VO if the Ace clip is used instead:** "So we pointed TabQuest at real code: Ace, the editor behind Cloud9, exactly
+  as published. A keyboard user tabs in, and Tab only indents. Shift+Tab, Escape: still stuck. TabQuest names it, a
+  keyboard trap in the editor. Switch on Ace's own keyboard-accessibility mode and the trap is gone."
+- **VO if the tingle.js clip is used instead:** "So we pointed TabQuest at a real popup library: tingle.js, exactly as
+  published. The notice opens, but focus stays behind it, and closing it drops focus on the page, so Tab starts over at
+  the top. TabQuest names it: focus lost. Move focus in and back out in tingle's own open and close callbacks, page code
+  rather than a library option, and no focus is lost."
 
 ## Shot 6 — 1:30–1:38 · How it works (8 s)
 

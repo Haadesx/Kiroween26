@@ -1,0 +1,398 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "codemirror5-tab-trapping-before",
+    "title": "CodeMirror 5.65.21 (before): reach 'Terms accepted' after the editor",
+    "startUrl": "/codemirror5-tab-trapping/before.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T17:01:49.529Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "0f20c9bb#0": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "0f20c9bb#1": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "0f20c9bb#2": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > div:nth-of-type(1) > textarea:nth-of-type(1)",
+        "role": "textbox",
+        "name": "",
+        "tag": "textarea",
+        "inDialog": null,
+        "rect": {
+          "x": 66,
+          "y": 127,
+          "w": 1002,
+          "h": 15
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "0f20c9bb#3": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 475,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "0f20c9bb#4": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 441,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "0f20c9bb#5": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "0f20c9bb#6": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "0f20c9bb#7": {
+      "macro": "0f20c9bb",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "0f20c9bb": {
+      "url": "/codemirror5-tab-trapping/before.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "83ad733d"
+    }
+  },
+  "edges": [
+    {
+      "from": "0f20c9bb#0",
+      "key": "Enter",
+      "to": "0f20c9bb#0"
+    },
+    {
+      "from": "0f20c9bb#0",
+      "key": "Escape",
+      "to": "0f20c9bb#0"
+    },
+    {
+      "from": "0f20c9bb#0",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#3"
+    },
+    {
+      "from": "0f20c9bb#0",
+      "key": "Space",
+      "to": "0f20c9bb#0"
+    },
+    {
+      "from": "0f20c9bb#0",
+      "key": "Tab",
+      "to": "0f20c9bb#1"
+    },
+    {
+      "from": "0f20c9bb#1",
+      "key": "Enter",
+      "to": "0f20c9bb#5"
+    },
+    {
+      "from": "0f20c9bb#1",
+      "key": "Escape",
+      "to": "0f20c9bb#1"
+    },
+    {
+      "from": "0f20c9bb#1",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#0"
+    },
+    {
+      "from": "0f20c9bb#1",
+      "key": "Space",
+      "to": "0f20c9bb#1"
+    },
+    {
+      "from": "0f20c9bb#1",
+      "key": "Tab",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#2",
+      "key": "Enter",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#2",
+      "key": "Escape",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#2",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#2",
+      "key": "Space",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#2",
+      "key": "Tab",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#3",
+      "key": "Enter",
+      "to": "0f20c9bb#6"
+    },
+    {
+      "from": "0f20c9bb#3",
+      "key": "Escape",
+      "to": "0f20c9bb#3"
+    },
+    {
+      "from": "0f20c9bb#3",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#4"
+    },
+    {
+      "from": "0f20c9bb#3",
+      "key": "Space",
+      "to": "0f20c9bb#3"
+    },
+    {
+      "from": "0f20c9bb#4",
+      "key": "Enter",
+      "to": "0f20c9bb#7"
+    },
+    {
+      "from": "0f20c9bb#4",
+      "key": "Escape",
+      "to": "0f20c9bb#4"
+    },
+    {
+      "from": "0f20c9bb#4",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#4",
+      "key": "Space",
+      "to": "0f20c9bb#4"
+    },
+    {
+      "from": "0f20c9bb#5",
+      "key": "Enter",
+      "to": "0f20c9bb#5"
+    },
+    {
+      "from": "0f20c9bb#5",
+      "key": "Escape",
+      "to": "0f20c9bb#5"
+    },
+    {
+      "from": "0f20c9bb#5",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#1"
+    },
+    {
+      "from": "0f20c9bb#5",
+      "key": "Space",
+      "to": "0f20c9bb#5"
+    },
+    {
+      "from": "0f20c9bb#5",
+      "key": "Tab",
+      "to": "0f20c9bb#2"
+    },
+    {
+      "from": "0f20c9bb#6",
+      "key": "Enter",
+      "to": "0f20c9bb#6"
+    },
+    {
+      "from": "0f20c9bb#6",
+      "key": "Escape",
+      "to": "0f20c9bb#6"
+    },
+    {
+      "from": "0f20c9bb#6",
+      "key": "Shift+Tab",
+      "to": "0f20c9bb#6"
+    },
+    {
+      "from": "0f20c9bb#6",
+      "key": "Space",
+      "to": "0f20c9bb#6"
+    },
+    {
+      "from": "0f20c9bb#6",
+      "key": "Tab",
+      "to": "0f20c9bb#1"
+    },
+    {
+      "from": "0f20c9bb#7",
+      "key": "Enter",
+      "to": "0f20c9bb#7"
+    },
+    {
+      "from": "0f20c9bb#7",
+      "key": "Escape",
+      "to": "0f20c9bb#7"
+    },
+    {
+      "from": "0f20c9bb#7",
+      "key": "Space",
+      "to": "0f20c9bb#7"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "0f20c9bb#3",
+      "t": 33.1393750000002
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "0f20c9bb#4",
+      "t": 67.39737500000001
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "0f20c9bb#7",
+      "t": 101.22062500000038
+    }
+  ],
+  "findings": [
+    {
+      "kind": "trap",
+      "nodes": [
+        "0f20c9bb#2"
+      ],
+      "container": null,
+      "replay": [
+        "Tab",
+        "Tab"
+      ],
+      "explanation": "Keyboard trap: focus cycles through 1 control(s) ('textarea' textbox). The tested keys offer no route to page-level focus or the goal. Reverse-ring mismatch: Shift+Tab from <textarea> textbox reached <textarea> textbox but the Tab ring predicts 'Skip to the notes' link."
+    },
+    {
+      "kind": "completed",
+      "nodes": [
+        "0f20c9bb#7"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 8,
+    "presses": 86,
+    "ms": 3920.1992499999997,
+    "truncated": false
+  }
+}

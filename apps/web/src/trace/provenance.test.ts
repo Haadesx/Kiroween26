@@ -18,4 +18,10 @@ describe('provenanceLine', () => {
     expect(line).toBe('Recorded 2026-12-02 from a hand-written sample, not yet a CI recording.');
     expect(line).not.toContain('real Playwright');
   });
+
+  it('says a real-library recording was made locally, never in CI', () => {
+    const line = provenanceLine({ trace: { ...trace, browser: 'chromium 159' }, source: 'real-world' });
+    expect(line).toContain('on a local copy of the published library (chromium 159), not in CI');
+    expect(line).not.toContain('Playwright in CI');
+  });
 });

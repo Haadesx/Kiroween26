@@ -1,6 +1,6 @@
 # TabQuest
 
-![Animated screen recording of TabQuest replaying its Cursed Checkout trace: a glowing will-o'-wisp walks the maze corridors tile by tile, then stops in a blood-red room named "Join the Coven" that carries a carved circle-slash rune and the words "NO KEYBOARD EXIT".](docs/media/tabquest-hero.gif)
+![Animated screen recording of TabQuest replaying its Cursed Checkout trace on a lamp-lit paper case file: a glowing wisp walks from Checkout into the "Join the Coven" popup while a red string traces its path, and the popup's room is marked "NO KEYBOARD EXIT". Then Show fix loads the fixed trace, and the wisp walks out through the shipping form to the order confirmation page.](docs/media/tabquest-hero.gif)
 
 **Find where keyboard users get lost — before they do.**
 
@@ -185,7 +185,7 @@ the earlier 180 s budget truncated on the runner ([#96](https://github.com/Haade
 ## How Kiro was used
 
 Kiro did real work here, not decoration. Both teammates ran it: the teammate on his machine, and Hades in Kiro CLI
-3.8.1 on the same Builder ID. [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) records Kiro's work with the commit each session
+3.8.1. [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) records Kiro's work with the commit each session
 produced and a session id wherever one was captured, and [`docs/KIRO_WRITEUP.md`](docs/KIRO_WRITEUP.md) is the full
 account. Some early examples, then the later work:
 

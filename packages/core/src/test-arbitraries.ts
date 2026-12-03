@@ -151,6 +151,39 @@ export const randomGraphArb: fc.Arbitrary<RandomGraph> = fc.integer({ min: 1, ma
     }),
 );
 
+/**
+ * Dense, Tab-weighted random graphs where each node keeps its snapshot only sometimes, so the
+ * node-ID fallback (11.3) is exercised inside real rings. Macros alternate, so a `<body>` snapshot
+ * reached across macros gives `focus-lost`. Goals are optional, which gives both `completed` and
+ * `blocked`, and a start with no edges gives a reachable count of one. Shared by Properties 19 and 20.
+ */
+export const sparseSnapshotGraphArb: fc.Arbitrary<RandomGraph> = fc.integer({ min: 1, max: 7 }).chain((size) => {
+  const idx = fc.integer({ min: 0, max: size - 1 });
+  const key = fc.oneof(
+    { weight: 5, arbitrary: fc.constantFrom<Key>('Tab', 'Shift+Tab') },
+    { weight: 1, arbitrary: keyArb },
+  );
+  return fc
+    .record({
+      snapshots: fc.array(fc.option(focusSnapshotArb, { freq: 3 }), { minLength: size, maxLength: size }),
+      edges: fc.array(fc.tuple(idx, key, idx), { maxLength: 3 * size }),
+      start: idx,
+      goals: fc.uniqueArray(idx, { maxLength: 2 }),
+    })
+    .map(({ snapshots, edges, start, goals }) => {
+      const nodes: Trace['nodes'] = {};
+      snapshots.forEach((focus, i) => {
+        if (focus) nodes[`n${i}`] = { macro: i % 2 === 0 ? 'm' : 'm2', focus };
+      });
+      return {
+        nodes,
+        edges: edges.map(([from, k, to]) => ({ from: `n${from}`, key: k, to: `n${to}` })),
+        start: `n${start}`,
+        goalNodes: new Set(goals.map((g) => `n${g}`)),
+      };
+    });
+});
+
 export interface RingCase {
   nodes: Trace['nodes'];
   edges: Edge[];
