@@ -21,6 +21,8 @@ interface Stop {
   /** Background layers from the parent up to <html>: what an outline drawn outside the box sits on. */
   readonly outerLayers: readonly Layer[];
   readonly isControl: boolean;
+  /** Border box in viewport CSS pixels, for the rendered-pixel fallback (Requirement 3.5). */
+  readonly box: Box;
   /** True when this element was already visited in this walk: the Tab order has wrapped. */
   readonly repeat: boolean;
 }
@@ -31,7 +33,89 @@ interface Layer {
   readonly tag: string;
 }
 
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 const PAGE_WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 };
+
+const grow = (b: Box, by: number): Box => ({ x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
+
+/**
+ * Requirement 3.5: the distinct colours painted in the band between `inner` and `outer` (viewport CSS pixels), read
+ * from a screenshot with the focused element's outline made transparent. Null when no pixel of the band is on screen.
+ */
+async function bandColours(page: Page, outer: Box, inner: Box): Promise<Rgba[] | null> {
+  const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+  const x0 = Math.max(0, Math.floor(outer.x));
+  const y0 = Math.max(0, Math.floor(outer.y));
+  const x1 = Math.min(viewport.width, Math.ceil(outer.x + outer.width));
+  const y1 = Math.min(viewport.height, Math.ceil(outer.y + outer.height));
+  if (x1 <= x0 || y1 <= y0) return null;
+  const clip = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    el?.style.setProperty('transition', 'none', 'important');
+    el?.style.setProperty('outline-color', 'transparent', 'important');
+  });
+  try {
+    const png = await page.screenshot({ clip, animations: 'disabled', scale: 'css' });
+    const keys = await page.evaluate(
+      async ({ data, clip, outer, inner }) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (ctx === null) return [];
+        ctx.drawImage(img, 0, 0);
+        const { data: px } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const sx = canvas.width / clip.width;
+        const sy = canvas.height / clip.height;
+        const within = (b: { x: number; y: number; width: number; height: number }, x: number, y: number) =>
+          x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
+        const seen = new Set<string>();
+        for (let j = 0; j < canvas.height; j += 1) {
+          for (let i = 0; i < canvas.width; i += 1) {
+            const x = clip.x + (i + 0.5) / sx;
+            const y = clip.y + (j + 0.5) / sy;
+            if (!within(outer, x, y) || within(inner, x, y)) continue;
+            const k = (j * canvas.width + i) * 4;
+            seen.add(`${px[k]},${px[k + 1]},${px[k + 2]}`);
+          }
+        }
+        return [...seen];
+      },
+      { data: png.toString('base64'), clip, outer, inner },
+    );
+    if (keys.length === 0) return null;
+    return keys.map((k) => {
+      const [r = 0, g = 0, b = 0] = k.split(',').map(Number);
+      return { r, g, b, a: 1 };
+    });
+  } finally {
+    await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      el?.style.removeProperty('outline-color');
+      el?.style.removeProperty('transition');
+    });
+  }
+}
+
+/** The lowest ratio of `fg` over any of `backgrounds`. */
+const worstRatio = (fg: Rgba, backgrounds: readonly Rgba[]): number =>
+  Math.min(...backgrounds.map((bg) => contrastRatio(composite(fg, bg), bg)));
+
+/** Rendered colours behind the ring: the outline's own area. A pixel touching the border box is left out (3.5). */
+function ringBand(stop: Stop): { outer: Box; inner: Box } {
+  const start = stop.outlineOffset >= 0 ? Math.max(stop.outlineOffset, 1) : stop.outlineOffset;
+  return { outer: grow(stop.box, stop.outlineOffset + stop.outlineWidth), inner: grow(stop.box, start) };
+}
 
 /**
  * Composite the ancestor background colours from the nearest opaque one down to the element.
@@ -80,6 +164,7 @@ function readStop(page: Page): Promise<Stop | null> {
       borderColor: style.borderTopColor,
       borderWidth: Number.parseFloat(style.borderTopWidth) || 0,
       borderStyle: style.borderTopStyle,
+      box: (({ x, y, width, height }) => ({ x, y, width, height }))(el.getBoundingClientRect()),
       ownLayers: layersFrom(el),
       outerLayers: layersFrom(el.parentElement),
       isControl: tag === 'button' || tag === 'select',
@@ -89,13 +174,21 @@ function readStop(page: Page): Promise<Stop | null> {
 }
 
 /** One failure line per measurement under 3:1 or not measurable; empty when the stop passes. */
-function checkStop(stop: Stop): string[] {
+async function checkStop(page: Page, stop: Stop): Promise<string[]> {
   const failures: string[] = [];
-  const outer = effectiveBackground(stop.outerLayers);
+  const outerColour = effectiveBackground(stop.outerLayers);
   const own = effectiveBackground(stop.ownLayers);
+  const outer = outerColour === null ? null : [outerColour];
 
-  // An outline with a negative offset is drawn inside the box, on the element's own background.
-  const ringBackground = stop.outlineOffset < 0 ? own : outer;
+  // An outline with a negative offset is drawn inside the box, on the element's own background. A chain that
+  // reaches a background image is measured from the rendered pixels instead (Requirement 3.5).
+  const chain = stop.outlineOffset < 0 ? own : outerColour;
+  const ringDrawn = stop.outlineStyle !== 'none' && stop.outlineWidth > 0;
+  let ringBackground: Rgba[] | null = chain === null ? null : [chain];
+  if (ringBackground === null && ringDrawn) {
+    const band = ringBand(stop);
+    ringBackground = await bandColours(page, band.outer, band.inner);
+  }
   const ring = parseColor(stop.outlineColor);
   if (stop.outlineStyle === 'none' || stop.outlineWidth <= 0) {
     failures.push(
@@ -106,7 +199,7 @@ function checkStop(stop: Stop): string[] {
       `${stop.description}: focus ring not measurable (colour ${stop.outlineColor}, background has an image or an unknown colour)`,
     );
   } else {
-    const ratio = contrastRatio(composite(ring, ringBackground), ringBackground);
+    const ratio = worstRatio(ring, ringBackground);
     if (ratio < NON_TEXT_MIN)
       failures.push(
         `${stop.description}: focus ring ${stop.outlineColor} is ${ratio.toFixed(2)}:1 against its background`,
@@ -115,10 +208,11 @@ function checkStop(stop: Stop): string[] {
 
   if (stop.isControl && stop.borderStyle !== 'none' && stop.borderWidth > 0) {
     const edge = parseColor(stop.borderColor);
-    if (edge === null || outer === null) {
+    const around = outer ?? (await bandColours(page, grow(stop.box, 3), grow(stop.box, 1)));
+    if (edge === null || around === null) {
       failures.push(`${stop.description}: control edge not measurable (colour ${stop.borderColor})`);
     } else {
-      const ratio = contrastRatio(composite(edge, outer), outer);
+      const ratio = worstRatio(edge, around);
       if (ratio < NON_TEXT_MIN)
         failures.push(
           `${stop.description}: control edge ${stop.borderColor} is ${ratio.toFixed(2)}:1 against the background around it`,
@@ -142,7 +236,7 @@ async function walk(page: Page): Promise<{ stops: string[]; failures: string[] }
     const stop = await readStop(page);
     if (stop === null || stop.repeat) break;
     stops.push(stop.description);
-    failures.push(...checkStop(stop));
+    failures.push(...(await checkStop(page, stop)));
   }
   return { stops, failures };
 }
@@ -172,4 +266,33 @@ test('contrast: every focus ring and control edge is at least 3:1 in the high-co
   const { stops, failures } = await walk(page);
   expectWholePage(stops);
   expect(failures, `Non-text contrast under 3:1 (high contrast):\n${failures.join('\n')}`).toEqual([]);
+});
+
+// Property 8b (Requirement 3.5): the pixel fallback measures what is painted, and the lowest ratio decides.
+const BROWN = '#8a4f00';
+async function fixtureStop(page: Page, background: string, ring: string, border: string): Promise<string[]> {
+  await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff">
+    <div style="padding:16px;width:400px;background:${background}">
+      <button style="display:block;width:100%;height:40px;font:16px sans-serif;background:#fff;color:#000;
+        border:2px solid ${border};outline:2px solid ${ring};outline-offset:2px">Fixture</button>
+    </div></body></html>`);
+  await page.focus('button');
+  const stop = await readStop(page);
+  expect(stop, 'the fixture button has focus').not.toBeNull();
+  return checkStop(page, stop as Stop);
+}
+
+test('contrast: the pixel fallback reports a ring and an edge that vanish into a gradient', async ({ page }) => {
+  const failures = await fixtureStop(page, `linear-gradient(${BROWN}, ${BROWN})`, BROWN, BROWN);
+  expect(failures.join('\n')).toMatch(/focus ring rgb\(138, 79, 0\) is 1\.00:1/);
+  expect(failures.join('\n')).toMatch(/control edge rgb\(138, 79, 0\) is 1\.00:1/);
+});
+
+test('contrast: the pixel fallback passes a dark ring and edge on a light gradient', async ({ page }) => {
+  expect(await fixtureStop(page, 'linear-gradient(90deg, #ffffff, #eeeeee)', '#1f1a14', '#1f1a14')).toEqual([]);
+});
+
+test('contrast: the pixel fallback takes the lowest ratio over the band, not the average', async ({ page }) => {
+  const failures = await fixtureStop(page, `linear-gradient(90deg, #ffffff, ${BROWN})`, BROWN, '#000000');
+  expect(failures.join('\n')).toMatch(/focus ring rgb\(138, 79, 0\) is 1\.\d\d:1/);
 });
