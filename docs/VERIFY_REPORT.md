@@ -30,12 +30,15 @@ The final section below is measured at `ad78a9c`; the older dated sections are k
 (`6afca05`, `1ddd476`). The first CI-recorded golden traces (`traces/golden/*.trace.json`) are part of
 the clone.
 
-## Run at `1eb576a` — deployed site after the paper restyle and the Kiro red→green (2026-12-03, 00:50–01:10 ET)
+## Run at `1eb576a` — deployed site after the paper restyle and the Kiro red→green (2026-12-03, 00:59–01:11 ET)
 
-Live deploy for `1eb576a` (Pages, success) carries #150 (maze), #153 (paper restyle), #160 (Kiro a11y fixes),
-#163 (Kiro red→green + `replay --diff-only`), #152 (scroll-invariant rects) and the docs. Integrated `verify:p1` was
-green in a clean worktree for every merge on the way (latest: core 64, web 253, explorer 93, cli 56, scripts 59,
-fixtures e2e 12, web e2e 45).
+Pages finished deploying `1eb576a` at 00:59:38 ET; it carries #150 (maze), #153 (paper restyle), #160 (Kiro a11y
+fixes), #163 (Kiro red→green + `replay --diff-only`), #152 (scroll-invariant rects) and the docs. The acceptance run
+below started at 01:00:27 and ended about 01:11:17. A docs-only deploy of `761f0ab` landed at 01:10:35, near the end;
+the two source trees differ only in `docs/BLOG_DRAFT.md`, so the same fixture code was under test throughout.
+Exact-head CI at `1eb576a` passed: core 64, web 253, explorer 93, cli 56, scripts 53, fixtures e2e 12, web e2e 45
+([run 47045577761](https://github.com/Haadesx/Kiroween26/actions/runs/47045577761); smoke after deploy:
+[run 47046646565](https://github.com/Haadesx/Kiroween26/actions/runs/47046646565)).
 
 ### AT7 · deployed smoke — PASS (20/20)
 
@@ -69,7 +72,8 @@ TABQUEST_BASE_URL=https://haadesx.github.io/Kiroween26/fixtures/ \
 ```
 
 AT6 (UI keyboard-only, axe both themes, reduced motion, live region) is covered by the 45 web e2e tests above.
-AT8/AT9 are unchanged from the `891294c` run below.
+AT8/AT9 remain passing in the same exact-head CI run at `1eb576a` (64 core tests, provenance 0 failures); their
+commands are unchanged from the `891294c` section below.
 
 ## Run at `891294c` — deployed site + fresh clone (2026-12-02, 20:30–21:00 ET)
 
