@@ -5,6 +5,7 @@ import {
   nodeAtStep,
   trailNodes,
   BADGE_H,
+  ROOM_HEADER,
   ROOM_PAD,
   TILE_FIRST_LINE,
   TILE_GAP,
@@ -25,6 +26,10 @@ export interface MazeProps {
   step: number;
   reducedMotion: boolean;
 }
+
+/** How far the fog strips reach into the viewport; keep in step with `.fogTop` etc. in the CSS. */
+const FOG_X = 28;
+const FOG_Y = 36;
 
 const BADGE_ICON_X = 14;
 const BADGE_TEXT_X = 32;
@@ -187,10 +192,52 @@ function TrapSigil({ marker }: { marker: MarkerLayout }) {
           />
         );
       })}
-      <text x={x} y={y + r + 24} textAnchor="middle" className={styles.trapLabel}>
+      <text x={x} y={y + r + 36} textAnchor="middle" className={styles.trapLabel}>
         {marker.label}
       </text>
     </MarkerFrame>
+  );
+}
+
+/**
+ * The purple counterpart of the trap's carved rune. A loop room the replay never entered has no
+ * tiles, so without this its panel is an empty box and the red-vs-purple contrast — the point of
+ * the classifier — has nothing to look at. Decorative: the badge and the findings carry the text.
+ */
+function WardSigil({ room, markers }: { room: RoomLayout; markers: MarkerLayout[] }) {
+  const top = room.y + ROOM_PAD + ROOM_HEADER;
+  // Sit above the whole finding stack (badges, a trap band, the fold row), not just one badge.
+  const stackTop =
+    markers.length === 0 ? room.y + room.h - ROOM_PAD : Math.min(...markers.map((markerLayout) => markerLayout.y));
+  const bottom = Math.max(top + 40, stackTop - 8);
+  const cx = room.x + room.w / 2;
+  const available = Math.max(80, bottom - top);
+  const r = Math.max(18, Math.min(44, (available - 74) / 2));
+  const cy = top + available / 2;
+  // A 28-degree gap at the bottom is the door; the arc is dashed like the ring ward.
+  const gap = (14 * Math.PI) / 180;
+  const start = Math.PI / 2 + gap;
+  const end = Math.PI / 2 - gap;
+  // The ward never names a key. A dialog name or a single edge out of the ring can make any parse
+  // read "ESC LEAVES" on a loop that only recovers by another key, so the symbol stays neutral and
+  // the badge beside it keeps the graph's exit list.
+  const label = 'WARDED · KEYBOARD EXIT';
+
+  return (
+    <g data-testid="ward-sigil" aria-hidden="true">
+      <circle cx={cx} cy={cy} r={r + 26} className={styles.wardGlow} />
+      <path
+        d={`M${cx + r * Math.cos(start)} ${cy + r * Math.sin(start)} A${r} ${r} 0 1 1 ${cx + r * Math.cos(end)} ${cy + r * Math.sin(end)}`}
+        className={styles.wardCircle}
+      />
+      <g transform={`translate(${cx} ${cy + r})`}>
+        <rect x={-7} y={-3} width={14} height={16} rx={2} className={styles.wardDoor} />
+        <circle cx={3} cy={5} r={1.6} className={styles.wardDoorKnob} />
+      </g>
+      <text x={cx} y={cy + r + 34} textAnchor="middle" className={styles.wardLabel}>
+        {label}
+      </text>
+    </g>
   );
 }
 
@@ -587,6 +634,11 @@ function Room({
         {variants.length > 1 ? ` · ${variants.length} Tab loops` : ''}
       </text>
       <Sconce x={room.x + room.w - ROOM_PAD - 6} y={room.y + ROOM_PAD + 10} />
+      {drawnTiles.length === 0
+        ? markers
+            .filter((marker) => marker.kind === 'intentional-loop')
+            .map((_marker, index) => <WardSigil key={`ward-${index}`} room={room} markers={markers} />)
+        : null}
       {variants.map((variant) => (
         <Variant
           key={variant.macro}
@@ -681,6 +733,12 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const layout = useMemo(() => layoutMaze(trace), [trace]);
   const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
   const [fullGraph, setFullGraph] = useState(false);
+  // Which sides of the scroll window still have content beyond the edge. The fog strips are
+  // siblings of the viewport, so the viewport's own focus ring is never clipped by a mask.
+  const [fog, setFog] = useState({ top: false, bottom: false, left: false, right: false });
+  // A strip suppressed because the focused tile is under it must vanish instantly; fading it out
+  // would still paint over the tile's outline for the length of the transition.
+  const [fogInstant, setFogInstant] = useState({ top: false, bottom: false, left: false, right: false });
   const viewportRef = useRef<HTMLDivElement>(null);
   const graphId = useId();
 
@@ -736,7 +794,8 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
         : viewport.querySelector(`[data-testid="maze-room"][data-room="${currentRoom}"]`);
     const target = tile ?? room;
     if (target === null) return;
-    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth');
+    // Keep the focused tile's outline clear of the fog bands, not merely inside the box.
+    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth', { x: FOG_X, y: FOG_Y, outline: 3 });
   }, [currentNodeForScroll, currentRoom, step, reducedMotion, fullGraph]);
 
   // A different trace is a different story: the disclosure goes back to its default collapsed state
@@ -744,6 +803,90 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   useEffect(() => {
     setFullGraph(false);
   }, [trace]);
+
+  // Fog edges: read the viewport's own geometry after every step, fold toggle and resize. Only the
+  // sides that can still scroll get a strip, so a maze that fits shows none.
+  useEffect(() => {
+    const element = viewportRef.current;
+    if (element === null) return;
+    const update = () => {
+      const viewportRect = element.getBoundingClientRect();
+      const tile =
+        currentNodeForScroll === undefined
+          ? null
+          : element.querySelector(`[data-testid="maze-tile"][data-node="${currentNodeForScroll}"]`);
+      const tileRect = tile?.getBoundingClientRect();
+      // The tile's outline sits 3px outside its box; include it so the ring is never fogged.
+      const outline =
+        tileRect === null || tileRect === undefined
+          ? null
+          : {
+              top: tileRect.top - 3,
+              bottom: tileRect.bottom + 3,
+              left: tileRect.left - 3,
+              right: tileRect.right + 3,
+            };
+      const covers = (band: { top: number; bottom: number; left: number; right: number }) =>
+        outline !== null &&
+        outline.left < band.right &&
+        outline.right > band.left &&
+        outline.top < band.bottom &&
+        outline.bottom > band.top;
+      const horizontal = { left: viewportRect.left, right: viewportRect.right };
+      const vertical = { top: viewportRect.top, bottom: viewportRect.bottom };
+      const reach = {
+        top: element.scrollTop > 1,
+        bottom: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
+        left: element.scrollLeft > 1,
+        right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+      };
+      const covered = {
+        top: covers({ ...horizontal, top: vertical.top, bottom: vertical.top + FOG_Y }),
+        bottom: covers({ ...horizontal, top: vertical.bottom - FOG_Y, bottom: vertical.bottom }),
+        left: covers({ ...vertical, left: horizontal.left, right: horizontal.left + FOG_X }),
+        right: covers({ ...vertical, left: horizontal.right - FOG_X, right: horizontal.right }),
+      };
+      const show = {
+        top: reach.top && !covered.top,
+        bottom: reach.bottom && !covered.bottom,
+        left: reach.left && !covered.left,
+        right: reach.right && !covered.right,
+      };
+      // A strip hidden because the tile is under it is flagged so the CSS drops its transition:
+      // fading it out would keep painting over the tile's outline.
+      const instant = {
+        top: reach.top && covered.top,
+        bottom: reach.bottom && covered.bottom,
+        left: reach.left && covered.left,
+        right: reach.right && covered.right,
+      };
+      const same = (a: typeof show, b: typeof show) =>
+        a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right;
+      setFog((previous) => (same(previous, show) ? previous : show));
+      setFogInstant((previous) => (same(previous, instant) ? previous : instant));
+    };
+    update();
+    element.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(element);
+    window.addEventListener('resize', update);
+    return () => {
+      element.removeEventListener('scroll', update);
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [step, fullGraph, trace, currentNodeForScroll]);
+
+  const fogAttrs = {
+    'data-fog-top': fog.top ? 'true' : 'false',
+    'data-fog-bottom': fog.bottom ? 'true' : 'false',
+    'data-fog-left': fog.left ? 'true' : 'false',
+    'data-fog-right': fog.right ? 'true' : 'false',
+    'data-fog-instant-top': fogInstant.top ? 'true' : 'false',
+    'data-fog-instant-bottom': fogInstant.bottom ? 'true' : 'false',
+    'data-fog-instant-left': fogInstant.left ? 'true' : 'false',
+    'data-fog-instant-right': fogInstant.right ? 'true' : 'false',
+  };
 
   const trail = useMemo(
     () =>
@@ -784,90 +927,98 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
         </p>
       </div>
 
-      <div
-        id={graphId}
-        ref={viewportRef}
-        className={styles.viewport}
-        data-testid="maze-viewport"
-        data-rooms={shown.length}
-        data-full-graph={fullGraph ? 'true' : 'false'}
-        tabIndex={0}
-        role="group"
-        aria-label={`Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`}
-      >
-        <svg
-          className={styles.maze}
-          viewBox={`0 0 ${layout.width} ${layout.height}`}
-          preserveAspectRatio="xMidYMid meet"
-          role="img"
-          aria-labelledby="maze-title"
-          aria-describedby="trace-list"
-          data-testid="maze-svg"
-          data-step={step}
-          data-current-node={currentNode ?? ''}
-          style={{ minWidth: layout.width }}
+      <div className={styles.fogWrap} data-testid="maze-fog" {...fogAttrs}>
+        <div
+          id={graphId}
+          ref={viewportRef}
+          className={styles.viewport}
+          data-testid="maze-viewport"
+          data-rooms={shown.length}
+          data-full-graph={fullGraph ? 'true' : 'false'}
+          tabIndex={0}
+          role="group"
+          aria-label={`Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`}
         >
-          <title id="maze-title">{layout.summary}</title>
+          <svg
+            className={styles.maze}
+            viewBox={`0 0 ${layout.width} ${layout.height}`}
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-labelledby="maze-title"
+            aria-describedby="trace-list"
+            data-testid="maze-svg"
+            data-step={step}
+            data-current-node={currentNode ?? ''}
+            style={{ minWidth: layout.width }}
+          >
+            <title id="maze-title">{layout.summary}</title>
 
-          {shown.map(({ room, variants }) => (
-            <Room
-              key={room.macro}
-              room={room}
-              variants={variants}
-              markers={layout.markers.filter((marker) => marker.room === room.macro)}
-              current={current}
-              backwards={backwards}
-              fullGraph={fullGraph}
-            />
-          ))}
-
-          <g data-testid="maze-connectors">
-            {connectors.map((connector) => (
-              <Connector key={`${connector.from}->${connector.to}`} connector={connector} />
+            {shown.map(({ room, variants }) => (
+              <Room
+                key={room.macro}
+                room={room}
+                variants={variants}
+                markers={layout.markers.filter((marker) => marker.room === room.macro)}
+                current={current}
+                backwards={backwards}
+                fullGraph={fullGraph}
+              />
             ))}
-          </g>
 
-          <g data-testid="maze-trail" aria-hidden="true">
-            {trail.map((tile, index) => (
-              <g key={`${tile.node}-${index}`}>
-                <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
-              </g>
-            ))}
-          </g>
-
-          <g data-testid="wisp-tail" aria-hidden="true">
-            {tail.map((tile, index) => {
-              const weight = (index + 1) / (tail.length + 1);
-              return (
-                <circle
-                  key={`${tile.node}-tail-${index}`}
-                  cx={tile.x + tile.w / 2}
-                  cy={tile.y + tile.h / 2}
-                  r={4 + weight * 6}
-                  className={styles.wispTail}
-                  style={{ opacity: 0.08 + weight * 0.14 }}
-                />
-              );
-            })}
-          </g>
-
-          {current === undefined ? null : (
-            <g
-              data-testid="wisp"
-              data-node={current.node}
-              data-macro={current.macro}
-              data-animated={reducedMotion ? 'false' : 'true'}
-              className={styles.wisp}
-              transform={`translate(${current.x + current.w / 2} ${current.y + current.h / 2})`}
-              aria-hidden="true"
-            >
-              <circle r={40} className={styles.haloOuter} />
-              <circle r={26} className={styles.halo} />
-              <circle r={11} className={styles.core} />
-              <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
+            <g data-testid="maze-connectors">
+              {connectors.map((connector) => (
+                <Connector key={`${connector.from}->${connector.to}`} connector={connector} />
+              ))}
             </g>
-          )}
-        </svg>
+
+            <g data-testid="maze-trail" aria-hidden="true">
+              {trail.map((tile, index) => (
+                <g key={`${tile.node}-${index}`}>
+                  <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
+                </g>
+              ))}
+            </g>
+
+            <g data-testid="wisp-tail" aria-hidden="true">
+              {tail.map((tile, index) => {
+                const weight = (index + 1) / (tail.length + 1);
+                return (
+                  <circle
+                    key={`${tile.node}-tail-${index}`}
+                    cx={tile.x + tile.w / 2}
+                    cy={tile.y + tile.h / 2}
+                    r={4 + weight * 6}
+                    className={styles.wispTail}
+                    style={{ opacity: 0.08 + weight * 0.14 }}
+                  />
+                );
+              })}
+            </g>
+
+            {current === undefined ? null : (
+              <g
+                data-testid="wisp"
+                data-node={current.node}
+                data-macro={current.macro}
+                data-animated={reducedMotion ? 'false' : 'true'}
+                className={styles.wisp}
+                // A CSS transform (not the SVG attribute) so the 380 ms transition in the stylesheet
+                // can carry the wisp between tiles; under reduced motion there is no transition.
+                style={{ transform: `translate(${current.x + current.w / 2}px, ${current.y + current.h / 2}px)` }}
+                aria-hidden="true"
+              >
+                <circle r={40} className={styles.haloOuter} />
+                <circle r={26} className={styles.halo} />
+                <circle r={11} className={styles.core} />
+                <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
+              </g>
+            )}
+          </svg>
+        </div>
+        <div className={styles.fogTop} aria-hidden="true" />
+        <div className={styles.fogBottom} aria-hidden="true" />
+        <div className={styles.fogLeft} aria-hidden="true" />
+        <div className={styles.fogRight} aria-hidden="true" />
       </div>
     </div>
   );
