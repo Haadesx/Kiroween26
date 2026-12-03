@@ -226,13 +226,19 @@ describe('the Patrol schedule as it ships (Requirement 6)', () => {
   });
 
   it('Property 8 (seeded): a sentence is reported exactly when it has a patrol word and a schedule word and no qualifier', () => {
+    // The oracle is Requirement 6.1's word lists, written out here, not the lists under test (a dropped word must fail).
+    const req61 = {
+      patrol: ['patrol', 'patrols', 'cron'],
+      schedule: ['nightly', 'scheduled', 'every night', 'each night', 'daily', 'on a schedule'],
+      qualifier: ['paused', 'disabled', 'not verified', 'unverified', 'did not verify', 'never verified', 'by hand', 'off by default'],
+    };
     const pick = (list) => fc.constantFrom(...list);
     const filler = fc.constantFrom('the', 'app', 'runs', 'with', 'a', 'haunted', 'dashboard', 'Crew', 'keyboard-trap', '(see #182)');
     const parts = fc.tuple(
       fc.array(filler, { maxLength: 6 }),
-      fc.option(pick(PATROL_WORDS), { nil: undefined }),
-      fc.option(pick(SCHEDULE_WORDS), { nil: undefined }),
-      fc.option(pick(QUALIFIERS), { nil: undefined }),
+      fc.option(pick(req61.patrol), { nil: undefined }),
+      fc.option(pick(req61.schedule), { nil: undefined }),
+      fc.option(pick(req61.qualifier), { nil: undefined }),
     );
     fc.assert(
       fc.property(parts, fc.constantFrom(' | ', '. ', '\n- ', '\n\n'), fc.boolean(), ([fill, p, s, q], border, qualifierElsewhere) => {
