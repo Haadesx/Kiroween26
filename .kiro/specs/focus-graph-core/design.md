@@ -186,7 +186,7 @@ appears instead.
 **Property 9 — `shortestReplay` agrees with BFS distance.** For all graphs and node pairs: the
 returned key sequence is a real path, its length equals the brute-force BFS distance, it is empty when
 `from === to` and `null` when `to` is unreachable. Determinism follows from the single BFS with
-adjacency in input order; repeated calls and edge shuffles are not tested for `shortestReplay` itself.
+adjacency in input order; repeated calls and edge reorders are tested by Property 17 (G-65).
 
 **Property 10 — Findings are deterministic and well-formed.** For all graphs: two calls with the same
 arguments produce equal `Finding[]` (deep equality, order included), and a shuffled edge array
@@ -194,7 +194,10 @@ produces the same verdicts up to finding order and the choice among equally shor
 kind, container, sorted `nodes` and replay length, as `canonical()` in `pbt.test.ts` does; that test
 is titled "Property 7 (design Property 10)"). The implementation emits rings first, then
 `completed`/`blocked`, then `focus-lost`. Colour-free explanations and non-empty text are true by
-construction of the templates in `classify.ts` but no test asserts them.
+construction of the templates in `classify.ts` but no test asserts them. A second case (G-65) shuffles
+the edges of an escapable dialog ring that also has two decoy leaving edges, a non-qualifying
+`Enter` from a textbox and a qualifying `Space` into a dead end, and requires the same
+`intentional-loop` for every order.
 
 **Property 11 - Rings are the Tab/Shift+Tab SCCs (Kiro-authored, AT8).** For all random digraphs
 whose edges carry any of the five `Key`s, restrict the edge set to `Tab` and `Shift+Tab`. Two nodes
@@ -244,6 +247,23 @@ distance, and replaying its keys over the edges from `from` ends at `to`. `from 
 **Property 16 - `stateHash` ignores object key order and sees every field (AT8).** For all
 `DomSignature`s: building the same signature with its four properties inserted in any order gives the
 same `MacroId`; changing exactly one field to a different value gives a different `MacroId`.
+
+**Property 17 - `shortestReplay` is repeatable, and edge order only breaks ties (G-65).** For all
+random graphs with unique `(from, key)` edges, all node pairs and all permutations of the edge array:
+two calls on the same graph return equal results; on the permuted graph the result is `null` exactly
+when it was `null` before, otherwise it has the same length and is one of the target's shortest key
+sequences, which an independent enumeration over the edge list lists. When that enumeration finds
+exactly one shortest key sequence, the permuted graph returns those same keys. The tie rule of
+Requirement 10.2 is pinned by an example: in a diamond where `Tab, Tab` and `Enter, Tab` both reach
+the target, the edge listed first wins, and reversing the edge array flips the answer.
+
+**Property 18 - `evaluate` obeys the `all`/`any` laws (G-65).** For all predicate lists `xs`, `ys`
+and contexts: `all` and `any` give the same result for any permutation of their children;
+`all(xs ++ ys)` equals `all(xs) && all(ys)` and `any(xs ++ ys)` equals `any(xs) || any(ys)`;
+`all([p])` and `any([p])` equal `p`; and the predicate deep-equals a copy taken before the call.
+Together with the identities `all([]) = true` and `any([]) = false` (unit tests), these laws fix the
+meaning of every nested combination from the leaves.
+
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a
@@ -280,8 +300,40 @@ same `MacroId`; changing exactly one field to a different value gives a differen
 5. **Explorer-side boundaries.** The `iframe`, `variant-loop`, `same-document` and `inline-goal` cases
    in `explore.test.ts` pin Requirements 7.3, 8.4 and 14.
 
-Not done: the deliberate-mutant review (drop the `truncated` guard, drop the `<body>` filter, use
-all-key SCCs) has no recorded evidence in the repo.
+Mutant review (task 9.2, Requirement 17.7, G-65). `node packages/core/src/mutation-review.mjs`
+applies each mutant below to one core source file, runs the core suite, and restores the file. A
+mutant counts as killed only when a test of the property it targets fails, not just any test. The
+run on 2026-12-02 (Windows, 64 tests in the baseline) killed all 22. The first run had 63 tests and
+M13 survived: Property 10's shuffle used random graphs, which almost never contain a recoverable
+dialog ring with several leaving edges. Property 10 now has a second case over
+`escapableRingArb` with two decoy exits, and M13 fails it.
+
+| Mutant | Code | Targets | Failing tests | On target |
+|---|---|---|---|---|
+| M01 | `stateHash` drops `expanded` | P1, P16 | 4 | 3 |
+| M02 | `stateHash` sorts `openDialogs` | P1 (list order) | 1 | 1 |
+| M03 | `stateHash` stringifies the object (key order leaks) | P16 | 3 | 1 |
+| M04 | `scc` tests `index` instead of `onStack` | P2, P11, scc units | 4 | 3 |
+| M05 | `scc` leaves components unsorted | P2, scc units | 10 | 4 |
+| M06 | `classify` lets `<body>` vote on `inDialog` | P3, P7 | 8 | 3 |
+| M07 | `classify` takes SCCs over all keys | P3, P12, P14 | 13 | 5 |
+| M08 | trap replay is `[]` | P4, P14 | 6 | 2 |
+| M09 | no `truncated` guard | P5, P13 | 6 | 3 |
+| M10 | page-level Tab boundaries ignored | P6 (`exits.test.ts`) | 23 | 2 |
+| M11 | `completed` takes the first goal, not the nearest | P8 | 1 | 1 |
+| M12 | BFS becomes DFS | P9, P15, P17 | 2 | 2 |
+| M13 | loop exit judged on the first leaving edge only | P10 | 2 | 1 |
+| M14 | any key from any role qualifies as an exit | P12 | 3 | 2 |
+| M15 | no internal-cycle guard | P14 | 3 | 1 |
+| M16 | BFS walks edges sorted by key name | P17 (tie example) | 1 | 1 |
+| M17 | module-level replay cache keyed by endpoints | P17 | 7 | 2 |
+| M18 | `any` reads its first child only | P18 | 2 | 1 |
+| M19 | `all` behaves like `any` | P18, evaluate units | 3 | 3 |
+| M20 | empty `any` is `true` | evaluate units | 2 | 1 |
+| M21 | `focused` ignores role | evaluate units | 1 | 1 |
+| M22 | invalid pattern returns `false` | evaluate units | 2 | 2 |
+
+The script is a manual check, not part of `pnpm test`, because it runs the suite once per mutant.
 
 ## Drift found (Kiro audit, 2026-12-02)
 
@@ -345,14 +397,20 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
 
 1. Is `packages/core/schema/trace.v1.json` still an exact mirror of `Trace`? It was not re-audited
    here and no test in `packages/core/src` checks it; `pnpm check:schema` is the guard.
-2. `evaluate` edge cases (empty `all` true, empty `any` false, invalid `urlMatches` throws, `focused`
-   exact match) are true by reading `predicate.ts`, but only the stub scenario's `all` +
-   `textVisible` + `urlMatches` case is tested. Is a dedicated predicate test wanted?
+2. Answered (G-65): `packages/core/src/building-blocks.test.ts` tests the `evaluate` edge cases
+   (empty `all` true, empty `any` false, `focused` exact match, invalid `urlMatches` throws, also
+   nested), and Property 18 tests the `all`/`any` laws.
 3. Requirement 11.2 (no empty or colour-language explanation) is not asserted by any test.
-4. The deliberate-mutant review (task 9.2) has no recorded evidence.
+4. Answered (G-65): the mutant review is recorded in Testing Strategy above (22 of 22 killed).
 5. Golden traces are recorded by CI, but no core or explorer test classifies them against AT1–AT3;
    it is unconfirmed which job asserts them.
-6. Requirement 10.2 (BFS-first tie-break and repeated-call determinism for `shortestReplay`) is
-   true by construction but untested.
+6. Answered (G-65): Property 17 tests repeated-call determinism and edge-order effects, and an
+   example pins the input-order tie-break.
 7. A recoverable ring with a qualifying exit but no dialog name yields no finding at all (5.6). Is that intended for
    the nonvisual trace, or should such rings surface as `intentional-loop` with `container: null`?
+8. Found by G-65: `all` and `any` short-circuit, so core never compiles an invalid `urlMatches`
+   pattern that comes after a child that already decides the result (`all [false, invalid]`,
+   `any [true, invalid]`). Requirement 9.2 holds only when evaluation reaches the pattern. Every
+   shipped path validates all patterns at load through the CLI's `validatePredicate`, so no shipped
+   behaviour is wrong. Should core also validate the whole tree before evaluating, for direct API
+   users? Left unchanged here: it is a behaviour change, and the CLI already covers it.

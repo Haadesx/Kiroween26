@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { kiroCore } from './core.js';
 import {
   NUM_RUNS,
+  RUNS,
   bodyFocus,
   domSignatureArb,
   escapableRingArb,
@@ -337,6 +338,36 @@ describe('Property 7 (design Property 10) — findings are deterministic and edg
         expect(canonical(shuffled)).toEqual(canonical(first));
       }),
       { numRuns: NUM_RUNS },
+    );
+  });
+
+  // G-65 mutant review: random graphs rarely hold a recoverable dialog ring with several leaving
+  // edges, so a classifier that judged only the first leaving edge survived the case above. Here
+  // every ring has its real Escape exit plus two decoys that must not decide the label: Enter from
+  // the textbox r0 (recovers, but a textbox is not a qualifying source) and Space from the button
+  // r1 into a dead end (qualifies, but cannot recover).
+  const decoyRingArb = escapableRingArb.chain((ring) => {
+    const nodes = { ...ring.nodes, dead: { macro: 'modal2', focus: focus('dead') } };
+    const edges: Edge[] = [
+      ...ring.edges,
+      { from: 'r0', key: 'Enter', to: 'exit' },
+      { from: 'r1', key: 'Space', to: 'dead' },
+    ];
+    return fc
+      .shuffledSubarray(edges, { minLength: edges.length, maxLength: edges.length })
+      .map((shuffledEdges) => ({ ring: { ...ring, nodes, edges }, shuffledEdges }));
+  });
+
+  it(`a shuffled edge array never changes the label of a dialog ring with decoy exits (${RUNS.numRuns} runs)`, () => {
+    fc.assert(
+      fc.property(decoyRingArb, ({ ring, shuffledEdges }) => {
+        const run = (edges: Edge[]): Finding[] =>
+          kiroCore.classify(kiroCore.buildGraph(ring.nodes, edges), ring.start, ring.goalNodes, ring.nodes, false);
+        const first = run(ring.edges);
+        expect(first.some((f) => f.kind === 'intentional-loop' && f.container === ring.dialog)).toBe(true);
+        expect(canonical(run(shuffledEdges))).toEqual(canonical(first));
+      }),
+      RUNS,
     );
   });
 });
