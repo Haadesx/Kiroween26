@@ -89,8 +89,12 @@ a control edge (the pixel row touching the box is left out, so the box's own ant
 measured ratio is the 5th percentile over the band's pixels. The first version took the minimum over distinct colours;
 on the #189 trial merge that reported the skip link at 1.01:1 because a few light colours (240,229,204 and
 anti-aliased shades of it, from content the band crosses) lay behind its ring on the dark desk (35,25,16), so a few
-pixels decided the result. The outline is restored before the next
-Tab.
+pixels decided the result. The outline is restored before the next Tab.
+
+Settled pixels (3.6): a screenshot is used only when it equals one taken 100 ms earlier (up to 3 s). On the #189 trial
+merge the first Tab ends the decorative dot-matrix reveal, which then fades out from a JavaScript frame loop that
+`animations: 'disabled'` does not stop; a screenshot taken during the fade shows the reveal's dark canvas and its
+lit dots instead of the page. If the band never settles, the stop fails as not measurable.
 
 ### Property 8b: the pixel fallback measures what is painted (3.5)
 On a fixture page (`page.setContent`) with a 2 px outline at offset 2 px on a button: over a linear gradient whose

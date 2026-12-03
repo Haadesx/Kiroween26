@@ -83,6 +83,9 @@ I can operate the page without a mouse.
    of those pixels are at 3:1 or more; the failure message SHALL give the 5th-percentile ratio and the share of pixels
    under 3:1. The 5% allowance is for anti-aliased glyphs and edges of content that the band crosses (on the trial
    merge of #189, light content behind the skip link's ring), not for a background region.
+6. WHEN the walk reads pixels, THE screenshot SHALL be settled: identical to one taken 100 ms before it, within 3 s.
+   A band that does not settle SHALL fail the stop as not measurable (3.3), so a transient overlay or a fade is never
+   measured as the page.
 
 ### Requirement 4: The stated figures are true
 
