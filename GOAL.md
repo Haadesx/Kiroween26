@@ -80,7 +80,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 
 ## P4 · Submission (target Fri 13:00 ET) — tag `v1.0-submission`
 - [x] G-40 · claude · hades-claude-orch (draft by hades-ds-wp9-docs) · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure → #88 merged
-- [~] G-41 · kiro · hades-claude-orch finishing mate-kiro's draft #92 (2026-12-03) · kiro/writeup · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks
+- [x] G-41 · kiro · hades-claude-orch finishing mate-kiro's draft #92 (2026-12-03) · kiro/writeup · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks — merged (#165, Codex APPROVE d0cea16)
 - [x] G-42 · deepseek · hades-ds-wp9-docs (pane wp1-fixtures) · wp/wp9-docs · Drafts: `DEVPOST.md`, `VIDEO_SCRIPT.md`, `BLOG_DRAFT.md` → #57 merged (Codex APPROVE 989f3b7); orchestrator final edit in P4
 - [ ] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio)
 - [ ] G-44 · human · Hades · — · Blog (dev.to, states it's for Kiroween 2026) + social post `#KiroweenHackathon26` in own voice
