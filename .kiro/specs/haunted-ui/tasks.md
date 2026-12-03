@@ -5,7 +5,7 @@
 `(G-35)` ghosts. Audited against the code on 2026-12-02 (issue #114): `[x]` = shipped on the audited
 branch with the file named, and where one exists the test that covers it. `[ ]` = genuinely not
 implemented or not asserted yet. Requirements 12 to 19 and tasks 12 to 19 record shipped work the
-original plan did not have. Re-checked against `dev` on 2026-12-04 (G-73): tasks 7.3, 10.3, 10.5 and
+original plan did not have. Re-checked against `dev` on 2026-12-03 (G-73): tasks 7.3, 10.3, 10.5 and
 10.7 were closed by later PRs and now name the commit and PR that closed them.
 
 ## Overview

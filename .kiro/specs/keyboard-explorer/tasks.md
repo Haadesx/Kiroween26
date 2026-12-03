@@ -4,7 +4,7 @@
 codegen (`wp5-cli`), `(G-23)` golden traces. All of them are merged into `dev`. Audited against the
 shipped code on 2026-12-02 (G-52, issue #114): `[x]` means the implementing file exists today and the
 named test, workflow or script covers it; an open box means nothing ships for it yet. Re-checked against
-`dev` on 2026-12-04 (G-73): 11.3 was closed by #127, and 12.5 was already covered by the CLI tests
+`dev` on 2026-12-03 (G-73): 11.3 was closed by #127, and 12.5 was already covered by the CLI tests
 from #47 and #52, which the earlier audit missed. 4.4 stays open: #127 added the bound tests and G-73
 added the direct discarded-observation check for `maxTabRing`, but `maxMacroStates` and `maxDepth`
 still lack it.
