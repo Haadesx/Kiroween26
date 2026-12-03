@@ -294,7 +294,7 @@
 }
 
 :global([data-theme='high-contrast']) .tileCurrent {
-  fill: #ffffff;
+  fill: var(--plan-paper);
   stroke: var(--amber, #8a4f00);
   stroke-width: 5;
 }

@@ -18,5 +18,8 @@
   "dependencies": {
     "@tabquest/core": "workspace:*",
     "playwright": "^1.65.2"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
   }
 }

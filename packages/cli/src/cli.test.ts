@@ -285,6 +285,85 @@ describe('replay', () => {
   });
 });
 
+describe('replay --diff-only', () => {
+  async function writeRecorded(trace: Trace): Promise<string> {
+    const path = join(await tempDir(), 'recorded.trace.json');
+    await writeFile(path, `${JSON.stringify(trace, null, 2)}\n`, 'utf8');
+    return path;
+  }
+  const withoutEnterEdge = (trace: Trace): Trace => {
+    const recorded = structuredClone(trace);
+    recorded.edges = recorded.edges.filter((edge) => !(edge.from === '5061ba0a#5' && edge.key === 'Enter'));
+    return recorded;
+  };
+
+  it('exits 0 for an identical trace whose fresh run has a trap', async () => {
+    const sample = await readSample();
+    const path = await writeRecorded(sample);
+
+    const result = await run(['replay', path, '--diff-only'], { trace: sample });
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('identical');
+    expect(result.out).toContain('findings: 2 recorded, 2 fresh');
+  });
+
+  it('exits 1 for a trace that differs from its fresh run', async () => {
+    const fresh = await readSample();
+    const path = await writeRecorded(withoutEnterEdge(fresh));
+
+    const result = await run(['replay', path, '--diff-only'], { trace: fresh });
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('DIFFERENT');
+  });
+
+  it('exits 3 for an identical trace whose fresh run was truncated', async () => {
+    const truncated = await readSample();
+    truncated.findings = truncated.findings.filter((finding) => finding.kind === 'completed');
+    truncated.stats.truncated = true;
+    const path = await writeRecorded(truncated);
+
+    const result = await run(['replay', path, '--diff-only'], { trace: truncated });
+    expect(result.code).toBe(3);
+    expect(result.out).toContain('INCONCLUSIVE');
+  });
+
+  it('exits 3 for an identical truncated trace that still has its trap and blocked findings', async () => {
+    const truncated = await readSample();
+    truncated.stats.truncated = true;
+    const path = await writeRecorded(truncated);
+
+    const result = await run(['replay', path, '--diff-only'], { trace: truncated });
+    expect(result.code).toBe(3);
+    expect(result.out).toContain('INCONCLUSIVE');
+  });
+
+  it('exits 1, not 3, when a truncated fresh run also differs', async () => {
+    const truncated = await readSample();
+    truncated.findings = truncated.findings.filter((finding) => finding.kind === 'completed');
+    truncated.stats.truncated = true;
+    const path = await writeRecorded(withoutEnterEdge(truncated));
+
+    const result = await run(['replay', path, '--diff-only'], { trace: truncated });
+    expect(result.code).toBe(1);
+  });
+
+  it('wins over --fail-on-diff: an identical trap trace still exits 0', async () => {
+    const sample = await readSample();
+    const path = await writeRecorded(sample);
+
+    const result = await run(['replay', path, '--fail-on-diff', '--diff-only'], { trace: sample });
+    expect(result.code).toBe(0);
+  });
+
+  it('keeps the exit-1-on-a-fresh-trap behaviour when the flag is absent', async () => {
+    const sample = await readSample();
+    const path = await writeRecorded(sample);
+
+    const result = await run(['replay', path], { trace: sample });
+    expect(result.code).toBe(1);
+  });
+});
+
 describe('codegen', () => {
   it('writes <task-id>.spec.ts byte-stable across runs', async () => {
     const first = await run(['codegen', samplePath, '--out', join(await tempDir(), 'tests')]);
