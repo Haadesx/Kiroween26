@@ -34,8 +34,9 @@ You are joining **TabQuest**, a Kiroween 2026 (Devpost, Costume Contest) entry b
   ```
   Goal: G-XX
   Agent: <agent-id>
-  Built-With: claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli
+  Built-With: claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli | kgit-script
   ```
+  `kgit-script` marks only the bookkeeping commits that `tools/kgit.mjs` makes (KIRO_LOG rows and GOAL claims). It is not a Kiro surface and needs no log row.
 - Run the item's acceptance commands yourself and paste real output into the PR or Issue. Never claim a result you didn't observe.
 
 ## Communicating (the repo is the bus)

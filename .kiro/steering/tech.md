@@ -75,15 +75,14 @@ Check `package.json` for which of these `pnpm verify` runs; do not assume.
 
 ## Classifier rule
 
-- **Ships today:** `classify` implements the canonical GOAL.md trap Decision (2026-12-02): no
-  trap when truncated, when the ring is the top-level ring, when it has a qualifying exit (Escape,
-  or Enter/Space on a button or link), or when a path reaches start, the top-level ring or a goal.
-- **Proposed — pending [#108](https://github.com/Haadesx/Kiroween26/pull/108):** in an untruncated
-  audit, a reachable Tab/Shift+Tab cycle through a control is a trap if no tested-key path reaches
-  the goal or an observed page-level Tab boundary. An intentional modal exit needs a route to
-  recovery or the goal that does not return to the ring. A blur to body or a state change can leave
-  focus confined, so recovery must reach something outside the ring. A focus position with no
-  tested Tab edges is unexplored, not evidence of "no exit". Do not code or test against this rule
-  until #108 lands with its Decision.
+- **Ships:** `classify` implements the GOAL.md trap Decision (2026-12-02, merged with
+  [#108](https://github.com/Haadesx/Kiroween26/pull/108)). In an untruncated audit, a reachable
+  Tab/Shift+Tab cycle through a control is a trap if no tested-key path reaches the goal or an
+  observed page-level Tab boundary (`pageBoundaries`, `canRecover` in `classify.ts`). A modal exit
+  counts only if it reaches page-level focus or the goal without re-entering the ring
+  (`recoversOutside`). A blur to body or a state change can leave focus confined, so recovery must
+  reach something outside the ring. Truncation is inconclusive. A focus position with no tested Tab
+  edges is unexplored, not evidence of "no exit". Code and test against this rule; the Decision text
+  wins if this summary and the code disagree.
 - `codegen` emits runnable tests only for dialog traps and completed goals; other finding kinds
   get no runnable test. Do not document or assert more.
