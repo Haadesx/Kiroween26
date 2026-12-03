@@ -25,21 +25,16 @@ export function parseArgs(argv) {
   return { env, command, args };
 }
 
-// cmd.exe quoting for the one fallback that needs a shell. Doubling " is how cmd reads a literal quote
-// inside quotes; % is doubled so the shell does not expand a variable out of an argument.
-export function quoteForCmd(arg) {
-  return `"${arg.replaceAll('"', '""').replaceAll('%', '%%')}"`;
-}
-
-// Decide how to start the command without a shell wherever possible. A shell joins argv with spaces and
-// no escaping (Node DEP0190), so `two words` would become two arguments. On Windows only `pnpm` needs
-// help (it is pnpm.cmd, which Node 22 refuses to start without a shell): pnpm puts its own script in
-// npm_execpath, so run that with node. Without it, fall back to one quoted command line for cmd.exe.
+// Decide how to start the command. Never through a shell: a shell joins argv with spaces and no escaping
+// (Node DEP0190), and no hand-written cmd.exe quoting survives a .cmd shim (a trailing backslash, as in
+// `C:\Temp\Patrol Files\`, escapes the closing quote). On Windows only `pnpm` needs help (it is pnpm.cmd,
+// which Node 22 refuses to start without a shell): pnpm puts its own script in npm_execpath, so run that
+// with node. Without it, return an error rather than guess.
 export function resolveLaunch(command, args, { platform = process.platform, env = process.env, execPath = process.execPath } = {}) {
   if (platform !== 'win32' || command !== 'pnpm') return { file: command, args, shell: false };
   const script = env.npm_execpath ?? '';
   if (/pnpm[^\\/]*\.(c|m)?js$/i.test(script)) return { file: execPath, args: [script, ...args], shell: false };
-  return { file: ['pnpm.cmd', ...args].map(quoteForCmd).join(' '), args: [], shell: true };
+  return { error: 'on Windows "pnpm" can only be started from a pnpm script; run it as `pnpm run <script>` (pnpm sets npm_execpath)' };
 }
 
 export function main(argv, opts = {}) {
@@ -51,10 +46,14 @@ export function main(argv, opts = {}) {
     return 2;
   }
   const launch = resolveLaunch(parsed.command, parsed.args, opts);
+  if (launch.error) {
+    process.stderr.write(`with-env: cannot run "${parsed.command}": ${launch.error}\n`);
+    return 1;
+  }
   const r = spawnSync(launch.file, launch.args, {
     stdio: 'inherit',
     env: { ...process.env, ...parsed.env },
-    shell: launch.shell,
+    shell: false,
   });
   if (r.error) {
     process.stderr.write(`with-env: cannot run "${parsed.command}": ${r.error.message}\n`);

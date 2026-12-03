@@ -13,9 +13,11 @@ comes from `resolveLaunch`. Returns the child's status; a spawn error returns 1.
 
 ## `resolveLaunch(command, args, { platform, env, execPath })`
 A shell joins argv with spaces and no escaping (Node DEP0190), so `two words` would split. So `shell` is false for
-everything except one case: `pnpm` on `win32` is `pnpm.cmd`, which Node 22 will not start without a shell.
-There it runs `node <npm_execpath> args` when `npm_execpath` is pnpm's script (pnpm sets it for every script it runs);
-otherwise it builds one command line, `"pnpm.cmd" "arg" ...`, with `quoteForCmd` (`"` doubled, `%` doubled).
+nothing: there is no shell path. `pnpm` on `win32` is `pnpm.cmd`, which Node 22 will not start without a shell, and no
+hand-written cmd.exe quoting is reliable (a `.cmd` shim forwards the raw string to Node, where a trailing backslash such as
+`C:\Temp\Patrol Files\` escapes the closing quote and merges arguments). So it runs `node <npm_execpath> args` when
+`npm_execpath` is pnpm's script (pnpm sets it for every script it runs). Otherwise it returns `{ error }` (run with-env through
+`pnpm run <script>`) and `main` prints it and exits 1 without starting anything. `quoteForCmd` is gone.
 `platform`, `env` and `execPath` are parameters so the Windows path runs in a test on any OS.
 `parseArgs` collects pairs in a `Map` and builds `env` with `Object.fromEntries`, because `env['__proto__'] = v` sets the prototype and loses the variable.
 
@@ -25,7 +27,7 @@ For any list of valid names and values (values may contain `=`, spaces and non-A
 ### Property 6: names special on a plain object stay variables
 `__proto__`, `constructor`, `toString`, `hasOwnProperty` each come back as an own property of `env`, and a spawned child lists `__proto__` in its environment. Validates 2.1.
 ### Property 7: no shell, arguments intact
-`resolveLaunch` for `node` on any platform returns the argv unchanged with `shell: false`. For `pnpm` with `platform: 'win32'` and a fake `pnpm.cjs` as `npm_execpath`, spawning the result delivers `two words`, `say "hi"`, `100%`, an empty string and `--` unchanged. Without pnpm's script the fallback is one fully quoted `pnpm.cmd` line. Validates 2.4.
+`resolveLaunch` for `node` on any platform returns the argv unchanged with `shell: false`. For `pnpm` with `platform: 'win32'` and a fake `pnpm.cjs` as `npm_execpath`, spawning the result delivers `two words`, `say "hi"`, `100%`, an empty string and `--` unchanged. The argument `C:\Temp\Patrol Files\` arrives intact through the fake script. Without pnpm's script `resolveLaunch` returns an `error` and no `file`, and `main` exits 1 with that message while spawning nothing. Validates 2.4.
 ### Property 2: malformed input never runs anything
 For any argv with a bad assignment, no `--`, or no command, `parseArgs` throws and the message contains the offending argument. Validates 2.3.
 ### Property 3: exit status and environment reach the child
@@ -36,4 +38,4 @@ Spawning the script with a probe file: the child sees the variable and `with-env
 Root `test:e2e` starts with `node scripts/with-env.mjs CI=1 --`. Validates 1.2.
 
 ## Mutation plan
-Make `parseArgs` split at the last `=`; drop the exit-status return; put `CI=1` back in package.json; let a bad name through; assign onto a plain object; start with `shell: true` on Windows; require `\S` after `=` in the guard. Each must fail a property.
+Make `parseArgs` split at the last `=`; drop the exit-status return; put `CI=1` back in package.json; let a bad name through; assign onto a plain object; start with `shell: true` on Windows; bring back a cmd.exe fallback; require `\S` after `=` in the guard. Each must fail a property.

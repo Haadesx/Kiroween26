@@ -9,3 +9,5 @@
 - [x] 6. Run `pnpm test:scripts`, `node scripts/check-hooks.mjs`, then `pnpm test:e2e` and `pnpm verify` on Windows
 - [x] 7. Review fixes (hades-codex CHANGES on 62992c9): `resolveLaunch` (no shell, pnpm via `npm_execpath`), `__proto__` as an own property, empty-assignment guard; Properties 6 and 7 and the guard fixture; each fix fails its test when reverted
   - _Requirements: 1.1, 2.1, 2.4_
+- [x] 8. Review fix (hades-codex CHANGES on 0d79aff): drop the cmd.exe fallback and `quoteForCmd`; without `npm_execpath` pnpm on Windows exits 1 with a message; trailing-backslash argument tested
+  - _Requirements: 2.4_

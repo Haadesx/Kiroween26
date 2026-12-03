@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NUM_RUNS } from '../../packages/core/src/test-arbitraries.ts';
-import { parseArgs, quoteForCmd, resolveLaunch } from '../with-env.mjs';
+import { main, parseArgs, resolveLaunch } from '../with-env.mjs';
 
 const run = { numRuns: NUM_RUNS };
 const root = resolve(import.meta.dirname, '..', '..');
@@ -91,7 +91,7 @@ describe('with-env process (Requirement 2)', () => {
 describe('launching without a shell (Requirement 2.4, Property 7)', () => {
   const dirs = [];
   afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-  const awkward = ['two words', 'say "hi"', '100%', '', 'a=b c', '--', '\u4e2d \u6587'];
+  const awkward = ['two words', 'say "hi"', '100%', '', 'a=b c', '--', '\u4e2d \u6587', 'C:\\Temp\\Patrol Files\\', 'C:\\Temp\\Patrol Files\\\\', '"x\\" y'];
 
   it('runs anything but pnpm directly, with the argv untouched, on every platform', () => {
     for (const platform of ['win32', 'linux', 'darwin']) {
@@ -114,14 +114,25 @@ describe('launching without a shell (Requirement 2.4, Property 7)', () => {
     expect(JSON.parse(r.stdout)).toEqual(awkward);
   });
 
-  it("on Windows without pnpm's script, falls back to one cmd.exe command line with every argument quoted", () => {
+  it("on Windows without pnpm's script, returns an error, never a shell command", () => {
     for (const env of [{}, { npm_execpath: 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js' }]) {
-      const launch = resolveLaunch('pnpm', ['run', 'two words', 'say "hi"', '100%'], { platform: 'win32', env });
-      expect(launch.shell).toBe(true);
-      expect(launch.args).toEqual([]);
-      expect(launch.file).toBe('"pnpm.cmd" "run" "two words" "say ""hi""" "100%%"');
+      const launch = resolveLaunch('pnpm', ['run', 'C:\\Temp\\Patrol Files\\', 'next'], { platform: 'win32', env });
+      expect(launch).toEqual({ error: expect.stringContaining('pnpm run <script>') });
+      expect(launch).not.toHaveProperty('file');
+      expect(launch).not.toHaveProperty('shell');
     }
-    expect(quoteForCmd('')).toBe('""');
+  });
+
+  it('main exits 1 with the message and starts nothing when pnpm has no script on Windows', () => {
+    const err = [];
+    const write = process.stderr.write;
+    process.stderr.write = (chunk) => (err.push(String(chunk)), true);
+    try {
+      expect(main(['--', 'pnpm', 'run', 'C:\\Temp\\Patrol Files\\'], { platform: 'win32', env: {} })).toBe(1);
+    } finally {
+      process.stderr.write = write;
+    }
+    expect(err.join('')).toMatch(/with-env: cannot run "pnpm": .*pnpm run <script>/);
   });
 });
 
