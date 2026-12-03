@@ -1,0 +1,10 @@
+
+> tabquest@ tabquest /Volumes/Auxilary/Side_Projects/Kiroween_26-wt/ds-real-widgets
+> node packages/cli/dist/bin.js explore examples/real-world/monaco-tab-trapping/task.after.json --base http://127.0.0.1:47381 --out examples/real-world/monaco-tab-trapping/after.trace.json
+
+task: monaco-tab-trapping-after — Monaco Editor 0.52.2 (Tab moves focus): reach 'Terms accepted' after the editor
+url:  http://127.0.0.1:47381/monaco-tab-trapping/after.html
+stats: 1 macro states · 7 nodes · 73 presses · 5702 ms
+findings: 1
+  completed — Task completed keyboard-only in 3 key presses.
+trace: /Volumes/Auxilary/Side_Projects/Kiroween_26-wt/ds-real-widgets/examples/real-world/monaco-tab-trapping/after.trace.json
