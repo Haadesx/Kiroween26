@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { findStartNode } from '../maze/layout';
@@ -13,12 +13,23 @@ const monaco = () => structuredClone(getTrace('monaco-tab-trapping')!.trace);
 const caption = () => screen.getByTestId('page-caption').textContent ?? '';
 
 describe('PagePane', () => {
-  it('shows the real page look-only, with no ring before the first press', () => {
-    render(<PagePane trace={monaco()} step={0} src="/fixtures/x.html" label="X" reducedMotion />);
-    const frame = screen.getByTitle('X, look only');
-    expect(frame.getAttribute('src')).toBe('/fixtures/x.html');
-    expect(frame.closest('[inert]')).not.toBeNull();
+  it('shows a screenshot of the page as it loads, with no ring before the first press', () => {
+    render(<PagePane trace={monaco()} step={0} src="/pages/x.jpg" label="X" reducedMotion />);
+    expect(screen.getByAltText('X, as the page loads').getAttribute('src')).toBe('/pages/x.jpg');
+    expect(document.querySelector('iframe')).toBeNull();
     expect(screen.queryByTestId('page-ring')).toBeNull();
+  });
+
+  it('says when there is no screenshot instead of drawing an empty frame', () => {
+    render(<PagePane trace={monaco()} step={0} src="/pages/x.jpg" label="X" reducedMotion />);
+    fireEvent.error(screen.getByAltText('X, as the page loads'));
+    expect(screen.getByTestId('page-missing').textContent).toBe('No screenshot of this page yet.');
+  });
+
+  it('names a finding it cannot box in text', () => {
+    render(<PagePane trace={getTrace('tingle-modal-focus-lost')!.trace} step={0} src="/x" label="X" reducedMotion />);
+    expect(screen.queryByTestId('page-problem')).toBeNull();
+    expect(screen.getByTestId('page-unboxed').textContent).toMatch(/^Focus lost: it happens after the page changes/);
   });
 
   it('rings the control focus stands on, at its recorded position', () => {
@@ -53,6 +64,6 @@ describe('PagePane', () => {
     expect(step).toBeGreaterThan(0);
     render(<PagePane trace={trace} step={step} src="/x" label="X" reducedMotion />);
     expect(screen.queryByTestId('page-ring')).toBeNull();
-    expect(caption()).toContain('The page has changed since it loaded');
+    expect(caption()).toContain('The page has changed since it loaded, so the screenshot no longer shows it');
   });
 });

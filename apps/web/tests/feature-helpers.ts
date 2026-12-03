@@ -51,15 +51,11 @@ export async function serveFixtures(page: Page): Promise<void> {
  * `legacyMode` runs `axe.run` in the page itself instead of finishing in a blank page; a test on
  * Playwright's fake clock needs it, since the clock is per context and would drive that page too.
  */
-export async function seriousViolations(
-  page: Page,
-  { legacyMode = false, skipFrames = false } = {},
-): Promise<string[]> {
-  const builder = new AxeBuilder({ page })
+export async function seriousViolations(page: Page, { legacyMode = false } = {}): Promise<string[]> {
+  const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .setLegacyMode(legacyMode);
-  // Frames answer axe over postMessage with timers; under a paused fake clock those never fire.
-  const results = await (skipFrames ? builder.options({ iframes: false }) : builder).analyze();
+    .setLegacyMode(legacyMode)
+    .analyze();
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map(

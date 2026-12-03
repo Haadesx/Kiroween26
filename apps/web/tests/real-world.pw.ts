@@ -40,3 +40,14 @@ test('story page 7: Replay Ace in TabQuest loads its recording and parks focus o
   await expect(page.locator('#task-select')).toBeFocused();
   await expect(page.getByTestId('findings')).toContainText(/Keyboard trap/i);
 });
+
+test('the page pane shows the real page as it loads, with the trap boxed on it', async ({ page }) => {
+  await gotoApp(page);
+  await page.locator('#task-select').selectOption('monaco-tab-trapping');
+  const shot = page.getByAltText('Monaco Editor 0.52.2, as the page loads');
+  await shot.scrollIntoViewIfNeeded();
+  // A real capture at the explorer's 1280px width, not a broken image or the app itself.
+  await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1280);
+  await expect(page.getByTestId('page-problem')).toHaveText(/keyboard trap/i);
+  await expect(page.locator('iframe')).toHaveCount(0);
+});

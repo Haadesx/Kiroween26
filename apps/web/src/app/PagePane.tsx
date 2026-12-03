@@ -22,15 +22,16 @@ export interface PagePaneProps {
 }
 
 /**
- * The page itself, beside the maze: the real fixture or library page in a frame, with a ring on the
- * control focus stands on at the current replay step. It is look-only (`inert`), so the visitor's
- * keyboard can never be trapped by the page on show; "Try it yourself" and Possess are the ways in.
- * The ring is drawn only while the page is still in the state it loaded in: once a dialog opens,
- * the frame no longer shows what the explorer saw, and the caption says so instead.
+ * The page itself, beside the maze: a screenshot of the task's page as it loads
+ * (scripts/capture-pages.mjs), with a ring on the control focus stands on at the current replay step.
+ * A still rather than a live frame, so no library script runs with the app's origin and nothing on
+ * show can take the keyboard; "Try it yourself" and Possess are the ways into the live page. The ring
+ * is drawn only while the trace is still in the state the page loaded in.
  */
 export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }: PagePaneProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState(640);
+  const [missing, setMissing] = useState<string | null>(null);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -56,18 +57,23 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
 
   // Each problem the explorer found, boxed where it sits on the page as loaded. The replay route
   // often goes around the problem (it is the route that completes), so the box shows where it is.
+  const unboxed: string[] = [];
   const problems = (trace?.findings ?? []).flatMap((finding, index) => {
     if (!(finding.kind in PROBLEM)) return [];
+    const kind = PROBLEM[finding.kind as keyof typeof PROBLEM];
     const found = finding.nodes.flatMap((id) => {
       const node = trace?.nodes[id];
       return node && node.macro === startMacro && node.focus.rect ? [node.focus.rect] : [];
     });
-    if (found.length === 0) return [];
+    if (found.length === 0) {
+      unboxed.push(`${kind}: it happens after the page changes, so there is no control on the starting page to box.`);
+      return [];
+    }
     const x = Math.min(...found.map((r) => r.x));
     const y = Math.min(...found.map((r) => r.y));
     const right = Math.max(...found.map((r) => r.x + r.w));
     const bottom = Math.max(...found.map((r) => r.y + r.h));
-    return [{ key: index, label: PROBLEM[finding.kind as keyof typeof PROBLEM], x, y, w: right - x, h: bottom - y }];
+    return [{ key: index, label: kind, x, y, w: right - x, h: bottom - y }];
   });
 
   const captionAt = (at: number): string => {
@@ -79,7 +85,7 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
       ? 'Focus: the page itself. Nothing is focused, so the next Tab starts over.'
       : `Focus: “${focus.name || 'unnamed'}” ${focus.role ?? focus.tag}.`;
     if (node.macro !== startMacro) {
-      text += ' The page has changed since it loaded (a dialog opened), so the frame shows its first state.';
+      text += ' The page has changed since it loaded, so the screenshot no longer shows it as it is now.';
     }
     return text;
   };
@@ -91,41 +97,43 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
   }, captionAt(0));
 
   return (
-    <section
-      ref={sectionRef}
-      className={`page-pane ${styles.pane}`}
-      aria-labelledby="page-heading"
-      data-testid="page-pane"
-    >
+    <section ref={sectionRef} className="page-pane" aria-labelledby="page-heading" data-testid="page-pane">
       <h2 id="page-heading">The page</h2>
-      <div ref={boxRef} className={styles.box} style={{ height: height * scale }}>
-        <div
-          className={styles.stage}
-          style={{ width: RECORDED_WIDTH, height, transform: `scale(${scale})` }}
-          inert
-          aria-hidden="true"
-        >
-          <iframe className={styles.frame} src={src} title={`${label}, look only`} tabIndex={-1} loading="lazy" />
-          {problems.map((problem) => (
-            <span
-              key={problem.key}
-              className={styles.problem}
-              data-testid="page-problem"
-              style={{ left: problem.x - 24, top: problem.y - 24, width: problem.w + 48, height: problem.h + 48 }}
-            >
-              <span className={styles.problemLabel}>{problem.label}</span>
-            </span>
-          ))}
-          {rect ? (
-            <span
-              className={styles.ring}
-              data-testid="page-ring"
-              data-reduced-motion={reducedMotion ? 'true' : 'false'}
-              style={{ left: rect.x - 8, top: rect.y - 8, width: rect.w + 16, height: rect.h + 16 }}
+      <p className="hint">The page as it loads. The ring marks where focus is at this replay step.</p>
+      {missing === src ? (
+        <p className="hint" data-testid="page-missing">
+          No screenshot of this page yet.
+        </p>
+      ) : (
+        <div ref={boxRef} className={styles.box} style={{ height: height * scale }}>
+          <div className={styles.stage} style={{ width: RECORDED_WIDTH, height, transform: `scale(${scale})` }}>
+            <img
+              className={styles.shot}
+              src={src}
+              alt={`${label}, as the page loads`}
+              onError={() => setMissing(src)}
             />
-          ) : null}
+            {problems.map((problem) => (
+              <span
+                key={problem.key}
+                className={styles.problem}
+                data-testid="page-problem"
+                style={{ left: problem.x - 24, top: problem.y - 24, width: problem.w + 48, height: problem.h + 48 }}
+              >
+                <span className={styles.problemLabel}>{problem.label}</span>
+              </span>
+            ))}
+            {rect ? (
+              <span
+                className={styles.ring}
+                data-testid="page-ring"
+                data-reduced-motion={reducedMotion ? 'true' : 'false'}
+                style={{ left: rect.x - 8, top: rect.y - 8, width: rect.w + 16, height: rect.h + 16 }}
+              />
+            ) : null}
+          </div>
         </div>
-      </div>
+      )}
       <div className={styles.captions}>
         <p className="hint" data-testid="page-caption">
           {captionAt(step)}
@@ -134,6 +142,11 @@ export function PagePane({ trace, step, src, label, reducedMotion, sectionRef }:
           {longest}
         </p>
       </div>
+      {unboxed.map((text) => (
+        <p key={text} className="hint" data-testid="page-unboxed">
+          {text}
+        </p>
+      ))}
     </section>
   );
 }

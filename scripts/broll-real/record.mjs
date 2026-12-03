@@ -161,13 +161,11 @@ async function verdictShot(lib) {
       }
       // The real page beside the maze: the trap is boxed where it sits (no box for a focus loss,
       // which happens after the page changes, so the frame cannot place it).
-      const frame = page.locator('[data-testid="page-pane"] iframe');
-      await frame.waitFor();
-      // A rebuilt dist without the published pages serves the app itself here; never film that.
-      check(
-        (await frame.contentFrame().locator('[data-testid="maze-svg"], .site-header').count()) === 0,
-        'the page pane shows the library page, not the app',
-      );
+      // The page pane's screenshot of the real page must have loaded (a 1280px capture).
+      const shot = page.locator('[data-testid="page-pane"] img');
+      await shot.waitFor();
+      await page.waitForFunction(() => document.querySelector('[data-testid="page-pane"] img')?.naturalWidth === 1280);
+      check(true, 'the page pane shows the screenshot of the real page');
       await wait(2500);
       const boxes = await page.getByTestId('page-problem').allInnerTexts();
       check(

@@ -265,7 +265,7 @@ export function App() {
           <PagePane
             trace={trace}
             step={replay.cursor}
-            src={`${FIXTURES_URL}${task.fixturePath}`}
+            src={`${import.meta.env.BASE_URL}pages/${taskId}.jpg`}
             label={task.label}
             reducedMotion={reducedMotion}
             sectionRef={pageRef}
