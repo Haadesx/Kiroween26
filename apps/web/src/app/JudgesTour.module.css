@@ -1,18 +1,27 @@
 /* The judges' tour panel. Owned by the shell (src/app), not the theme: wp10-polish restyles
-   src/theme, so nothing here should move there without them. */
+   src/theme, so nothing here should move there without them.
+
+   It sits after the stage now (the maze is the hero), and on a wide screen its four steps read as
+   a strip rather than a 336px wall of text. No side tab: the detector flagged it, and the border
+   plus the summary's weight carry it. */
 
 .tour {
   margin-bottom: 1.5rem;
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1.1rem;
   border: 1px solid var(--border, #6f5f96);
-  border-left: 5px solid var(--accent, #cfaaff);
   border-radius: var(--radius, 10px);
   background: var(--surface, #1f1930);
+}
+
+:root[data-theme='high-contrast'] .tour {
+  border-width: 3px;
 }
 
 .summary {
   cursor: pointer;
   font-weight: 700;
+  font-family: var(--font-display, 'Iowan Old Style', Palatino, Georgia, serif);
+  font-size: 1.1rem;
 }
 
 .summary:focus-visible {
@@ -28,6 +37,21 @@
 
 .steps li {
   margin-bottom: 0.35rem;
+}
+
+@media (min-width: 1080px) {
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    padding-left: 0;
+    list-style-position: inside;
+    max-width: none;
+  }
+
+  .steps li {
+    margin-bottom: 0;
+  }
 }
 
 .links {
