@@ -253,7 +253,7 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
             GOAL
           </text>
           <text x={stone.x + stone.w / 2} y={stone.y + 53} textAnchor="middle" className={styles.tombstoneText}>
-            NO EXIT
+            UNREACHED
           </text>
         </g>
       )}
@@ -825,6 +825,14 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );
   const roomWord = shown.length === 1 ? 'room' : 'rooms';
+  // Collapsed, scrolling cannot reveal what is folded behind the toggle, so the label says so (#122).
+  const hiddenCount = fullGraph ? 0 : Object.keys(trace.nodes).filter((node) => !drawnNodes.has(node)).length;
+  const viewportLabel =
+    hiddenCount === 0
+      ? `Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`
+      : `Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. ${hiddenCount} focus position${
+          hiddenCount === 1 ? ' is' : 's are'
+        } not drawn; press Show full graph to draw them. Scroll inside this region to see the rooms drawn.`;
 
   return (
     <div className={styles.frame} data-testid="maze-frame">
@@ -856,7 +864,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           data-full-graph={fullGraph ? 'true' : 'false'}
           tabIndex={0}
           role="group"
-          aria-label={`Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`}
+          aria-label={viewportLabel}
         >
           <svg
             className={styles.maze}
