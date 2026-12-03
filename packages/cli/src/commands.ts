@@ -87,6 +87,7 @@ export async function replayCommand(positionals: string[], values: Values, conte
     throw new UsageError('replay takes exactly one trace file or directory');
   const baseUrl = context.baseUrl ?? DEFAULT_BASE_URL;
   const failOnDiff = values.get('--fail-on-diff') === true;
+  const diffOnly = values.get('--diff-only') === true;
   const paths = await collectTracePaths(resolve(context.cwd, target));
 
   let differs = false;
@@ -100,10 +101,12 @@ export async function replayCommand(positionals: string[], values: Values, conte
     for (const line of formatDiff(path, recorded, fresh, diff)) context.io.out(`${line}\n`);
     differs ||= !diff.identical;
     blocking ||= blockingFindings(fresh).length > 0;
-    if (exitCodeFor(fresh) === 3) {
+    // Under --diff-only the verdict does not count, so any truncated fresh run is inconclusive (Req 14.3),
+    // trap or not; without the flag a truncated run with a blocking finding already exits 1.
+    if (diffOnly ? fresh.stats.truncated === true : exitCodeFor(fresh) === 3) {
       inconclusive = true;
       context.io.out(
-        `${path}: INCONCLUSIVE — the fresh run was truncated without a trap or blocked finding.\n`,
+        `${path}: INCONCLUSIVE — the fresh run was truncated${diffOnly ? '' : ' without a trap or blocked finding'}.\n`,
       );
     }
   }
@@ -112,7 +115,8 @@ export async function replayCommand(positionals: string[], values: Values, conte
     context.io.out('\n');
     context.io.out(`${paths.length} traces replayed · ${differs ? 'differences found' : 'all identical'}\n`);
   }
-  if (blocking || (failOnDiff && differs)) return 1;
+  // --diff-only judges drift alone: a golden trace of a deliberately cursed page always has a fresh trap.
+  if (diffOnly ? differs : blocking || (failOnDiff && differs)) return 1;
   return inconclusive ? 3 : 0;
 }
 

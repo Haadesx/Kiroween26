@@ -472,7 +472,13 @@ exit codes, so that a pipeline can gate on keyboard traps.
 3. WHEN `tabquest replay <trace|dir>` runs, THE CLI SHALL re-explore each trace's task, print a diff of
    node set, edge set, findings and step order (ignoring `recordedAt`, `stats.ms`, `steps[].t`), and
    exit `1` WHEN any fresh run has a `trap` or `blocked` finding or `--fail-on-diff` is set and any
-   trace differs, otherwise `3` WHEN any fresh run is truncated, otherwise `0`.
+   trace differs, otherwise `3` WHEN any fresh run is truncated, otherwise `0`. WHEN `--diff-only` is
+   set, THE CLI SHALL instead exit `1` only WHEN any trace differs from its fresh run, `3` WHEN none
+   differs and any fresh run is truncated, otherwise `0`: the `trap`/`blocked` verdict of a fresh run
+   is no longer a reason to exit `1` (findings stay part of the compared trace, so a changed finding still makes the trace differ), so a pipeline can tell "the page drifted from
+   its recording" apart from "the page is still cursed" (a golden trace of a trap fixture is a trap by
+   design). `--diff-only` wins over `--fail-on-diff` WHEN both are given. WITHOUT `--diff-only`, THE
+   CLI's exit codes are unchanged.
 4. WHEN `tabquest codegen <trace> --out <dir>` runs, THE CLI SHALL write `<dir>/<task-id>.spec.ts`, report
    test and comment counts on standard error, warn when the spec only holds a placeholder, and exit `0`.
 5. THE CLI SHALL take the base URL from `--base` (alias `--base-url`), else `TABQUEST_BASE_URL`, else
@@ -486,7 +492,12 @@ Implemented in `packages/cli/src/{cli,commands,traces,url,engine,bin}.ts`. Cover
 `packages/cli/src/cli.test.ts` (exit codes 1, 0, 2, 2 on usage errors; "exits 3 and prints
 INCONCLUSIVE when the run was truncated with no blocking finding"; "exits 1, not 3, when a truncated
 run already found a trap") and `packages/cli/src/url.test.ts`.
-`replay`, `diff.ts` and `codegen` command output have no test in `packages/cli/src`.
+`replay` with `--diff-only` is covered by "replay --diff-only" in `cli.test.ts` (identical trap trace
+exits 0 although the fresh run has a trap, differing trace exits 1, truncated identical trace exits 3, a
+differing trace that is also a trap exits 1, `--diff-only` wins over `--fail-on-diff`; the existing
+"exits 1 when the fresh run finds a trap, even with identical traces" keeps the no-flag behaviour);
+task 12.6. The rest of `replay`, `diff.ts` and
+`codegen` command output are covered by task 12.5.
 
 ### Requirement 15: Task files
 

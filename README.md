@@ -104,7 +104,8 @@ Exit codes: `0` no trap/blocked findings · `1` trap or blocked findings · `2` 
 `3` truncated without a verdict (an incomplete run is reported as INCONCLUSIVE, never as clean).
 `pnpm tabquest --help` lists the commands (`explore`, `replay`, `codegen`); `tabquest replay <trace|dir>
 --fail-on-diff` re-runs each trace's task and compares node sets, edge sets, findings and step order, ignoring only
-timings.
+timings. Plain `replay` also exits 1 when the fresh run has a trap, which a golden trace of Cursed Checkout always does;
+`--diff-only` exits on drift alone (`1` a trace differs, `3` identical but truncated, `0` identical) even when the fresh run has a trap (a changed finding still counts as a difference).
 
 Full gate: `pnpm verify` (build, typecheck, lint, unit tests, contract + `.kiro` + schema checks, and the Playwright
 suites).

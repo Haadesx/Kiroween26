@@ -162,6 +162,16 @@ CLI (`packages/cli/src/`): `runCli(argv, context)` in `cli.ts` parses options an
 `resolveTaskUrl` and `baseUrlFrom`; `diff.ts` compares two traces. Only `bin.ts` writes to
 `process.stdout`/`process.stderr`.
 
+`replayCommand` folds each trace into three booleans: `differs` (from `diffTraces`), `blocking` (the
+fresh run has a `trap` or `blocked` finding) and `inconclusive` (`exitCodeFor(fresh) === 3`). Default
+exit: `1` if `blocking` or (`--fail-on-diff` and `differs`), else `3` if `inconclusive`, else `0`.
+`--diff-only` (Requirement 14.3) swaps in a second rule that drops `blocking`: `1` if `differs`, else `3`
+if `inconclusive`, else `0`. It exists because a golden trace of a deliberately cursed fixture always has
+a fresh trap, so the default rule can never go green on it; the `fixture-replay` hook needs "did the
+recording drift" without "is the page still cursed". Findings stay in the compared trace, so a finding that appears, disappears or changes still makes the trace differ and exits 1; only a finding that is unchanged from the recording stops mattering.
+The flag is registered in `COMMAND_OPTIONS`, which `scripts/check-hooks.mjs` reads, so a hook cannot
+name a flag the CLI does not accept.
+
 ## Data Models
 
 The model is `packages/core/src/types.ts` (`Trace`, `TaskSpec`, `FocusSnapshot`, `DomSignature`,
