@@ -68,9 +68,8 @@ The hosted demo replays traces recorded by real Playwright in CI, not hand-writt
 - [`.github/workflows/golden.yml`](.github/workflows/golden.yml) records all three tasks against the fixtures on
   every push to `dev` and commits the result to [`traces/golden/`](traces/golden).
 - The app bundles those files, so no task says "Not recorded yet"; under the maze it prints where the recording
-  came from. For the bundled Cursed Checkout golden that line reads exactly: _Recorded 2026-12-02 by real Playwright
-  in CI (chromium 159.0.8154.6); 784 key presses mapped._ — `784` is every press the explorer made, not the five in
-  the demo replay.
+  came from, in the form _Recorded <date> by real Playwright in CI (<browser>); <N> key presses mapped._ Every value comes
+  from the trace: <N> is stats.presses, every press the explorer made, not the five in the demo replay.
 - [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml) runs `scripts/smoke-deployed.mjs` against the live
   site after a deploy: app, all three fixtures, axe and the export download.
 
@@ -157,9 +156,9 @@ draws such nodes as dashed "ghost" tiles whose title says _no visible focus indi
 
 | Check                               | Evidence                                                                                                                                                                                              |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cursed Checkout is trapped          | golden trace `traces/golden/cursed-checkout.trace.json`: one `trap` (container "Join the Coven"), one `blocked`, ≈20 s, not truncated                                                                 |
-| The fixed page completes            | golden trace `cursed-checkout-fixed.trace.json`: `completed` in 7 keys, ≈56 s, not truncated                                                                                                          |
-| A correct dialog is not a trap      | golden trace `haunted-settings.trace.json`: `intentional-loop` + `completed` in 2 keys, ≈5 s                                                                                                          |
+| Cursed Checkout is trapped          | golden trace `traces/golden/cursed-checkout.trace.json`: one `trap` (container "Join the Coven"), one `blocked`, not truncated                                                                 |
+| The fixed page completes            | golden trace `cursed-checkout-fixed.trace.json`: `completed` in 7 keys, not truncated                                                                                                          |
+| A correct dialog is not a trap      | golden trace `haunted-settings.trace.json`: `intentional-loop` + `completed` in 2 keys, not truncated                                                                                                          |
 | The exported test is red then green | `tabquest codegen` spec fails on the cursed page and passes against `?fixed=1` (see [PR #52](https://github.com/Haadesx/Kiroween26/pull/52))                                                          |
 | Web accessibility checks            | the web e2e suite (keyboard, focus visibility, axe in both themes, reduced motion) runs in CI on every PR                                                                                             |
 | The deployed site works             | `scripts/smoke-deployed.mjs` in [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml)                                                                                                          |
