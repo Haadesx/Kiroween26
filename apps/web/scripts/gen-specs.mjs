@@ -55,6 +55,18 @@ for (const trace of readTraces(join(repoRoot, 'traces/sample'))) {
 for (const trace of readTraces(join(repoRoot, 'traces/golden'))) {
   chosen.set(trace.task.id, { trace, source: 'golden' });
 }
+// Real-library reproductions, keyed the way src/trace/loadTraces.ts keys them: a case's before
+// recording is the task <case>, its after recording is the Show fix twin <case>-fixed.
+const realWorld = join(repoRoot, 'examples/real-world');
+for (const name of existsSync(realWorld) ? readdirSync(realWorld).sort() : []) {
+  for (const [file, taskId] of [
+    ['before', name],
+    ['after', `${name}-fixed`],
+  ]) {
+    const path = join(realWorld, name, `${file}.trace.json`);
+    if (existsSync(path)) chosen.set(taskId, { trace: JSON.parse(readFileSync(path, 'utf8')), source: 'real-world' });
+  }
+}
 
 if (chosen.size === 0) {
   throw new Error(`gen-specs: no traces found under ${relative(repoRoot, join(repoRoot, 'traces'))}`);
@@ -62,8 +74,10 @@ if (chosen.size === 0) {
 
 const specs = {};
 for (const taskId of [...chosen.keys()].sort()) {
-  const { trace } = chosen.get(taskId);
-  if (trace.task.id !== taskId) throw new Error('gen-specs: task id changed while reading traces');
+  const { trace, source } = chosen.get(taskId);
+  if (source !== 'real-world' && trace.task.id !== taskId) {
+    throw new Error('gen-specs: task id changed while reading traces');
+  }
   specs[taskId] = { fileName: specFileName(taskId), spec: generateSpec(trace) };
 }
 

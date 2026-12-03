@@ -202,10 +202,17 @@ export function App() {
               }
             }}
           >
-            {TASKS.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
+            {[
+              { label: 'Our haunted test pages', options: TASKS.filter((option) => !option.realWorld) },
+              { label: 'Real libraries, as published', options: TASKS.filter((option) => option.realWorld) },
+            ].map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
           <p className="hint">{task.blurb}</p>

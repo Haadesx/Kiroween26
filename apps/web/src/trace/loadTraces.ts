@@ -11,7 +11,21 @@ const bundled = import.meta.glob<Trace>('../../../../traces/{golden,sample}/*.tr
   import: 'default',
 });
 
-export type TaskId = 'cursed-checkout' | 'cursed-checkout-fixed' | 'haunted-settings';
+// Real libraries, reproduced from their published versions in examples/real-world/<case>/. Each
+// case's before/after recordings become the task <case> and its Show fix twin <case>-fixed.
+const realWorld = import.meta.glob<Trace>('../../../../examples/real-world/*/{before,after}.trace.json', {
+  eager: true,
+  import: 'default',
+});
+
+export type TaskId =
+  | 'cursed-checkout'
+  | 'cursed-checkout-fixed'
+  | 'haunted-settings'
+  | 'monaco-tab-trapping'
+  | 'monaco-tab-trapping-fixed'
+  | 'codemirror5-tab-trapping'
+  | 'codemirror5-tab-trapping-fixed';
 
 export interface TaskOption {
   id: TaskId;
@@ -19,6 +33,8 @@ export interface TaskOption {
   blurb: string;
   /** Path under the roster of fixtures, relative to `${BASE_URL}fixtures/`. */
   fixturePath: string;
+  /** A published third-party library rather than one of our haunted test pages. */
+  realWorld?: true;
 }
 
 export const TASKS: readonly TaskOption[] = [
@@ -40,6 +56,36 @@ export const TASKS: readonly TaskOption[] = [
     blurb: 'A correct native dialog: it loops while open, but Escape leaves it.',
     fixturePath: 'haunted-settings/',
   },
+  {
+    id: 'monaco-tab-trapping',
+    label: 'Monaco Editor 0.52.2',
+    blurb:
+      'The code editor inside VS Code, as published, default settings: Tab indents, so a keyboard user who enters the editor cannot Tab out of it.',
+    fixturePath: 'real-world/monaco-tab-trapping/before.html',
+    realWorld: true,
+  },
+  {
+    id: 'monaco-tab-trapping-fixed',
+    label: 'Monaco Editor 0.52.2 (fixed)',
+    blurb: "The same version with the editor's own Tab-moves-focus mode switched on.",
+    fixturePath: 'real-world/monaco-tab-trapping/after.html',
+    realWorld: true,
+  },
+  {
+    id: 'codemirror5-tab-trapping',
+    label: 'CodeMirror 5.65.21',
+    blurb:
+      'A code editor used across many sites, as published, default keymap: Tab and Shift+Tab indent, so focus cannot leave the editor.',
+    fixturePath: 'real-world/codemirror5-tab-trapping/before.html',
+    realWorld: true,
+  },
+  {
+    id: 'codemirror5-tab-trapping-fixed',
+    label: 'CodeMirror 5.65.21 (fixed)',
+    blurb: "The same version with Tab and Shift+Tab rebound through the editor's documented extraKeys option.",
+    fixturePath: 'real-world/codemirror5-tab-trapping/after.html',
+    realWorld: true,
+  },
 ];
 
 const golden = new Map<string, Trace>();
@@ -56,6 +102,12 @@ for (const [path, trace] of Object.entries(bundled)) {
   } else {
     samples.push(trace);
   }
+}
+
+for (const [path, trace] of Object.entries(realWorld)) {
+  const match = /real-world\/([^/]+)\/(before|after)\.trace\.json$/.exec(path);
+  if (match === null) continue;
+  golden.set(match[2] === 'before' ? match[1]! : `${match[1]}-fixed`, trace);
 }
 
 export type TraceSource = 'golden' | 'sample';

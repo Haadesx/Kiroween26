@@ -34,6 +34,26 @@ const POSSESSED: Record<TaskId, { fixturePath: string; escapeNote: string }> = {
     escapeNote:
       'This is a native dialog: Escape closes it and returns focus to whatever opened it, so the page never holds you. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
   },
+  'monaco-tab-trapping': {
+    fixturePath: 'real-world/monaco-tab-trapping/before.html',
+    escapeNote:
+      'This is the real Monaco Editor with its default settings: once you are in the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'monaco-tab-trapping-fixed': {
+    fixturePath: 'real-world/monaco-tab-trapping/after.html',
+    escapeNote:
+      'This is the same Monaco version with its Tab-moves-focus mode on: Tab and Shift+Tab leave the editor. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'codemirror5-tab-trapping': {
+    fixturePath: 'real-world/codemirror5-tab-trapping/before.html',
+    escapeNote:
+      'This is the real CodeMirror 5 with its default keymap: inside the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
+  'codemirror5-tab-trapping-fixed': {
+    fixturePath: 'real-world/codemirror5-tab-trapping/after.html',
+    escapeNote:
+      'This is the same CodeMirror version with Tab and Shift+Tab rebound to move focus: both leave the editor. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+  },
 };
 
 export function PossessPanel({ taskId = 'cursed-checkout' }: { taskId?: TaskId }): ReactElement {
