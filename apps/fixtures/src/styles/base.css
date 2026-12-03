@@ -334,6 +334,12 @@ main {
   margin-top: 0.5rem;
 }
 
+/* The email field is full width, so Join wraps under it. Without a gap the field's focus ring
+   (3px outline + 3px offset) touched the button. */
+.promo-form .button {
+  margin-top: 0.85rem;
+}
+
 /* One line of "how to try it" on every fixture page. Plain text, no tabindex: never a focus stop. */
 .how-to {
   margin: 0 0 1.25rem;
