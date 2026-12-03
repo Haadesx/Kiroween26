@@ -1,0 +1,264 @@
+import type { Trace } from '@tabquest/core';
+import styles from './CaseStory.module.css';
+import { getTrace } from '../trace/loadTraces';
+import { invisibleFocusNodes } from '../trace/invisibleFocus';
+import shop from '../assets/story/shop.webp';
+import trapOpen from '../assets/story/trap-1-open.webp';
+import trapTab from '../assets/story/trap-2-tab.webp';
+import trapEscape from '../assets/story/trap-3-escape.webp';
+import focusCursed from '../assets/story/focus-cursed.webp';
+import focusFixed from '../assets/story/focus-fixed.webp';
+import hauntedOpen from '../assets/story/haunted-open.webp';
+import fixedDone from '../assets/story/fixed-done.webp';
+
+/**
+ * Everything the story claims, read from the bundled recordings, so the words can never describe a
+ * different run than the one the replay below shows. Exported for the unit test that pins each fact
+ * to its trace.
+ */
+export function storyFacts(cursed: Trace | null, fixed: Trace | null, haunted: Trace | null) {
+  const trap = cursed?.findings.find((finding) => finding.kind === 'trap') ?? null;
+  const blocked = cursed?.findings.find((finding) => finding.kind === 'blocked') ?? null;
+  const loop = haunted?.findings.find((finding) => finding.kind === 'intentional-loop') ?? null;
+  const done = fixed?.findings.find((finding) => finding.kind === 'completed') ?? null;
+  return {
+    trapContainer: trap?.container ?? null,
+    trapKeys: trap === null ? null : trap.replay.length,
+    reachable: blocked === null || cursed === null ? null : Object.keys(cursed.nodes).length,
+    invisibleName: cursed === null ? null : (invisibleFocusNodes(cursed)[0]?.name ?? null),
+    fixedInvisible: fixed === null ? null : invisibleFocusNodes(fixed).length,
+    loopContainer: loop?.container ?? null,
+    fixedKeys: done?.replay ?? null,
+  };
+}
+
+/**
+ * The problem before the product: a judge who knows nothing about keyboard access reads, in order,
+ * the shop, the scan that passes it, the person who cannot buy, what TabQuest does about it, what it
+ * found, and the fix proven. Pictures are real captures of the bundled fixtures; every picture's
+ * point is also in its text, so nothing here depends on seeing it.
+ *
+ * Rendered by App right under the verdict and above the live tool, which it hands over to at the end.
+ */
+export function CaseStory() {
+  const facts = storyFacts(
+    getTrace('cursed-checkout')?.trace ?? null,
+    getTrace('cursed-checkout-fixed')?.trace ?? null,
+    getTrace('haunted-settings')?.trace ?? null,
+  );
+  const trapIn = facts.trapContainer ?? 'Join the Coven';
+  return (
+    <section className={styles.story} aria-labelledby="story-heading" data-testid="case-story">
+      <h2 id="story-heading">The case</h2>
+      <p className={styles.lede}>
+        Six short pages: the problem first, then what TabQuest does about it. The live replay is right after.
+      </p>
+
+      <ol className={styles.chapters}>
+        <li className={styles.chapter}>
+          <div className={styles.text}>
+            <p className={styles.number}>1</p>
+            <h3>A shop that works fine with a mouse</h3>
+            <p>
+              Potions &amp; Peril is a small test shop. With a mouse you tick gift-wrap, press Checkout, close the
+              newsletter popup with its × and place the order. Nothing on the page looks broken.
+            </p>
+          </div>
+          <figure className={styles.figure}>
+            <img
+              src={shop}
+              width={1000}
+              height={640}
+              alt="The Potions & Peril cart: Ghost Lantern and Spirit Board, a gift-wrap checkbox and the total."
+            />
+          </figure>
+        </li>
+
+        <li className={styles.chapter}>
+          <div className={styles.text}>
+            <p className={styles.number}>2</p>
+            <h3>The automated scan passes it</h3>
+            <p>
+              axe, a standard accessibility scanner, finds no serious or critical WCAG A/AA problems on this page.
+              Scanners read a page's code one rule at a time. None of them tries to finish a task with the keyboard, so
+              none of them can say whether a person can actually buy something.
+            </p>
+          </div>
+          <div className={styles.scan} aria-hidden="true">
+            <span className={styles.scanTool}>axe scan</span>
+            <span className={styles.scanCount}>0</span>
+            <span className={styles.scanLabel}>serious or critical issues</span>
+          </div>
+        </li>
+
+        <li className={`${styles.chapter} ${styles.wide}`}>
+          <div className={styles.text}>
+            <p className={styles.number}>3</p>
+            <h3>A keyboard user can't buy anything</h3>
+            <p>
+              Many people never use a mouse: people with tremors or paralysis, blind people using a screen reader,
+              people whose trackpad has died. They move with <kbd>Tab</kbd> and press <kbd>Enter</kbd> to act. Here is
+              what happens to them, from the recorded run:
+            </p>
+          </div>
+          <ol className={styles.frames}>
+            <li>
+              <img src={trapOpen} width={720} height={461} alt="" />
+              <p>
+                <kbd>Shift+Tab</kbd> <kbd>Enter</kbd> on Checkout. The “{trapIn}” popup opens and takes focus.
+              </p>
+            </li>
+            <li>
+              <img src={trapTab} width={720} height={461} alt="" />
+              <p>
+                <kbd>Tab</kbd> moves to Join, and the next <kbd>Tab</kbd> goes straight back to Email. The × is never
+                reached.
+              </p>
+            </li>
+            <li>
+              <img src={trapEscape} width={720} height={461} alt="" />
+              <p>
+                <kbd>Escape</kbd> does nothing. Focus is still on Email.
+              </p>
+            </li>
+          </ol>
+          <p className={styles.verdict}>
+            {facts.trapKeys === null
+              ? 'They are stuck for good, and the order can never be placed.'
+              : `After ${facts.trapKeys} keys they are stuck for good, and the order can never be placed.`}
+          </p>
+        </li>
+
+        <li className={styles.chapter}>
+          <div className={styles.text}>
+            <p className={styles.number}>4</p>
+            <h3>What TabQuest does</h3>
+            <p>
+              TabQuest opens the page in a real browser and uses only the keyboard: <kbd>Tab</kbd>, <kbd>Shift+Tab</kbd>
+              , <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>. It records every place focus lands, tries
+              every way out, and draws the result as a map: each state of the screen is a room, each focus stop a tile.
+            </p>
+            <p>It answers the one question scanners skip: can a keyboard user finish this task?</p>
+          </div>
+          <ol className={styles.flow} aria-label="TabQuest in four steps">
+            <li>Give it a task: “reach Order placed”</li>
+            <li>It presses real keys in a real browser</li>
+            <li>It maps every focus stop and exit</li>
+            <li>It names what blocks the task, and proves the fix</li>
+          </ol>
+        </li>
+
+        <li className={`${styles.chapter} ${styles.wide}`}>
+          <div className={styles.text}>
+            <p className={styles.number}>5</p>
+            <h3>What it found in this shop</h3>
+          </div>
+          <ul className={styles.found}>
+            <li>
+              <h4>A keyboard trap</h4>
+              <p>
+                In the “{trapIn}” popup, <kbd>Tab</kbd> only cycles between Email and Join, and <kbd>Escape</kbd> does
+                nothing. There is no keyboard way out.
+              </p>
+            </li>
+            <li>
+              <h4>A task that can't be finished</h4>
+              <p>
+                “Order placed” never appears.
+                {facts.reachable === null
+                  ? ' None of the places focus can reach leads there.'
+                  : ` TabQuest reached all ${facts.reachable} places focus can go, and none of them leads there.`}
+              </p>
+            </li>
+            {facts.invisibleName === null ? null : (
+              <li>
+                <h4>Focus you can't see</h4>
+                <p>
+                  On “{facts.invisibleName}” the focus ring is missing, so a keyboard user can't tell where they are
+                  (WCAG 2.4.7).
+                </p>
+                <div className={styles.compare}>
+                  <figure>
+                    <img
+                      src={focusCursed}
+                      width={420}
+                      height={78}
+                      alt="The gift-wrap checkbox focused, with no ring."
+                    />
+                    <figcaption>Before: focused, but nothing shows</figcaption>
+                  </figure>
+                  <figure>
+                    <img
+                      src={focusFixed}
+                      width={420}
+                      height={78}
+                      alt="The same checkbox focused, with a yellow ring."
+                    />
+                    <figcaption>After the fix: a clear ring</figcaption>
+                  </figure>
+                </div>
+              </li>
+            )}
+            <li>
+              <h4>And what it does not flag</h4>
+              <p>
+                Haunted Settings has a popup
+                {facts.loopContainer === null ? '' : `, “${facts.loopContainer}”,`} that keeps focus inside on purpose.
+                <kbd>Escape</kbd> closes it, so TabQuest marks it safe instead of crying wolf. Telling a real trap from
+                a correct popup is the hard part.
+              </p>
+              <img
+                className={styles.inline}
+                src={hauntedOpen}
+                width={720}
+                height={461}
+                alt="The Choose your familiar popup open on the Haunted Settings page, focus on the Familiar list."
+              />
+            </li>
+          </ul>
+          <p className={styles.also}>
+            It also checks for focus that jumps backwards across the page and focus that falls off the page entirely.
+            None of these three recordings has either.
+          </p>
+        </li>
+
+        <li className={styles.chapter}>
+          <div className={styles.text}>
+            <p className={styles.number}>6</p>
+            <h3>The fix, proven</h3>
+            <p>
+              In the fixed shop <kbd>Escape</kbd> closes the popup
+              {facts.fixedInvisible === 0 ? ' and the checkbox gets its focus ring' : ''}. TabQuest replays the same
+              task with the keyboard alone, and the order goes through:
+            </p>
+            {facts.fixedKeys === null ? null : (
+              <p className={styles.keys}>
+                <span className="visually-hidden">
+                  {facts.fixedKeys.length} keys: {facts.fixedKeys.join(', ')}.
+                </span>
+                {facts.fixedKeys.map((key, index) => (
+                  <kbd key={index} aria-hidden="true">
+                    {key}
+                  </kbd>
+                ))}
+              </p>
+            )}
+            <p>Each finding also exports as a Playwright test, so the trap can't quietly come back.</p>
+          </div>
+          <figure className={styles.figure}>
+            <img
+              src={fixedDone}
+              width={720}
+              height={461}
+              alt="The fixed shop's confirmation page after the keyboard-only run: Order placed."
+            />
+          </figure>
+        </li>
+      </ol>
+
+      <p className={styles.handover}>
+        <a href="#replay-heading">Now replay the cursed run yourself</a>
+      </p>
+    </section>
+  );
+}
