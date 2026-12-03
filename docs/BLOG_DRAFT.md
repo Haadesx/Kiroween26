@@ -67,23 +67,27 @@ real Playwright runs in CI. Faking live exploration in the browser would look id
 
 ## What Kiro had to do with it
 
-Kiroween is where this started, and Kiro's artefacts are part of how the thing got built. The repository carries five
-steering files and three requirements-first specs — `focus-graph-core`, `keyboard-explorer`, `haunted-ui` — with EARS
-acceptance criteria and correctness properties, in `.kiro/`, in Kiro's own layout. They were written by our agents in
-Kiro's formats, and the classifier core was then implemented against them, which is why its awkward rules ("a truncated
-trace is never a trap", "a body vertex inside a modal ring does not vote") read like acceptance criteria rather than
-folklore.
+Kiroween is where this started, and Kiro is how a lot of it got built. Both of us ran Kiro: my teammate on his
+machine, and me in Kiro CLI on the same Builder ID. `docs/KIRO_LOG.md` is the record of Kiro's work, with the commits
+it produced and session ids where we captured them, and `scripts/check-provenance.mjs` checks it against the commits
+that declare Kiro.
 
-The moment I enjoyed most was pointing a Kiro CLI session with the Playwright MCP at the deployed shop and asking it to
-complete checkout with the keyboard. It got stuck in the same modal a human does — Escape swallowed, Tab wrapped, the
-close control unfocusable — and its transcript and screenshot now sit in `docs/kiro-evidence/` next to the code. The
-tool that produced the spec also hit the bug the spec was written about, and that is a better demo than any screenshot
-I could have staged.
+Three moments I'll remember:
 
-One honesty note, because it matters for a hackathon judged on tool use: `docs/KIRO_LOG.md` lists only sessions that
-really happened, and every commit names the tool that wrote it in a `Built-With:` trailer. Kiro's steering format and
-spec layout are all over this repo; one real Kiro session has its evidence committed. We would rather under-claim Kiro
-than over-claim it.
+- **Kiro got trapped too.** A Kiro CLI session with the Playwright MCP tried to finish checkout with the keyboard and
+  got stuck in the same modal a person does — Escape swallowed, Tab wrapped, the close control unfocusable. Its
+  transcript and screenshot are in `docs/kiro-evidence/`.
+- **The hook that could never pass.** Our fixture hook replays the recorded traces every time Kiro saves a fixture
+  file. An early real replay failed even though every trace matched, because the cursed page's own trap counted as a
+  failure. Kiro wrote the fix spec-first (`replay --diff-only`), and then we recorded the bugfix spec going red to
+  green: save, green; Kiro removes the Escape route, red; Kiro writes it back from the spec, green.
+- **Kiro reviewed our redesign.** We restyled the app late, and our `a11y-reviewer` agent noticed the redesign had
+  dropped two shape cues (the current-step bar and the per-kind finding symbols) and added two hard-coded colours.
+  Kiro restored both cues and swapped the colours for theme tokens (#160).
+
+The repo has the specs, steering, hooks, custom agents and a Kiro Power in `.kiro/` and `powers/`, and a companion
+Kiro Crew app, TabQuest Patrol, that runs the same audit from inside Kiro Crew. The full account, with every claim
+tied to a file or PR, is `docs/KIRO_WRITEUP.md`. Other agents wrote code too, and the log lists only what Kiro did.
 
 ## What we learned
 
