@@ -11,12 +11,16 @@
 // or a red baseline. Not part of `pnpm test`: it runs the suite once per mutant (about 1 s each).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const pkg = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (file) => join(pkg, 'src', file);
+// Run vitest's own entry with this Node binary: no shell and no PATH lookup.
+const vitestPkg = createRequire(join(pkg, 'package.json')).resolve('vitest/package.json');
+const vitestBin = join(dirname(vitestPkg), JSON.parse(readFileSync(vitestPkg, 'utf8')).bin.vitest);
 
 /** @type {{ id: string, targets: string, file: string, find: string, replace: string, expect: RegExp }[]} */
 const MUTANTS = [
@@ -162,10 +166,8 @@ const scratch = mkdtempSync(join(tmpdir(), 'tq-mutants-'));
 function failingTests() {
   const out = join(scratch, 'result.json');
   rmSync(out, { force: true });
-  // shell: pnpm is pnpm.cmd on Windows.
-  spawnSync('pnpm', ['exec', 'vitest', 'run', '--reporter=json', `--outputFile=${out}`], {
+  spawnSync(process.execPath, [vitestBin, 'run', '--reporter=json', `--outputFile=${out}`], {
     cwd: pkg,
-    shell: true,
     encoding: 'utf8',
   });
   let report;
@@ -216,7 +218,8 @@ try {
     const killed = onTarget.length > 0;
     if (!killed) bad++;
     const note = result.broken.length > 0 ? ` (+${result.broken.length} file(s) failed to load)` : '';
-    console.log(`| ${m.id} | ${m.targets} | ${result.failed.length}${note} | ${killed ? `yes (${onTarget.length})` : 'NO - survived'} |`);
+    const verdict = killed ? `yes (${onTarget.length})` : 'NO - survived';
+    console.log(`| ${m.id} | ${m.targets} | ${result.failed.length}${note} | ${verdict} |`);
   }
 } finally {
   rmSync(scratch, { recursive: true, force: true });

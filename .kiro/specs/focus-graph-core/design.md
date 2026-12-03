@@ -322,7 +322,7 @@ dialog ring with several leaving edges. Property 10 now has a second case over
 | M10 | page-level Tab boundaries ignored | P6 (`exits.test.ts`) | 23 | 2 |
 | M11 | `completed` takes the first goal, not the nearest | P8 | 1 | 1 |
 | M12 | BFS becomes DFS | P9, P15, P17 | 2 | 2 |
-| M13 | loop exit judged on the first leaving edge only | P10 | 2 | 1 |
+| M13 | loop exit judged on the first leaving edge only | P10 | 2-3 | 1-2 |
 | M14 | any key from any role qualifies as an exit | P12 | 3 | 2 |
 | M15 | no internal-cycle guard | P14 | 3 | 1 |
 | M16 | BFS walks edges sorted by key name | P17 (tie example) | 1 | 1 |
@@ -334,6 +334,10 @@ dialog ring with several leaving edges. Property 10 now has a second case over
 | M22 | invalid pattern returns `false` | evaluate units | 2 | 2 |
 
 The script is a manual check, not part of `pnpm test`, because it runs the suite once per mutant.
+The older suites (`pbt.test.ts`, `kiro-properties.test.ts`) are unseeded, so a count can move by
+one between runs. Two full runs compared line by line (before and after the SonarCloud fixes)
+matched except M13, where the original Property 10 case also caught it in one run (2 or 3 failing
+tests). The seeded decoy-exit case caught M13 in both runs.
 
 ## Drift found (Kiro audit, 2026-12-02)
 

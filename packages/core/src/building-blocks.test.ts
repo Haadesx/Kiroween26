@@ -79,8 +79,8 @@ describe('Property 17 - shortestReplay is repeatable, and edge order only breaks
         }
         expect(first).not.toBeNull();
         expect(reordered).not.toBeNull();
-        expect(first!.length).toBe(oracle.dist);
-        expect(reordered!.length).toBe(oracle.dist);
+        expect(first!).toHaveLength(oracle.dist);
+        expect(reordered!).toHaveLength(oracle.dist);
         expect(walk(c.edges, from, reordered!)).toBe(to);
         if (oracle.count === 1) {
           unique++;
