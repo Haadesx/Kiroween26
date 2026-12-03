@@ -13,3 +13,5 @@
 - [x] 7. Tick haunted-ui task 3.2 and update its Requirement 8 coverage note
 - [x] 8. `pnpm --filter @tabquest/web test`, `typecheck`, `test:e2e`, `pnpm lint`, `check:encoding`, `kgit check`; PR `Closes #186`
 - [x] 9. Sonar follow-up on PR #187: split the rgb() regex (S5843), no nested template (S4624), no async without await (S7503); mutants M11-M16 6 of 6 killed after two rejection tests were added
+- [ ] 10. Codex integration note on #187 (#189 adds gradients and an image behind the Tab stops): rendered-pixel fallback (Requirement 3.5, Property 8b); trial merge of #189 passes both walks; mutants M17-M19
+  - _Requirements: 3.3, 3.5_

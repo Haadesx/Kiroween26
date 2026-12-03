@@ -73,10 +73,14 @@ I can operate the page without a mouse.
    background, a negative offset against the element's own.
 2. WHEN a Tab stop is a `button` or a `select` with a visible border, THE border colour SHALL have at least 3:1
    contrast against the effective background around the control.
-3. IF a Tab stop has no outline, or an effective background cannot be measured (a background image or an unparseable
-   colour), THEN THE walk SHALL fail and name the element, rather than skip it.
+3. IF a Tab stop has no outline, or an effective background cannot be measured (an unparseable colour, or a background
+   image whose pixels cannot be read), THEN THE walk SHALL fail and name the element, rather than skip it.
 4. THE walk SHALL fail unless it starts at the skip link, reaches the footer's "Kiro log" link and visits at least 15
    Tab stops, so a walk that measured nothing cannot pass.
+5. WHEN the colour chain behind a focus ring or a control edge reaches a background image (a gradient or a `url()`),
+   THE walk SHALL measure the rendered pixels behind it instead: with the outline hidden, every distinct colour in the
+   outline's area (ring) or in a 2 px band just outside the border box (control edge), and SHALL use the lowest ratio
+   over those colours.
 
 ### Requirement 4: The stated figures are true
 

@@ -79,6 +79,20 @@ page) or leaves the document. For each stop, read the computed outline, border a
 `background-image` of every ancestor in the page, and compute the ratios in Node with `contrast.ts`. Guards: first stop
 is the skip link, the footer's "Kiro log" link is reached, at least 15 stops.
 
+Rendered-pixel fallback (Requirement 3.5, added after Codex's integration note on #187: PR #189 puts gradients and an
+image behind the Tab stops, and the trial merge of #189 into this branch failed the default-theme walk with
+"background has an image" on every stop). When a stop's colour chain reaches a `background-image`, the walk measures
+pixels instead. It makes the outline transparent (with `transition: none`), screenshots the box that holds the
+measured band (`animations: 'disabled'`, CSS pixel scale), decodes the PNG in the page with a canvas, and returns the
+distinct colours inside the band: the outline's own area for the ring, and a 2 px band just outside the border box
+for a control edge. The ratio is the minimum over those colours. The outline is restored before the next Tab.
+
+### Property 8b: the pixel fallback measures what is painted (3.5)
+On a fixture page (`page.setContent`) with a 2 px outline at offset 2 px on a button: over a linear gradient whose
+stops are both the outline colour, the ring is reported under 3:1; over a gradient from white to a light grey, a dark
+ring passes; over a gradient that is white at one end and the outline colour at the other, the ring fails (the
+minimum, not the average, decides). A control edge over the same-colour gradient is reported under 3:1.
+
 Known limits: the effective background follows the ancestor chain, not the painted pixels, so a sibling drawn under an
 element (absolute positioning) is not seen; on `dev` every Tab stop's background resolves to `body`. The walk covers
 the page as loaded (Possess and the judges' tour closed); controls inside the opened Possess panel and the live fixture
