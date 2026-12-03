@@ -75,7 +75,52 @@ of the blocked finding — "The goal was never reached in 36 reachable focus pos
 graph is correct. That is a build-order trap, not a product failure; the fresh-clone run below builds
 from nothing and is authoritative.
 
-### AT6/AT7 · deployed smoke — PASS (20/20)
+### AT6 · UI keyboard-only, axe, reduced motion, live region — PASS
+
+Covered by the **45 web e2e tests** in the fresh-clone run below (keyboard-only operation of every control,
+axe serious/critical = 0 in both themes, `prefers-reduced-motion`, the aria-live region) and by the deployed
+axe checks in the AT7 smoke run.
+
+### AT6 · dogfood on TabQuest's own UI — scoped CI run PASS; the unscoped public run is INCONCLUSIVE by design
+
+```sh
+node packages/cli/dist/bin.js explore tasks/tabquest-ui.task.json \
+  --base https://haadesx.github.io/Kiroween26/ --out /tmp/vr-dogfood.json
+# exit 3
+stats: 16 macro states · 368 nodes · 15662 presses · 235490 ms · truncated
+findings: 2
+  completed — Task completed keyboard-only in 5 key presses.
+  focus-lost — Exploration stopped at an iframe boundary: Tab left focus on 'Cursed Checkout fixture —
+    press Tab to walk it with your own keyboard' iframe, but the recorder cannot see inside the iframe;
+    whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.
+INCONCLUSIVE: the run was truncated before a verdict could be proven (no trap or blocked finding in the
+partial graph). Raise the bounds or remove the obstruction and run again.
+```
+
+This is **the explorer behaving correctly**, not a regression. The UI ships "Possess the wisp", which
+embeds the cursed fixture in a **same-origin iframe**. Focus can leave the document into that iframe and
+the recorder cannot see where it lands, so a verdict about that region would be unproven. The explorer
+therefore stops at the boundary, records the `focus-lost` explanation above, marks the trace truncated and
+exits **3** (inconclusive) rather than guessing. That is the honest answer for an *unscoped* run.
+
+The **CI dogfood** (PR [#134](https://github.com/Haadesx/Kiroween26/pull/134), `scripts/dogfood.mjs`)
+handles it properly: it serves a throwaway copy of the built site with only the embedded fixture's iframe
+hidden, and audits that. It passes untruncated on both the commit verified here and the latest dev tip —
+[run 47011242598](https://github.com/Haadesx/Kiroween26/actions/runs/47011242598) at `891294c` and
+[run 47013457419](https://github.com/Haadesx/Kiroween26/actions/runs/47013457419) at `c5d3f75`:
+
+```
+stats: 8 macro states · 176 nodes · 6491 presses · 125867 ms
+findings: 1
+  completed — Task completed keyboard-only in 5 key presses.
+```
+
+No `truncated` marker, no `focus-lost`, and the scoped audit **reported no trap or blocked finding with the
+tested keys** — it is a bounded audit, not a proof of exhaustive coverage. It takes about 108–148 s across
+the recent dev runs. The manual command above is kept because it documents the boundary behaviour; the CI
+path is the AT6 evidence.
+
+### AT7 · deployed site serves the golden traces and the fixture URLs — PASS (20/20)
 
 ```sh
 node scripts/smoke-deployed.mjs
@@ -103,47 +148,8 @@ PASS  no console errors across the run
 ```
 
 The three `shows a trace` lines matter: the deployed bundle now carries the golden traces (5, 7 and 2
-steps), not the hand-written sample, so the hosted demo replays real recordings.
-
-AT6 proper (keyboard-only UI, axe in both themes, reduced motion, the live region) is covered by the
-**45 web e2e tests** in the fresh-clone run below, plus the deployed axe checks in this smoke.
-
-### AT7 · dogfood on TabQuest's own UI — **INCONCLUSIVE by design** (unscoped), CI scoped dogfood **PASS**
-
-```sh
-node packages/cli/dist/bin.js explore tasks/tabquest-ui.task.json \
-  --base https://haadesx.github.io/Kiroween26/ --out /tmp/vr-dogfood.json
-# exit 3
-stats: 16 macro states · 368 nodes · 15662 presses · 235490 ms · truncated
-findings: 2
-  completed — Task completed keyboard-only in 5 key presses.
-  focus-lost — Exploration stopped at an iframe boundary: Tab left focus on 'Cursed Checkout fixture —
-    press Tab to walk it with your own keyboard' iframe, but the recorder cannot see inside the iframe;
-    whether focus moved is indeterminate, so a trap or blocked verdict there would be unproven.
-INCONCLUSIVE: the run was truncated before a verdict could be proven (no trap or blocked finding in the
-partial graph). Raise the bounds or remove the obstruction and run again.
-```
-
-This is **the explorer behaving correctly**, not a regression. The UI ships "Possess the wisp", which
-embeds the cursed fixture in a **same-origin iframe**. Focus can leave the document into that iframe and
-the recorder cannot see where it lands, so a verdict about that region would be unproven. The explorer
-therefore stops at the boundary, records the `focus-lost` explanation above, marks the trace truncated and
-exits **3** (inconclusive) rather than guessing. That is the honest answer for an *unscoped* run.
-
-The **CI dogfood** (PR [#134](https://github.com/Haadesx/Kiroween26/pull/134), `scripts/dogfood.mjs`)
-handles it properly: it serves a throwaway copy of the built site with only the embedded fixture's iframe
-hidden, and audits that. It passes untruncated on the latest dev runs —
-[run 47013457419](https://github.com/Haadesx/Kiroween26/actions/runs/47013457419) at `c5d3f75`:
-
-```
-stats: 8 macro states · 176 nodes · 6491 presses · 125867 ms
-findings: 1
-  completed — Task completed keyboard-only in 5 key presses.
-```
-
-No `truncated` marker, no `focus-lost`, no trap or blocked finding: the host self-audit proves "zero
-trap/blocked" on the scoped build, in about 108–148 s across the recent dev runs. The manual command above
-is kept because it documents the boundary behaviour; the CI path is the acceptance evidence.
+steps), not the hand-written sample, so the hosted demo replays real recordings. This is AT7's evidence:
+the static deploy, with no backend, serves the three fixture URLs and the recorded traces.
 
 ### AT8 · property-based tests — PASS
 
@@ -182,11 +188,12 @@ EXIT=0
 
 ### Result at `891294c`
 
-**AT1–AT6, AT8, AT9: PASS. AT7: PASS via the CI scoped dogfood; the unscoped manual run is
-INCONCLUSIVE by design at the iframe boundary.** The production verdicts the demo depends on are intact —
-cursed is one trap plus a blocked goal, the fixed checkout completes in seven keys, Haunted Settings is an
-intentional loop with a completion — and the host self-audit passes on the scoped copy CI builds
-([#134](https://github.com/Haadesx/Kiroween26/pull/134)).
+**AT6 passed with the UI tests and the scoped CI Dogfood. AT7 passed the deployed smoke (20/20). The
+supplemental audit of the full public UI is inconclusive by design at the iframe boundary (exit 3).**
+AT1–AT5, AT8 and AT9 also pass. The production verdicts the demo depends on are intact — cursed is one trap
+plus a blocked goal, the fixed checkout completes in seven keys, Haunted Settings is an intentional loop
+with a completion — and the scoped host self-audit passes on the copy CI builds
+([#134](https://github.com/Haadesx/Kiroween26/pull/134), [run 47013457419](https://github.com/Haadesx/Kiroween26/actions/runs/47013457419)).
 
 ## Final run — deployed site + fresh clone at `ad78a9c` (2026-12-02)
 
