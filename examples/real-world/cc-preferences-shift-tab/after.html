@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Corner shop — vanilla-cookieconsent 3.2.1 (fixed)</title>
+    <!--
+      Reproduction page for https://github.com/orestbida/cookieconsent/issues/828
+      Library: vanilla-cookieconsent 3.2.1 (MIT), pinned CDN build from jsDelivr:
+        https://cdn.jsdelivr.net/npm/vanilla-cookieconsent@3.2.1/dist/cookieconsent.umd.js
+        https://cdn.jsdelivr.net/npm/vanilla-cookieconsent@3.2.1/dist/cookieconsent.css
+      Nothing here is copied from a third-party site: the shop page is written for this
+      reproduction, and the consent widget is the library's own default UI.
+    -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/vanilla-cookieconsent@3.2.1/dist/cookieconsent.css"
+    />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0 auto;
+        max-width: 40rem;
+        padding: 1rem;
+      }
+      button,
+      a {
+        font: inherit;
+      }
+      #ordered[hidden] {
+        display: none;
+      }
+      .note {
+        border-left: 4px solid #666;
+        padding-left: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Corner shop</h1>
+    <p class="note">Demo shop page written for this reproduction. The popup is the library's.</p>
+    <p><a href="#delivery">Delivery information</a></p>
+    <p>
+      <button id="place-order" type="button">Place order</button>
+      <span id="ordered" hidden>Order placed</span>
+    </p>
+    <p><a href="#returns">Returns policy</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/vanilla-cookieconsent@3.2.1/dist/cookieconsent.umd.js"></script>
+    <script>
+      document.getElementById('place-order').addEventListener('click', function () {
+        document.getElementById('ordered').hidden = false
+      })
+
+      CookieConsent.run({
+        categories: {
+          necessary: { enabled: true, readOnly: true },
+          analytics: {},
+        },
+        language: {
+          default: 'en',
+          translations: {
+            en: {
+              consentModal: {
+                title: 'We use cookies',
+                description: 'Pick what you allow, or accept everything.',
+                acceptAllBtn: 'Accept all',
+                acceptNecessaryBtn: 'Reject all',
+                showPreferencesBtn: 'Manage preferences',
+              },
+              preferencesModal: {
+                title: 'Cookie preferences',
+                acceptAllBtn: 'Accept all',
+                acceptNecessaryBtn: 'Reject all',
+                savePreferencesBtn: 'Save preferences',
+                closeIconLabel: 'Close',
+                sections: [
+                  { title: 'Analytics', description: 'Counting visits.', linkedCategory: 'analytics' },
+                ],
+              },
+            },
+          },
+        },
+        hideFromBots: false, // Playwright's Chromium is detected as a bot, which hides the widget
+        disablePageInteraction: true,
+        guiOptions: {
+          consentModal: { layout: 'bar inline', position: 'bottom' },
+          preferencesModal: { layout: 'box' },
+        },
+      })
+    </script>
+  </body>
+</html>

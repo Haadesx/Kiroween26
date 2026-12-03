@@ -1,0 +1,355 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "monaco-tab-trapping-before",
+    "title": "Monaco Editor 0.52.2 (default): reach 'Terms accepted' after the editor",
+    "startUrl": "/monaco-tab-trapping/before.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T17:00:26.726Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "2595cae0#0": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "2595cae0#1": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2595cae0#2": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "role=textbox[name=\"Editor content\"]",
+        "role": "textbox",
+        "name": "Editor content",
+        "tag": "textarea",
+        "inDialog": null,
+        "rect": {
+          "x": 95,
+          "y": 126,
+          "w": 1,
+          "h": 18
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "2595cae0#3": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 397,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2595cae0#4": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 363,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2595cae0#5": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "2595cae0#6": {
+      "macro": "2595cae0",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "2595cae0": {
+      "url": "/monaco-tab-trapping/before.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "d0c81893"
+    }
+  },
+  "edges": [
+    {
+      "from": "2595cae0#0",
+      "key": "Enter",
+      "to": "2595cae0#0"
+    },
+    {
+      "from": "2595cae0#0",
+      "key": "Escape",
+      "to": "2595cae0#0"
+    },
+    {
+      "from": "2595cae0#0",
+      "key": "Shift+Tab",
+      "to": "2595cae0#3"
+    },
+    {
+      "from": "2595cae0#0",
+      "key": "Space",
+      "to": "2595cae0#0"
+    },
+    {
+      "from": "2595cae0#0",
+      "key": "Tab",
+      "to": "2595cae0#1"
+    },
+    {
+      "from": "2595cae0#1",
+      "key": "Enter",
+      "to": "2595cae0#1"
+    },
+    {
+      "from": "2595cae0#1",
+      "key": "Escape",
+      "to": "2595cae0#1"
+    },
+    {
+      "from": "2595cae0#1",
+      "key": "Space",
+      "to": "2595cae0#1"
+    },
+    {
+      "from": "2595cae0#1",
+      "key": "Tab",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#2",
+      "key": "Enter",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#2",
+      "key": "Escape",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#2",
+      "key": "Shift+Tab",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#2",
+      "key": "Space",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#2",
+      "key": "Tab",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#3",
+      "key": "Enter",
+      "to": "2595cae0#5"
+    },
+    {
+      "from": "2595cae0#3",
+      "key": "Escape",
+      "to": "2595cae0#3"
+    },
+    {
+      "from": "2595cae0#3",
+      "key": "Shift+Tab",
+      "to": "2595cae0#4"
+    },
+    {
+      "from": "2595cae0#3",
+      "key": "Space",
+      "to": "2595cae0#3"
+    },
+    {
+      "from": "2595cae0#4",
+      "key": "Enter",
+      "to": "2595cae0#6"
+    },
+    {
+      "from": "2595cae0#4",
+      "key": "Escape",
+      "to": "2595cae0#4"
+    },
+    {
+      "from": "2595cae0#4",
+      "key": "Shift+Tab",
+      "to": "2595cae0#2"
+    },
+    {
+      "from": "2595cae0#4",
+      "key": "Space",
+      "to": "2595cae0#4"
+    },
+    {
+      "from": "2595cae0#5",
+      "key": "Enter",
+      "to": "2595cae0#5"
+    },
+    {
+      "from": "2595cae0#5",
+      "key": "Escape",
+      "to": "2595cae0#5"
+    },
+    {
+      "from": "2595cae0#5",
+      "key": "Shift+Tab",
+      "to": "2595cae0#5"
+    },
+    {
+      "from": "2595cae0#5",
+      "key": "Space",
+      "to": "2595cae0#5"
+    },
+    {
+      "from": "2595cae0#5",
+      "key": "Tab",
+      "to": "2595cae0#1"
+    },
+    {
+      "from": "2595cae0#6",
+      "key": "Enter",
+      "to": "2595cae0#6"
+    },
+    {
+      "from": "2595cae0#6",
+      "key": "Escape",
+      "to": "2595cae0#6"
+    },
+    {
+      "from": "2595cae0#6",
+      "key": "Space",
+      "to": "2595cae0#6"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "2595cae0#3",
+      "t": 32.553625000000466
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "2595cae0#4",
+      "t": 65.94070800000009
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "2595cae0#6",
+      "t": 98.62554100000034
+    }
+  ],
+  "findings": [
+    {
+      "kind": "trap",
+      "nodes": [
+        "2595cae0#2"
+      ],
+      "container": null,
+      "replay": [
+        "Tab",
+        "Tab"
+      ],
+      "explanation": "Keyboard trap: focus cycles through 1 control(s) ('Editor content' textbox). The tested keys offer no route to page-level focus or the goal. Reverse-ring mismatch: Shift+Tab from 'Editor content' textbox reached 'Editor content' textbox but the Tab ring predicts 'Skip to the notes' link."
+    },
+    {
+      "kind": "completed",
+      "nodes": [
+        "2595cae0#6"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 7,
+    "presses": 70,
+    "ms": 5708.170167,
+    "truncated": false
+  }
+}
