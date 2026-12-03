@@ -192,7 +192,9 @@ change what runs in my pipeline.
    `action.yml` has none.
 3. Every `npm install` command in `action.yml` SHALL pass `--ignore-scripts`, so no package
    lifecycle script runs during the install. The pnpm version itself stays pinned by the action's
-   own `package.json` (Requirement 1).
+   own `package.json` (Requirement 1). The option SHALL count only where the shell passes it to
+   npm: text after an unquoted `#` that starts a word is a shell comment and SHALL NOT satisfy
+   this rule (Codex review of #193, 21168a7).
 4. WHEN a pin is updated, THE new SHA SHALL be the commit its release tag points at (resolved with
    `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`), and the dogfood workflow SHALL pass on
    it (Requirement 7.1).

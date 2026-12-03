@@ -154,7 +154,10 @@ pinned.
 - **Property 9.3 (the file).** Every `uses:` line in `action.yml` is pinned with a release comment,
   there is at least one such line (so an empty scan cannot pass), and every line that runs
   `npm install` contains `--ignore-scripts`. On dev before G-84 this fails at lines 68, 79 and 125.
-  _Validates: Requirements 9.1-9.3._
+  Both the `npm install` match and the option match read only the shell code of the line:
+  `shellCode(line)` cuts the line at the first `#` that starts a word outside single or double
+  quotes (bash's comment rule), so `npm install --global "pnpm@1" # --ignore-scripts` is rejected
+  and `"a#b"` or `x#y` are not cut. _Validates: Requirements 9.1-9.3._
 
 ### Mutation plan
 
@@ -164,6 +167,9 @@ pinned.
 - A4 `action.yml`: one pin back to `@v4` (Property 9.3).
 - A5 `action.yml`: drop `--ignore-scripts` (Property 9.3).
 - A6 test: the file scan finds no `uses:` lines (the non-empty guard in Property 9.3).
+- A7 `action.yml`: `--ignore-scripts` moved into a shell comment on the install line (Property
+  9.3; the case Codex found on 21168a7, where all 8 tests passed).
+- A8 test: `shellCode` returns the whole line (comments no longer cut; Property 9.3).
 
 ## Decisions and limits
 

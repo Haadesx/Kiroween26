@@ -27,6 +27,24 @@ export function pinOf(value) {
   return RELEASE_COMMENT.test(comment) ? 'pinned' : 'no-release-comment';
 }
 
+/**
+ * The part of one shell line that bash runs: everything before the first `#` that starts a word
+ * outside single or double quotes. A `#` inside a word (`x#y`) or inside quotes is kept.
+ */
+export function shellCode(line) {
+  let quote = '';
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '\\') i++;
+    else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]))) return line.slice(0, i);
+  }
+  return line;
+}
+
 /** Every `uses:` line and every `npm install` line in a composite action's text, with line numbers. */
 export function scanAction(text) {
   const uses = [];
@@ -34,7 +52,8 @@ export function scanAction(text) {
   text.split(/\r?\n/).forEach((line, i) => {
     const m = /^\s*(?:-\s+)?uses:\s*(.*)$/.exec(line);
     if (m) uses.push({ line: i + 1, value: m[1] ?? '' });
-    if (/\bnpm\s+(?:install|i)\b/.test(line)) npmInstalls.push({ line: i + 1, text: line.trim() });
+    const code = shellCode(line);
+    if (/\bnpm\s+(?:install|i)\b/.test(code)) npmInstalls.push({ line: i + 1, text: line.trim(), code });
   });
   return { uses, npmInstalls };
 }
@@ -88,6 +107,44 @@ describe('Property 9.2: release comment', () => {
   });
 });
 
+/** True when the shell code of an npm install line passes `--ignore-scripts` as its own word. */
+export function ignoresScripts(code) {
+  return /(^|\s)--ignore-scripts(\s|$)/.test(code);
+}
+
+describe('Property 9.3: shell comments do not count', () => {
+  it('rejects --ignore-scripts that only appears in a trailing comment (Codex, #193)', () => {
+    const line = '        npm install --global "pnpm@$TQ_PNPM_VERSION" # --ignore-scripts';
+    const s = scanAction(line);
+    expect(s.npmInstalls).toHaveLength(1);
+    expect(ignoresScripts(s.npmInstalls[0].code)).toBe(false);
+  });
+
+  it('a comment-only line is not an npm install', () => {
+    expect(scanAction('  # npm install --ignore-scripts x').npmInstalls).toEqual([]);
+  });
+
+  it('keeps # inside quotes and inside words', () => {
+    expect(shellCode('echo "a # b" --ignore-scripts')).toBe('echo "a # b" --ignore-scripts');
+    expect(shellCode("echo 'a # b' x#y z")).toBe("echo 'a # b' x#y z");
+    expect(shellCode('echo \\# kept # cut')).toBe('echo \\# kept ');
+  });
+
+  it('for any install line, the option counts only before an unquoted word-start #', () => {
+    const word = fc.constantFrom('--global', '"pnpm@1"', 'x#y', "'a # b'", '-g', 'pkg');
+    fc.assert(
+      fc.property(fc.array(word, { maxLength: 4 }), fc.array(word, { maxLength: 4 }), fc.boolean(), (pre, post, inCode) => {
+        const code = ['npm', 'install', ...pre, ...(inCode ? ['--ignore-scripts'] : [])].join(' ');
+        const line = `${code} # ${inCode ? '' : '--ignore-scripts '}${post.join(' ')}`;
+        const [n] = scanAction(line).npmInstalls;
+        expect(n).toBeDefined();
+        expect(ignoresScripts(n.code)).toBe(inCode);
+      }),
+      RUNS,
+    );
+  });
+});
+
 describe('Property 9.3: action.yml', () => {
   const text = readFileSync(ACTION, 'utf8');
   const { uses, npmInstalls } = scanAction(text);
@@ -104,7 +161,7 @@ describe('Property 9.3: action.yml', () => {
   it('installs with npm only with --ignore-scripts', () => {
     expect(npmInstalls.length).toBeGreaterThan(0);
     const bad = npmInstalls
-      .filter((n) => !/(^|\s)--ignore-scripts(\s|$)/.test(n.text))
+      .filter((n) => !ignoresScripts(n.code))
       .map((n) => `action.yml:${n.line} ${n.text}`);
     expect(bad).toEqual([]);
   });
