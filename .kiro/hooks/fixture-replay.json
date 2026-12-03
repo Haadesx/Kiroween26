@@ -3,10 +3,13 @@
   "hooks": [
     {
       "name": "Replay golden traces on fixture save",
-      "description": "A fixture edit can move every focus stop on the page, which makes the recorded traces a description of a page that no longer exists. Re-explore each golden trace in a real browser and fail on any node, edge, finding or step-order difference, so a red hook means the evidence in the demo went stale. It runs with --diff-only because the Cursed Checkout golden is a trap by design: plain replay exits 1 on any fresh trap, which would keep the hook red on an unchanged repo. With --diff-only only drift changes the exit code, and a changed finding is drift (1 drift, 3 inconclusive, 0 identical). Needs traces/golden/ (recorded by CI, G-23), and the fixtures app serving on http://localhost:4173 — the CLI's default base, so no --base is passed; until the goldens land the command reports the missing directory instead of a difference.",
+      "description": "A fixture edit can move every focus stop on the page, which makes the recorded traces a description of a page that no longer exists. Re-explore each golden trace in a real browser and fail on any node, edge, finding or step-order difference, so a red hook means the evidence in the demo went stale. It runs with --diff-only because the Cursed Checkout golden is a trap by design: plain replay exits 1 on any fresh trap, which would keep the hook red on an unchanged repo. With --diff-only only drift changes the exit code, and a changed finding is drift (1 drift, 3 inconclusive, 0 identical). Needs traces/golden/ (recorded by CI, G-23), and the fixtures app serving on http://localhost:4173 — the CLI's default base, so no --base is passed; until the goldens land the command reports the missing directory instead of a difference. The command runs scripts/hook-replay.mjs, which runs `tabquest replay traces/golden --diff-only` and appends its output and exit code to .hook-runs/fixture-replay.log, because Kiro records that a hook ran but not its result.",
       "trigger": "PostFileSave",
       "matcher": "(^|[\\\\/])apps[\\\\/]fixtures[\\\\/]",
-      "action": { "type": "command", "command": "pnpm -s tabquest replay traces/golden --diff-only" },
+      "action": {
+        "type": "command",
+        "command": "pnpm -s hook:fixture-replay"
+      },
       "timeout": 300
     }
   ]

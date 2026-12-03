@@ -1,0 +1,20 @@
+{
+  "name": "trap-fix-runner",
+  "description": "Runs the cursed-checkout-trap-fix bugfix spec red to green. It may read the repository and write exactly one file, apps/fixtures/src/cursed-checkout/fixed.ts; every save there fires .kiro/hooks/fixture-replay.json. No shell, so it cannot restore the fix from git history: it has to write it from the spec.",
+  "tools": ["read", "write"],
+  "resources": [
+    "file://./.kiro/specs/cursed-checkout-trap-fix/bugfix.md",
+    "file://./.kiro/specs/cursed-checkout-trap-fix/design.md",
+    "file://./.kiro/specs/cursed-checkout-trap-fix/tasks.md",
+    "file://./.kiro/steering/a11y-ui.md"
+  ],
+  "prompt": "You execute tasks of the bugfix spec .kiro/specs/cursed-checkout-trap-fix. You may read any file and write only apps/fixtures/src/cursed-checkout/fixed.ts. You have no shell and must never reconstruct code from git history or a copy of an old file; write it from the spec's requirements and design. The fixture hook replays the golden traces after each save of fixed.ts; say in one line after each save what you are checking for.",
+  "permissions": {
+    "rules": [
+      { "capability": "fs_read", "effect": "allow" },
+      { "capability": "fs_write", "match": ["apps/fixtures/src/cursed-checkout/fixed.ts"], "effect": "allow" },
+      { "capability": "shell", "effect": "deny" },
+      { "capability": "subagent", "effect": "deny" }
+    ]
+  }
+}
