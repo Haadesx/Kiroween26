@@ -1,0 +1,82 @@
+.pane {
+  overflow: hidden;
+}
+
+.box {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--manila-edge, #b89b5c);
+  background: #ffffff;
+}
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* The wisp's ring on the real control. Scaled down with the page, so it is drawn thick. */
+.ring {
+  position: absolute;
+  min-width: 32px;
+  border: 6px solid var(--red);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 4px rgb(255 203 92 / 0.85),
+    0 0 28px 6px rgb(161 29 23 / 0.45);
+  pointer-events: none;
+  transition:
+    left 0.25s ease-out,
+    top 0.25s ease-out,
+    width 0.25s ease-out,
+    height 0.25s ease-out;
+}
+
+.ring[data-reduced-motion='true'] {
+  transition: none;
+}
+
+/* Where a finding sits on the page as it loaded: dashed, so the moving ring stays the one solid mark. */
+.problem {
+  position: absolute;
+  min-width: 120px;
+  border: 5px dashed var(--red);
+  border-radius: 12px;
+  background: rgb(161 29 23 / 0.08);
+  pointer-events: none;
+}
+
+.problemLabel {
+  position: absolute;
+  bottom: 100%;
+  left: -5px;
+  margin-bottom: 6px;
+  padding: 6px 14px;
+  background: var(--red);
+  color: #ffffff;
+  font: 700 30px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Live caption and the invisible longest caption share one cell: the pane keeps one height. */
+.captions {
+  display: grid;
+}
+
+.captions > * {
+  grid-area: 1 / 1;
+}
+
+.captions > [aria-hidden='true'] {
+  visibility: hidden;
+}

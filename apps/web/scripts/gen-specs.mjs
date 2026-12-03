@@ -85,13 +85,21 @@ for (const taskId of [...chosen.keys()].sort()) {
   }
   let spec = generateSpec(trace);
   // codegen exports a trap test only for a trap inside a dialog; these pages' findings are not, so the
-  // file holds just the goal test, which passes on the broken page too. Say so where it is read.
-  if (source === 'real-world' && !taskId.endsWith('-fixed') && (spec.match(/^test\(/gm) ?? []).length <= 1) {
-    spec = spec.replace(
-      '\n',
-      "\n// NOTE: this page's finding is not exported (codegen exports trap tests only for traps inside a dialog).\n" +
-        '// This file only checks that the goal is reachable by the recorded route, so it passes on the broken page too.\n',
-    );
+  // file holds just the goal test, which passes on the broken page too. Say so where it is read, and
+  // drop codegen's generic "red on a page with the reported problem" promise, which this file can't keep.
+  if (source === 'real-world' && (spec.match(/^test\(/gm) ?? []).length <= 1) {
+    const generic =
+      '// Every test asserts the DESIRED behaviour: red on a page with the reported problem,\n// green once the page is fixed. ';
+    if (!spec.includes(generic)) throw new Error(`gen-specs: codegen header changed; update the ${taskId} note`);
+    spec = spec
+      .replace(generic, '// ')
+      .replace(
+        '\n',
+        taskId.endsWith('-fixed')
+          ? '\n// NOTE: this file only checks that the goal is reachable by the recorded route on the fixed page.\n'
+          : "\n// NOTE: this page's finding is not exported (codegen exports trap tests only for traps inside a dialog).\n" +
+              '// This file only checks that the goal is reachable by the recorded route, so it passes on the broken page too.\n',
+      );
   }
   specs[taskId] = { fileName: specFileName(taskId), spec };
 }

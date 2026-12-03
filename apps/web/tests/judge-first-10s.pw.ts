@@ -15,10 +15,13 @@ const AXE_FAKE_MS_BUDGET = 600;
  * the fake time spent tracks the scan's yields, not wall-clock speed.
  */
 async function axeOnControlledClock(page: Page): Promise<string[]> {
-  // Legacy mode skips the cross-frame merge, so prove there is no frame here for it to miss.
-  await expect(page.locator('iframe')).toHaveCount(0);
+  // Legacy mode skips the cross-frame merge, so prove there is no frame here for it to miss. The one
+  // exception is the page pane's frame: it shows the broken page on purpose, inert and aria-hidden,
+  // so it is not part of the app a visitor operates.
+  await expect(page.locator('iframe:not([data-testid="page-pane"] iframe)')).toHaveCount(0);
+  await expect(page.locator('[data-testid="page-pane"] [inert][aria-hidden="true"] iframe')).toHaveCount(1);
   let settled = false;
-  const scan = seriousViolations(page, { legacyMode: true }).finally(() => {
+  const scan = seriousViolations(page, { legacyMode: true, skipFrames: true }).finally(() => {
     settled = true;
   });
   // A scan still pending when the budget throws would otherwise reject unobserved at page close.
