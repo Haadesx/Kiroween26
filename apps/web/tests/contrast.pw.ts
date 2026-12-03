@@ -142,7 +142,7 @@ function bandRatio(fg: Rgba, samples: readonly Sample[]): { ratio: number; under
   const total = rated.reduce((n, s) => n + s.count, 0);
   const under = rated.filter((s) => s.ratio < NON_TEXT_MIN).reduce((n, s) => n + s.count, 0) / total;
   let seen = 0;
-  const p5 = rated.find((s) => (seen += s.count) > total * BAND_ALLOWANCE) ?? rated[rated.length - 1];
+  const p5 = rated.find((s) => (seen += s.count) > total * BAND_ALLOWANCE) ?? rated.at(-1);
   return { ratio: p5?.ratio ?? 0, under };
 }
 
@@ -192,6 +192,7 @@ function readStop(page: Page): Promise<Stop | null> {
       return out;
     };
     const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
     const tag = el.tagName.toLowerCase();
     const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50);
     return {
@@ -203,7 +204,7 @@ function readStop(page: Page): Promise<Stop | null> {
       borderColor: style.borderTopColor,
       borderWidth: Number.parseFloat(style.borderTopWidth) || 0,
       borderStyle: style.borderTopStyle,
-      box: (({ x, y, width, height }) => ({ x, y, width, height }))(el.getBoundingClientRect()),
+      box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
       ownLayers: layersFrom(el),
       outerLayers: layersFrom(el.parentElement),
       isControl: tag === 'button' || tag === 'select',
@@ -212,53 +213,44 @@ function readStop(page: Page): Promise<Stop | null> {
   });
 }
 
-/** One failure line per measurement under 3:1 or not measurable; empty when the stop passes. */
-async function checkStop(page: Page, stop: Stop): Promise<string[]> {
-  const failures: string[] = [];
-  const outerColour = effectiveBackground(stop.outerLayers);
-  const own = effectiveBackground(stop.ownLayers);
-  const outer = solid(outerColour);
-
+/** The focus-ring failure of one stop, or null when its ring passes (Requirements 3.1, 3.3, 3.5). */
+async function checkRing(page: Page, stop: Stop): Promise<string | null> {
+  if (stop.outlineStyle === 'none' || stop.outlineWidth <= 0) {
+    return `${stop.description}: no outline to measure (outline-style ${stop.outlineStyle}, width ${stop.outlineWidth}px)`;
+  }
   // An outline with a negative offset is drawn inside the box, on the element's own background. A chain that
   // reaches a background image is measured from the rendered pixels instead (Requirement 3.5).
-  const chain = stop.outlineOffset < 0 ? own : outerColour;
-  const ringDrawn = stop.outlineStyle !== 'none' && stop.outlineWidth > 0;
-  let ringBackground = solid(chain);
-  if (ringBackground === null && ringDrawn) {
-    const band = ringBand(stop);
-    ringBackground = await bandColours(page, band.outer, band.inner);
-  }
+  const chain = effectiveBackground(stop.outlineOffset < 0 ? stop.ownLayers : stop.outerLayers);
+  const band = ringBand(stop);
+  const background = solid(chain) ?? (await bandColours(page, band.outer, band.inner));
   const ring = parseColor(stop.outlineColor);
-  if (stop.outlineStyle === 'none' || stop.outlineWidth <= 0) {
-    failures.push(
-      `${stop.description}: no outline to measure (outline-style ${stop.outlineStyle}, width ${stop.outlineWidth}px)`,
-    );
-  } else if (ring === null || ringBackground === null) {
-    failures.push(
-      `${stop.description}: focus ring not measurable (colour ${stop.outlineColor}, background has an image or an unknown colour)`,
-    );
-  } else {
-    const { ratio, under } = bandRatio(ring, ringBackground);
-    if (under > BAND_ALLOWANCE)
-      failures.push(
-        `${stop.description}: focus ring ${stop.outlineColor} is ${ratio.toFixed(2)}:1 against its background${share(under, ringBackground)}`,
-      );
+  if (ring === null || background === null) {
+    return `${stop.description}: focus ring not measurable (colour ${stop.outlineColor}, background colour unknown or its pixels did not settle)`;
   }
+  const { ratio, under } = bandRatio(ring, background);
+  if (under <= BAND_ALLOWANCE) return null;
+  return `${stop.description}: focus ring ${stop.outlineColor} is ${ratio.toFixed(2)}:1 against its background${share(under, background)}`;
+}
 
-  if (stop.isControl && stop.borderStyle !== 'none' && stop.borderWidth > 0) {
-    const edge = parseColor(stop.borderColor);
-    const around = outer ?? (await bandColours(page, grow(stop.box, 3), grow(stop.box, 1)));
-    if (edge === null || around === null) {
-      failures.push(`${stop.description}: control edge not measurable (colour ${stop.borderColor})`);
-    } else {
-      const { ratio, under } = bandRatio(edge, around);
-      if (under > BAND_ALLOWANCE)
-        failures.push(
-          `${stop.description}: control edge ${stop.borderColor} is ${ratio.toFixed(2)}:1 against the background around it${share(under, around)}`,
-        );
-    }
+/** The control-edge failure of one stop, or null when it passes or is not a bordered control (3.2, 3.3, 3.5). */
+async function checkEdge(page: Page, stop: Stop): Promise<string | null> {
+  if (!stop.isControl || stop.borderStyle === 'none' || stop.borderWidth <= 0) return null;
+  const edge = parseColor(stop.borderColor);
+  const around =
+    solid(effectiveBackground(stop.outerLayers)) ?? (await bandColours(page, grow(stop.box, 3), grow(stop.box, 1)));
+  if (edge === null || around === null) {
+    return `${stop.description}: control edge not measurable (colour ${stop.borderColor})`;
   }
-  return failures;
+  const { ratio, under } = bandRatio(edge, around);
+  if (under <= BAND_ALLOWANCE) return null;
+  return `${stop.description}: control edge ${stop.borderColor} is ${ratio.toFixed(2)}:1 against the background around it${share(under, around)}`;
+}
+
+/** One failure line per measurement under 3:1 or not measurable; empty when the stop passes. */
+async function checkStop(page: Page, stop: Stop): Promise<string[]> {
+  const ring = await checkRing(page, stop);
+  const edge = await checkEdge(page, stop);
+  return [ring, edge].filter((f): f is string => f !== null);
 }
 
 /** Tab through the whole page once, starting from the top, and check every stop. */
