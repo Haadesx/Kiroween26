@@ -4,20 +4,76 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TabQuest fixtures</title>
+    <!-- Page-scoped only: this document wears the app's wisp mark instead of the CSS moon the shop
+         pages draw (styles/base.css `.logo::before`), and its footer carries the way back. The shop
+         pages' markup and styles are untouched: their DOM feeds the golden traces. -->
+    <style>
+      /* `body .logo` outranks the stylesheet's `.logo::before`, which Vite injects after this block:
+         specificity, not source order, is what cancels the moon here. */
+      body .logo::before {
+        content: none;
+      }
+
+      .logo__wisp {
+        width: 1.05em;
+        height: 1.05em;
+        margin-right: 0.4rem;
+        vertical-align: -0.12em;
+        filter: drop-shadow(0 0 7px rgba(255, 212, 121, 0.6));
+      }
+
+      .site-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+      }
+
+      .site-footer p {
+        margin: 0;
+      }
+
+      .back-to-app {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+
+      .back-to-app:hover {
+        color: var(--accent);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .logo__wisp {
+          filter: none;
+        }
+      }
+    </style>
   </head>
   <body class="page">
     <a class="skip-link" href="#fixtures">Skip to fixtures</a>
 
     <header class="site-header">
-      <a class="logo" href="./" data-testid="logo">TabQuest</a>
+      <a class="logo" href="./" data-testid="logo">
+        <svg class="logo__wisp" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 1.4c3.2 4.2 6.4 6.9 6.4 10.6a6.4 6.4 0 1 1-12.8 0C5.6 8.3 8.8 5.6 12 1.4z" fill="#ffd479" />
+          <path d="M12 7.4c1.5 2 2.6 3.4 2.6 5.1a2.6 2.6 0 1 1-5.2 0c0-1.7 1.1-3.1 2.6-5.1z" fill="#fff6e0" />
+        </svg>
+        TabQuest
+      </a>
       <p class="tagline">Find where keyboard users get lost — before they do.</p>
     </header>
 
     <main id="fixtures" tabindex="-1">
       <h1>Fixture shops</h1>
       <p>
-        Three haunted shops, three keyboard stories. All three pass a static accessibility scan; only
-        some of them can be finished without a mouse. That gap is the point.
+        Three haunted shops, three keyboard stories. All three pass a static accessibility scan; only some of them can
+        be finished without a mouse. That gap is the point.
       </p>
 
       <ul class="card-list">
@@ -29,17 +85,22 @@
           <h2>
             <a href="./cursed-checkout/?fixed=1" data-testid="link-cursed-fixed">Cursed Checkout (fixed)</a>
           </h2>
-          <p>The same shop after the fix: Escape closes the promo, focus returns to the opener, and the order completes.</p>
+          <p>
+            The same shop after the fix: Escape closes the promo, focus returns to the opener, and the order completes.
+          </p>
         </li>
         <li class="card">
           <h2><a href="./haunted-settings/" data-testid="link-settings">Haunted Settings</a></h2>
-          <p>Hollow Hunters Supply. A correctly built native dialog — a focus loop, not a trap, because you can leave.</p>
+          <p>
+            Hollow Hunters Supply. A correctly built native dialog — a focus loop, not a trap, because you can leave.
+          </p>
         </li>
       </ul>
     </main>
 
     <footer class="site-footer">
       <p>Bounded keyboard audit — not a WCAG certification.</p>
+      <a class="back-to-app" href="../" data-testid="back-to-app">← Back to TabQuest</a>
     </footer>
 
     <script type="module" src="/src/index.ts"></script>
