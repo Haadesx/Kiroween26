@@ -388,7 +388,7 @@ function focus(
 }
 
 describe('ward label', () => {
-  it('names only the key the classifier proved recovers focus', () => {
+  it('never names a key, even when the classifier proves one', () => {
     // Codex's graph: Escape blurs to body, Tab from body re-enters the dialog, Enter on "Join"
     // reaches the goal. A single edge out of the ring would name Escape; the classifier names
     // Enter, because Escape's target only leads back into the ring.
@@ -444,8 +444,11 @@ describe('ward label', () => {
     render(<Maze trace={trace} step={1} reducedMotion />);
     const ward = screen.getByTestId('maze-svg').querySelector('[data-testid="ward-sigil"]');
     expect(ward, 'the unvisited loop room draws the ward').toBeTruthy();
-    expect(ward?.textContent).toContain('ENTER LEAVES');
+    // The ward never names a key: a dialog name can contain the same words the classifier uses, so
+    // any parse of the explanation can be spoofed. The badge beside it carries the exit list.
+    expect(ward?.textContent).toContain('WARDED · KEYBOARD EXIT');
     expect(ward?.textContent).not.toContain('ESC LEAVES');
+    expect(ward?.textContent).not.toContain('ENTER LEAVES');
   });
 });
 

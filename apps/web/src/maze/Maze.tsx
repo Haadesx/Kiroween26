@@ -199,21 +199,12 @@ function TrapSigil({ marker }: { marker: MarkerLayout }) {
   );
 }
 
-/** Key names for the ward label, so the symbol never names a key the graph did not prove. */
-const EXIT_WORD: Record<string, string> = {
-  Escape: 'ESC',
-  Enter: 'ENTER',
-  Space: 'SPACE',
-  Tab: 'TAB',
-  'Shift+Tab': '⇧TAB',
-};
-
 /**
  * The purple counterpart of the trap's carved rune. A loop room the replay never entered has no
  * tiles, so without this its panel is an empty box and the red-vs-purple contrast — the point of
  * the classifier — has nothing to look at. Decorative: the badge and the findings carry the text.
  */
-function WardSigil({ marker, room, markers }: { marker: MarkerLayout; room: RoomLayout; markers: MarkerLayout[] }) {
+function WardSigil({ room, markers }: { room: RoomLayout; markers: MarkerLayout[] }) {
   const top = room.y + ROOM_PAD + ROOM_HEADER;
   // Sit above the whole finding stack (badges, a trap band, the fold row), not just one badge.
   const stackTop =
@@ -227,10 +218,10 @@ function WardSigil({ marker, room, markers }: { marker: MarkerLayout; room: Room
   const gap = (14 * Math.PI) / 180;
   const start = Math.PI / 2 + gap;
   const end = Math.PI / 2 - gap;
-  // Only the classifier's recovery witness may be named on the ward. A key that merely has an
-  // edge out of the ring can still fail to recover focus, so anything else is the neutral label.
-  const witness = marker.witnessKey;
-  const label = witness === undefined ? 'WARDED · KEYBOARD EXIT' : `WARDED · ${EXIT_WORD[witness] ?? 'A KEY'} LEAVES`;
+  // The ward never names a key. A dialog name or a single edge out of the ring can make any parse
+  // read "ESC LEAVES" on a loop that only recovers by another key, so the symbol stays neutral and
+  // the badge beside it keeps the graph's exit list.
+  const label = 'WARDED · KEYBOARD EXIT';
 
   return (
     <g data-testid="ward-sigil" aria-hidden="true">
@@ -646,7 +637,7 @@ function Room({
       {drawnTiles.length === 0
         ? markers
             .filter((marker) => marker.kind === 'intentional-loop')
-            .map((marker, index) => <WardSigil key={`ward-${index}`} marker={marker} room={room} markers={markers} />)
+            .map((_marker, index) => <WardSigil key={`ward-${index}`} room={room} markers={markers} />)
         : null}
       {variants.map((variant) => (
         <Variant
@@ -745,6 +736,9 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   // Which sides of the scroll window still have content beyond the edge. The fog strips are
   // siblings of the viewport, so the viewport's own focus ring is never clipped by a mask.
   const [fog, setFog] = useState({ top: false, bottom: false, left: false, right: false });
+  // A strip suppressed because the focused tile is under it must vanish instantly; fading it out
+  // would still paint over the tile's outline for the length of the transition.
+  const [fogInstant, setFogInstant] = useState({ top: false, bottom: false, left: false, right: false });
   const viewportRef = useRef<HTMLDivElement>(null);
   const graphId = useId();
 
@@ -801,7 +795,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     const target = tile ?? room;
     if (target === null) return;
     // Keep the focused tile's outline clear of the fog bands, not merely inside the box.
-    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth', { x: FOG_X, y: FOG_Y });
+    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth', { x: FOG_X, y: FOG_Y, outline: 3 });
   }, [currentNodeForScroll, currentRoom, step, reducedMotion, fullGraph]);
 
   // A different trace is a different story: the disclosure goes back to its default collapsed state
@@ -840,24 +834,36 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
         outline.bottom > band.top;
       const horizontal = { left: viewportRect.left, right: viewportRect.right };
       const vertical = { top: viewportRect.top, bottom: viewportRect.bottom };
-      const next = {
-        top: element.scrollTop > 1 && !covers({ ...horizontal, top: vertical.top, bottom: vertical.top + FOG_Y }),
-        bottom:
-          element.scrollTop + element.clientHeight < element.scrollHeight - 1 &&
-          !covers({ ...horizontal, top: vertical.bottom - FOG_Y, bottom: vertical.bottom }),
-        left: element.scrollLeft > 1 && !covers({ ...vertical, left: horizontal.left, right: horizontal.left + FOG_X }),
-        right:
-          element.scrollLeft + element.clientWidth < element.scrollWidth - 1 &&
-          !covers({ ...vertical, left: horizontal.right - FOG_X, right: horizontal.right }),
+      const reach = {
+        top: element.scrollTop > 1,
+        bottom: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
+        left: element.scrollLeft > 1,
+        right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
       };
-      setFog((previous) =>
-        previous.top === next.top &&
-        previous.bottom === next.bottom &&
-        previous.left === next.left &&
-        previous.right === next.right
-          ? previous
-          : next,
-      );
+      const covered = {
+        top: covers({ ...horizontal, top: vertical.top, bottom: vertical.top + FOG_Y }),
+        bottom: covers({ ...horizontal, top: vertical.bottom - FOG_Y, bottom: vertical.bottom }),
+        left: covers({ ...vertical, left: horizontal.left, right: horizontal.left + FOG_X }),
+        right: covers({ ...vertical, left: horizontal.right - FOG_X, right: horizontal.right }),
+      };
+      const show = {
+        top: reach.top && !covered.top,
+        bottom: reach.bottom && !covered.bottom,
+        left: reach.left && !covered.left,
+        right: reach.right && !covered.right,
+      };
+      // A strip hidden because the tile is under it is flagged so the CSS drops its transition:
+      // fading it out would keep painting over the tile's outline.
+      const instant = {
+        top: reach.top && covered.top,
+        bottom: reach.bottom && covered.bottom,
+        left: reach.left && covered.left,
+        right: reach.right && covered.right,
+      };
+      const same = (a: typeof show, b: typeof show) =>
+        a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right;
+      setFog((previous) => (same(previous, show) ? previous : show));
+      setFogInstant((previous) => (same(previous, instant) ? previous : instant));
     };
     update();
     element.addEventListener('scroll', update, { passive: true });
@@ -876,6 +882,10 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     'data-fog-bottom': fog.bottom ? 'true' : 'false',
     'data-fog-left': fog.left ? 'true' : 'false',
     'data-fog-right': fog.right ? 'true' : 'false',
+    'data-fog-instant-top': fogInstant.top ? 'true' : 'false',
+    'data-fog-instant-bottom': fogInstant.bottom ? 'true' : 'false',
+    'data-fog-instant-left': fogInstant.left ? 'true' : 'false',
+    'data-fog-instant-right': fogInstant.right ? 'true' : 'false',
   };
 
   const trail = useMemo(

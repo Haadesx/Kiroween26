@@ -133,6 +133,15 @@
   .fogRight {
     transition: opacity 160ms ease;
   }
+
+  /* A strip hidden because the focused tile is under it must not fade: the fade would paint over
+     the tile's outline for its duration. */
+  .fogWrap[data-fog-instant-top='true'] .fogTop,
+  .fogWrap[data-fog-instant-bottom='true'] .fogBottom,
+  .fogWrap[data-fog-instant-left='true'] .fogLeft,
+  .fogWrap[data-fog-instant-right='true'] .fogRight {
+    transition: none;
+  }
 }
 
 /* The maze owns the page's single scroll region (#74 removed the shell wrapper): the drawing keeps

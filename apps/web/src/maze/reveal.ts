@@ -25,6 +25,8 @@ export function boxOf(rect: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'>):
 export interface BoxPadding {
   x?: number;
   y?: number;
+  /** Stroke/gap around the target that must stay clear too (the focused tile's 3px ring). */
+  outline?: number;
 }
 
 /**
@@ -37,8 +39,13 @@ export interface BoxPadding {
 export function scrollDeltaWithin(container: Box, target: Box, padding: BoxPadding = {}): ScrollDelta {
   const width = container.right - container.left;
   const height = container.bottom - container.top;
-  const padX = Math.min(Math.max(padding.x ?? 0, 0), Math.max(0, (width - 1) / 2));
-  const padY = Math.min(Math.max(padding.y ?? 0, 0), Math.max(0, (height - 1) / 2));
+  const outline = Math.max(padding.outline ?? 0, 0);
+  // A target that only just fits must not be pushed out by the inset: cap it at the slack on
+  // each axis, so a fitting tile keeps the plain reveal instead of scrolling.
+  const slackX = Math.max(0, (width - (target.right - target.left + outline * 2)) / 2);
+  const slackY = Math.max(0, (height - (target.bottom - target.top + outline * 2)) / 2);
+  const padX = Math.min(Math.max(padding.x ?? 0, 0), slackX);
+  const padY = Math.min(Math.max(padding.y ?? 0, 0), slackY);
   const left_edge = container.left + padX;
   const right_edge = container.right - padX;
   const top_edge = container.top + padY;
