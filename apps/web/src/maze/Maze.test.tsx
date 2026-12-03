@@ -840,22 +840,33 @@ describe('blocked finding stays inside the recorded evidence (G-30)', () => {
 });
 
 describe('maze copy is truthful (maze-copy, #122)', () => {
-  it('Requirement 1.1: collapsed, the viewport label counts the hidden focus positions and names Show full graph', () => {
+  it('Requirement 1.1: collapsed, the label separates positions the toggle draws from positions it only summarises', () => {
     // The golden replay walks 5 steps of a much larger graph, so the collapsed map hides rooms.
     const golden = cursedGoldenJson as unknown as Trace;
     render(<Maze trace={golden} step={0} reducedMotion />);
     const viewport = screen.getByTestId('maze-viewport');
-    const drawn = new Set(
-      [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
-    );
-    const hidden = Object.keys(golden.nodes).filter((node) => !drawn.has(node)).length;
-    // Only useful if the collapsed view really hides something; the count comes from the DOM, not the trace.
-    expect(hidden).toBeGreaterThan(0);
+    const tiles = () =>
+      new Set(
+        [...viewport.querySelectorAll('[data-testid="maze-tile"]')].map((tile) => tile.getAttribute('data-node')),
+      );
+    const all = Object.keys(golden.nodes);
+    const before = tiles();
     const label = viewport.getAttribute('aria-label') ?? '';
-    expect(label).toContain(`${hidden} focus position${hidden === 1 ? ' is' : 's are'} not drawn; press Show full graph to draw them.`);
-    expect(label).not.toContain('every room');
     openFullGraph();
+    const after = tiles();
+    const reveal = all.filter((node) => !before.has(node) && after.has(node)).length;
+    const folded = all.filter((node) => !after.has(node)).length;
+    // Only useful if the toggle both draws some positions and leaves others folded; counts come from the DOM.
+    expect(reveal).toBeGreaterThan(0);
+    expect(folded).toBeGreaterThan(0);
+    expect(label).toContain(
+      `${reveal + folded} focus positions are not drawn; press Show full graph to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
+    );
+    expect(label).not.toContain('every room');
+    expect(label).not.toMatch(/draw them\./);
     expect(viewport.getAttribute('aria-label')).toContain('Scroll inside this region to see every room.');
+    // After the toggle the folded positions are still omitted, each as a titled summary entry.
+    expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
   });
 
   it('Requirement 2.1: the blocked tombstone reads GOAL / UNREACHED and never "exit"', () => {

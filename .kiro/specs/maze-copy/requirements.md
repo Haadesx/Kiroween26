@@ -19,6 +19,10 @@ item 2, already covered by text from G-35).
 
 - **Drawn node**: a trace node rendered as a `maze-tile` in the current view.
 - **Hidden node**: a trace node that is not a drawn node while the map is collapsed.
+- **Revealed node**: a hidden node that is a drawn node once **Show full graph** is pressed.
+- **Folded node**: a trace node that is not a drawn node even in the full graph (the per-room cap,
+  `MAX_VARIANTS_PER_ROOM`, folds the rest of a room into a "+N more Tab loops" badge). Its title is still in the DOM as
+  `maze-folded-node`.
 
 ## Requirements
 
@@ -29,8 +33,9 @@ item 2, already covered by text from G-35).
 #### Acceptance Criteria
 
 1. WHILE the map is collapsed AND at least one node is hidden, THE viewport label SHALL give the number of hidden focus positions, SHALL name the **Show full graph** button, and SHALL NOT say "every room".
-2. WHILE the map is collapsed AND no node is hidden, OR WHILE the full graph is shown, THE label SHALL keep "Scroll inside this region to see every room."
-3. THE label SHALL keep its first clause, "Maze map, N of M rooms", with N the rooms drawn and M the rooms in the layout.
+2. WHILE the map is collapsed, THE viewport label SHALL NOT promise that **Show full graph** draws a focus position it only folds into a summary. IF some hidden nodes are revealed and some are folded, THE label SHALL give both counts (R drawn by the button, F staying folded). IF every hidden node is folded, THE label SHALL say the button does not draw them.
+3. WHILE the map is collapsed AND no node is hidden, OR WHILE the full graph is shown, THE label SHALL keep "Scroll inside this region to see every room."
+4. THE label SHALL keep its first clause, "Maze map, N of M rooms", with N the rooms drawn and M the rooms in the layout.
 
 ### Requirement 2: Blocked never borrows the trap's wording
 
