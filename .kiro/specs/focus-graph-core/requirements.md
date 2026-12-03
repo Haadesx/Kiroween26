@@ -467,3 +467,35 @@ something and the four tasks the G-52 audit left open are closed with evidence.
 7. WHEN the suite is reviewed, THEN each of Properties 1-18 SHALL fail on at least one deliberate
    mutant of the code it covers, and the mutants, the tests that failed and the restore SHALL be
    recorded in this spec.
+
+### Requirement 18 - The schema mirrors the frozen contract (G-77, #176, #123)
+
+**User Story:** As a maintainer of the frozen `Trace` contract, I want a test that fails when
+`packages/core/schema/trace.v1.json` and `packages/core/src/types.ts` disagree, so that the schema's
+title ("mirrors packages/core/src/types.ts Trace") stays true and `pnpm check:schema` checks the
+contract rather than whatever the schema happens to say.
+
+#### Acceptance Criteria
+
+1. The schema's `properties` for each fixed-shape object (`Trace`, `TaskSpec`, `ExploreBounds`,
+   `FocusSnapshot`, its `rect`, `DomSignature`, a `nodes` entry, `Edge`, a `steps` entry, `Finding`,
+   `stats`, and each `Predicate` variant) SHALL list exactly the fields of the matching contract
+   type, and its `required` SHALL list exactly the fields the contract does not mark optional.
+2. WHEN a contract type gains a field, loses one or makes one optional, THEN `pnpm --filter
+   @tabquest/core typecheck` SHALL fail; WHEN the schema's field lists differ from the contract,
+   THEN `pnpm --filter @tabquest/core test` SHALL fail.
+3. A schema field SHALL accept `null` if and only if the contract type of that field includes
+   `null`.
+4. The schema's value sets for `Key`, `FindingKind`, the `Predicate` `type` tags, `schema` and
+   `engine` SHALL equal the contract's literal unions.
+5. WHEN a trace is built to the contract and the schema-only constraints of 18.7, with its
+   findings returned by `classify` on that trace's own graph (either value of `truncated`), THEN
+   the schema SHALL accept it.
+6. WHEN one required field of any fixed-shape object in an accepted trace is removed, or one
+   unknown field is added to such an object, THEN the schema SHALL reject the trace.
+7. The constraints the schema adds that the contract cannot express SHALL be listed in the design
+   (Schema-only constraints), and each SHALL be shown to reject a violating value, so the list
+   cannot go stale.
+8. `packages/core/src/types.ts` SHALL NOT be edited by this work. Drift that the test finds SHALL be
+   reported on #176 and fixed in the schema, or, if the contract itself is wrong, raised as a
+   GOAL.md Decision.
