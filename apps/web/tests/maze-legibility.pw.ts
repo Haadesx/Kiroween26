@@ -38,12 +38,16 @@ test('mobile: automatic advancement scrolls the pane, never the document', async
   const viewport = viewportBox(page);
   await expect(viewport).toBeVisible();
 
-  // Autoplay starts on load (#100). Whatever it does to the maze, the page itself must stay put:
-  // a visitor reading the hero must not be dragged down to the maze on every tick.
+  // Autoplay starts once the maze is on screen (#100; it waits below the case story). Whatever it
+  // does to the maze, the page itself must stay put: a visitor must not be dragged on every tick.
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('.maze-pane').scrollIntoViewIfNeeded();
   const documentScroll = () => page.evaluate(() => window.scrollY);
   const paneScroll = () => viewport.evaluate((element) => element.scrollTop);
   const stepNumber = () => currentStepNumber(page);
 
+  // The display fonts landing re-wrap the story above the maze; let that settle before measuring.
+  await page.evaluate(() => document.fonts.ready);
   const documentBefore = await documentScroll();
   const paneBefore = await paneScroll();
   const stepBefore = await stepNumber();

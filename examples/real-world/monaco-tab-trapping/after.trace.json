@@ -1,0 +1,358 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "monaco-tab-trapping-after",
+    "title": "Monaco Editor 0.52.2 (Tab moves focus): reach 'Terms accepted' after the editor",
+    "startUrl": "/monaco-tab-trapping/after.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T17:00:32.904Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "ef5ee51f#0": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "ef5ee51f#1": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "ef5ee51f#2": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "role=textbox[name=\"Editor content\"]",
+        "role": "textbox",
+        "name": "Editor content",
+        "tag": "textarea",
+        "inDialog": null,
+        "rect": {
+          "x": 95,
+          "y": 126,
+          "w": 1,
+          "h": 18
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "ef5ee51f#3": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 363,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "ef5ee51f#4": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 397,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "ef5ee51f#5": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "ef5ee51f#6": {
+      "macro": "ef5ee51f",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    }
+  },
+  "macros": {
+    "ef5ee51f": {
+      "url": "/monaco-tab-trapping/after.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "d0c81893"
+    }
+  },
+  "edges": [
+    {
+      "from": "ef5ee51f#0",
+      "key": "Enter",
+      "to": "ef5ee51f#0"
+    },
+    {
+      "from": "ef5ee51f#0",
+      "key": "Escape",
+      "to": "ef5ee51f#0"
+    },
+    {
+      "from": "ef5ee51f#0",
+      "key": "Shift+Tab",
+      "to": "ef5ee51f#4"
+    },
+    {
+      "from": "ef5ee51f#0",
+      "key": "Space",
+      "to": "ef5ee51f#0"
+    },
+    {
+      "from": "ef5ee51f#0",
+      "key": "Tab",
+      "to": "ef5ee51f#1"
+    },
+    {
+      "from": "ef5ee51f#1",
+      "key": "Enter",
+      "to": "ef5ee51f#1"
+    },
+    {
+      "from": "ef5ee51f#1",
+      "key": "Escape",
+      "to": "ef5ee51f#1"
+    },
+    {
+      "from": "ef5ee51f#1",
+      "key": "Shift+Tab",
+      "to": "ef5ee51f#0"
+    },
+    {
+      "from": "ef5ee51f#1",
+      "key": "Space",
+      "to": "ef5ee51f#1"
+    },
+    {
+      "from": "ef5ee51f#1",
+      "key": "Tab",
+      "to": "ef5ee51f#2"
+    },
+    {
+      "from": "ef5ee51f#2",
+      "key": "Enter",
+      "to": "ef5ee51f#2"
+    },
+    {
+      "from": "ef5ee51f#2",
+      "key": "Escape",
+      "to": "ef5ee51f#2"
+    },
+    {
+      "from": "ef5ee51f#2",
+      "key": "Shift+Tab",
+      "to": "ef5ee51f#1"
+    },
+    {
+      "from": "ef5ee51f#2",
+      "key": "Space",
+      "to": "ef5ee51f#2"
+    },
+    {
+      "from": "ef5ee51f#2",
+      "key": "Tab",
+      "to": "ef5ee51f#3"
+    },
+    {
+      "from": "ef5ee51f#3",
+      "key": "Enter",
+      "to": "ef5ee51f#5"
+    },
+    {
+      "from": "ef5ee51f#3",
+      "key": "Escape",
+      "to": "ef5ee51f#3"
+    },
+    {
+      "from": "ef5ee51f#3",
+      "key": "Shift+Tab",
+      "to": "ef5ee51f#2"
+    },
+    {
+      "from": "ef5ee51f#3",
+      "key": "Space",
+      "to": "ef5ee51f#3"
+    },
+    {
+      "from": "ef5ee51f#3",
+      "key": "Tab",
+      "to": "ef5ee51f#4"
+    },
+    {
+      "from": "ef5ee51f#4",
+      "key": "Enter",
+      "to": "ef5ee51f#6"
+    },
+    {
+      "from": "ef5ee51f#4",
+      "key": "Escape",
+      "to": "ef5ee51f#4"
+    },
+    {
+      "from": "ef5ee51f#4",
+      "key": "Shift+Tab",
+      "to": "ef5ee51f#3"
+    },
+    {
+      "from": "ef5ee51f#4",
+      "key": "Space",
+      "to": "ef5ee51f#4"
+    },
+    {
+      "from": "ef5ee51f#4",
+      "key": "Tab",
+      "to": "ef5ee51f#0"
+    },
+    {
+      "from": "ef5ee51f#5",
+      "key": "Enter",
+      "to": "ef5ee51f#5"
+    },
+    {
+      "from": "ef5ee51f#5",
+      "key": "Escape",
+      "to": "ef5ee51f#5"
+    },
+    {
+      "from": "ef5ee51f#5",
+      "key": "Space",
+      "to": "ef5ee51f#5"
+    },
+    {
+      "from": "ef5ee51f#6",
+      "key": "Enter",
+      "to": "ef5ee51f#6"
+    },
+    {
+      "from": "ef5ee51f#6",
+      "key": "Escape",
+      "to": "ef5ee51f#6"
+    },
+    {
+      "from": "ef5ee51f#6",
+      "key": "Shift+Tab",
+      "to": "ef5ee51f#6"
+    },
+    {
+      "from": "ef5ee51f#6",
+      "key": "Space",
+      "to": "ef5ee51f#6"
+    },
+    {
+      "from": "ef5ee51f#6",
+      "key": "Tab",
+      "to": "ef5ee51f#1"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "ef5ee51f#4",
+      "t": 32.49895800000013
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "ef5ee51f#3",
+      "t": 66.11787499999991
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "ef5ee51f#5",
+      "t": 99.17566699999952
+    }
+  ],
+  "findings": [
+    {
+      "kind": "completed",
+      "nodes": [
+        "ef5ee51f#5"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 7,
+    "presses": 73,
+    "ms": 5702.252375,
+    "truncated": false
+  }
+}

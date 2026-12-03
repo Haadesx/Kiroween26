@@ -3,8 +3,8 @@
 import fc from 'fast-check';
 import { afterAll, describe, expect, it } from 'vitest';
 import { core } from './index.js';
-import type { Edge, Finding, Key, NodeId, Trace } from './types.js';
-import { RUNS, escapableRingArb, focusSnapshotArb, keyArb, trapRingArb } from './test-arbitraries.js';
+import type { Edge, Finding, NodeId, Trace } from './types.js';
+import { RUNS, escapableRingArb, sparseSnapshotGraphArb, trapRingArb } from './test-arbitraries.js';
 
 /** Requirement 11.6: colour/shape words, matched case-insensitively as whole words. */
 const COLOUR_SHAPE_WORDS = [
@@ -36,39 +36,6 @@ interface Case {
   goalNodes: Set<NodeId>;
   truncated: boolean;
 }
-
-/**
- * Dense, Tab-weighted random graphs where each node keeps its snapshot only sometimes, so the
- * node-ID fallback (11.3) is exercised inside real rings. Macros alternate, so a `<body>` snapshot
- * reached across macros gives `focus-lost`. Goals are optional, which gives both `completed` and
- * `blocked`, and a start with no edges gives a reachable count of one.
- */
-const sparseSnapshotGraphArb: fc.Arbitrary<Omit<Case, 'truncated'>> = fc.integer({ min: 1, max: 7 }).chain((size) => {
-  const idx = fc.integer({ min: 0, max: size - 1 });
-  const key = fc.oneof(
-    { weight: 5, arbitrary: fc.constantFrom<Key>('Tab', 'Shift+Tab') },
-    { weight: 1, arbitrary: keyArb },
-  );
-  return fc
-    .record({
-      snapshots: fc.array(fc.option(focusSnapshotArb, { freq: 3 }), { minLength: size, maxLength: size }),
-      edges: fc.array(fc.tuple(idx, key, idx), { maxLength: 3 * size }),
-      start: idx,
-      goals: fc.uniqueArray(idx, { maxLength: 2 }),
-    })
-    .map(({ snapshots, edges, start, goals }) => {
-      const nodes: Trace['nodes'] = {};
-      snapshots.forEach((focus, i) => {
-        if (focus) nodes[`n${i}`] = { macro: i % 2 === 0 ? 'm' : 'm2', focus };
-      });
-      return {
-        nodes,
-        edges: edges.map(([from, k, to]) => ({ from: `n${from}`, key: k, to: `n${to}` })),
-        start: `n${start}`,
-        goalNodes: new Set(goals.map((g) => `n${g}`)),
-      };
-    });
-});
 
 const ringArb: fc.Arbitrary<Omit<Case, 'truncated'>> = fc
   .oneof(trapRingArb, escapableRingArb)
