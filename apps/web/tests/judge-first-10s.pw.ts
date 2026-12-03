@@ -171,3 +171,30 @@ test('judge first 10s: autoplay keeps focus, pauses on request, and stays axe cl
   );
   expect(await currentStepNumber(page), 'a paused replay must not advance').toBe(frozen);
 });
+
+test('judge first 10s: the dot-matrix reveal never holds the keyboard and never shows under reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-01T00:00:01Z'));
+  await gotoApp(page);
+
+  // With the clock paused the reveal would stay up: it is decoration, so it never takes focus or
+  // pointer events, and the first key press both reaches the page and ends it.
+  const reveal = page.getByTestId('dot-reveal');
+  await expect(reveal).toHaveAttribute('aria-hidden', 'true');
+  await expect(reveal).toHaveCSS('pointer-events', 'none');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: /skip to main/i });
+  await expect(skip).toBeFocused();
+  // The skip link's ring sits on the desk, so it takes the desk amber (11:1), not paper's ochre.
+  await expect(skip).toHaveCSS('outline-color', 'rgb(255, 203, 92)');
+  await expect(reveal).toHaveAttribute('data-phase', 'leave');
+  // The hand-over starts the autoplay.
+  await expect(summonPause(page)).toHaveText(/Pause/);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await gotoApp(page);
+  await expect(page.getByTestId('dot-reveal')).toHaveCount(0);
+});

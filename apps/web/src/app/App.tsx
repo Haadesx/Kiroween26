@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DotReveal } from './DotReveal';
 import { ExportTest } from './ExportTest';
 import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
@@ -80,14 +81,16 @@ export function App() {
 
   // Play the cursed recording once, unprompted, so the first ten seconds show the wisp landing in
   // the red room. Motion is decoration here, not information, so reduced motion skips it and the
-  // page simply loads on step 1.
+  // page simply loads on step 1. It waits for the dot-matrix reveal to hand over (DotReveal calls
+  // back at once when it does not run), so the first press is never spent under the reveal.
   const autoplayed = useRef(false);
+  const [revealed, setRevealed] = useState(false);
   useEffect(() => {
-    if (autoplayed.current || reducedMotion) return;
+    if (!revealed || autoplayed.current || reducedMotion) return;
     if (taskId !== 'cursed-checkout' || trace === null) return;
     autoplayed.current = true;
     controls.play();
-  }, [reducedMotion, taskId, trace, controls]);
+  }, [revealed, reducedMotion, taskId, trace, controls]);
 
   // With no trace for the current task every replay control is disabled, which leaves the task
   // select as the only way out — a dead end for a keyboard user with no arrow-key model (the
@@ -120,6 +123,7 @@ export function App() {
 
   return (
     <>
+      <DotReveal reducedMotion={reducedMotion} onDone={() => setRevealed(true)} />
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
