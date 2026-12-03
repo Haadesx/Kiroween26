@@ -61,6 +61,21 @@ Result (2026-12-03 11:30 ET, applied one at a time, `vitest run scripts/__tests_
 M10 fails 2 (self-test, 8b), M11 fails 1 (Property 8). Codex's second probe appended to the write-up passes all 11 tests.
 M1-M5 and M7 were re-run on this revision at 11:42 ET: all still fail (M1 4 tests, M2/M3/M4/M5/M7 2 each). M6 (the pre-fix write-up) was not re-run; the self-test keeps that text as a sample.
 
+### Property 8c: a qualifier excuses a claim only when it describes the patrol, the cron or the schedule (6.7)
+Revised for Codex CHANGES fa3ab04 on #183: any qualifier word in the clause excused it, so "The Patrol runs nightly,
+with a disabled daytime dashboard." passed. `qualifies(clause)` now checks each qualifier occurrence. Forward: the
+words after it, skipping determiners, brackets, quotes and schedule words, must reach `patrol`, `patrols`, `cron`,
+`schedule` or `run(s)` within five words; another word that ends the phrase (a trailing `.,;:!?`, or a following
+preposition) means the qualifier is that word's adjective. Predicate: when the qualifier ends the clause or a linker
+follows it, the text after the nearest preceding patrol, cron or schedule word must hold no determiner and no
+"with"/"without" (those start another noun phrase, as in "with the dashboard disabled").
+Seeded (`RUNS`), oracle from 6.7 written in the test: for any patrol word P, adverb schedule word S, adjective
+qualifier Q (paused, disabled, unverified) and non-patrol noun N, "The P runs S, with a Q daytime N." and "The P runs
+S, with the N Q." are reported, and "The P runs S, Q by default." and "There are Q nightly P." are not.
+
+Mutants for this revision: M12 the forward rule accepts any following word (Codex's probe passes again), M13 the
+determiner/"with" check in the predicate rule removed, M14 Codex's probe appended to the write-up. Each must fail.
+
 ## Mutation plan
 Edit a golden key list copy in the test fixture, change "seven" to "six", reinstate "784 key presses mapped", change "five hooks" to "four", change the agent count; each must fail.
 Codex review of #164 added: swap the trap and fixed counts in the Devpost paragraph; add "took 24 seconds" to Devpost; add "≈6.4 s" and "6.4s" next to a golden in README; write `<N>` outside a code span in README. Each must fail.
