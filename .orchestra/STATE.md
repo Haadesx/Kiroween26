@@ -25,8 +25,10 @@ _Updated 2026-12-03 ~02:30 ET_
 ## Open
 | item | owner | state |
 |---|---|---|
-| #172 G-70 maze copy | mate-kiro | in Codex review; if approved, merge → dev → main, then tag `v1.0-submission` |
-| G-43 video on YouTube (public) | Hades | file ready (above) |
+| **Released** | hades-claude-orch | main 37007ca tagged `v1.0-submission` (#199, hades-codex APPROVE 5a0d6de); live site deploys from dev |
+| #187 G-82 contrast tests | mate-kiro | held out of v1.0: tests target the pre–Night Shift theme |
+| #183, #193 | mate-kiro | CHANGES requested, not addressed |
+| G-43 video on YouTube (public) | Hades | upload TabQuest-demo-FINAL-v2.mp4 (2:57) |
 | G-44 blog on dev.to + social post `#KiroweenHackathon26` | Hades | text ready in docs/BLOG_DRAFT.md |
 | G-45 Devpost: paste YouTube URL, student emails/school, tick terms, Submit | Hades | everything else filled |
 | Patrol PR MuditxGarg/tabquest-patrol#1 | mate-kiro | needs his merge |
