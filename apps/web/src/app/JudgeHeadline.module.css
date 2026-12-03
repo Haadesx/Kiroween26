@@ -1,22 +1,64 @@
-/* The judge-facing verdict strip. Deliberately loud: it sits above the controls and is the first
-   sentence a judge reads. Colours come from the theme variables so high contrast keeps working. */
+/* The judge-facing verdict, set as the page headline rather than a log line. Full width, the
+   display serif, and no side tab: the detector flagged the 5px left border, and the size now
+   carries the emphasis instead. Colours come from the theme variables, so high contrast keeps
+   working; the words (not the colour) carry the verdict. */
 
 .hero {
   margin: 0 0 1rem;
-  padding: 0.6rem 0.9rem;
+  padding: 0.85rem 1.25rem;
   border: 1px solid var(--border, #6f5f96);
-  border-left: 5px solid var(--trap, #ff8f8f);
   border-radius: var(--radius, 10px);
-  background: var(--surface, #1f1930);
-  font-size: 1.05rem;
+  background: radial-gradient(60% 120% at 85% 50%, rgba(255, 143, 143, 0.1), transparent 70%), var(--surface, #1f1930);
+  font-family: var(--font-display, 'Iowan Old Style', Palatino, Georgia, serif);
+  font-size: clamp(1.4rem, 1rem + 1.2vw, 2rem);
+  line-height: 1.2;
   max-width: none;
 }
 
-.stuck {
+:root[data-theme='high-contrast'] .hero {
+  background: var(--surface);
+  border-width: 3px;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 0.35rem;
+  font: 600 0.78rem/1.2 var(--font-body, system-ui, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted, #cdc2e4);
 }
 
+/* The axe half is context, the keyboard half is the story. */
+.pass {
+  display: block;
+  font-size: 0.62em;
+  color: var(--muted, #cdc2e4);
+}
+
+/* Visually dropped: the line break does the separating, and the words keep their meaning when
+   the text is read out or copied. */
+.sep {
+  display: none;
+}
+
+.fail {
+  display: block;
+  color: var(--trap, #ff8f8f);
+}
+
+:root[data-theme='high-contrast'] .fail {
+  color: #ffe66d;
+}
+
 .fixed {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.72em;
   color: var(--ok, #8ce8b0);
   font-weight: 700;
+}
+
+:root[data-theme='high-contrast'] .fixed {
+  color: var(--ok);
 }

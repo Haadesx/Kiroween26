@@ -138,12 +138,8 @@ export function App() {
       </header>
 
       <main id="main" tabIndex={-1}>
-        <JudgesTour
-          repoUrl={REPO_URL}
-          fixturesUrl={FIXTURES_URL}
-          fixedTraceBundled={getTrace('cursed-checkout-fixed') !== null}
-          trap={tourFacts(getTrace('cursed-checkout')?.trace ?? null)}
-        />
+        {/* The verdict is the first thing on the page: it is the sentence the video opens on. */}
+        <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}
@@ -179,7 +175,6 @@ export function App() {
         </section>
 
         <section className="replay" aria-labelledby="replay-heading">
-          <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
           <h2 id="replay-heading">Replay</h2>
           <ReplayControls
             trace={trace}
@@ -231,6 +226,13 @@ export function App() {
             )}
           </section>
         </div>
+
+        <JudgesTour
+          repoUrl={REPO_URL}
+          fixturesUrl={FIXTURES_URL}
+          fixedTraceBundled={getTrace('cursed-checkout-fixed') !== null}
+          trap={tourFacts(getTrace('cursed-checkout')?.trace ?? null)}
+        />
 
         <Findings trace={trace} onJumpToStep={controls.goToStep} />
 
