@@ -19,7 +19,8 @@ _Updated 2026-12-03 ~02:30 ET_
   (deployed smoke 20/20 + AT1–AT5/bounds 12/12 at 1eb576a), README #171.
 - **Devpost draft** (Brave, Claude in Chrome): story = docs/DEVPOST.md at 3c15f54, Kiro answer updated. NOT submitted.
 - **Video (final, 2026-12-03):** /Volumes/Auxilary/Side_Projects/Kiroween_26-media/TabQuest-demo-SUBMISSION.mp4
-  (2:59, 1080p): animated explainer with ElevenLabs voice, music and sound effects; script in docs/VIDEO_SCRIPT.md.
+  (2:59, 1080p): animated explainer with ElevenLabs voice, music and sound effects, plus real footage of the live
+  app, Monaco, Kiro's recorded hook run and Kiro Crew's Patrol; script in docs/VIDEO_SCRIPT.md.
   Earlier screen-recording cuts (FINAL.mp4, FINAL-v2.mp4) are kept beside it.
 
 ## Open
