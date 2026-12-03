@@ -44,9 +44,10 @@ Built-With: <tool>"
 
 - `Goal:` — the `G-XX` item from `GOAL.md` (one item per commit where possible).
 - `Agent:` — `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro` or `mate-<tool>-<n>`.
-- `Built-With:` — one of `claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli`, or a
+- `Built-With:` — one of `claude | deepseek | codex | kiro-spec | kiro-pbt | kiro-hook | kiro-mcp | kiro-cli | kgit-script`, or a
   comma-separated list when one commit genuinely uses several Kiro surfaces (e.g. `Built-With: kiro-spec,kiro-pbt` for
   a spec-driven core change with PBT). Add one KIRO_LOG row per surface used, so the log still matches the trailer.
+  `kgit-script` marks only the bookkeeping commits that `tools/kgit.mjs` makes (KIRO_LOG rows and GOAL claims); it is not a Kiro surface and needs no log row.
 
 Never claim Kiro did something it didn't, and never hide that DeepSeek or Claude did something. Kiro actions also get a
 row in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md).

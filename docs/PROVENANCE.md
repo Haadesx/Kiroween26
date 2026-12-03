@@ -18,12 +18,13 @@ Built-With: codex
 | ------------ | --------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `Goal`       | the `GOAL.md` item the change serves    | `G-01` … `G-46`                                                                             |
 | `Agent`      | the agent identity that made the commit | `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`                          |
-| `Built-With` | the tool that actually wrote the change | `claude`, `deepseek`, `codex`, `kiro-spec`, `kiro-pbt`, `kiro-hook`, `kiro-mcp`, `kiro-cli` |
+| `Built-With` | the tool that actually wrote the change | `claude`, `deepseek`, `codex`, `kiro-spec`, `kiro-pbt`, `kiro-hook`, `kiro-mcp`, `kiro-cli`, `kgit-script` |
 
 `Built-With` names the tool, never the person who asked for the work. A commit authored by a Claude Code
 orchestrator session says `Built-With: claude`; one written by an OpenCode worker on DeepSeek says `deepseek`;
 work written inside Kiro says `kiro-*`. Merge commits and bot commits sometimes carry only some of the three —
 that is reported as a warning, not a failure, because those commits do not author code.
+`kgit-script` marks only the bookkeeping commits that `tools/kgit.mjs` makes (KIRO_LOG rows and GOAL claims); it is not a Kiro surface and needs no log row.
 
 ## Kiro's record
 
