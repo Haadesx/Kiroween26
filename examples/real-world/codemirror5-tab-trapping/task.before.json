@@ -1,0 +1,8 @@
+{
+  "id": "codemirror5-tab-trapping-before",
+  "title": "CodeMirror 5.65.21 (before): reach 'Terms accepted' after the editor",
+  "startUrl": "/codemirror5-tab-trapping/before.html",
+  "goal": { "type": "textVisible", "text": "Terms accepted" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}
