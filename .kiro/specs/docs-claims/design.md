@@ -36,6 +36,27 @@ runs it on samples: the dev line 16 text is reported, the same claim with "(the 
 not, a qualifier in the next table cell or the next bullet does not excuse the claim, and "the nightly diff" alone is
 not a claim.
 
+Revised for Codex CHANGES dfb4a45 on #183 (6.3, 6.5): word presence anywhere in the sentence missed "The Patrol runs
+nightly; the daytime dashboard is disabled." and rejected "The on-demand Patrol shows the nightly diff." Now each
+schedule-word occurrence is classified first. An adverb use (the word ends the clause or is followed by a preposition
+or conjunction; "every night", "each night" and "on a schedule" always) describes the sentence's patrol, so it counts
+when the sentence has `PATROL_WORD`. An adjective use counts only when, within three words (skipping parentheses,
+quotes and other schedule words), its noun phrase reaches `patrol`, `patrols` or `cron` before any other noun followed
+by a preposition or the clause end. A counting occurrence is excused only by a qualifier in its own clause (split at
+`;`, a spaced dash, and before and/but/while/whereas/although/though). The sentence is reported when any counting
+occurrence is unexcused.
+
+### Property 8b: schedule and qualifier are matched to what they describe (6.3, 6.5)
+Seeded (`RUNS`), oracle written from Requirement 6 in the test:
+- For any patrol word P, adverb schedule word S, clause joiner J (`; `, ` — `, ` and `, `, but `) and qualifier Q,
+  "The P runs S J the dashboard is Q." is reported, and "The P runs S (Q)." is not.
+- For any adjective schedule word A (nightly, daily, scheduled), patrol word P and non-patrol noun N (diff, summary,
+  report, digest, dashboard), "The on-demand P shows the A N." is not reported, and "It runs A keyboard-trap P." is.
+
+Mutants for this revision: M8 clause split removed (qualifier anywhere in the sentence again), M9 adjective rule
+removed (every schedule word counts), M10 the spaced-dash split removed, M11 Codex's first probe appended to the
+write-up. Each must fail.
+
 ## Mutation plan
 Edit a golden key list copy in the test fixture, change "seven" to "six", reinstate "784 key presses mapped", change "five hooks" to "four", change the agent count; each must fail.
 Codex review of #164 added: swap the trap and fixed counts in the Devpost paragraph; add "took 24 seconds" to Devpost; add "≈6.4 s" and "6.4s" next to a golden in README; write `<N>` outside a code span in README. Each must fail.

@@ -14,3 +14,5 @@
   - _Requirements: 6.1-6.4_
 - [x] 9. Fix lines 16 and 136 of `docs/KIRO_WRITEUP.md` (own commit, droppable); line 145 also said Patrol PR #1 was unmerged, fixed in the same commit
 - [x] 10. Mutation check: drop the qualifier list, drop the `|` split, drop `cron` from `PATROL_WORD`; each must fail. Run: M1 no qualifiers, M2 no `|` split, M3 no `cron`, M4 no list-item split, M5 no "every night", M7 no "by hand", M6 the pre-fix write-up: all 7 fail. M3 and M5 first survived because the seeded property drew from the lists under test; its oracle is now Requirement 6.1's words written out in the test. Then `pnpm test:scripts`, `check:encoding`, `kgit check`; PR `Closes #182`
+- [ ] 11. Review fix (hades-codex CHANGES dfb4a45): match the schedule word and the qualifier to what they describe (Requirement 6.3, 6.5, 6.6; Property 8b); both review probes as tests; mutants M8-M11
+  - _Requirements: 6.3, 6.5, 6.6_
