@@ -52,7 +52,7 @@ or pushed yet.
     Done (G-79, issue #180): `workflow_dispatch` run 47083272270 on `dev` ae29b7e, all 6 jobs green. Each audit job logs `npm install --global "pnpm@10.27.0"`, the consumer job pins pnpm 9.15.0 in its own workspace, the cursed job's outcome is `failure` with `traps=1`, fixed checkout and Haunted Settings pass, and the run uploaded `tabquest-cursed`, `tabquest-consumer` and `tabquest-clean`.
   - [x] 8.2 Ask the README owner to link `docs/ACTION.md` _(G-48)_
     _Requirements: 8.2_
-    Done: `README.md` on `dev` ae29b7e links [`docs/ACTION.md`](docs/ACTION.md) in its GitHub Action section.
+    Done: `README.md` on `dev` ae29b7e links [`docs/ACTION.md`](../../../docs/ACTION.md) in its GitHub Action section.
 
 - [x] 10. Hardening (issue #99)
   - [x] 10.1 Spec updated first: requirements 3.9, 3.10, 6.2, 7.7; design error table _(G-48)_
