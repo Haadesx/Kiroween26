@@ -22,23 +22,49 @@ export function boxOf(rect: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'>):
   return { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom };
 }
 
+export interface BoxPadding {
+  x?: number;
+  y?: number;
+}
+
 /**
  * How far `container` must scroll so `target` sits inside it, nearest edge first. A target that is
  * already visible yields zero on that axis, so a reader who scrolled elsewhere is not yanked back.
+ *
+ * `padding` shrinks the usable box on every side: the maze passes its fog depth so the focused
+ * tile is never aligned under an overlay strip.
  */
-export function scrollDeltaWithin(container: Box, target: Box): ScrollDelta {
+export function scrollDeltaWithin(container: Box, target: Box, padding: BoxPadding = {}): ScrollDelta {
+  const width = container.right - container.left;
+  const height = container.bottom - container.top;
+  const padX = Math.min(Math.max(padding.x ?? 0, 0), Math.max(0, (width - 1) / 2));
+  const padY = Math.min(Math.max(padding.y ?? 0, 0), Math.max(0, (height - 1) / 2));
+  const left_edge = container.left + padX;
+  const right_edge = container.right - padX;
+  const top_edge = container.top + padY;
+  const bottom_edge = container.bottom - padY;
+
   let left = 0;
   let top = 0;
-  if (target.right > container.right) left = target.right - container.right;
-  else if (target.left < container.left) left = target.left - container.left;
-  if (target.bottom > container.bottom) top = target.bottom - container.bottom;
-  else if (target.top < container.top) top = target.top - container.top;
+  if (target.right > right_edge) left = target.right - right_edge;
+  else if (target.left < left_edge) left = target.left - left_edge;
+  if (target.bottom > bottom_edge) top = target.bottom - bottom_edge;
+  else if (target.top < top_edge) top = target.top - top_edge;
   return { left, top };
 }
 
 /** Scroll the pane itself. Returns true when it moved, false when the target was already in view. */
-export function revealWithin(container: HTMLElement, target: Element, behavior: ScrollBehavior): boolean {
-  const delta = scrollDeltaWithin(boxOf(container.getBoundingClientRect()), boxOf(target.getBoundingClientRect()));
+export function revealWithin(
+  container: HTMLElement,
+  target: Element,
+  behavior: ScrollBehavior,
+  padding: BoxPadding = {},
+): boolean {
+  const delta = scrollDeltaWithin(
+    boxOf(container.getBoundingClientRect()),
+    boxOf(target.getBoundingClientRect()),
+    padding,
+  );
   if (delta.left === 0 && delta.top === 0) return false;
   if (typeof container.scrollBy === 'function') {
     container.scrollBy({ left: delta.left, top: delta.top, behavior });

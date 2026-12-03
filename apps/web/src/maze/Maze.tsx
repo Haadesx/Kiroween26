@@ -4,7 +4,6 @@ import {
   layoutMaze,
   nodeAtStep,
   trailNodes,
-  BADGE_GAP,
   BADGE_H,
   ROOM_HEADER,
   ROOM_PAD,
@@ -27,6 +26,10 @@ export interface MazeProps {
   step: number;
   reducedMotion: boolean;
 }
+
+/** How far the fog strips reach into the viewport; keep in step with `.fogTop` etc. in the CSS. */
+const FOG_X = 28;
+const FOG_Y = 36;
 
 const BADGE_ICON_X = 14;
 const BADGE_TEXT_X = 32;
@@ -210,24 +213,24 @@ const EXIT_WORD: Record<string, string> = {
  * tiles, so without this its panel is an empty box and the red-vs-purple contrast — the point of
  * the classifier — has nothing to look at. Decorative: the badge and the findings carry the text.
  */
-function WardSigil({ marker, room }: { marker: MarkerLayout; room: RoomLayout }) {
+function WardSigil({ marker, room, markers }: { marker: MarkerLayout; room: RoomLayout; markers: MarkerLayout[] }) {
   const top = room.y + ROOM_PAD + ROOM_HEADER;
-  const bottom = room.y + room.h - ROOM_PAD - BADGE_H - BADGE_GAP;
+  // Sit above the whole finding stack (badges, a trap band, the fold row), not just one badge.
+  const stackTop =
+    markers.length === 0 ? room.y + room.h - ROOM_PAD : Math.min(...markers.map((markerLayout) => markerLayout.y));
+  const bottom = Math.max(top + 40, stackTop - 8);
   const cx = room.x + room.w / 2;
   const available = Math.max(80, bottom - top);
-  const r = Math.max(24, Math.min(44, (available - 74) / 2));
+  const r = Math.max(18, Math.min(44, (available - 74) / 2));
   const cy = top + available / 2;
   // A 28-degree gap at the bottom is the door; the arc is dashed like the ring ward.
   const gap = (14 * Math.PI) / 180;
   const start = Math.PI / 2 + gap;
   const end = Math.PI / 2 - gap;
-  const keys = marker.exitKeys ?? [];
-  const label =
-    keys.length === 0
-      ? 'WARDED · KEYBOARD EXIT'
-      : keys.includes('Escape')
-        ? 'WARDED · ESC LEAVES'
-        : `WARDED · ${EXIT_WORD[keys[0] ?? ''] ?? 'A KEY'} LEAVES`;
+  // Only the classifier's recovery witness may be named on the ward. A key that merely has an
+  // edge out of the ring can still fail to recover focus, so anything else is the neutral label.
+  const witness = marker.witnessKey;
+  const label = witness === undefined ? 'WARDED · KEYBOARD EXIT' : `WARDED · ${EXIT_WORD[witness] ?? 'A KEY'} LEAVES`;
 
   return (
     <g data-testid="ward-sigil" aria-hidden="true">
@@ -643,7 +646,7 @@ function Room({
       {drawnTiles.length === 0
         ? markers
             .filter((marker) => marker.kind === 'intentional-loop')
-            .map((marker, index) => <WardSigil key={`ward-${index}`} marker={marker} room={room} />)
+            .map((marker, index) => <WardSigil key={`ward-${index}`} marker={marker} room={room} markers={markers} />)
         : null}
       {variants.map((variant) => (
         <Variant
@@ -797,7 +800,8 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
         : viewport.querySelector(`[data-testid="maze-room"][data-room="${currentRoom}"]`);
     const target = tile ?? room;
     if (target === null) return;
-    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth');
+    // Keep the focused tile's outline clear of the fog bands, not merely inside the box.
+    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth', { x: FOG_X, y: FOG_Y });
   }, [currentNodeForScroll, currentRoom, step, reducedMotion, fullGraph]);
 
   // A different trace is a different story: the disclosure goes back to its default collapsed state
@@ -812,11 +816,39 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     const element = viewportRef.current;
     if (element === null) return;
     const update = () => {
+      const viewportRect = element.getBoundingClientRect();
+      const tile =
+        currentNodeForScroll === undefined
+          ? null
+          : element.querySelector(`[data-testid="maze-tile"][data-node="${currentNodeForScroll}"]`);
+      const tileRect = tile?.getBoundingClientRect();
+      // The tile's outline sits 3px outside its box; include it so the ring is never fogged.
+      const outline =
+        tileRect === null || tileRect === undefined
+          ? null
+          : {
+              top: tileRect.top - 3,
+              bottom: tileRect.bottom + 3,
+              left: tileRect.left - 3,
+              right: tileRect.right + 3,
+            };
+      const covers = (band: { top: number; bottom: number; left: number; right: number }) =>
+        outline !== null &&
+        outline.left < band.right &&
+        outline.right > band.left &&
+        outline.top < band.bottom &&
+        outline.bottom > band.top;
+      const horizontal = { left: viewportRect.left, right: viewportRect.right };
+      const vertical = { top: viewportRect.top, bottom: viewportRect.bottom };
       const next = {
-        top: element.scrollTop > 1,
-        bottom: element.scrollTop + element.clientHeight < element.scrollHeight - 1,
-        left: element.scrollLeft > 1,
-        right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+        top: element.scrollTop > 1 && !covers({ ...horizontal, top: vertical.top, bottom: vertical.top + FOG_Y }),
+        bottom:
+          element.scrollTop + element.clientHeight < element.scrollHeight - 1 &&
+          !covers({ ...horizontal, top: vertical.bottom - FOG_Y, bottom: vertical.bottom }),
+        left: element.scrollLeft > 1 && !covers({ ...vertical, left: horizontal.left, right: horizontal.left + FOG_X }),
+        right:
+          element.scrollLeft + element.clientWidth < element.scrollWidth - 1 &&
+          !covers({ ...vertical, left: horizontal.right - FOG_X, right: horizontal.right }),
       };
       setFog((previous) =>
         previous.top === next.top &&
@@ -837,7 +869,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
       observer?.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, [step, fullGraph, trace]);
+  }, [step, fullGraph, trace, currentNodeForScroll]);
 
   const fogAttrs = {
     'data-fog-top': fog.top ? 'true' : 'false',

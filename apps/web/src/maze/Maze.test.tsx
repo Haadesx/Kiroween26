@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import type { Trace } from '@tabquest/core';
+import { core, type Edge, type FocusSnapshot, type Trace } from '@tabquest/core';
 import { Maze } from './Maze';
 import { layoutMaze } from './layout';
 
@@ -369,6 +369,86 @@ describe('warded loop exits', () => {
   });
 });
 
+/** A focus snapshot for the ward-label graph; only the fields classify() reads are meaningful. */
+function focus(
+  name: string,
+  role: string,
+  options: { inDialog?: string | null; isBody?: boolean } = {},
+): FocusSnapshot {
+  return {
+    selector: `#${name}`,
+    role,
+    name,
+    tag: role === 'textbox' ? 'input' : 'button',
+    inDialog: options.inDialog ?? null,
+    rect: null,
+    visibleFocus: true,
+    isBody: options.isBody ?? false,
+  };
+}
+
+describe('ward label', () => {
+  it('names only the key the classifier proved recovers focus', () => {
+    // Codex's graph: Escape blurs to body, Tab from body re-enters the dialog, Enter on "Join"
+    // reaches the goal. A single edge out of the ring would name Escape; the classifier names
+    // Enter, because Escape's target only leads back into the ring.
+    const nodes: Trace['nodes'] = {
+      'd#0': { macro: 'd', focus: focus('Email', 'textbox', { inDialog: 'Join the Coven' }) },
+      'd#1': { macro: 'd', focus: focus('Join', 'button', { inDialog: 'Join the Coven' }) },
+      'p#0': { macro: 'p', focus: focus('body', 'body', { isBody: true }) },
+      'p#1': { macro: 'p', focus: focus('Opener', 'button') },
+      'p#2': { macro: 'p', focus: focus('Goal', 'button') },
+    };
+    const edges: Edge[] = [
+      { from: 'd#0', key: 'Tab', to: 'd#1' },
+      { from: 'd#1', key: 'Tab', to: 'd#0' },
+      { from: 'd#1', key: 'Shift+Tab', to: 'd#0' },
+      { from: 'd#0', key: 'Shift+Tab', to: 'd#1' },
+      { from: 'd#0', key: 'Escape', to: 'p#0' },
+      { from: 'p#0', key: 'Tab', to: 'd#0' },
+      { from: 'd#1', key: 'Enter', to: 'p#2' },
+      { from: 'p#1', key: 'Tab', to: 'p#2' },
+      { from: 'p#1', key: 'Enter', to: 'd#0' },
+    ];
+    const findings = core.classify(core.buildGraph(nodes, edges), 'p#1', new Set(['p#2']), nodes, false);
+    const loop = findings.find((finding) => finding.kind === 'intentional-loop');
+    expect(loop, 'the graph must classify as an intentional loop').toBeDefined();
+    expect(loop?.explanation).toContain('Enter');
+    expect(loop?.explanation).not.toContain('but Escape on');
+
+    const trace: Trace = {
+      schema: 'tabquest.trace/v1',
+      task: {
+        id: 'ward-graph',
+        title: 'Ward graph',
+        startUrl: '/',
+        goal: { type: 'textVisible', text: 'Goal' },
+        keys: ['Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape'],
+        bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+      },
+      recordedAt: '2026-12-02T00:00:00.000Z',
+      engine: 'playwright',
+      browser: 'test',
+      nodes,
+      macros: {
+        d: { url: '/', openDialogs: ['Join the Coven'], expanded: [], focusableHash: 'd' },
+        p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' },
+      },
+      edges,
+      // The replay never enters the dialog, so its room draws the ward symbol.
+      steps: [{ i: 1, key: 'Tab', node: 'p#2', t: 0 }],
+      findings,
+      stats: { macroStates: 2, nodes: 5, presses: 1, ms: 0, truncated: false },
+    };
+
+    render(<Maze trace={trace} step={1} reducedMotion />);
+    const ward = screen.getByTestId('maze-svg').querySelector('[data-testid="ward-sigil"]');
+    expect(ward, 'the unvisited loop room draws the ward').toBeTruthy();
+    expect(ward?.textContent).toContain('ENTER LEAVES');
+    expect(ward?.textContent).not.toContain('ESC LEAVES');
+  });
+});
+
 describe('scaling to real traces', () => {
   it('owns the focusable scroll region and never shrinks the type', () => {
     const { svg } = renderMaze(0);
@@ -549,7 +629,9 @@ describe('keeping the wisp in view on a narrow screen (G-30)', () => {
     render(<Maze trace={twoRooms()} step={3} reducedMotion={false} />);
 
     const last = scrolls.at(-1);
-    expect(last?.options).toEqual({ left: 0, top: 500, behavior: 'smooth' });
+    // The tile's left edge sits inside the 28px fog band, so the pane also nudges it 28px right;
+    // 500 becomes 536 because the 36px top band is part of the usable box now.
+    expect(last?.options).toEqual({ left: -28, top: 536, behavior: 'smooth' });
     // scrollIntoView would also scroll the page: that is the regression this guards.
     expect(intoViewCalls).toBe(0);
   });
@@ -558,16 +640,16 @@ describe('keeping the wisp in view on a narrow screen (G-30)', () => {
     stubGeometry();
     render(<Maze trace={twoRooms()} step={3} reducedMotion />);
 
-    expect(scrolls.at(-1)?.options).toEqual({ left: 0, top: 500, behavior: 'auto' });
+    expect(scrolls.at(-1)?.options).toEqual({ left: -28, top: 536, behavior: 'auto' });
   });
 
-  it('leaves the pane alone when the wisp is already visible', () => {
+  it('leaves the pane alone when the wisp is already visible and clear of the fog', () => {
     stubGeometry();
-    // The wisp tile overlaps the pane's box, so there is nothing to scroll.
+    // Inside the pane's box AND outside the 28x36 fog bands: nothing to scroll.
     Element.prototype.getBoundingClientRect = function rect(this: Element) {
       return this.getAttribute('data-testid') === 'maze-viewport'
         ? ({ top: 0, left: 0, right: 320, bottom: 500, width: 320, height: 500 } as DOMRect)
-        : ({ top: 40, left: 10, right: 110, bottom: 140, width: 100, height: 100 } as DOMRect);
+        : ({ top: 40, left: 40, right: 140, bottom: 140, width: 100, height: 100 } as DOMRect);
     };
     render(<Maze trace={twoRooms()} step={3} reducedMotion={false} />);
 

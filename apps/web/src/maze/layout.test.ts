@@ -7,6 +7,7 @@ import {
   layoutMaze,
   nodeAtStep,
   orderMacros,
+  recoveryWitness,
   ringOrder,
   ROOM_PAD,
   TILE_H,
@@ -258,6 +259,42 @@ function groupedTrace(options: {
   });
   return makeTrace({ nodes, macros, edges, steps });
 }
+
+describe('recovery witness', () => {
+  it('reads only the key core names as the loop recovery witness', () => {
+    // Core's sentence: "... but <key> on <label> leaves it — a focus loop isn't a trap if you can leave."
+    expect(
+      recoveryWitness(
+        "Focus loops inside dialog 'Join the Coven', but Enter on 'Join' button leaves it — a focus loop isn't a trap if you can leave.",
+      ),
+    ).toBe('Enter');
+    expect(
+      recoveryWitness(
+        "Focus loops inside dialog 'Choose your familiar', but Escape on 'Familiar' combobox leaves it — a focus loop isn't a trap if you can leave.",
+      ),
+    ).toBe('Escape');
+    expect(recoveryWitness('Keyboard trap in dialog X: no key leaves.')).toBeUndefined();
+    // Tab/Shift+Tab never qualify as an exit in core, so a sentence naming them names nothing.
+    expect(recoveryWitness('but Tab on X leaves it')).toBeUndefined();
+  });
+
+  it('records the witness on the loop marker and leaves it unset when the explanation names none', () => {
+    const trace = groupedTrace({ url: '/coven/', dialog: 'Join the Coven', variants: 1, nodesPerVariant: 2 });
+    const withFinding = (explanation: string): Trace => ({
+      ...trace,
+      findings: [{ kind: 'intentional-loop', nodes: ['v0#0'], container: 'Join the Coven', replay: [], explanation }],
+    });
+    const named = layoutMaze(
+      withFinding(
+        "Focus loops inside dialog 'Join the Coven', but Enter on 'Join' button leaves it — a focus loop isn't a trap if you can leave.",
+      ),
+    );
+    const silent = layoutMaze(withFinding('Focus cycles on purpose.'));
+
+    expect(named.markers.find((marker) => marker.kind === 'intentional-loop')?.witnessKey).toBe('Enter');
+    expect(silent.markers.find((marker) => marker.kind === 'intentional-loop')?.witnessKey).toBeUndefined();
+  });
+});
 
 describe('scaling to real recorded traces', () => {
   it('groups macros that share a URL and the same dialog into one room of variant rings', () => {

@@ -142,6 +142,13 @@ export interface MarkerLayout extends Rect {
   stone?: Rect;
   /** Keys the graph proves leave the loop (Escape, Enter, Space, …), display order. */
   exitKeys?: Key[];
+  /**
+   * The key core's classifier names as the recovery witness for this intentional loop (the exit
+   * whose target reaches page focus or the goal without re-entering the ring). Absent when the
+   * explanation does not name one, which is the honest state for a decoration that must not claim
+   * a key the classifier did not prove.
+   */
+  witnessKey?: Key;
   /** Door glyph on the warded circle, labelled with the key that actually leaves. */
   exitDoor?: Rect & { label: string };
 }
@@ -457,6 +464,18 @@ const EXIT_GLYPH: Record<Key, string> = {
  * Edge leaves it, but it may be Escape, or Enter/Space on a button/link, so the drawing must not
  * promise Escape. The keys come from the trace edges, never from the finding's prose.
  */
+/**
+ * The recovery witness from core's own explanation of an intentional loop, e.g. "focus cycles…
+ * but Enter on 'Join' button leaves it". Core's classify only names a key after proving that
+ * leaving the ring that way reaches page focus or the goal without coming back, which is stricter
+ * than an edge leaving the SCC; the ward label may only use this key.
+ */
+export function recoveryWitness(explanation: string): Key | undefined {
+  const match = /\bbut (Escape|Enter|Space) on /.exec(explanation);
+  const key = match?.[1];
+  return key === 'Escape' || key === 'Enter' || key === 'Space' ? key : undefined;
+}
+
 export function loopExitKeys(trace: Trace, loops: readonly NodeId[][]): Key[] {
   const found = new Set<Key>();
   for (const loop of loops) {
@@ -715,7 +734,14 @@ export function layoutMaze(trace: Trace): MazeLayout {
 
   // Findings: one marker per (kind, room), so eight identical loop findings become one badge
   // carrying a ×8 count instead of eight stacked pills.
-  const pending: { kind: FindingKind; primary: NodeId; planIndex: number; count: number; nodes: NodeId[][] }[] = [];
+  const pending: {
+    kind: FindingKind;
+    primary: NodeId;
+    planIndex: number;
+    count: number;
+    nodes: NodeId[][];
+    explanations: string[];
+  }[] = [];
   for (const finding of trace.findings) {
     const primary = finding.nodes.find((node) => trace.nodes[node] !== undefined);
     if (primary === undefined) continue;
@@ -728,9 +754,17 @@ export function layoutMaze(trace: Trace): MazeLayout {
     if (existing !== undefined) {
       existing.count += 1;
       existing.nodes.push(finding.nodes);
+      existing.explanations.push(finding.explanation);
       continue;
     }
-    pending.push({ kind: finding.kind, primary, planIndex, count: 1, nodes: [finding.nodes] });
+    pending.push({
+      kind: finding.kind,
+      primary,
+      planIndex,
+      count: 1,
+      nodes: [finding.nodes],
+      explanations: [finding.explanation],
+    });
     const plan = plans[planIndex];
     if (plan === undefined) continue;
     if (finding.kind === 'trap') plan.trapSigil = true;
@@ -931,6 +965,8 @@ export function layoutMaze(trace: Trace): MazeLayout {
     if (entry.kind === 'intentional-loop') {
       const keys = loopExitKeys(trace, entry.nodes);
       base.exitKeys = keys;
+      const witness = entry.explanations.map(recoveryWitness).find((key) => key !== undefined);
+      if (witness !== undefined) base.witnessKey = witness;
       const badge = loopLabel(keys);
       base.label = entry.count > 1 ? `${badge} ×${entry.count}` : badge;
       base.title = loopTitle(room.label, keys, entry.count);
