@@ -245,10 +245,11 @@ const LIBRARIES = {
       check(await within(page, '.monaco-editor'), 'two Tabs put focus in the editor');
       await press(page, 'Tab');
       check(!(await within(page, '.monaco-editor')), 'one more Tab leaves the editor');
+      // Off before the last key: the goal link leaves focus on <body>, which must not flash up.
+      await retireFocusHud(page);
       await press(page, 'Enter');
       check(await page.getByText('Terms accepted').isVisible(), "Enter reaches the goal: 'Terms accepted'");
       check(await aboveCaption(page.getByText('Terms accepted')), 'the goal is on camera, above the caption band');
-      await retireFocusHud(page);
       await wait(2200);
     },
     slug: 'monaco-tab-trapping',
@@ -293,10 +294,11 @@ const LIBRARIES = {
       check(await within(page, '.ace_scroller'), 'Escape comes back out to the content area');
       await press(page, 'Tab');
       check(!(await within(page, '.ace_editor')), 'Tab leaves the editor');
+      // Off before the last key: the goal link leaves focus on <body>, which must not flash up.
+      await retireFocusHud(page);
       await press(page, 'Enter');
       check(await page.locator('#terms').isVisible(), "Enter reaches the goal: 'Terms accepted'");
       check(await aboveCaption(page.locator('#terms')), 'the goal is on camera, above the caption band');
-      await retireFocusHud(page);
       await wait(2200);
     },
   },
@@ -350,10 +352,11 @@ const LIBRARIES = {
       check((await active(page)).id === 'open-notice', "closing hands focus back to 'Open the notice'");
       await press(page, 'Tab');
       check((await active(page)).id === 'accept', "the next Tab goes on to 'Accept terms'");
+      // Off before the last key: the goal link leaves focus on <body>, which must not flash up.
+      await retireFocusHud(page);
       await press(page, 'Enter');
       check(await page.getByText('Terms accepted').isVisible(), "Enter reaches the goal: 'Terms accepted'");
       check(await aboveCaption(page.getByText('Terms accepted')), 'the goal is on camera, above the caption band');
-      await retireFocusHud(page);
       await wait(2200);
     },
   },
