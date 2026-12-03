@@ -13,6 +13,27 @@ import type {
 /** Every property runs at least this many cases (Requirement 13.1). */
 export const NUM_RUNS = 200;
 
+/** Seed used when `FC_SEED` is unset, the same default as the web suite (apps/web/src/trace/traceArbitrary.ts). */
+export const DEFAULT_SEED = 20261204;
+
+function seedFromEnv(): number {
+  const raw = process.env.FC_SEED;
+  if (raw === undefined || raw.trim() === '') return DEFAULT_SEED;
+  const seed = Number(raw);
+  // fast-check takes a 32-bit integer seed; reject anything else rather than silently reseeding.
+  if (!Number.isInteger(seed) || seed < -0x80000000 || seed > 0xffffffff) {
+    throw new Error(`FC_SEED must be a 32-bit integer, got "${raw}". Unset it to use the default seed ${DEFAULT_SEED}.`);
+  }
+  return seed;
+}
+
+/**
+ * Seeded options for new core properties (G-65): 200 runs and a pinned seed, so two runs check the
+ * same cases. Reproduce a failure with the seed fast-check prints (PowerShell:
+ * `$env:FC_SEED=123; pnpm --filter @tabquest/core test`). The older suites use `NUM_RUNS` unseeded.
+ */
+export const RUNS = { numRuns: NUM_RUNS, seed: seedFromEnv() } as const;
+
 export const keyArb: fc.Arbitrary<Key> = fc.constantFrom<Key>('Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape');
 
 const dialogArb = fc.constantFrom<string | null>(null, 'A', 'B');

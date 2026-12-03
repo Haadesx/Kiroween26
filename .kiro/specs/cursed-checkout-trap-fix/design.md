@@ -203,9 +203,12 @@ it asserts the defects exist (`:23-43` containment, `:45-46` non-focusable close
 Place order).
 
 **The Kiro hook.** `.kiro/hooks/fixture-replay.json` fires on any save under `apps/fixtures/` and runs
-`pnpm -s tabquest replay traces/golden --fail-on-diff`. Once G-23 records the golden traces, an edit that
+`pnpm -s tabquest replay traces/golden --diff-only`. Once G-23 records the golden traces, an edit that
 moves a focus stop on the fixed page makes the hook fail instead of silently invalidating the trace the
-demo replays. The hook checks the page, the trace is the evidence.
+demo replays. `--diff-only` (keyboard-explorer Requirement 14.3) matters because the Cursed Checkout
+golden is a trap by design: plain `replay` exits 1 on any fresh trap, so the hook would be red on an
+unchanged repo and could not tell drift apart from the expected cursed state. With `--diff-only` the
+exit code reflects drift only; an unchanged trap finding no longer fails the hook, a changed one does. The hook checks the page, the trace is the evidence.
 
 **Determinism.** `cursed-trap.e2e.ts:110-132` drives the cursed page twice in two fresh contexts and requires
 the 25 focus steps to be identical, so the trap finding AT1 rests on is reproducible.
