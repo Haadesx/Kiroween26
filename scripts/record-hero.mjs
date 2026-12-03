@@ -96,16 +96,6 @@ async function stopServer(child) {
   killGroup(child, 'SIGKILL');
 }
 
-/** Tab until the focused control matches the pattern — the same route a keyboard user takes. */
-async function tabTo(page, pattern, limit = 60) {
-  for (let index = 0; index < limit; index += 1) {
-    await page.keyboard.press('Tab');
-    const label = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
-    if (pattern.test(label)) return true;
-  }
-  return false;
-}
-
 /** True when the app can render the fixed Cursed Checkout trace; leaves the picker on the trap run. */
 async function probeFixedTrace(page) {
   const picker = page.locator('#task-select');
@@ -145,23 +135,22 @@ async function main() {
     // the picker to it and looking for a maze, then put the picker back where the story starts.
     const hasFixedTrace = await probeFixedTrace(page);
 
-    // Tab to Summon before the camera rolls: tabbing scrolls the page, and the recording should not
-    // start with that jump. Then frame the panes — the maze is the story, the trace is the transcript.
-    const summonReached = await tabTo(page, /^summon/i);
+    // The page plays the cursed replay by itself once the dot-matrix reveal hands over and the maze
+    // is on screen (App's autoplay), so the camera rolls on that instead of a Summon press, which
+    // would now pause it. Any key ends the reveal; then frame the panes, which starts the replay.
+    await page.keyboard.press('Shift');
+    await delay(600);
     await page.evaluate(() => {
-      const panes = document.querySelector('.panes');
-      if (panes) window.scrollTo({ top: panes.getBoundingClientRect().top + window.scrollY - 18 });
+      // On wide screens .panes is display: contents (the page grid places its children), so it has no
+      // box; frame from whichever of the picker and the maze starts higher.
+      const tops = ['.task-picker', '.maze-pane']
+        .map((selector) => document.querySelector(selector)?.getBoundingClientRect().top)
+        .filter((top) => top !== undefined);
+      if (tops.length > 0) window.scrollTo({ top: Math.min(...tops) + window.scrollY - 18 });
     });
-    await delay(400);
 
     const started = Date.now();
     const events = [
-      {
-        at: 800,
-        run: async () => {
-          if (summonReached) await page.keyboard.press('Enter');
-        },
-      },
       {
         at: 11_000,
         // Focus without scrolling, then press for real: the replay is driven by the keyboard.
@@ -171,8 +160,18 @@ async function main() {
           await page.keyboard.press('Enter');
         },
       },
+      {
+        at: 12_000,
+        // The fixed trace loads on step 1 and autoplay is the cursed run's alone: summon it by keyboard
+        // so the camera follows the escape route (seven steps on the 900 ms clock).
+        run: async () => {
+          if (!hasFixedTrace) return;
+          await page.getByRole('button', { name: /^summon/i }).focus();
+          await page.keyboard.press('Enter');
+        },
+      },
     ];
-    const end = hasFixedTrace ? 16_000 : 11_500;
+    const end = hasFixedTrace ? 19_500 : 11_500;
     let eventIndex = 0;
     let frameIndex = 0;
 
@@ -216,7 +215,7 @@ async function main() {
       '-i',
       palette,
       '-lavfi',
-      `${scale}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+      `${scale}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
       '-loop',
       '0',
       OUT_FILE,

@@ -1,0 +1,8 @@
+{
+  "id": "quill-tab-trapping-after",
+  "title": "Quill 2.0.3 (Tab binding override): reach 'Terms accepted' after the editor",
+  "startUrl": "/quill-tab-trapping/after.html",
+  "goal": { "type": "textVisible", "text": "Terms accepted" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 90000 }
+}

@@ -1,0 +1,1424 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "quill-tab-trapping-before",
+    "title": "Quill 2.0.3 (default): reach 'Terms accepted' after the editor",
+    "startUrl": "/quill-tab-trapping/before.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T17:59:20.720Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "2844845e#0": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1)",
+        "role": "button",
+        "name": "",
+        "tag": "span",
+        "inDialog": null,
+        "rect": {
+          "x": 41,
+          "y": 134,
+          "w": 98,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#1": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(1)",
+        "role": "button",
+        "name": "",
+        "tag": "span",
+        "inDialog": null,
+        "rect": {
+          "x": 50,
+          "y": 162,
+          "w": 131,
+          "h": 44
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#10": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"list: bullet\"]",
+        "role": "button",
+        "name": "list: bullet",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 309,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#11": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"clean\"]",
+        "role": "button",
+        "name": "clean",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 352,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#12": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body > div:nth-of-type(2) > div:nth-of-type(1)",
+        "role": null,
+        "name": "Release notes for 2.0.3: the editor keeps the Tab key.",
+        "tag": "div",
+        "inDialog": null,
+        "rect": {
+          "x": 33,
+          "y": 167,
+          "w": 734,
+          "h": 219
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "2844845e#13": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#14": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "2844845e#15": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 437,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#16": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 403,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#2": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(2)",
+        "role": "button",
+        "name": "",
+        "tag": "span",
+        "inDialog": null,
+        "rect": {
+          "x": 50,
+          "y": 206,
+          "w": 131,
+          "h": 36
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#3": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(3)",
+        "role": "button",
+        "name": "",
+        "tag": "span",
+        "inDialog": null,
+        "rect": {
+          "x": 50,
+          "y": 242,
+          "w": 131,
+          "h": 30
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#4": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(4)",
+        "role": "button",
+        "name": "",
+        "tag": "span",
+        "inDialog": null,
+        "rect": {
+          "x": 50,
+          "y": 272,
+          "w": 131,
+          "h": 27
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#5": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"bold\"]",
+        "role": "button",
+        "name": "bold",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 154,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#6": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"italic\"]",
+        "role": "button",
+        "name": "italic",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 182,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#7": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"underline\"]",
+        "role": "button",
+        "name": "underline",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 210,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#8": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"link\"]",
+        "role": "button",
+        "name": "link",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 238,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "2844845e#9": {
+      "macro": "2844845e",
+      "focus": {
+        "selector": "role=button[name=\"list: ordered\"]",
+        "role": "button",
+        "name": "list: ordered",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 281,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#0": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "cb0f0ce1#1": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=link[name=\"Skip to the notes\"]",
+        "role": "link",
+        "name": "Skip to the notes",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 91,
+          "w": 122,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#10": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "body > div:nth-of-type(2) > div:nth-of-type(1)",
+        "role": null,
+        "name": "Release notes for 2.0.3: the editor keeps the Tab key.",
+        "tag": "div",
+        "inDialog": null,
+        "rect": {
+          "x": 33,
+          "y": 167,
+          "w": 734,
+          "h": 219
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#11": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 437,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#12": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "#terms-link",
+        "role": "link",
+        "name": "Show the terms",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 403,
+          "w": 114,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#13": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "cb0f0ce1#14": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "cb0f0ce1#2": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1) > span:nth-of-type(1)",
+        "role": "button",
+        "name": "",
+        "tag": "span",
+        "inDialog": null,
+        "rect": {
+          "x": 41,
+          "y": 134,
+          "w": 98,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#3": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"bold\"]",
+        "role": "button",
+        "name": "bold",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 154,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#4": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"italic\"]",
+        "role": "button",
+        "name": "italic",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 182,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#5": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"underline\"]",
+        "role": "button",
+        "name": "underline",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 210,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#6": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"link\"]",
+        "role": "button",
+        "name": "link",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 238,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#7": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"list: ordered\"]",
+        "role": "button",
+        "name": "list: ordered",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 281,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#8": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"list: bullet\"]",
+        "role": "button",
+        "name": "list: bullet",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 309,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cb0f0ce1#9": {
+      "macro": "cb0f0ce1",
+      "focus": {
+        "selector": "role=button[name=\"clean\"]",
+        "role": "button",
+        "name": "clean",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 352,
+          "y": 134,
+          "w": 28,
+          "h": 24
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    }
+  },
+  "macros": {
+    "2844845e": {
+      "url": "/quill-tab-trapping/before.html",
+      "openDialogs": [],
+      "expanded": [
+        ""
+      ],
+      "focusableHash": "bdbe6f92"
+    },
+    "cb0f0ce1": {
+      "url": "/quill-tab-trapping/before.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "77c803e2"
+    }
+  },
+  "edges": [
+    {
+      "from": "2844845e#0",
+      "key": "Enter",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "2844845e#0",
+      "key": "Escape",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "2844845e#0",
+      "key": "Shift+Tab",
+      "to": "2844845e#13"
+    },
+    {
+      "from": "2844845e#0",
+      "key": "Space",
+      "to": "2844845e#0"
+    },
+    {
+      "from": "2844845e#0",
+      "key": "Tab",
+      "to": "2844845e#1"
+    },
+    {
+      "from": "2844845e#1",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#1",
+      "key": "Escape",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "2844845e#1",
+      "key": "Shift+Tab",
+      "to": "2844845e#0"
+    },
+    {
+      "from": "2844845e#1",
+      "key": "Space",
+      "to": "2844845e#1"
+    },
+    {
+      "from": "2844845e#1",
+      "key": "Tab",
+      "to": "2844845e#2"
+    },
+    {
+      "from": "2844845e#10",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#10",
+      "key": "Escape",
+      "to": "2844845e#10"
+    },
+    {
+      "from": "2844845e#10",
+      "key": "Shift+Tab",
+      "to": "2844845e#9"
+    },
+    {
+      "from": "2844845e#10",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#10",
+      "key": "Tab",
+      "to": "2844845e#11"
+    },
+    {
+      "from": "2844845e#11",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#11",
+      "key": "Escape",
+      "to": "2844845e#11"
+    },
+    {
+      "from": "2844845e#11",
+      "key": "Shift+Tab",
+      "to": "2844845e#10"
+    },
+    {
+      "from": "2844845e#11",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#11",
+      "key": "Tab",
+      "to": "2844845e#12"
+    },
+    {
+      "from": "2844845e#12",
+      "key": "Enter",
+      "to": "2844845e#12"
+    },
+    {
+      "from": "2844845e#12",
+      "key": "Escape",
+      "to": "2844845e#12"
+    },
+    {
+      "from": "2844845e#12",
+      "key": "Shift+Tab",
+      "to": "2844845e#11"
+    },
+    {
+      "from": "2844845e#12",
+      "key": "Space",
+      "to": "2844845e#12"
+    },
+    {
+      "from": "2844845e#12",
+      "key": "Tab",
+      "to": "2844845e#12"
+    },
+    {
+      "from": "2844845e#13",
+      "key": "Enter",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "2844845e#13",
+      "key": "Escape",
+      "to": "2844845e#13"
+    },
+    {
+      "from": "2844845e#13",
+      "key": "Shift+Tab",
+      "to": "2844845e#14"
+    },
+    {
+      "from": "2844845e#13",
+      "key": "Space",
+      "to": "2844845e#13"
+    },
+    {
+      "from": "2844845e#14",
+      "key": "Enter",
+      "to": "2844845e#14"
+    },
+    {
+      "from": "2844845e#14",
+      "key": "Escape",
+      "to": "2844845e#14"
+    },
+    {
+      "from": "2844845e#14",
+      "key": "Shift+Tab",
+      "to": "2844845e#15"
+    },
+    {
+      "from": "2844845e#14",
+      "key": "Space",
+      "to": "2844845e#14"
+    },
+    {
+      "from": "2844845e#15",
+      "key": "Enter",
+      "to": "cb0f0ce1#13"
+    },
+    {
+      "from": "2844845e#15",
+      "key": "Escape",
+      "to": "2844845e#15"
+    },
+    {
+      "from": "2844845e#15",
+      "key": "Shift+Tab",
+      "to": "2844845e#16"
+    },
+    {
+      "from": "2844845e#15",
+      "key": "Space",
+      "to": "2844845e#15"
+    },
+    {
+      "from": "2844845e#16",
+      "key": "Enter",
+      "to": "cb0f0ce1#14"
+    },
+    {
+      "from": "2844845e#16",
+      "key": "Escape",
+      "to": "2844845e#16"
+    },
+    {
+      "from": "2844845e#16",
+      "key": "Shift+Tab",
+      "to": "2844845e#12"
+    },
+    {
+      "from": "2844845e#16",
+      "key": "Space",
+      "to": "2844845e#16"
+    },
+    {
+      "from": "2844845e#2",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#2",
+      "key": "Escape",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "2844845e#2",
+      "key": "Shift+Tab",
+      "to": "2844845e#1"
+    },
+    {
+      "from": "2844845e#2",
+      "key": "Space",
+      "to": "2844845e#2"
+    },
+    {
+      "from": "2844845e#2",
+      "key": "Tab",
+      "to": "2844845e#3"
+    },
+    {
+      "from": "2844845e#3",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#3",
+      "key": "Escape",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "2844845e#3",
+      "key": "Shift+Tab",
+      "to": "2844845e#2"
+    },
+    {
+      "from": "2844845e#3",
+      "key": "Space",
+      "to": "2844845e#3"
+    },
+    {
+      "from": "2844845e#3",
+      "key": "Tab",
+      "to": "2844845e#4"
+    },
+    {
+      "from": "2844845e#4",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#4",
+      "key": "Escape",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "2844845e#4",
+      "key": "Shift+Tab",
+      "to": "2844845e#3"
+    },
+    {
+      "from": "2844845e#4",
+      "key": "Space",
+      "to": "2844845e#4"
+    },
+    {
+      "from": "2844845e#4",
+      "key": "Tab",
+      "to": "2844845e#5"
+    },
+    {
+      "from": "2844845e#5",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#5",
+      "key": "Escape",
+      "to": "2844845e#5"
+    },
+    {
+      "from": "2844845e#5",
+      "key": "Shift+Tab",
+      "to": "2844845e#4"
+    },
+    {
+      "from": "2844845e#5",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#5",
+      "key": "Tab",
+      "to": "2844845e#6"
+    },
+    {
+      "from": "2844845e#6",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#6",
+      "key": "Escape",
+      "to": "2844845e#6"
+    },
+    {
+      "from": "2844845e#6",
+      "key": "Shift+Tab",
+      "to": "2844845e#5"
+    },
+    {
+      "from": "2844845e#6",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#6",
+      "key": "Tab",
+      "to": "2844845e#7"
+    },
+    {
+      "from": "2844845e#7",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#7",
+      "key": "Escape",
+      "to": "2844845e#7"
+    },
+    {
+      "from": "2844845e#7",
+      "key": "Shift+Tab",
+      "to": "2844845e#6"
+    },
+    {
+      "from": "2844845e#7",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#7",
+      "key": "Tab",
+      "to": "2844845e#8"
+    },
+    {
+      "from": "2844845e#8",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#8",
+      "key": "Escape",
+      "to": "2844845e#8"
+    },
+    {
+      "from": "2844845e#8",
+      "key": "Shift+Tab",
+      "to": "2844845e#7"
+    },
+    {
+      "from": "2844845e#8",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#8",
+      "key": "Tab",
+      "to": "2844845e#9"
+    },
+    {
+      "from": "2844845e#9",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#9",
+      "key": "Escape",
+      "to": "2844845e#9"
+    },
+    {
+      "from": "2844845e#9",
+      "key": "Shift+Tab",
+      "to": "2844845e#8"
+    },
+    {
+      "from": "2844845e#9",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "2844845e#9",
+      "key": "Tab",
+      "to": "2844845e#10"
+    },
+    {
+      "from": "cb0f0ce1#0",
+      "key": "Enter",
+      "to": "cb0f0ce1#0"
+    },
+    {
+      "from": "cb0f0ce1#0",
+      "key": "Escape",
+      "to": "cb0f0ce1#0"
+    },
+    {
+      "from": "cb0f0ce1#0",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#11"
+    },
+    {
+      "from": "cb0f0ce1#0",
+      "key": "Space",
+      "to": "cb0f0ce1#0"
+    },
+    {
+      "from": "cb0f0ce1#0",
+      "key": "Tab",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "cb0f0ce1#1",
+      "key": "Enter",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "cb0f0ce1#1",
+      "key": "Escape",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "cb0f0ce1#1",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#0"
+    },
+    {
+      "from": "cb0f0ce1#1",
+      "key": "Space",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "cb0f0ce1#1",
+      "key": "Tab",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "cb0f0ce1#10",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#10",
+      "key": "Escape",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#10",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#9"
+    },
+    {
+      "from": "cb0f0ce1#10",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#10",
+      "key": "Tab",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#11",
+      "key": "Enter",
+      "to": "cb0f0ce1#13"
+    },
+    {
+      "from": "cb0f0ce1#11",
+      "key": "Escape",
+      "to": "cb0f0ce1#11"
+    },
+    {
+      "from": "cb0f0ce1#11",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#12"
+    },
+    {
+      "from": "cb0f0ce1#11",
+      "key": "Space",
+      "to": "cb0f0ce1#11"
+    },
+    {
+      "from": "cb0f0ce1#12",
+      "key": "Enter",
+      "to": "cb0f0ce1#14"
+    },
+    {
+      "from": "cb0f0ce1#12",
+      "key": "Escape",
+      "to": "cb0f0ce1#12"
+    },
+    {
+      "from": "cb0f0ce1#12",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#12",
+      "key": "Space",
+      "to": "cb0f0ce1#12"
+    },
+    {
+      "from": "cb0f0ce1#13",
+      "key": "Enter",
+      "to": "cb0f0ce1#13"
+    },
+    {
+      "from": "cb0f0ce1#13",
+      "key": "Escape",
+      "to": "cb0f0ce1#13"
+    },
+    {
+      "from": "cb0f0ce1#13",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#13"
+    },
+    {
+      "from": "cb0f0ce1#13",
+      "key": "Space",
+      "to": "cb0f0ce1#13"
+    },
+    {
+      "from": "cb0f0ce1#13",
+      "key": "Tab",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "cb0f0ce1#14",
+      "key": "Enter",
+      "to": "cb0f0ce1#14"
+    },
+    {
+      "from": "cb0f0ce1#14",
+      "key": "Escape",
+      "to": "cb0f0ce1#14"
+    },
+    {
+      "from": "cb0f0ce1#14",
+      "key": "Space",
+      "to": "cb0f0ce1#14"
+    },
+    {
+      "from": "cb0f0ce1#2",
+      "key": "Enter",
+      "to": "2844845e#0"
+    },
+    {
+      "from": "cb0f0ce1#2",
+      "key": "Escape",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "cb0f0ce1#2",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#1"
+    },
+    {
+      "from": "cb0f0ce1#2",
+      "key": "Space",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "cb0f0ce1#2",
+      "key": "Tab",
+      "to": "cb0f0ce1#3"
+    },
+    {
+      "from": "cb0f0ce1#3",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#3",
+      "key": "Escape",
+      "to": "cb0f0ce1#3"
+    },
+    {
+      "from": "cb0f0ce1#3",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#2"
+    },
+    {
+      "from": "cb0f0ce1#3",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#3",
+      "key": "Tab",
+      "to": "cb0f0ce1#4"
+    },
+    {
+      "from": "cb0f0ce1#4",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#4",
+      "key": "Escape",
+      "to": "cb0f0ce1#4"
+    },
+    {
+      "from": "cb0f0ce1#4",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#3"
+    },
+    {
+      "from": "cb0f0ce1#4",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#4",
+      "key": "Tab",
+      "to": "cb0f0ce1#5"
+    },
+    {
+      "from": "cb0f0ce1#5",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#5",
+      "key": "Escape",
+      "to": "cb0f0ce1#5"
+    },
+    {
+      "from": "cb0f0ce1#5",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#4"
+    },
+    {
+      "from": "cb0f0ce1#5",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#5",
+      "key": "Tab",
+      "to": "cb0f0ce1#6"
+    },
+    {
+      "from": "cb0f0ce1#6",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#6",
+      "key": "Escape",
+      "to": "cb0f0ce1#6"
+    },
+    {
+      "from": "cb0f0ce1#6",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#5"
+    },
+    {
+      "from": "cb0f0ce1#6",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#6",
+      "key": "Tab",
+      "to": "cb0f0ce1#7"
+    },
+    {
+      "from": "cb0f0ce1#7",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#7",
+      "key": "Escape",
+      "to": "cb0f0ce1#7"
+    },
+    {
+      "from": "cb0f0ce1#7",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#6"
+    },
+    {
+      "from": "cb0f0ce1#7",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#7",
+      "key": "Tab",
+      "to": "cb0f0ce1#8"
+    },
+    {
+      "from": "cb0f0ce1#8",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#8",
+      "key": "Escape",
+      "to": "cb0f0ce1#8"
+    },
+    {
+      "from": "cb0f0ce1#8",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#7"
+    },
+    {
+      "from": "cb0f0ce1#8",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#8",
+      "key": "Tab",
+      "to": "cb0f0ce1#9"
+    },
+    {
+      "from": "cb0f0ce1#9",
+      "key": "Enter",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#9",
+      "key": "Escape",
+      "to": "cb0f0ce1#9"
+    },
+    {
+      "from": "cb0f0ce1#9",
+      "key": "Shift+Tab",
+      "to": "cb0f0ce1#8"
+    },
+    {
+      "from": "cb0f0ce1#9",
+      "key": "Space",
+      "to": "cb0f0ce1#10"
+    },
+    {
+      "from": "cb0f0ce1#9",
+      "key": "Tab",
+      "to": "cb0f0ce1#10"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "cb0f0ce1#11",
+      "t": 32.89829099999952
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "cb0f0ce1#12",
+      "t": 66.2182499999999
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "cb0f0ce1#14",
+      "t": 99.63533300000017
+    }
+  ],
+  "findings": [
+    {
+      "kind": "completed",
+      "nodes": [
+        "cb0f0ce1#14"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    },
+    {
+      "kind": "focus-lost",
+      "nodes": [
+        "cb0f0ce1#13",
+        "cb0f0ce1#14"
+      ],
+      "container": null,
+      "replay": [
+        "Tab",
+        "Tab",
+        "Enter",
+        "Shift+Tab",
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Focus fell back to the page body after the page changed."
+    }
+  ],
+  "stats": {
+    "macroStates": 2,
+    "nodes": 32,
+    "presses": 675,
+    "ms": 15494.234792,
+    "truncated": false
+  }
+}

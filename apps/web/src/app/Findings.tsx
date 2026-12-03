@@ -22,8 +22,6 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
   const invisible = trace === null ? [] : invisibleFocusNodes(trace);
   const backwards = trace === null ? [] : backwardsFocusSteps(trace);
   const firstInvisibleStep = invisible.find((entry) => entry.firstStep !== null)?.firstStep ?? null;
-  // A trace with no steps renders an empty list, so "Jump to step 1" would point at a missing anchor.
-  const hasSteps = trace !== null && trace.steps.length > 0;
 
   return (
     <section className="findings" aria-labelledby="findings-heading" data-testid="findings">
@@ -52,16 +50,23 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
       ) : (
         <ul className="finding-list">
           {findings.map((finding, index) => {
-            const step = trace ? findingStep(trace, finding) : 1;
+            // Null when no step is a useful target (and always for a trace with no steps, whose
+            // empty list has no #step-N anchor), so the finding renders without a link.
+            const step = trace ? findingStep(trace, finding) : null;
+            // A blocked goal's step is not one of its nodes, so say what the link points at.
+            const lastProgress = step !== null && finding.kind === 'blocked';
             return (
               <li key={`${finding.kind}-${index}`} className={`finding finding--${finding.kind}`}>
                 <h3>{findingHeading(finding)}</h3>
                 <p>{finding.explanation}</p>
-                {hasSteps ? (
-                  <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>
-                    Jump to step {step}
-                  </a>
-                ) : null}
+                {step === null ? null : (
+                  <p className="finding-jump">
+                    <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>
+                      Jump to step {step}
+                    </a>
+                    {lastProgress ? ', the last step that reached a new focus position.' : null}
+                  </p>
+                )}
               </li>
             );
           })}

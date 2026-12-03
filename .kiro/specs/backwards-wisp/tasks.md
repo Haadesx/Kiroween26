@@ -133,16 +133,20 @@ No changes to `packages/core/src/types.ts` or any file outside `apps/web/src/`.
     elements; run it and confirm zero serious/critical violations remain
     - _Requirements: 6.1_
 
-- [ ] 9. Smoke-test script — run the detector over real traces
+- [x] 9. Smoke-test script — run the detector over real traces
   - [x] 9.1 Create `apps/web/scripts/smoke-backwards.mjs`: import the compiled `backwardsFocusSteps`
     (or run via `tsx`), read every `*.trace.json` from `traces/sample/` and (when present)
     `traces/golden/`, call `backwardsFocusSteps` on each, and print one line per file:
     `"<filename>: N steps flagged"`. Exit non-zero if any exception is thrown.
     - _Requirements: 8.11_
-  - [ ] 9.2 Run the script and record its output in a comment on the Issue. Confirm that the
+  - [x] 9.2 Run the script and record its output in a comment on the Issue. Confirm that the
     Email → Join → Email dialog ring in `cursed.sample.trace.json` contributes zero flags.
     This is a manual review gate; no automated assertion is added.
     - _Requirements: 8.11_
+    - Done on `dev` ae29b7e (goldens from 116b166), output recorded in issue #180 (G-79): all four
+      traces, the sample and the three goldens, report 0 steps flagged and the script exits 0.
+      Sample step 8 (Tab from Join back to Email inside the dialog) is not flagged. An in-memory
+      edit that moves sample step 4 back onto "Skip to cart" is flagged, so the detector is live.
 
 - [x] 10. Fix review finding on PR #75: make reading order transitive
   - [x] 10.1 Replace the pairwise `isBefore` comparator in `backwardsFocus.ts` with

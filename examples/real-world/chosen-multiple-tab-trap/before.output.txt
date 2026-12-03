@@ -1,0 +1,12 @@
+
+> tabquest@ tabquest <repo>
+> node packages/cli/dist/bin.js explore examples/real-world/chosen-multiple-tab-trap/task.before.json --base http://127.0.0.1:47393 --out examples/real-world/chosen-multiple-tab-trap/before.trace.json
+
+task: chosen-multiple-tab-trap-before — Chosen 1.8.7 (before): reach 'Terms accepted' after the multiple select
+url:  http://127.0.0.1:47393/chosen-multiple-tab-trap/before.html
+stats: 1 macro states · 6 nodes · 60 presses · 2923 ms
+findings: 2
+  trap — Keyboard trap: focus cycles through 1 control(s) ('input' textbox). The tested keys offer no route to page-level focus or the goal. Reverse-ring mismatch: Shift+Tab from <input> textbox reached <input> textbox but the Tab ring predicts <body> control.
+  completed — Task completed keyboard-only in 3 key presses.
+trace: <repo>/examples/real-world/chosen-multiple-tab-trap/before.trace.json
+ ELIFECYCLE  Command failed with exit code 1.
