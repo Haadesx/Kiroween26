@@ -147,7 +147,7 @@
   max-height: min(76vh, 720px);
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--rule, #9c9384) transparent;
+  scrollbar-color: var(--ink-soft, #575046) transparent;
 }
 
 .viewport:focus-visible {
@@ -295,7 +295,7 @@
 
 :global([data-theme='high-contrast']) .tileCurrent {
   fill: #ffffff;
-  stroke: #000000;
+  stroke: var(--amber, #8a4f00);
   stroke-width: 5;
 }
 
@@ -588,7 +588,7 @@
 
 :global([data-theme='high-contrast']) .wisp .halo {
   fill: none;
-  stroke: #000000;
+  stroke: var(--amber, #8a4f00);
   stroke-opacity: 1;
 }
 
