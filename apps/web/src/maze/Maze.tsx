@@ -224,7 +224,7 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
             GOAL
           </text>
           <text x={stone.x + stone.w / 2} y={stone.y + 53} textAnchor="middle" className={styles.tombstoneText}>
-            NO EXIT
+            UNREACHED
           </text>
         </g>
       )}
@@ -787,6 +787,38 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
     (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
   );
   const roomWord = layout.totalRooms === 1 ? 'room' : 'rooms';
+  // Collapsed, scrolling cannot reveal what is behind the toggle, so the label says so (#122). The
+  // toggle does not draw everything either: the per-room cap (MAX_VARIANTS_PER_ROOM) still folds the
+  // rest into badges, so the label separates positions the toggle draws from positions it only summarises.
+  // Collapsed, `layout` is the replay view and holds only the rooms the replay stands in, so what
+  // the toggle would draw comes from the full view's layout.
+  const drawnWhenFull = useMemo(
+    () =>
+      new Set(
+        layoutMaze(trace, 'full').rooms.flatMap((room) =>
+          room.variants.flatMap((variant) => variant.tiles.map((tile) => tile.node)),
+        ),
+      ),
+    [trace],
+  );
+  const hiddenNodes = fullGraph ? [] : Object.keys(trace.nodes).filter((node) => !drawnNodes.has(node));
+  const hiddenCount = hiddenNodes.length;
+  const foldedCount = hiddenNodes.filter((node) => !drawnWhenFull.has(node)).length;
+  const revealCount = hiddenCount - foldedCount;
+  const positions = (n: number) => `${n} focus position${n === 1 ? '' : 's'}`;
+  const scrollNote = 'Scroll inside this region to see the rooms drawn.';
+  let hiddenNote = '';
+  if (revealCount > 0 && foldedCount === 0) {
+    hiddenNote = `${positions(revealCount)} ${revealCount === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw ${revealCount === 1 ? 'it' : 'them'}.`;
+  } else if (revealCount > 0) {
+    hiddenNote = `${positions(hiddenCount)} ${hiddenCount === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw ${revealCount} of them. The other ${foldedCount} stay folded into summaries.`;
+  } else if (foldedCount > 0) {
+    hiddenNote = `${positions(foldedCount)} ${foldedCount === 1 ? 'is' : 'are'} folded into summaries and not drawn; Show full graph does not draw ${foldedCount === 1 ? 'it' : 'them'}.`;
+  }
+  const viewportLabel =
+    hiddenCount === 0
+      ? `Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. Scroll inside this region to see every room.`
+      : `Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. ${hiddenNote} ${scrollNote}`;
 
   return (
     <div className={styles.frame} data-testid="maze-frame">
@@ -818,7 +850,7 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           data-full-graph={fullGraph ? 'true' : 'false'}
           tabIndex={0}
           role="group"
-          aria-label={`Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. Scroll inside this region to see every room.`}
+          aria-label={viewportLabel}
         >
           <svg
             className={styles.maze}
@@ -835,7 +867,13 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
             <title id="maze-title">{layout.summary}</title>
             {/* The trap room's red hatching (.roomTrap fills with it). One maze per page, so a fixed id. */}
             <defs>
-              <pattern id="maze-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <pattern
+                id="maze-hatch"
+                width="10"
+                height="10"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
                 <line x1="0" y1="0" x2="0" y2="10" className={styles.hatchLine} />
               </pattern>
             </defs>
