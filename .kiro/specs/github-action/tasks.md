@@ -60,3 +60,13 @@ or pushed yet.
     _Requirements: 3.10, 6.2_
   - [x] 10.4 Dogfood job `missing-task` runs the real script with one real task path and one missing path and asserts the gate fails with the path named _(G-48)_
     _Requirements: 7.7_
+
+- [ ] 11. Pinned dependencies (G-84, issue #192)
+  - [x] 11.1 Spec first: Requirement 9, design "Pinned dependencies" with Properties 9.1-9.3 and mutation plan A1-A6; glossary lists explore exit 3 _(G-84)_
+  - [ ] 11.2 `scripts/__tests__/action-pins.test.mjs`: Properties 9.1-9.3, seeded (`RUNS`); see 9.3 fail on dev _(G-84)_
+    _Requirements: 9.1-9.3_
+  - [ ] 11.3 `action.yml`: pin `setup-node` and `upload-artifact` to commit SHAs with release comments; `--ignore-scripts` _(G-84)_
+    _Requirements: 9.1, 9.3, 9.4_
+  - [ ] 11.4 Mutation check A1-A6 _(G-84)_
+  - [ ] 11.5 `action-dogfood` green on the branch via `workflow_dispatch` _(G-84)_
+    _Requirements: 9.4, 7.1_

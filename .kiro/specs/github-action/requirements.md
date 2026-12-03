@@ -19,7 +19,8 @@ WCAG certification, a finding is evidence, and no exploration is ever faked.
 - **trace** - the `tabquest.trace/v1` JSON the CLI writes for one task.
 - **fail-on** - the set of `FindingKind` values that fail the step.
 - **summary script** - `scripts/action/summarize.mjs`.
-- **explore exit code** - the CLI's code: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash.
+- **explore exit code** - the CLI's code: 0 no trap/blocked, 1 trap or blocked, 2 usage error or crash,
+  3 inconclusive (truncated exploration, #109; Requirement 3.10).
 
 ### Requirement 1 - Use from another repository
 
@@ -173,3 +174,24 @@ the finding locally.
    the inputs and outputs, and the bounded-audit wording.
 2. This work SHALL NOT edit `README.md`, `packages/**` or `packages/core/src/types.ts`; the README
    link is requested from its owner.
+
+### Requirement 9 - Pinned dependencies (G-84, issue #192)
+
+**User Story:** As a maintainer who adds the TabQuest action to my CI, I want the code it runs to
+be fixed by the TabQuest commit I pick, so that a moved tag or a package install script cannot
+change what runs in my pipeline.
+
+#### Acceptance Criteria
+
+1. Every `uses:` step in `action.yml` SHALL reference an action as `owner/repo@<sha>`, where
+   `<sha>` is a full 40-character lowercase hexadecimal commit SHA, followed on the same line by a
+   comment `# v<major>.<minor>.<patch>` naming the release that commit is.
+2. A `uses:` reference that is a tag, a branch or an abbreviated SHA SHALL fail the check in
+   `scripts/__tests__/action-pins.test.mjs`; a local reference (`./...`) is out of scope, since
+   `action.yml` has none.
+3. Every `npm install` command in `action.yml` SHALL pass `--ignore-scripts`, so no package
+   lifecycle script runs during the install. The pnpm version itself stays pinned by the action's
+   own `package.json` (Requirement 1).
+4. WHEN a pin is updated, THE new SHA SHALL be the commit its release tag points at (resolved with
+   `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`), and the dogfood workflow SHALL pass on
+   it (Requirement 7.1).
