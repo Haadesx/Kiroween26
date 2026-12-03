@@ -193,8 +193,9 @@ test('judge first 10s: the dot-matrix reveal never holds the keyboard and never 
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: /skip to main/i });
   await expect(skip).toBeFocused();
-  // The skip link's ring sits on the desk, so it takes the desk amber (11:1), not paper's ochre.
-  await expect(skip).toHaveCSS('outline-color', 'rgb(255, 203, 92)');
+  // The skip link opens over the lit logo, so an outside ring would cross its pale letters (1.15:1 in
+  // the G-82 contrast walk). The ring is drawn inside the link's paper box, in ink (15:1).
+  await expect(skip).toHaveCSS('outline-color', 'rgb(31, 26, 20)');
   await expect(reveal).toHaveAttribute('data-phase', 'leave');
   // The hand-over arms the autoplay, which starts once the maze is on screen.
   await page.locator('.maze-pane').scrollIntoViewIfNeeded();

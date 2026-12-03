@@ -264,6 +264,13 @@ footer,
   top: 0;
 }
 
+/* The skip link sits over the lit logo, so a ring drawn outside it crosses the logo's pale letters
+   (1.15:1 in the G-82 walk). Draw it inside the link's paper box, in ink. */
+.skip-link:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -6px;
+}
+
 /* ── Header: the name on the desk, under the lamp ───────────────────────── */
 
 .site-header {
