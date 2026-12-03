@@ -13,7 +13,7 @@
 | **Agent hooks** | Running the hooks in real sessions showed they never fired on Windows. We diagnosed the cause and Kiro fixed it. Then a recorded run took the fixture hook red → green on the bugfix spec | `.kiro/hooks/`, `docs/kiro-evidence/g39-hooks-windows.md`, PR #90, `docs/kiro-evidence/g32-hook-red-green.md` (PR #163) |
 | **Powers** | We built our own power, `tabquest-keyboard-audit`, published it to this repository, and verified it activates locally from a fresh folder | `powers/tabquest-keyboard-audit/`, `docs/kiro-evidence/g47-power-activation.md`, PR #84 |
 | **Steering** | Always-on and path-scoped steering for TabQuest; steering written by Kiro for the Crew app | `.kiro/steering/`, tabquest-patrol `.kiro/steering/` |
-| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: nightly keyboard-trap patrols with a haunted dashboard. Installed in Crew 0.14.1 and run against our deployed fixtures | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
+| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: keyboard-trap patrols with a haunted dashboard. Installed in Crew 0.14.1 and run once by hand against our deployed fixtures; its schedule ships paused | https://github.com/MuditxGarg/tabquest-patrol, `docs/kiro-evidence/g55-crew-patrol-log.jpg` |
 | **Spec → shipped tool** | A reusable GitHub Action, built from a Kiro spec. Its first real runner caught a bug that Kiro fixed | `action.yml`, `.kiro/specs/github-action/`, PR #95 |
 
 ## 1. Kiro surfaces: IDE, CLI, Web, Crew
