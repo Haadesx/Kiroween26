@@ -1,0 +1,99 @@
+# Design Document
+
+## Overview
+
+Three test files and one pure module. No app code changes; one comment in `base.css` is corrected.
+
+- `apps/web/src/theme/contrast.ts`: `parseColor`, `composite`, `luminance`, `contrastRatio`, `TEXT_MIN = 4.5`,
+  `NON_TEXT_MIN = 3`. Pure, no DOM, no Node APIs, so Vitest (jsdom) and Playwright (Node) import the same code. The app
+  does not import it, so it is not in the bundle.
+- `apps/web/src/theme/contrast.property.test.ts`: Properties 1-4 with fast-check, the web suite's shared `RUNS`
+  (200 runs, seed from `FC_SEED`).
+- `apps/web/src/theme/tokens.test.ts`: Properties 5-7. Reads `base.css` with Vite's `?raw` import (the web package has
+  no Node types), parses `--name: #hex;` declarations from the `:root` block and the high-contrast block.
+- `apps/web/tests/contrast.pw.ts`: Property 8, a keyboard walk in Chromium in both themes.
+
+The luminance uses the sRGB threshold 0.04045. WCAG 2.x prints 0.03928; the two differ only for channel values 10 and
+11 of 255, by less than 0.0001 in luminance, which cannot move any ratio here across a minimum.
+
+## Drawn pairs (the oracle for Requirement 2)
+
+Written from the stylesheets, not generated from the token list, so a token dropped from the table fails a review
+rather than passing a generator.
+
+| Theme | Kind | Foreground | Background | Where it is drawn |
+|---|---|---|---|---|
+| both | text | `--ink` | `--paper` | body text, controls (`base.css` body, button, select) |
+| both | text | `--ink` | `--paper-deep` | hovered button or select |
+| default | text | `--ink` | `--highlight` | current trace line, `::selection`, link hover, current Possess tile |
+| both | text | `--ink-soft` | `--paper` | section labels, hints, banner, step numbers, captions |
+| both | text | `--red` | `--paper` | trap heading and stamp |
+| both | text | `--violet` | `--paper` | warded stamp |
+| both | text | `--paper` | `--ink` | skip link, primary and pressed buttons |
+| high contrast | text | `--paper` | `--highlight` | current Possess tile (`possess.css`); the current trace line and link hover use literal `#ffffff` on the same black |
+| both | non-text | `--focus` | `--paper` | focus ring (offset 3-4px, so drawn on the page) |
+| both | non-text | `--ink` | `--paper` | button and select edges, wisp core stroke |
+| both | non-text | `--ink` | `--paper-deep` | edge of a hovered control |
+| default | non-text | `--focus` | `--highlight` | current maze tile stroke on its highlight fill |
+| high contrast | non-text | `--amber` | `--paper` | current maze tile stroke and wisp halo (`Maze.module.css`) |
+
+Not a drawn pair: high-contrast `--ink` on `--highlight` (both `#000000`, 1:1). Every place that puts `--highlight`
+behind text in high contrast overrides the text to white (`base.css` current line, link hover, `::selection`;
+`possess.css` current tile). `--rule` (2.7:1) is decorative and is never a control edge; Property 8 measures the real
+control edges.
+
+## Correctness properties
+
+### Property 1: ratio range and symmetry (1.1)
+For random opaque colours `a`, `b`: `1 <= ratio(a, b) <= 21`, `ratio(a, b) = ratio(b, a)`, `ratio(a, a) = 1`; and
+`ratio(black, white) = 21` exactly.
+
+### Property 2: luminance is monotone per channel (1.2)
+For a random colour, a channel index and a delta, raising that channel (capped at 255) does not lower the luminance.
+
+### Property 3: parsing round-trips (1.3)
+A random colour written as `#rrggbb`, `#rgb` (from a random 4-bit colour), `rgb(r, g, b)` and `rgba(r, g, b, a)` parses
+back to the same channels and alpha; random strings that are none of the accepted forms parse to `null`.
+
+### Property 4: compositing (1.4)
+For random top, opaque bottom and alpha: the result is opaque; at alpha 1 it equals the top, at 0 the bottom; every
+channel lies between the two inputs' channels.
+
+### Property 5: drawn pairs meet their minimum (2.2, 2.3)
+Each row of the table above, in its theme, has `ratio >= 4.5` (text) or `>= 3` (non-text). The failure message names
+the row and the ratio.
+
+### Property 6: the table's tokens exist (2.1, 2.4)
+Every token in the table is declared as a hex colour in `:root`; the high-contrast block parses and declares at least
+the tokens it overrides. A missing token fails instead of being skipped.
+
+### Property 7: stated figures equal the computed ratios (4.1, 4.2)
+For each figure in Requirement 4.2, the exact comment text is in `base.css` and the figure equals the computed ratio
+rounded to the figure's precision. On `dev` (3610a1f) this fails for the high-contrast amber (stated 6.4, computed
+6.56); the comment becomes 6.6.
+
+### Property 8: the keyboard walk (3.1-3.4)
+In each theme, click the page's top-left corner (moves the sequential focus starting point to the top without focusing
+anything), then press Tab until focus returns to an element already visited (identity, kept in a `WeakSet` in the
+page) or leaves the document. For each stop, read the computed outline, border and the `background-color` and
+`background-image` of every ancestor in the page, and compute the ratios in Node with `contrast.ts`. Guards: first stop
+is the skip link, the footer's "Kiro log" link is reached, at least 15 stops.
+
+Known limits: the effective background follows the ancestor chain, not the painted pixels, so a sibling drawn under an
+element (absolute positioning) is not seen; on `dev` every Tab stop's background resolves to `body`. The walk covers
+the page as loaded (Possess and the judges' tour closed); controls inside the opened Possess panel and the live fixture
+iframe are not walked.
+
+## Mutation plan
+
+Each change must fail a test, then be restored:
+- M1 `contrast.ts`: drop the `+ 0.05` in the ratio's numerator (Property 1).
+- M2 `contrast.ts`: weight green 0.0722 and blue 0.7152 (swap) (Property 2 or 5).
+- M3 `contrast.ts`: short hex digits not doubled (Property 3).
+- M4 `contrast.ts`: composite uses `1 - a` for the top (Property 4).
+- M5 `base.css`: `--focus: #9c9384` (the rule colour, 2.7:1) in the default theme (Properties 5 and 8).
+- M6 `base.css`: high-contrast `--focus: #ffffff` (Property 5 and the high-contrast walk).
+- M7 `base.css`: `--ink-soft: #8a8478` (about 3.3:1) (Property 5).
+- M8 `base.css`: button and select edge `var(--rule)` instead of `var(--ink)` (the default-theme walk).
+- M9 `base.css`: revert the corrected comment to 6.4 (Property 7).
+- M10 `contrast.pw.ts`: drop the starting click (the walk then misses the skip link in high contrast and fails its guard).
