@@ -119,7 +119,8 @@ the finding locally.
 #### Acceptance Criteria
 
 1. The action SHALL upload `<output-dir>` (traces, `tests/*.spec.ts`, `results.tsv`, `summary.md`) as
-   one artifact with `actions/upload-artifact@v4`, named by the `artifact-name` input.
+   one artifact with `actions/upload-artifact` v4 (pinned to a commit, Requirement 9), named by the
+   `artifact-name` input.
 2. WHILE the job is failing, the action SHALL still upload (`if: always()`).
 
 ### Requirement 6 - The summary script

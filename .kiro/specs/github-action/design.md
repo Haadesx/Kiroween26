@@ -9,12 +9,12 @@ A composite action that glues existing pieces together and keeps the one piece o
 caller workflow
   uses: Haadesx/Kiroween26@ref
     1 read packageManager from action_path/package.json
-    2 actions/setup-node 22, then `npm install --global pnpm@<that version>` (no pnpm/action-setup)
+    2 actions/setup-node 22, then `npm install --global --ignore-scripts pnpm@<that version>` (no pnpm/action-setup)
     3 pnpm install --frozen-lockfile --filter "@tabquest/cli..." ; pnpm --filter "@tabquest/cli..." build
     4 pnpm exec playwright install --with-deps chromium        (cwd packages/cli)
     5 explore-all.sh    -> <out>/<id>.trace.json, <out>/tests/<id>.spec.ts, <out>/results.tsv
     6 summarize.mjs     -> <out>/summary.md, $GITHUB_STEP_SUMMARY, $GITHUB_OUTPUT (traps, blocked, summary-path, failed)
-    7 actions/upload-artifact@v4  (if: always())
+    7 actions/upload-artifact v4.6.2, pinned to its commit  (if: always())
     8 gate: fail if failed=true or no verdict (if: always())
 ```
 

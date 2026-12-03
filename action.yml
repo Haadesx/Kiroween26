@@ -65,7 +65,7 @@ runs:
 
     # No `cache` input: setup-node would then read the consumer's manifest too.
     - name: Set up Node 22
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version: 22
 
@@ -76,7 +76,7 @@ runs:
       env:
         TQ_PNPM_VERSION: ${{ steps.pnpm-version.outputs.version }}
       run: |
-        npm install --global "pnpm@$TQ_PNPM_VERSION"
+        npm install --global --ignore-scripts "pnpm@$TQ_PNPM_VERSION"
         actual=$(pnpm --version)
         if [ "$actual" != "$TQ_PNPM_VERSION" ]; then
           echo "::error::Expected pnpm $TQ_PNPM_VERSION, found $actual"
@@ -122,7 +122,7 @@ runs:
 
     - name: Upload traces and generated Playwright tests
       if: ${{ always() }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ inputs.output-dir }}
