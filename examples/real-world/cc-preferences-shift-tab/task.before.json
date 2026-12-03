@@ -1,0 +1,8 @@
+{
+  "id": "cc-preferences-shift-tab-before",
+  "title": "Dismiss the cookie popup and reach 'Order placed' (vanilla-cookieconsent 3.1.0)",
+  "startUrl": "/cc-preferences-shift-tab/before.html",
+  "goal": { "type": "textVisible", "text": "Order placed" },
+  "keys": ["Tab", "Shift+Tab", "Enter", "Space", "Escape"],
+  "bounds": { "maxMacroStates": 40, "maxTabRing": 80, "maxDepth": 25, "timeoutMs": 120000 }
+}
