@@ -206,7 +206,8 @@ task finishes without a mouse.
 
 1. WHEN at least one node of `goalNodes` is reachable from `start`, THEN the system SHALL report
    exactly one `completed` finding whose `nodes` is that node, `container` is `null`, and
-   `explanation` is "Task completed keyboard-only in N key presses."
+   `explanation` is "Task completed keyboard-only in N key presses.", with "1 key press" when N
+   is 1 (Requirement 11.5).
 2. WHEN several goal nodes are reachable, THEN the system SHALL choose one whose replay has the
    fewest keys, breaking ties by node ID (goals are sorted before a stable minimum is taken), so the
    choice is deterministic. Covered by `packages/core/src/pbt.test.ts` (Property 8).
@@ -295,6 +296,17 @@ nonvisual trace carries the same information as the maze (guardrail 3).
    than throwing.
 4. The system SHALL keep finding order deterministic: rings in component order, then `completed` or
    `blocked`, then `focus-lost`.
+5. WHEN an explanation states a count of one with a plain noun, THEN the system SHALL use the
+   singular ("1 key press"). The notation "N control(s)" reads correctly at every count and stays
+   as it is. (G-68: before this, a one-press goal read "1 key presses" and a `blocked` start with
+   no edges read "1 reachable focus positions".)
+6. For criteria 1-3 and 5, "colour/shape language" means any of these words, case-insensitive and
+   as whole words, outside the accessible names and dialog names the explanation quotes: red,
+   green, blue, yellow, orange, purple, violet, pink, gold, golden, black, white, grey, gray, colour,
+   color, coloured, colored, circle, square, triangle, diamond, shape, dot, glow, highlighted. A
+   "bare node ID" is an explanation equal to one of the graph's node IDs. A node ID quoted inside a
+   sentence as the 11.3 fallback is allowed. Covered by `packages/core/src/explanation.test.ts`
+   (Property 19, G-68).
 
 ### Requirement 12: Scope
 

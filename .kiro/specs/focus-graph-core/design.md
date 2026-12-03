@@ -193,8 +193,8 @@ arguments produce equal `Finding[]` (deep equality, order included), and a shuff
 produces the same verdicts up to finding order and the choice among equally short replays (compare
 kind, container, sorted `nodes` and replay length, as `canonical()` in `pbt.test.ts` does; that test
 is titled "Property 7 (design Property 10)"). The implementation emits rings first, then
-`completed`/`blocked`, then `focus-lost`. Colour-free explanations and non-empty text are true by
-construction of the templates in `classify.ts` but no test asserts them. A second case (G-65) shuffles
+`completed`/`blocked`, then `focus-lost`. The text of each explanation is Property 19 (G-68). A
+second case (G-65) shuffles
 the edges of an escapable dialog ring that also has two decoy leaving edges, a non-qualifying
 `Enter` from a textbox and a qualifying `Space` into a dead end, and requires the same
 `intentional-loop` for every order.
@@ -264,6 +264,27 @@ and contexts: `all` and `any` give the same result for any permutation of their 
 Together with the identities `all([]) = true` and `any([]) = false` (unit tests), these laws fix the
 meaning of every nested combination from the leaves.
 
+**Property 19 - Every explanation is a sentence that names what it claims (G-68).** For all
+graphs, including graphs where some edge endpoints have no entry in `nodes`, and for both values
+of `truncated`, `classify` does not throw, and every finding's `explanation`:
+(a) is non-empty, starts with an upper-case letter and ends with `.`;
+(b) is not equal to any node ID;
+(c) after the quoted accessible names and dialog names are removed, contains no word from the
+Requirement 11.6 list;
+(d) for `trap`, names every ring node in component order, as `'<name or tag>' <role or tag>` when
+the node has a snapshot, and as the node ID when it has none (11.1, 11.3), and names the dialog
+when `container` is set;
+(e) for `intentional-loop`, names the dialog and one of the tested keys;
+(f) for `completed`, equals `Task completed keyboard-only in N key press.` when the replay has one
+key, and `... N key presses.` otherwise, where N is the replay length (7.1, 11.5);
+(g) for `blocked`, begins `The goal was never reached with the tested keys (N reachable focus
+positions).`, with `position` when N is 1, where N is the number of nodes reachable from `start`
+over every key (8.1, 11.5).
+The generator mixes dense Tab-weighted random graphs, with snapshots dropped at random, with the
+trap and escapable-ring shapes from `test-arbitraries.ts`, so that every finding kind occurs.
+The test asserts after each run that each of the five kinds was produced at least once, so the
+property cannot pass by never seeing a kind.
+
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a
@@ -332,6 +353,18 @@ dialog ring with several leaving edges. Property 10 now has a second case over
 | M20 | empty `any` is `true` | evaluate units | 2 | 1 |
 | M21 | `focused` ignores role | evaluate units | 1 | 1 |
 | M22 | invalid pattern returns `false` | evaluate units | 2 | 2 |
+| M23 | trap/loop label drops the role | P19 | 2 | 1 |
+| M24 | label has no node-ID fallback (11.3) | P19 | 2 | 2 |
+| M25 | trap sentence starts lower-case | P19 | 3 | 2 |
+| M26 | colour word ("grey") in the focus-lost text | P19 | 1 | 1 |
+| M27 | intentional-loop names the exit by node ID | P19 | 2 | 1 |
+| M28 | trap lists node IDs instead of labels | P19 | 2 | 1 |
+| M29 | `completed` always says "key presses" (the dev text before G-68) | P19 | 3 | 2 |
+| M30 | `blocked` always says "reachable focus positions" (the dev text before G-68) | P19 | 2 | 2 |
+
+G-68 run (2026-12-03, Windows, 67 tests in the baseline): 30 of 30 killed, M01-M22 with the
+counts above except M05 11 and M15 4 failing tests this run (M13 2). Property 19's per-kind coverage check sits in
+`afterAll`, a hook rather than a test. The script counts failing tests only, so no kill above relies on it.
 
 The script is a manual check, not part of `pnpm test`, because it runs the suite once per mutant.
 The older suites (`pbt.test.ts`, `kiro-properties.test.ts`) are unseeded, so a count can move by
@@ -404,7 +437,9 @@ Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, thei
 2. Answered (G-65): `packages/core/src/building-blocks.test.ts` tests the `evaluate` edge cases
    (empty `all` true, empty `any` false, `focused` exact match, invalid `urlMatches` throws, also
    nested), and Property 18 tests the `all`/`any` laws.
-3. Requirement 11.2 (no empty or colour-language explanation) is not asserted by any test.
+3. Answered (G-68): Property 19 in `packages/core/src/explanation.test.ts` asserts Requirement
+   11.1-11.3 and 11.5. It found two number-agreement defects: a one-press goal read "1 key
+   presses", and a `blocked` start with no edges read "1 reachable focus positions".
 4. Answered (G-65): the mutant review is recorded in Testing Strategy above (22 of 22 killed).
 5. Golden traces are recorded by CI, but no core or explorer test classifies them against AT1–AT3;
    it is unconfirmed which job asserts them.
