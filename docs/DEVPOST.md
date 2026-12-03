@@ -111,8 +111,8 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 ## Accomplishments
 
 - The audit as measured on our own fixtures, in the CI recordings: the Cursed Checkout yields **exactly one trap**
-  (container "Join the Coven") in an audit of about 24 seconds, and the trap is reproduced by a two-key replay; the fixed
-  page **completes with the keyboard alone** — a seven-key replay — in an audit of about 68 seconds, with an untruncated
+  (container "Join the Coven") in an untruncated audit, and the trap is reproduced by a two-key replay; the fixed
+  page **completes with the keyboard alone** — a seven-key replay — with an untruncated
   trace; Haunted Settings is an **intentional loop plus a completion**, never a trap.
 - A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
   properties that distinguish them.
@@ -154,10 +154,10 @@ independent reviewer: it designed the two-level explorer and the determinism and
 follow-up fixes, including the reachability classifier. The initial Kiro steering files and specs in `.kiro/` were
 written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro, and it lists only sessions that really happened,
-with session ids and commits (51 rows; 54 commits declare Kiro in their `Built-With:` trailer). They run from the
+with session ids and commits (every row pins the commit shas that declare Kiro in their `Built-With:` trailer). They run from the
 `kiro-cli` + Playwright MCP walk that got trapped in the shop (transcript and screenshot in `docs/kiro-evidence/`),
 through the backwards-wisp feature built spec-first with ten numbered properties, the Kiro Power and its CI skill, the
-reusable GitHub Action, three custom agents (`trap-hunter`, `provenance-auditor`, `a11y-reviewer`), five hooks
+reusable GitHub Action, three custom agents (`trap-hunter`, `provenance-auditor`, `a11y-reviewer`), seven hooks
 including a provenance check on every agent stop, a steering revision from real sessions, an independent property suite
 for the classifier, a 78-test web hardening pass with mutation checks, and Windows fixes. One thing is still pending and
 is not claimed: the on-screen red-to-green replay of the bugfix spec (issue #99). We would rather say that than claim
