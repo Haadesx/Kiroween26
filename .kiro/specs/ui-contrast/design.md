@@ -134,7 +134,7 @@ Each change must fail a test, then be restored:
   instead of a fourth (M14), unanchor the channel pattern (M15), unanchor the alpha pattern (M16). M11, M12 and M15
   survived the first suite; the malformed-argument cases and the "one argument is not a number" property were added
   for them.
-- M17-M21 `contrast.pw.ts` (Requirement 3.5/3.6, Property 8b; 2026-12-03 11:55 ET, each applied alone, the contrast
+- M17-M21 `contrast.pw.ts` (Requirement 3.5/3.6, Property 8b; 2026-12-03 11:32 ET, each applied alone, the contrast
   file run with Playwright, restored with `git checkout`): M17 no pixel fallback (5 of 7 tests fail), M18 allowance 0
   (1 fails: the few-pixels test, so its dot is inside the band), M19 allowance 0.5 (1 fails), M20 the first screenshot
   is used without settling (1 fails), M21 the outline is not hidden before the screenshot (3 fail). 5 of 5 killed.
