@@ -35,6 +35,8 @@ function check(ok, label) {
 }
 
 const HUD = `(() => {
+  // Top page only: the app's page pane frames a real page, which must lay out as it was recorded.
+  if (window.top !== window) return;
   const pill = (side) => {
     const el = document.createElement('div');
     el.setAttribute('aria-hidden', 'true');
@@ -96,7 +98,7 @@ async function record(name, url, run, { zoom = 1, focusHud = true } = {}) {
   // The real-library pages are small; CSS zoom makes them legible at 1920x1080 without resampling.
   if (zoom !== 1) {
     await context.addInitScript(
-      `document.addEventListener('DOMContentLoaded', () => { document.body.style.zoom = '${zoom}'; });`,
+      `if (window.top === window) document.addEventListener('DOMContentLoaded', () => { document.body.style.zoom = '${zoom}'; });`,
     );
   }
   const page = await context.newPage();
@@ -157,7 +159,22 @@ async function verdictShot(lib) {
       if (lib.mazeName) {
         check(lib.mazeName.test(await page.getByTestId('maze-svg').textContent()), `the maze draws ${lib.mazeName}`);
       }
-      await wait(3500);
+      // The real page beside the maze: the trap is boxed where it sits (no box for a focus loss,
+      // which happens after the page changes, so the frame cannot place it).
+      const frame = page.locator('[data-testid="page-pane"] iframe');
+      await frame.waitFor();
+      // A rebuilt dist without the published pages serves the app itself here; never film that.
+      check(
+        (await frame.contentFrame().locator('[data-testid="maze-svg"], .site-header').count()) === 0,
+        'the page pane shows the library page, not the app',
+      );
+      await wait(2500);
+      const boxes = await page.getByTestId('page-problem').allInnerTexts();
+      check(
+        lib.key === 'tingle' ? boxes.length === 0 : boxes.includes('KEYBOARD TRAP') || boxes.includes('Keyboard trap'),
+        `the page pane boxes: ${boxes.join(', ') || 'nothing'}`,
+      );
+      await wait(3000);
       const findings = await page.getByTestId('findings').innerText();
       check(lib.verdict.test(findings), `findings report ${lib.verdict}`);
       await page.evaluate(() =>
@@ -186,6 +203,11 @@ async function fixShot(lib) {
       await page.getByRole('button', { name: 'Show fix' }).focus({ preventScroll: true });
       await press(page, 'Enter');
       check((await page.locator('#task-select').inputValue()) === `${lib.task}-fixed`, 'Show fix loads the fixed run');
+      // The fixed page in the page pane first: no problem boxed on it.
+      await page.evaluate(() => document.querySelector('.task-picker')?.scrollIntoView({ block: 'start' }));
+      await wait(2500);
+      check((await page.getByTestId('page-problem').count()) === 0, 'the fixed page has no problem boxed');
+      await wait(1500);
       await page.evaluate(() =>
         document.querySelector('[data-testid="findings"]')?.scrollIntoView({ block: 'center' }),
       );
