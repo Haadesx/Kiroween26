@@ -140,8 +140,6 @@ export interface MarkerLayout extends Rect {
   rune?: { cx: number; cy: number; r: number };
   /** Tombstone slab for `blocked`. */
   stone?: Rect;
-  /** Keys the graph proves leave the loop (Escape, Enter, Space, …), display order. */
-  exitKeys?: Key[];
   /** Door glyph on the warded circle, labelled with the key that actually leaves. */
   exitDoor?: Rect & { label: string };
 }
@@ -434,69 +432,6 @@ function dialogOf(trace: Trace, macro: MacroId): string | null {
 
 function urlOf(trace: Trace, macro: MacroId): string {
   return trace.macros[macro]?.url ?? '';
-}
-
-const EXIT_ORDER: readonly Key[] = ['Escape', 'Enter', 'Space', 'Tab', 'Shift+Tab'];
-const EXIT_NAME: Record<Key, string> = {
-  Escape: 'Escape',
-  Enter: 'Enter',
-  Space: 'Space',
-  Tab: 'Tab',
-  'Shift+Tab': 'Shift+Tab',
-};
-const EXIT_GLYPH: Record<Key, string> = {
-  Escape: 'Esc',
-  Enter: '⏎',
-  Space: '␣',
-  Tab: 'Tab',
-  'Shift+Tab': '⇧',
-};
-
-/**
- * Keys the recorded graph proves leave a loop. Core counts a loop as intentional only when an
- * Edge leaves it, but it may be Escape, or Enter/Space on a button/link, so the drawing must not
- * promise Escape. The keys come from the trace edges, never from the finding's prose.
- */
-export function loopExitKeys(trace: Trace, loops: readonly NodeId[][]): Key[] {
-  const found = new Set<Key>();
-  for (const loop of loops) {
-    const inside = new Set(loop);
-    for (const edge of trace.edges) {
-      if (!inside.has(edge.from) || inside.has(edge.to)) continue;
-      // Same rule the classifier uses: Escape always qualifies; Enter/Space only activate a
-      // button or link. Tab/Shift+Tab just walk the ring, so they are not an exit.
-      const role = trace.nodes[edge.from]?.focus.role ?? '';
-      const qualifies =
-        edge.key === 'Escape' ||
-        ((edge.key === 'Enter' || edge.key === 'Space') && (role === 'button' || role === 'link'));
-      if (qualifies) found.add(edge.key);
-    }
-  }
-  return EXIT_ORDER.filter((key) => found.has(key));
-}
-
-/** Badge text for a warded loop: the key that leaves, or a neutral exit when the graph is quiet. */
-export function loopLabel(keys: readonly Key[]): string {
-  if (keys.length === 0) return 'Warded loop — keyboard exit';
-  if (keys.length > 1) return `Warded loop — ${keys.length} exits`;
-  const key = keys[0];
-  return key === undefined
-    ? 'Warded loop — keyboard exit'
-    : `Warded loop — ${EXIT_GLYPH[key] === '⏎' ? 'Enter' : EXIT_GLYPH[key] === '␣' ? 'Space' : EXIT_GLYPH[key] === '⇧' ? 'Shift+Tab' : EXIT_GLYPH[key]} door`;
-}
-
-/** Title for a warded loop that names the proven exit instead of assuming one. */
-export function loopTitle(room: string, keys: readonly Key[], count: number): string {
-  const noun = count > 1 ? `${count} warded loops` : 'Warded loop';
-  const them = count > 1 ? 'they are' : 'it is';
-  if (keys.length === 0) {
-    return `${noun} in room "${room}": focus cycles on purpose and the recorded graph shows a keyboard exit, so ${them} not a trap.`;
-  }
-  if (keys.length === 1) {
-    const key = keys[0];
-    return `${noun} in room "${room}": focus cycles on purpose and ${key === undefined ? 'a key' : EXIT_NAME[key]} leaves it, so ${them} not a trap.`;
-  }
-  return `${noun} in room "${room}": focus cycles on purpose and ${keys.map((key) => EXIT_NAME[key]).join(', ')} all leave it, so ${them} not a trap.`;
 }
 
 /** What the task's goal asked for, in the predicate's own terms. */
@@ -935,11 +870,12 @@ export function layoutMaze(trace: Trace): MazeLayout {
     }
 
     if (entry.kind === 'intentional-loop') {
-      const keys = loopExitKeys(trace, entry.nodes);
-      base.exitKeys = keys;
-      const badge = loopLabel(keys);
+      // Neutral on purpose: a key with a single edge out of the ring can still fail to recover
+      // focus, so the badge names no key and no exit count. The finding's own explanation and the
+      // trace list carry the classifier's reasoning.
+      const badge = FINDING_LABEL['intentional-loop'];
       base.label = entry.count > 1 ? `${badge} ×${entry.count}` : badge;
-      base.title = loopTitle(room.label, keys, entry.count);
+      base.title = FINDING_TITLE['intentional-loop'](room.label, room.dialog, entry.count);
     }
 
     if (entry.kind === 'trap') {
@@ -986,15 +922,13 @@ export function layoutMaze(trace: Trace): MazeLayout {
       };
       const firstTile = variant.tiles[0];
       if (firstTile !== undefined) {
-        const keys = marker.exitKeys ?? [];
         marker.exitDoor = {
           x: firstTile.x + firstTile.w - 14,
           y: firstTile.y + firstTile.h / 2 - 15,
           w: 34,
           h: 30,
-          // Only a single proven key is named on the door. Several keys (or none) read as a
-          // neutral "exit", so the door never implies one key is the only way out.
-          label: keys.length === 1 && keys[0] !== undefined ? EXIT_GLYPH[keys[0]] : 'exit',
+          // Neutral: the door says "exit" rather than naming a key the badge cannot vouch for.
+          label: 'exit',
         };
       }
     }

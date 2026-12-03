@@ -321,54 +321,6 @@ function loopFixture(exitKey: 'Escape' | 'Enter' | 'Space' | null, exitRole: 'bu
   };
 }
 
-describe('warded loop exits', () => {
-  it('shows an Esc door when Escape is the edge that leaves', () => {
-    render(<Maze trace={loopFixture('Escape')} step={1} reducedMotion />);
-    const svg = screen.getByTestId('maze-svg');
-    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
-
-    expect(marker?.getAttribute('data-label')).toBe('Warded loop — Esc door');
-    expect(marker?.querySelector('title')?.textContent).toContain('Escape leaves it');
-    const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
-    expect(decor.map((group) => group.textContent).join(' ')).toContain('Esc');
-  });
-
-  it('shows the Enter glyph when Enter on a button is what leaves', () => {
-    render(<Maze trace={loopFixture('Enter', 'button')} step={1} reducedMotion />);
-    const svg = screen.getByTestId('maze-svg');
-    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
-
-    expect(marker?.getAttribute('data-label')).toBe('Warded loop — Enter door');
-    expect(marker?.querySelector('title')?.textContent).toContain('Enter leaves it');
-    const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
-    expect(decor.map((group) => group.textContent).join(' ')).toContain('⏎');
-  });
-
-  it('stays neutral when Enter on a textbox is not a real exit', () => {
-    render(<Maze trace={loopFixture('Enter', 'textbox')} step={1} reducedMotion />);
-    const svg = screen.getByTestId('maze-svg');
-    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
-
-    expect(marker?.getAttribute('data-label')).toBe('Warded loop — keyboard exit');
-    expect(marker?.querySelector('title')?.textContent).toContain('shows a keyboard exit');
-  });
-
-  it('counts every proven exit instead of naming one', () => {
-    const trace = loopFixture('Escape');
-    const second = loopFixture('Space');
-    const both: Trace = {
-      ...trace,
-      edges: [...trace.edges, ...second.edges.filter((edge) => edge.key === 'Space')],
-    };
-    render(<Maze trace={both} step={1} reducedMotion />);
-    const svg = screen.getByTestId('maze-svg');
-    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
-
-    expect(marker?.getAttribute('data-label')).toBe('Warded loop — 2 exits');
-    expect(marker?.querySelector('title')?.textContent).toContain('Escape, Space');
-  });
-});
-
 /** A focus snapshot for the ward-label graph; only the fields classify() reads are meaningful. */
 function focus(
   name: string,
@@ -387,11 +339,10 @@ function focus(
   };
 }
 
-describe('ward label', () => {
-  it('never names a key, even when the classifier proves one', () => {
-    // Codex's graph: Escape blurs to body, Tab from body re-enters the dialog, Enter on "Join"
-    // reaches the goal. A single edge out of the ring would name Escape; the classifier names
-    // Enter, because Escape's target only leads back into the ring.
+describe('blur and re-entry (codex graph)', () => {
+  it('never names the key or a count in the badge, title or ward, even when Enter is the only recovery', () => {
+    // Escape blurs to body, Tab from body re-enters the dialog, Enter on "Join" reaches the goal.
+    // Core proves Enter; a single-edge check would also list Escape, so nothing may name a key.
     const nodes: Trace['nodes'] = {
       'd#0': { macro: 'd', focus: focus('Email', 'textbox', { inDialog: 'Join the Coven' }) },
       'd#1': { macro: 'd', focus: focus('Join', 'button', { inDialog: 'Join the Coven' }) },
@@ -414,13 +365,12 @@ describe('ward label', () => {
     const loop = findings.find((finding) => finding.kind === 'intentional-loop');
     expect(loop, 'the graph must classify as an intentional loop').toBeDefined();
     expect(loop?.explanation).toContain('Enter');
-    expect(loop?.explanation).not.toContain('but Escape on');
 
     const trace: Trace = {
       schema: 'tabquest.trace/v1',
       task: {
-        id: 'ward-graph',
-        title: 'Ward graph',
+        id: 'blur-graph',
+        title: 'Blur graph',
         startUrl: '/',
         goal: { type: 'textVisible', text: 'Goal' },
         keys: ['Tab', 'Shift+Tab', 'Enter', 'Space', 'Escape'],
@@ -431,7 +381,8 @@ describe('ward label', () => {
       browser: 'test',
       nodes,
       macros: {
-        d: { url: '/', openDialogs: ['Join the Coven'], expanded: [], focusableHash: 'd' },
+        // A dialog name containing the words the classifier uses, the case that broke the parser.
+        d: { url: '/', openDialogs: ['Offer but Escape on the other side'], expanded: [], focusableHash: 'd' },
         p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' },
       },
       edges,
@@ -442,13 +393,51 @@ describe('ward label', () => {
     };
 
     render(<Maze trace={trace} step={1} reducedMotion />);
-    const ward = screen.getByTestId('maze-svg').querySelector('[data-testid="ward-sigil"]');
+    const svg = screen.getByTestId('maze-svg');
+    const ward = svg.querySelector('[data-testid="ward-sigil"]');
     expect(ward, 'the unvisited loop room draws the ward').toBeTruthy();
-    // The ward never names a key: a dialog name can contain the same words the classifier uses, so
-    // any parse of the explanation can be spoofed. The badge beside it carries the exit list.
     expect(ward?.textContent).toContain('WARDED · KEYBOARD EXIT');
-    expect(ward?.textContent).not.toContain('ESC LEAVES');
-    expect(ward?.textContent).not.toContain('ENTER LEAVES');
+    expect(ward?.textContent).not.toContain('ESC');
+    expect(ward?.textContent).not.toContain('ENTER');
+
+    const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+    const label = marker?.getAttribute('data-label') ?? '';
+    const title = marker?.querySelector('title')?.textContent ?? '';
+    expect(label).toBe('Warded loop — keyboard exit');
+    expect(label).not.toMatch(/\d/);
+    expect(title).toContain('a keyboard exit leaves it');
+    // The dialog name deliberately contains "Escape"; only the clause after the room name is the
+    // claim, and that clause names no key.
+    const clause = title.slice(title.indexOf(': ') + 2);
+    expect(clause).not.toMatch(/\b(Escape|Enter|Space|Tab)\b/);
+    expect(title).not.toMatch(/\d/);
+  });
+});
+
+describe('warded loop badge', () => {
+  it('names no key and no exit count, whatever the graph proves', () => {
+    // The old badge named the leaves it found (Escape, Enter, "2 exits"); a single edge out of the
+    // ring does not prove recovery, so the badge is neutral and the finding keeps the reasoning.
+    for (const fixture of [loopFixture('Escape'), loopFixture('Enter', 'button'), loopFixture('Space')]) {
+      render(<Maze trace={fixture} step={1} reducedMotion />);
+      const svg = screen.getByTestId('maze-svg');
+      const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
+      const title = marker?.querySelector('title')?.textContent ?? '';
+      const label = marker?.getAttribute('data-label') ?? '';
+
+      expect(label).toBe('Warded loop — keyboard exit');
+      expect(label).not.toMatch(/\d/);
+      expect(title).toContain('a keyboard exit leaves it');
+      // The room name may contain a key word; only the clause after it is the claim.
+      const clause = title.slice(title.indexOf(': ') + 2);
+      expect(clause).not.toMatch(/\b(Escape|Enter|Space|Tab)\b/);
+      expect(title).not.toMatch(/\d/);
+      const decor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
+      const door = decor.map((group) => group.textContent).join(' ');
+      expect(door).toContain('exit');
+      expect(door).not.toContain('Esc');
+      cleanup();
+    }
   });
 });
 
