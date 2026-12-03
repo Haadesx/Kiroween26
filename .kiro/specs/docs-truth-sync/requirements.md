@@ -29,7 +29,7 @@ vocabulary), `types.ts`, and the Decision text in `GOAL.md`.
 1. THE vocabulary lists in `AGENTS.md`, `CONTRIBUTING.md` and `docs/PROVENANCE.md` SHALL contain the same set of values.
 2. THE set SHALL include `kgit-script`.
 3. THE documents SHALL say that `kgit-script` marks bookkeeping commits made by `tools/kgit.mjs` (log rows and claims) and is never a Kiro surface.
-4. IF a document adds or drops a value that another one lacks, THEN the test SHALL fail and name the file and the value.
+4. IF a document adds or drops a value that another one lacks, THEN the test SHALL fail and name the file and the value, including a value the test does not know in advance.
 
 ### Requirement 2: Steering states the rule that ships
 
@@ -39,6 +39,6 @@ vocabulary), `types.ts`, and the Decision text in `GOAL.md`.
 
 1. `product.md` and `tech.md` SHALL describe the #108 Decision as shipped and SHALL NOT contain the words "Proposed" or "pending" next to a reference to #108.
 2. THE steering SHALL state that a ring is a trap in an untruncated audit when no tested-key path reaches the goal or an observed page-level Tab boundary.
-3. THE steering SHALL state that a modal exit counts only if it reaches page-level focus or the goal without re-entering the ring, and that a blur to body or a state change is not an exit by itself.
+3. THE steering SHALL state that a modal exit counts only if it reaches page-level focus or the goal without re-entering the ring, and that a blur to body or a state change is not an exit by itself. THE test SHALL fail if either file says or implies the opposite.
 4. THE steering SHALL keep: a truncated run is inconclusive, and a focus position with no tested Tab edges is unexplored, not evidence of "no exit".
 5. THE steering SHALL NOT retain the superseded rule (no trap when "it is not the page's top-level ring" as a standalone exemption).
