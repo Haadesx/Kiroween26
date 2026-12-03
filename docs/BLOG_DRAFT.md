@@ -68,20 +68,22 @@ real Playwright runs in CI. Faking live exploration in the browser would look id
 ## What Kiro had to do with it
 
 Kiroween is where this started, and Kiro is how a lot of it got built. Both of us ran Kiro: my teammate on his
-machine, and me in Kiro CLI on the same Builder ID. `docs/KIRO_LOG.md` is the record — one row per real session, with
-the commit it produced — and `scripts/check-provenance.mjs` checks every row against the commits that declare Kiro.
+machine, and me in Kiro CLI on the same Builder ID. `docs/KIRO_LOG.md` is the record of Kiro's work, with the commits
+it produced and session ids where we captured them, and `scripts/check-provenance.mjs` checks it against the commits
+that declare Kiro.
 
 Three moments I'll remember:
 
 - **Kiro got trapped too.** A Kiro CLI session with the Playwright MCP tried to finish checkout with the keyboard and
   got stuck in the same modal a person does — Escape swallowed, Tab wrapped, the close control unfocusable. Its
   transcript and screenshot are in `docs/kiro-evidence/`.
-- **The hook that could never pass.** Our fixture hook replays the recorded traces every time a fixture file is saved.
-  The first time it ran for real, it failed on an untouched repo, because the cursed page's own trap counted as a
+- **The hook that could never pass.** Our fixture hook replays the recorded traces every time Kiro saves a fixture
+  file. An early real replay failed even though every trace matched, because the cursed page's own trap counted as a
   failure. Kiro wrote the fix spec-first (`replay --diff-only`), and then we recorded the bugfix spec going red to
-  green: save, green; Kiro deletes the Escape fix, red; Kiro writes it back from the spec, green.
-- **Kiro reviewed our redesign.** We restyled the app late, and our `a11y-reviewer` agent found that two visual cues
-  now relied on colour alone, plus two hard-coded colours. Kiro fixed all four.
+  green: save, green; Kiro removes the Escape route, red; Kiro writes it back from the spec, green.
+- **Kiro reviewed our redesign.** We restyled the app late, and our `a11y-reviewer` agent noticed the redesign had
+  dropped two shape cues (the current-step bar and the per-kind finding symbols) and added two hard-coded colours.
+  Kiro restored both cues and swapped the colours for theme tokens (#160).
 
 The repo has the specs, steering, hooks, custom agents and a Kiro Power in `.kiro/` and `powers/`, and a companion
 Kiro Crew app, TabQuest Patrol, that runs the same audit from inside Kiro Crew. The full account, with every claim
