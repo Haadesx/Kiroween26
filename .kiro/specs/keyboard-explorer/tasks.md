@@ -177,10 +177,10 @@ named test, workflow or script covers it; an open box means nothing ships for it
   - [x] 15.3 Iframe and shadow-root boundaries (`focusBoundary`, #109): stop the walk, set `truncated`, add an inconclusive `focus-lost`; the CLI exits 3 for a truncated run with no blocking finding (`exitCodeFor`). Covered by "stops at an iframe boundary without calling it a keyboard trap" and "reports shadow-blur as inconclusive at the shadow-root boundary" in `explore.test.ts`, and the exit-3 cases in `packages/cli/src/cli.test.ts` _(G-20)_
     _Requirements: 11.8, 14.2, 14.3, 14.7_
 
-- [ ] 16. Rects in document coordinates (G-63, #103, `mate-kiro`, branch `kiro/scroll-rects`)
-  - [ ] 16.1 Add `fast-check` as a dev dependency of `@tabquest/explorer`. Write `src/recorder/scroll-rects.test.ts`: Property 18 (200 seeded runs) and the Tab walk down a long page. Confirm that both fail on dev _(G-63)_
+- [x] 16. Rects in document coordinates (G-63, #103, `mate-kiro`, branch `kiro/scroll-rects`)
+  - [x] 16.1 Add `fast-check` as a dev dependency of `@tabquest/explorer`. Write `src/recorder/scroll-rects.test.ts`: Property 18 (200 seeded runs) and the Tab walk down a long page. Confirm that both fail on dev _(G-63)_
     _Requirements: 2.7; Property 18_
-  - [ ] 16.2 `snapshot()` in `page-runtime.ts`: add `window.scrollX` / `window.scrollY` to the rect origin _(G-63)_
+  - [x] 16.2 `snapshot()` in `page-runtime.ts`: add `window.scrollX` / `window.scrollY` to the rect origin _(G-63)_
     _Requirements: 2.7_
-  - [ ] 16.3 Mutation check. Then run `pnpm --filter @tabquest/explorer test`, `test:acceptance`, `typecheck`, `pnpm lint`, and the web tests. The goldens are re-recorded by `golden.yml` after the merge _(G-63)_
+  - [x] 16.3 Mutation check. Then run `pnpm --filter @tabquest/explorer test`, `test:acceptance`, `typecheck`, `pnpm lint`, and the web tests. The goldens are re-recorded by `golden.yml` after the merge _(G-63)_
     _Requirements: 2.7, 10.5_
