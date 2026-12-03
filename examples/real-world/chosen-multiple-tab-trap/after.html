@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chosen 1.8.7 — multiple select, disable_search: true</title>
+    <!--
+      Reproduced locally for a keyboard-accessibility audit (TabQuest G-87).
+      Library loaded from jsDelivr at an exact version, MIT licensed:
+        chosen-js@1.8.7  https://github.com/harvesthq/chosen (MIT)
+      No third-party site is loaded or automated; the widget runs from this folder.
+      After: the documented option to remove the search field (disable_search: true) is applied.
+      The search input is still rendered and still in the tab order in 1.8.7, so the trap stays.
+    -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chosen-js@1.8.7/chosen.css" />
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 46rem; }
+      #terms { margin-top: 1rem; padding: 1rem; border: 2px solid #070; }
+    </style>
+  </head>
+  <body id="top">
+    <h1>Choose the fruit for the order</h1>
+    <p><label for="fruit">Fruit</label></p>
+    <select id="fruit" name="fruit" multiple>
+      <option>Apple</option>
+      <option>Banana</option>
+      <option>Cherry</option>
+      <option>Damson</option>
+      <option>Elderberry</option>
+    </select>
+    <p><button id="accept" type="button">Accept the terms</button></p>
+    <p id="terms" hidden>Terms accepted: the multiple select let Tab go.</p>
+    <p><a href="#top">Back to the top</a></p>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chosen-js@1.8.7/chosen.jquery.min.js"></script>
+    <script>
+      $("#fruit").chosen({ disable_search: true });
+    </script>
+    <script>
+      document.getElementById('accept').addEventListener('click', function () {
+        document.getElementById('terms').hidden = false;
+      });
+    </script>
+  </body>
+</html>

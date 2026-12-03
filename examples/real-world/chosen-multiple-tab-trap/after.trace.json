@@ -1,0 +1,321 @@
+{
+  "schema": "tabquest.trace/v1",
+  "task": {
+    "id": "chosen-multiple-tab-trap-after",
+    "title": "Chosen 1.8.7 (after): reach 'Terms accepted' after the multiple select",
+    "startUrl": "/chosen-multiple-tab-trap/after.html",
+    "goal": {
+      "type": "textVisible",
+      "text": "Terms accepted"
+    },
+    "keys": [
+      "Tab",
+      "Shift+Tab",
+      "Enter",
+      "Space",
+      "Escape"
+    ],
+    "bounds": {
+      "maxMacroStates": 40,
+      "maxTabRing": 80,
+      "maxDepth": 25,
+      "timeoutMs": 90000
+    }
+  },
+  "recordedAt": "2026-12-03T18:02:02.833Z",
+  "engine": "playwright",
+  "browser": "chromium 159.0.8154.6",
+  "nodes": {
+    "cf2ae558#0": {
+      "macro": "cf2ae558",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "cf2ae558#1": {
+      "macro": "cf2ae558",
+      "focus": {
+        "selector": "body > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(1) > input:nth-of-type(1)",
+        "role": "textbox",
+        "name": "",
+        "tag": "input",
+        "inDialog": null,
+        "rect": {
+          "x": 38,
+          "y": 127,
+          "w": 58,
+          "h": 25
+        },
+        "visibleFocus": false,
+        "isBody": false
+      }
+    },
+    "cf2ae558#2": {
+      "macro": "cf2ae558",
+      "focus": {
+        "selector": "role=link[name=\"Back to the top\"]",
+        "role": "link",
+        "name": "Back to the top",
+        "tag": "a",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 207,
+          "w": 110,
+          "h": 18
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cf2ae558#3": {
+      "macro": "cf2ae558",
+      "focus": {
+        "selector": "#accept",
+        "role": "button",
+        "name": "Accept the terms",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 170,
+          "w": 116,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    },
+    "cf2ae558#4": {
+      "macro": "cf2ae558",
+      "focus": {
+        "selector": "body",
+        "role": null,
+        "name": "",
+        "tag": "body",
+        "inDialog": null,
+        "rect": null,
+        "visibleFocus": false,
+        "isBody": true
+      }
+    },
+    "cf2ae558#5": {
+      "macro": "cf2ae558",
+      "focus": {
+        "selector": "#accept",
+        "role": "button",
+        "name": "Accept the terms",
+        "tag": "button",
+        "inDialog": null,
+        "rect": {
+          "x": 32,
+          "y": 170,
+          "w": 116,
+          "h": 21
+        },
+        "visibleFocus": true,
+        "isBody": false
+      }
+    }
+  },
+  "macros": {
+    "cf2ae558": {
+      "url": "/chosen-multiple-tab-trap/after.html",
+      "openDialogs": [],
+      "expanded": [],
+      "focusableHash": "27e5124a"
+    }
+  },
+  "edges": [
+    {
+      "from": "cf2ae558#0",
+      "key": "Enter",
+      "to": "cf2ae558#0"
+    },
+    {
+      "from": "cf2ae558#0",
+      "key": "Escape",
+      "to": "cf2ae558#0"
+    },
+    {
+      "from": "cf2ae558#0",
+      "key": "Shift+Tab",
+      "to": "cf2ae558#2"
+    },
+    {
+      "from": "cf2ae558#0",
+      "key": "Space",
+      "to": "cf2ae558#0"
+    },
+    {
+      "from": "cf2ae558#0",
+      "key": "Tab",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#1",
+      "key": "Enter",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#1",
+      "key": "Escape",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#1",
+      "key": "Shift+Tab",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#1",
+      "key": "Space",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#1",
+      "key": "Tab",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#2",
+      "key": "Enter",
+      "to": "cf2ae558#4"
+    },
+    {
+      "from": "cf2ae558#2",
+      "key": "Escape",
+      "to": "cf2ae558#2"
+    },
+    {
+      "from": "cf2ae558#2",
+      "key": "Shift+Tab",
+      "to": "cf2ae558#3"
+    },
+    {
+      "from": "cf2ae558#2",
+      "key": "Space",
+      "to": "cf2ae558#2"
+    },
+    {
+      "from": "cf2ae558#3",
+      "key": "Enter",
+      "to": "cf2ae558#5"
+    },
+    {
+      "from": "cf2ae558#3",
+      "key": "Escape",
+      "to": "cf2ae558#3"
+    },
+    {
+      "from": "cf2ae558#3",
+      "key": "Shift+Tab",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#3",
+      "key": "Space",
+      "to": "cf2ae558#5"
+    },
+    {
+      "from": "cf2ae558#4",
+      "key": "Enter",
+      "to": "cf2ae558#4"
+    },
+    {
+      "from": "cf2ae558#4",
+      "key": "Escape",
+      "to": "cf2ae558#4"
+    },
+    {
+      "from": "cf2ae558#4",
+      "key": "Shift+Tab",
+      "to": "cf2ae558#4"
+    },
+    {
+      "from": "cf2ae558#4",
+      "key": "Space",
+      "to": "cf2ae558#4"
+    },
+    {
+      "from": "cf2ae558#4",
+      "key": "Tab",
+      "to": "cf2ae558#1"
+    },
+    {
+      "from": "cf2ae558#5",
+      "key": "Enter",
+      "to": "cf2ae558#5"
+    },
+    {
+      "from": "cf2ae558#5",
+      "key": "Escape",
+      "to": "cf2ae558#5"
+    },
+    {
+      "from": "cf2ae558#5",
+      "key": "Space",
+      "to": "cf2ae558#5"
+    }
+  ],
+  "steps": [
+    {
+      "i": 1,
+      "key": "Shift+Tab",
+      "node": "cf2ae558#2",
+      "t": 32.635125000000244
+    },
+    {
+      "i": 2,
+      "key": "Shift+Tab",
+      "node": "cf2ae558#3",
+      "t": 66.28333299999986
+    },
+    {
+      "i": 3,
+      "key": "Enter",
+      "node": "cf2ae558#5",
+      "t": 98.97754200000008
+    }
+  ],
+  "findings": [
+    {
+      "kind": "trap",
+      "nodes": [
+        "cf2ae558#1"
+      ],
+      "container": null,
+      "replay": [
+        "Tab"
+      ],
+      "explanation": "Keyboard trap: focus cycles through 1 control(s) ('input' textbox). The tested keys offer no route to page-level focus or the goal. Reverse-ring mismatch: Shift+Tab from <input> textbox reached <input> textbox but the Tab ring predicts <body> control."
+    },
+    {
+      "kind": "completed",
+      "nodes": [
+        "cf2ae558#5"
+      ],
+      "container": null,
+      "replay": [
+        "Shift+Tab",
+        "Shift+Tab",
+        "Enter"
+      ],
+      "explanation": "Task completed keyboard-only in 3 key presses."
+    }
+  ],
+  "stats": {
+    "macroStates": 1,
+    "nodes": 6,
+    "presses": 60,
+    "ms": 2858.709417,
+    "truncated": false
+  }
+}
