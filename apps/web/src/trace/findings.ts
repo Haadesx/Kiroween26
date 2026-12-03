@@ -22,15 +22,19 @@ export function findingHeading(finding: Finding): string {
  * The last step whose press moved focus somewhere the journey had not been yet: past it, the
  * replay only revisits focus positions (cycling in a trap, or a key that changes nothing). This is
  * where the journey was last able to progress. Null when no step ever reached a new position.
+ *
+ * `known` lists positions the journey held before step 1 (a blocked finding names its start), so a
+ * press that only returns to one of them is not progress even when no edge records the start.
  */
-export function lastProgressStep(trace: Trace): number | null {
+export function lastProgressStep(trace: Trace, known: readonly string[] = []): number | null {
   const first = trace.steps[0];
   // Focus before the first press is the source of the edge that recorded step 1.
   const start =
     first === undefined
       ? undefined
       : trace.edges.find((edge) => edge.to === first.node && edge.key === first.key)?.from;
-  const seen = new Set<string>(start === undefined ? [] : [start]);
+  const seen = new Set<string>(known);
+  if (start !== undefined) seen.add(start);
   let last: number | null = null;
   trace.steps.forEach((step, index) => {
     if (seen.has(step.node)) return;
@@ -43,14 +47,13 @@ export function lastProgressStep(trace: Trace): number | null {
 /**
  * Step a "Jump to step" control lands on, or null when no step is a useful target.
  *
- * A finding a step visits lands on the first such step. A blocked goal is about the start state,
- * which no step visits; step 1 told the reader nothing, so it lands where the journey last made
- * progress instead (G-74). Any other finding no step visits gets no link rather than a jump to an
- * unrelated step 1.
+ * A blocked goal names the start state. A step that visits it only returned to the start, so the
+ * link always lands where the journey last made progress (G-74), never on a first visit to its
+ * node. Any other finding lands on the first step that visits one of its nodes, and gets no link
+ * when no step does, rather than a jump to an unrelated step 1.
  */
 export function findingStep(trace: Trace, finding: Finding): number | null {
+  if (finding.kind === 'blocked') return lastProgressStep(trace, finding.nodes);
   const index = trace.steps.findIndex((step) => finding.nodes.includes(step.node));
-  if (index >= 0) return index + 1;
-  if (finding.kind === 'blocked') return lastProgressStep(trace);
-  return null;
+  return index >= 0 ? index + 1 : null;
 }

@@ -49,6 +49,28 @@ describe('findingStep', () => {
     expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(3);
   });
 
+  it('does not send a blocked goal to a step that only returned to the start (hades-codex #191 finding 1)', () => {
+    // Start on body, then A, body, B, A. Step 2 visits the blocked finding's start node, but a
+    // return to the start is not progress: the link must land on step 3 (B), not step 2.
+    const trace = syntheticTrace(
+      [{ name: 'Page', isBody: true, role: null, tag: 'body' }, { name: 'A' }, { name: 'B' }],
+      [1, 0, 2, 1],
+    );
+    trace.edges = [{ from: 'synthetic#0', key: 'Tab', to: 'synthetic#1' }];
+    const blocked = finding({ kind: 'blocked', nodes: ['synthetic#0'] });
+    expect(lastProgressStep(trace)).toBe(3);
+    expect(findingStep(trace, blocked)).toBe(3);
+  });
+
+  it('does not count a return to the blocked start as progress when no edge names the start', () => {
+    // Same journey with no recorded edges: the finding itself names the start node.
+    const trace = syntheticTrace(
+      [{ name: 'Page', isBody: true, role: null, tag: 'body' }, { name: 'A' }, { name: 'B' }],
+      [1, 0, 1],
+    );
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(1);
+  });
+
   it('gives no step to a blocked finding when the trace has no steps', () => {
     const trace = syntheticTrace([{ name: 'A' }], []);
     expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBeNull();
@@ -77,15 +99,32 @@ describe('findingStep', () => {
     expect(findingStep(trace, loop)).toBeNull();
   });
 
-  it('Property 4 (pure half): the target is in range and is the first visiting step, or the fallback', () => {
+  it('Property 4 (pure half): a blocked goal lands on a step that reached a never-held position, any other finding on its first visiting step', () => {
     fc.assert(
       fc.property(traceArb(), (trace) => {
         for (const entry of trace.findings) {
           const step = findingStep(trace, entry);
+          if (entry.kind === 'blocked') {
+            // Brute-force reference: the last step whose node is not a position held before step 1
+            // (the finding's start node, or the source of step 1's edge) nor any earlier step's node.
+            const start = trace.edges.find(
+              (edge) => edge.to === trace.steps[0]?.node && edge.key === trace.steps[0]?.key,
+            )?.from;
+            const before = start === undefined ? entry.nodes : [...entry.nodes, start];
+            let expected: number | null = null;
+            trace.steps.forEach((current, index) => {
+              if (before.includes(current.node)) return;
+              if (trace.steps.slice(0, index).some((earlier) => earlier.node === current.node)) return;
+              expected = index + 1;
+            });
+            expect(step).toBe(expected);
+            if (step !== null) expect(entry.nodes).not.toContain(trace.steps[step - 1]?.node);
+            continue;
+          }
           const visits = (index: number) => entry.nodes.includes(trace.steps[index]?.node ?? '');
           const first = trace.steps.findIndex((_, index) => visits(index));
           if (first === -1) {
-            expect(step).toBe(entry.kind === 'blocked' ? lastProgressStep(trace) : null);
+            expect(step).toBeNull();
           } else {
             expect(step).not.toBeNull();
             if (step === null) return;
