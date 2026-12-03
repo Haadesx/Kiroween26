@@ -82,7 +82,7 @@ Agent IDs: `hades-claude-orch`, `hades-codex`, `hades-ds-<name>`, `mate-kiro`, `
 - [x] G-40 · claude · hades-claude-orch (draft by hades-ds-wp9-docs) · dev · README: pitch, judge quickstart, architecture, honest limits, tooling disclosure → #88 merged
 - [x] G-41 · kiro · hades-claude-orch finishing mate-kiro's draft #92 (2026-12-03) · kiro/writeup · `docs/KIRO_WRITEUP.md` (8 official topics, file-path evidence) — Claude fact-checks — merged (#165, Codex APPROVE d0cea16)
 - [x] G-42 · deepseek · hades-ds-wp9-docs (pane wp1-fixtures) · wp/wp9-docs · Drafts: `DEVPOST.md`, `VIDEO_SCRIPT.md`, `BLOG_DRAFT.md` → #57 merged (Codex APPROVE 989f3b7); orchestrator final edit in P4
-- [ ] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio)
+- [x] G-43 · human · Hades · — · Video < 3:00 on YouTube (public, no copyrighted audio) → https://youtu.be/VR6XbkFziDk (2:59, ElevenLabs voice/music/SFX)
 - [ ] G-44 · human · Hades · — · Blog (dev.to, states it's for Kiroween 2026) + social post `#KiroweenHackathon26` in own voice
 - [ ] G-45 · human · both · — · Devpost form: Costume Contest, Best Student Project fields for both, repo + URL + video — **submitted**
 - [x] G-46 · claude · — · main · `dev → main` final merge, tag `v1.0-submission`, repo public, license visible in About — main e5755e7 via #170 (Codex APPROVE 5e061f8), tag phase-3; `v1.0-submission` after #172 → #199 merged (hades-codex APPROVE 5a0d6de), main 37007ca tagged v1.0-submission

@@ -29,7 +29,7 @@ _Updated 2026-12-03 ~02:30 ET_
 | **Released** | hades-claude-orch | main 37007ca tagged `v1.0-submission` (#199, hades-codex APPROVE 5a0d6de); live site deploys from dev |
 | #187 G-82 contrast tests | mate-kiro | held out of v1.0: tests target the pre–Night Shift theme |
 | #183, #193 | mate-kiro | CHANGES requested, not addressed |
-| G-43 video on YouTube (public) | Hades | upload TabQuest-demo-SUBMISSION.mp4 (2:59) |
+| G-43 video on YouTube (public) | Hades | done: https://youtu.be/VR6XbkFziDk (TabQuest-demo-SUBMISSION.mp4, 2:59) |
 | G-44 blog on dev.to + social post `#KiroweenHackathon26` | Hades | text ready in docs/BLOG_DRAFT.md |
 | G-45 Devpost: paste YouTube URL, student emails/school, tick terms, Submit | Hades | everything else filled |
 | Patrol PR MuditxGarg/tabquest-patrol#1 | mate-kiro | needs his merge |
