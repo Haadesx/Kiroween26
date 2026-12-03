@@ -391,13 +391,22 @@ export function trailNodes(trace: Trace, step: number): NodeId[] {
 /**
  * Ring order: start at the lowest focus index and follow Tab edges, then append anything the ring
  * never reached in index order. Shift+Tab is the same ring backwards, so it needs no extra work.
+ *
+ * Every node after the first is reached by an observed Tab. The first node is only a Tab stop if
+ * a Tab was observed arriving at it or leaving it (a self-loop counts): an autofocused control on an
+ * Enter-only task is where focus started, not a stop the trace saw Tab reach, so it is drawn as a
+ * leftover focus position rather than counted as "1 focus stop".
  */
 export function ringOrder(trace: Trace, macro: MacroId): { node: NodeId; leftover: boolean }[] {
   const nodes = nodesOfMacro(trace, macro);
   const inRoom = new Set(nodes);
   const tabOut = new Map<NodeId, NodeId>();
+  const tabbed = new Set<NodeId>();
   for (const edge of trace.edges) {
-    if (edge.key !== 'Tab' || !inRoom.has(edge.from) || !inRoom.has(edge.to)) continue;
+    if (edge.key !== 'Tab') continue;
+    tabbed.add(edge.from);
+    tabbed.add(edge.to);
+    if (!inRoom.has(edge.from) || !inRoom.has(edge.to)) continue;
     if (!tabOut.has(edge.from)) tabOut.set(edge.from, edge.to);
   }
 
@@ -406,7 +415,7 @@ export function ringOrder(trace: Trace, macro: MacroId): { node: NodeId; leftove
   let current = nodes.at(0);
   while (current !== undefined && !seen.has(current)) {
     seen.add(current);
-    ordered.push({ node: current, leftover: false });
+    ordered.push({ node: current, leftover: !tabbed.has(current) });
     const next = tabOut.get(current);
     current = next !== undefined && !seen.has(next) ? next : undefined;
   }

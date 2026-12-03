@@ -417,6 +417,41 @@ describe('blur and re-entry (codex graph)', () => {
   });
 });
 
+describe('focus stops come from observed Tab navigation (hades-codex #191 finding 2)', () => {
+  it('an autofocus button on an Enter-only task reads 0 focus stops and stays drawn', () => {
+    const nodes: Trace['nodes'] = { 'p#0': { macro: 'p', focus: focus('Cast spell', 'button') } };
+    const edges: Edge[] = [{ from: 'p#0', key: 'Enter', to: 'p#0' }];
+    const trace: Trace = {
+      schema: 'tabquest.trace/v1',
+      task: {
+        id: 'enter-only',
+        title: 'Enter only',
+        startUrl: '/',
+        goal: { type: 'textVisible', text: 'Spell cast' },
+        keys: ['Enter'],
+        bounds: { maxMacroStates: 40, maxTabRing: 80, maxDepth: 25, timeoutMs: 90000 },
+      },
+      recordedAt: '2026-12-02T00:00:00.000Z',
+      engine: 'playwright',
+      browser: 'test',
+      nodes,
+      macros: { p: { url: '/', openDialogs: [], expanded: [], focusableHash: 'p' } },
+      edges,
+      steps: [{ i: 1, key: 'Enter', node: 'p#0', t: 0 }],
+      findings: core.classify(core.buildGraph(nodes, edges), 'p#0', new Set(), nodes, false),
+      stats: { macroStates: 1, nodes: 1, presses: 1, ms: 0, truncated: false },
+    };
+
+    render(<Maze trace={trace} step={1} reducedMotion />);
+    const room = screen.getByTestId('maze-svg').querySelector('[data-testid="maze-room"]');
+    expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(1);
+    expect(room?.textContent).toContain('Page · 0 focus stops');
+    expect(room?.querySelector('title')?.textContent).toContain(
+      '0 focus stops, plus 1 focus position not on the Tab loop',
+    );
+  });
+});
+
 describe('warded loop badge', () => {
   it('names no key and no exit count, whatever the graph proves', () => {
     // The old badge named the leaves it found (Escape, Enter, "2 exits"); a single edge out of the

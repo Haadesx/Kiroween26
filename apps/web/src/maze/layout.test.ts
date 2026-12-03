@@ -3,6 +3,7 @@ import type { Edge, NodeId, Trace } from '@tabquest/core';
 import {
   BADGE_H,
   blockedText,
+  countFocusStops,
   findStartNode,
   layoutMaze,
   nodeAtStep,
@@ -162,6 +163,42 @@ describe('layout helpers', () => {
     const order = ringOrder(trace, 'aa');
     expect(order.map((entry) => entry.node)).toEqual(['aa#0', 'aa#1', 'aa#2']);
     expect(order.map((entry) => entry.leftover)).toEqual([false, false, true]);
+  });
+
+  it('an autofocused control with zero Tab observations is not a Tab stop (hades-codex #191 finding 2)', () => {
+    // Enter-only task: focus starts on an autofocus button and the only edge is an Enter self-loop.
+    const nodes = { 'aa#0': node('aa', 0, 'Cast spell') };
+    const edges: Edge[] = [{ from: 'aa#0' as NodeId, key: 'Enter', to: 'aa#0' as NodeId }];
+    const trace = makeTrace({
+      nodes,
+      macros: { aa: { url: '/', openDialogs: [], expanded: [], focusableHash: 'aa' } },
+      edges,
+      steps: [{ i: 1, key: 'Enter', node: 'aa#0' as NodeId, t: 0 }],
+    });
+
+    expect(ringOrder(trace, 'aa')).toEqual([{ node: 'aa#0', leftover: true }]);
+    const layout = layoutMaze(trace, 'replay');
+    const tile = layout.tiles.get('aa#0' as NodeId);
+    // Still drawn as a focus position, just not counted as a Tab stop.
+    expect(tile, 'the initial control stays visible').toBeDefined();
+    expect(tile?.title).toContain('not on the Tab ring');
+    const room = layout.rooms[0];
+    expect(room === undefined ? null : countFocusStops(room.tiles)).toEqual({ stops: 0, offLoop: 1 });
+  });
+
+  it('a first control whose only Tab is a self-loop is still one Tab stop', () => {
+    // A lone control Tab keeps focus on: the trace observed one Tab stop.
+    const nodes = { 'aa#0': node('aa', 0, 'Only') };
+    const edges: Edge[] = [{ from: 'aa#0' as NodeId, key: 'Tab', to: 'aa#0' as NodeId }];
+    const trace = makeTrace({ nodes, macros: {}, edges });
+    expect(ringOrder(trace, 'aa')).toEqual([{ node: 'aa#0', leftover: false }]);
+  });
+
+  it('a first control reached only by Tab from another state is a Tab stop', () => {
+    const nodes = { 'aa#0': node('aa', 0, 'Target'), 'bb#0': node('bb', 0, 'Elsewhere') };
+    const edges: Edge[] = [{ from: 'bb#0' as NodeId, key: 'Tab', to: 'aa#0' as NodeId }];
+    const trace = makeTrace({ nodes, macros: {}, edges });
+    expect(ringOrder(trace, 'aa')).toEqual([{ node: 'aa#0', leftover: false }]);
   });
 
   it('orders rooms by BFS across cross-macro edges, then by focus index', () => {
