@@ -1,5 +1,5 @@
 
-> tabquest@ tabquest /Volumes/Auxilary/Side_Projects/Kiroween_26-wt/ds-real-widgets
+> tabquest@ tabquest <repo>
 > node packages/cli/dist/bin.js explore examples/real-world/codemirror5-tab-trapping/task.after.json --base http://127.0.0.1:47381 --out examples/real-world/codemirror5-tab-trapping/after.trace.json
 
 task: codemirror5-tab-trapping-after — CodeMirror 5.65.21 (after): reach 'Terms accepted' after the editor
