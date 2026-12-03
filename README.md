@@ -134,9 +134,10 @@ graph LR
    `<body>`, and an untruncated ring is a `trap` only when no tested key path reaches that page-level boundary or the
    goal. Merely leaving the dialog is not enough: an Escape that only blurs to `<body>` while the dialog stays open,
    then Tabs straight back in, is still a trap. A named modal loop with a qualifying exit (Escape, or Enter/Space on a
-   close control) that reaches the boundary or the goal without re-entering the ring is an `intentional-loop` — never
-   a trap. A truncated run, or a would-be trap reached through several Enter/Space/Escape arrivals with an allowed Tab
-   direction left untested, is reported as inconclusive rather than a trap (the rule is the #108 Decision in
+   button or link) that reaches the boundary or the goal without re-entering the ring is an `intentional-loop` — never
+   a trap. A truncated run is never a trap, and when a would-be trap reaches the same `<body>` position through
+   several Enter, Space or Escape arrivals and an allowed Tab direction was left untested after one of them, the run
+   is reported as inconclusive rather than a trap (the rule is the #108 Decision in
    [`GOAL.md`](GOAL.md)). `blocked` means the goal is unreachable and the graph is complete; `completed` carries the
    shortest key replay; `focus-lost` flags focus falling back to `<body>` after a state change.
 4. **Show and export.** The web UI draws the graph as rooms and corridors — macros that share a URL and dialog
@@ -210,10 +211,12 @@ account. Some early examples, then the later work:
   after Kiro wrote it back from the spec (`ce05cc0`). Hook log and terminal recording:
   [`docs/kiro-evidence/g32-hook-red-green.md`](docs/kiro-evidence/g32-hook-red-green.md).
 - **Kiro reviewed our redesign (G-54, PR #160).** The `a11y-reviewer` agent reviewed the paper restyle (#153); Kiro
-  restored the two shape cues it had dropped and replaced two hard-coded colours with theme tokens.
+  restored the two non-colour cues it had dropped (the current-step ink bar and the finding-kind glyphs) and replaced
+  two hard-coded colours with theme tokens.
 - **Day-two hardening.** Kiro sessions added the core unit gaps and a recorded mutant review (#155, #168),
-  scroll-invariant focus rects (#152), line-ending and encoding guards (#151, #141), portable scripts (#159), and tests
-  that keep the docs' claims true to the golden traces (#157, #164).
+  scroll-invariant focus rects (#152), line-ending and encoding guards (#151, #141) and portable scripts (#159); #157
+  tests the tooling disclosures and steering against the shipped classifier, and #164 tests the README and DEVPOST
+  claims against the golden traces.
 - **Kiro Crew.** The companion app [TabQuest Patrol](https://github.com/MuditxGarg/tabquest-patrol) ran a manual audit
   of the deployed Cursed Checkout inside Kiro Crew
   ([screenshot](docs/kiro-evidence/g55-crew-patrol-log.jpg)).
@@ -225,9 +228,10 @@ agent were written by `hades-ds-kiro-specs` and `hades-ds-kiro-extras` (`Built-W
 the Kiro v1 reference; the graph/classifier core in `packages/core/src/**` was implemented by DeepSeek workers against
 `focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker too. The later artefacts —
 `backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite — were produced in Kiro sessions, and
-their commits say `kiro-spec`, `kiro-pbt`, `kiro-cli` or `kiro-hook`. Two `KIRO_LOG` rows (the trap walk and the Power
-activation) carry no session id because the CLI printed none. Every commit carries a `Built-With:` trailer naming the
-tool that actually ran, and [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of what happened inside Kiro.
+their commits say `kiro-spec`, `kiro-pbt`, `kiro-cli` or `kiro-hook`. Session ids are given where they were captured;
+some rows have none. Commits carry a `Built-With:` trailer naming the tool that ran, and `scripts/check-provenance.mjs`
+lists older commits whose trailers git cannot parse as warnings rather than hiding them;
+[`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) is the canonical record of what happened inside Kiro.
 
 **Artefacts:** steering in [`.kiro/steering/`](.kiro/steering); requirements-first specs in
 [`.kiro/specs/`](.kiro/specs), including [`backwards-wisp`](.kiro/specs/backwards-wisp),
