@@ -105,8 +105,8 @@ because focus now starts inside the dialog, and the dialog's own controls have t
 ## Other candidates checked by hand, not reproduced
 
 Six other components in this lane were opened in the same Chromium with a one-off probe (open the dialog from a
-trigger, press Tab six times, press Escape, read `document.activeElement`). None of them produced a TabQuest
-finding, so none became a case folder:
+trigger, press Tab six times, press Escape, read `document.activeElement`). Their keyboard behaviour looked correct
+by hand, so no case folder was built for any of them — they were not run through the explorer:
 
 | Component (pinned)                            | Probe result                                                                                                                                        |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
