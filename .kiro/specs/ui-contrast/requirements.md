@@ -97,5 +97,7 @@ reviewer can trust them without recomputing.
 1. FOR EACH contrast figure the `base.css` comments state, THE token test SHALL require the comment text to be
    present and the figure to equal the computed ratio rounded to the figure's precision (a whole number or one
    decimal).
-2. THE figures checked SHALL be: ink 15:1, soft ink 7:1, red 5.8:1, violet 6.7:1, the ochre focus ring 5.8:1 (stated
-   twice) and the `--rule` hairline 2.7:1 on paper, and the high-contrast dark amber on white.
+2. THE figures checked SHALL be every figure the comments state. After #189 (Night Shift theme) they are: on paper
+   ink 15:1, soft ink 7:1, red 6.6:1, violet 7:1 and the ochre focus ring 5.6:1 (stated twice); on the desk, desk (on `--desk-raised`, the lightest end of its gradient)
+   ink 14:1, soft desk ink 7.8:1 and the pale amber focus ring 11:1 (stated twice); and the high-contrast dark amber
+   6.6:1 on white. (Before #189: ink 15:1, soft ink 7:1, red 5.8:1, violet 6.7:1, ochre ring 5.8:1, `--rule` 2.7:1.)

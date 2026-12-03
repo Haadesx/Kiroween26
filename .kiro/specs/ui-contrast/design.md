@@ -23,25 +23,38 @@ rather than passing a generator.
 
 | Theme | Kind | Foreground | Background | Where it is drawn |
 |---|---|---|---|---|
-| both | text | `--ink` | `--paper` | body text, controls (`base.css` body, button, select) |
+| both | text | `--ink` | `--paper` | body text on the sheets, controls (`base.css` button, select) |
 | both | text | `--ink` | `--paper-deep` | hovered button or select |
-| default | text | `--ink` | `--highlight` | current trace line, `::selection`, link hover, current Possess tile |
-| both | text | `--ink-soft` | `--paper` | section labels, hints, banner, step numbers, captions |
+| both | text | `--ink` | `--manila` | folder-tab section labels |
+| default | text | `--ink` | `--highlight` | current trace line, `::selection`, current Possess tile |
+| both | text | `--ink-soft` | `--paper` | section labels, hints, step numbers, captions |
 | both | text | `--red` | `--paper` | trap heading and stamp |
 | both | text | `--violet` | `--paper` | warded stamp |
-| both | text | `--paper` | `--ink` | skip link, primary and pressed buttons |
-| high contrast | text | `--paper` | `--highlight` | current Possess tile (`possess.css`); the current trace line and link hover use literal `#ffffff` on the same black |
-| both | non-text | `--focus` | `--paper` | focus ring (offset 3-4px, so drawn on the page) |
+| both | text | `--paper` | `--ink` | primary and pressed buttons |
+| both | text | `--ink` | `--paper` | skip link (paper box, ink text) |
+| both | text | `--desk-ink` | `--desk` | header, footer and page text on the desk |
+| both | text | `--desk-ink` | `--desk-raised` | the same at the top of the desk gradient |
+| both | text | `--desk-soft` | `--desk` | banner under the logo |
+| both | text | `--desk-soft` | `--desk-raised` | the same at the top of the desk gradient |
+| high contrast | text | `--paper` | `--highlight` | current Possess tile (`possess.css`); the current trace line and `::selection` use literal `#ffffff` on the same black |
+| both | non-text | `--focus` | `--paper` | focus ring on the sheets (offset 3-4px, so drawn on the page) |
+| both | non-text | `--focus-desk` | `--desk` | focus ring in the header, the footer and on the skip link |
+| both | non-text | `--focus-desk` | `--desk-raised` | the same at the top of the desk gradient |
+| both | non-text | `--desk-soft` | `--desk` | edge of the high-contrast switch on the desk |
 | both | non-text | `--ink` | `--paper` | button and select edges, wisp core stroke |
 | both | non-text | `--ink` | `--paper-deep` | edge of a hovered control |
 | default | non-text | `--focus` | `--highlight` | current maze tile stroke on its highlight fill |
 | high contrast | non-text | `--amber` | `--paper` | current maze tile stroke and wisp halo (`Maze.module.css`) |
 
-Not a drawn pair: high-contrast `--ink` on `--highlight` (both `#000000`, 1:1). Every place that puts `--highlight`
-behind text in high contrast overrides the text to white (`base.css` current line, link hover, `::selection`;
-`possess.css` current tile). `--rule` (2.7:1) is decorative and is never a control edge; Property 8 measures the real
-control edges.
+Revised after #189 (Night Shift theme, merged into dev at 182fdd0): the page now sits on a dark desk (`--desk`,
+`--desk-raised`) with its own text and focus tokens, sections carry manila folder tabs, and link hover no longer uses
+`--highlight`. The token table only checks flat token pairs. Where the desk ring crosses drawn content (the skip
+link over the lit logo), only the browser walk (Property 8) can see it.
 
+Not a drawn pair: high-contrast `--ink` on `--highlight` (both `#000000`, 1:1). Every place that puts `--highlight`
+behind text in high contrast overrides the text to white (`base.css` current line, `::selection`; `possess.css`
+current tile). `--rule` is decorative and is never a control edge, and `--manila-edge` only outlines the folder
+tabs; Property 8 measures the real control edges.
 ## Correctness properties
 
 ### Property 1: ratio range and symmetry (1.1)

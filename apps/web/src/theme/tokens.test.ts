@@ -29,14 +29,22 @@ const PAIRS: readonly Pair[] = [
     kind: 'text',
     fg: '--ink',
     bg: '--highlight',
-    where: 'current trace line, selection, link hover',
+    where: 'current trace line, selection',
   },
   { themes: BOTH, kind: 'text', fg: '--ink-soft', bg: '--paper', where: 'labels, hints, banner, step numbers' },
   { themes: BOTH, kind: 'text', fg: '--red', bg: '--paper', where: 'trap heading and stamp' },
   { themes: BOTH, kind: 'text', fg: '--violet', bg: '--paper', where: 'warded stamp' },
-  { themes: BOTH, kind: 'text', fg: '--paper', bg: '--ink', where: 'skip link, primary and pressed buttons' },
+  { themes: BOTH, kind: 'text', fg: '--paper', bg: '--ink', where: 'primary and pressed buttons' },
+  { themes: BOTH, kind: 'text', fg: '--ink', bg: '--manila', where: 'folder-tab section labels' },
+  { themes: BOTH, kind: 'text', fg: '--desk-ink', bg: '--desk', where: 'header, footer, page text on the desk' },
+  { themes: BOTH, kind: 'text', fg: '--desk-ink', bg: '--desk-raised', where: 'top of the desk gradient' },
+  { themes: BOTH, kind: 'text', fg: '--desk-soft', bg: '--desk', where: 'banner under the logo' },
+  { themes: BOTH, kind: 'text', fg: '--desk-soft', bg: '--desk-raised', where: 'banner, top of the desk gradient' },
   { themes: ['high contrast'], kind: 'text', fg: '--paper', bg: '--highlight', where: 'current Possess tile' },
-  { themes: BOTH, kind: 'non-text', fg: '--focus', bg: '--paper', where: 'focus ring' },
+  { themes: BOTH, kind: 'non-text', fg: '--focus', bg: '--paper', where: 'focus ring on the sheets' },
+  { themes: BOTH, kind: 'non-text', fg: '--focus-desk', bg: '--desk', where: 'focus ring in header, footer, skip link' },
+  { themes: BOTH, kind: 'non-text', fg: '--focus-desk', bg: '--desk-raised', where: 'desk focus ring, gradient top' },
+  { themes: BOTH, kind: 'non-text', fg: '--desk-soft', bg: '--desk', where: 'edge of the high-contrast switch' },
   { themes: BOTH, kind: 'non-text', fg: '--ink', bg: '--paper', where: 'button and select edges' },
   { themes: BOTH, kind: 'non-text', fg: '--ink', bg: '--paper-deep', where: 'edge of a hovered control' },
   { themes: ['default'], kind: 'non-text', fg: '--focus', bg: '--highlight', where: 'current maze tile stroke' },
@@ -117,23 +125,30 @@ describe('Property 5: every drawn pair meets its minimum (Req 2.2, 2.3)', () => 
 
   it('the one excluded pair really is unreadable, so its overrides are needed', () => {
     // design.md: high-contrast --ink on --highlight is 1:1; every such place overrides the text to white.
+    // (Link hover stopped using --highlight in #189, so its override went with it.)
     expect(ratio('high contrast', '--ink', '--highlight')).toBeCloseTo(1, 9);
     expect(css).toMatch(
       /:root\[data-theme='high-contrast'\] \.trace-list li\[aria-current='step'\][^{]*\{\s*color: #ffffff;/,
     );
-    expect(css).toMatch(/:root\[data-theme='high-contrast'\] a:hover \{\s*color: #ffffff;/);
+    expect(css).toMatch(/:root\[data-theme='high-contrast'\] ::selection \{\s*background: #000000;\s*color: #ffffff;/);
   });
 });
 
-/** Figures stated in base.css comments (Req 4.2). `text` must appear verbatim. */
+/**
+ * Figures stated in base.css comments (Req 4.2). `text` must appear verbatim. The desk figures are checked on
+ * --desk-raised, the lightest (lowest-contrast) end of the desk gradient behind the header.
+ */
 const STATED: readonly { text: string; theme: Theme; fg: string; bg: string; figure: string }[] = [
   { text: 'ink 15:1', theme: 'default', fg: '--ink', bg: '--paper', figure: '15' },
   { text: 'soft ink 7:1', theme: 'default', fg: '--ink-soft', bg: '--paper', figure: '7' },
-  { text: 'red 5.8:1', theme: 'default', fg: '--red', bg: '--paper', figure: '5.8' },
-  { text: 'violet 6.7:1', theme: 'default', fg: '--violet', bg: '--paper', figure: '6.7' },
-  { text: 'the ochre focus ring 5.8:1 on paper', theme: 'default', fg: '--focus', bg: '--paper', figure: '5.8' },
-  { text: 'a 3px ochre ring (5.8:1 on paper)', theme: 'default', fg: '--focus', bg: '--paper', figure: '5.8' },
-  { text: 'The --rule hairline (2.7:1)', theme: 'default', fg: '--rule', bg: '--paper', figure: '2.7' },
+  { text: 'red 6.6:1', theme: 'default', fg: '--red', bg: '--paper', figure: '6.6' },
+  { text: 'violet 7:1', theme: 'default', fg: '--violet', bg: '--paper', figure: '7' },
+  { text: 'ochre focus ring 5.6:1', theme: 'default', fg: '--focus', bg: '--paper', figure: '5.6' },
+  { text: 'Ochre on paper (5.6:1)', theme: 'default', fg: '--focus', bg: '--paper', figure: '5.6' },
+  { text: 'desk ink 14:1', theme: 'default', fg: '--desk-ink', bg: '--desk-raised', figure: '14' },
+  { text: 'soft desk ink 7.8:1', theme: 'default', fg: '--desk-soft', bg: '--desk-raised', figure: '7.8' },
+  { text: 'the pale amber focus ring 11:1', theme: 'default', fg: '--focus-desk', bg: '--desk-raised', figure: '11' },
+  { text: 'pale lamp amber (11:1)', theme: 'default', fg: '--focus-desk', bg: '--desk-raised', figure: '11' },
   {
     text: "Dark amber keeps the maze's focus hue in high contrast: 6.6:1 on white.",
     theme: 'high contrast',
