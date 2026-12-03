@@ -1,64 +1,64 @@
-/* The judge-facing verdict, set as the page headline rather than a log line. Full width, the
-   display serif, and no side tab: the detector flagged the 5px left border, and the size now
-   carries the emphasis instead. Colours come from the theme variables, so high contrast keeps
-   working; the words (not the colour) carry the verdict. */
+/* The verdict, set as the report's finding: a labelled field, the axe result as plain type, and the
+   keyboard result as an outlined red stamp beside it. The words carry the verdict; the stamp only
+   frames them, so high contrast keeps every claim. */
 
 .hero {
-  margin: 0 0 1rem;
-  padding: 0.85rem 1.25rem;
-  border: 1px solid var(--border, #6f5f96);
-  border-radius: var(--radius, 10px);
-  background: radial-gradient(60% 120% at 85% 50%, rgba(255, 143, 143, 0.1), transparent 70%), var(--surface, #1f1930);
-  font-family: var(--font-display, 'Iowan Old Style', Palatino, Georgia, serif);
-  font-size: clamp(1.4rem, 1rem + 1.2vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.75rem;
+  margin: 0 0 1.75rem;
+  padding: 0 0 1.25rem;
+  border-bottom: var(--rule-weight, 1px) solid var(--ink, #1d1b18);
+  font-family: var(--font-serif, 'Iowan Old Style', Palatino, Georgia, serif);
   line-height: 1.2;
   max-width: none;
 }
 
-:root[data-theme='high-contrast'] .hero {
-  background: var(--surface);
-  border-width: 3px;
-}
-
 .eyebrow {
-  display: block;
-  margin-bottom: 0.35rem;
-  font: 600 0.78rem/1.2 var(--font-body, system-ui, sans-serif);
+  flex: 1 0 100%;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-label, 0.75rem);
+  font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted, #cdc2e4);
+  color: var(--ink-soft, #575046);
 }
 
-/* The axe half is context, the keyboard half is the story. */
+/* The axe half is context, the keyboard half is the finding. */
 .pass {
-  display: block;
-  font-size: 0.62em;
-  color: var(--muted, #cdc2e4);
+  flex: 0 1 21rem;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--ink, #1d1b18);
 }
 
-/* Visually dropped: the line break does the separating, and the words keep their meaning when
-   the text is read out or copied. */
+/* Visually dropped: the layout does the separating, and the words keep their meaning when the text
+   is read out or copied. */
 .sep {
   display: none;
 }
 
 .fail {
-  display: block;
-  color: var(--trap, #ff8f8f);
-}
-
-:root[data-theme='high-contrast'] .fail {
-  color: #ffe66d;
+  padding: 0.35rem 0.8rem 0.4rem;
+  border: 3px solid var(--red, #b3221b);
+  border-radius: 2px;
+  color: var(--red, #b3221b);
+  font-size: clamp(1.25rem, 0.9rem + 1.1vw, var(--text-display, 1.75rem));
+  font-weight: 700;
+  transform: rotate(-0.75deg);
 }
 
 .fixed {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.72em;
-  color: var(--ok, #8ce8b0);
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--ink, #1d1b18);
+  border-radius: 2px;
+  color: var(--ink, #1d1b18);
+  font-size: var(--text-h3, 1.25rem);
   font-weight: 700;
 }
 
-:root[data-theme='high-contrast'] .fixed {
-  color: var(--ok);
+:root[data-theme='high-contrast'] .fail {
+  transform: none;
 }

@@ -6,11 +6,11 @@ import { describeStep } from './stepText';
 
 /**
  * Text equivalent of the maze: one list item per keystroke. `aria-current="step"` marks the
- * step the replay is standing on; the marker is a thicker bar and bold text in CSS, never
+ * step the replay is standing on; the marker is an amber wash and bold text in CSS, never
  * colour alone. `id="step-N"` gives the findings' "Jump to step N" links a real target, and
  * `id="trace-list"` is the target wp7-maze's SVG points `aria-describedby` at.
  *
- * A ghost glyph sits before steps whose control had no visible focus indicator. It is drawn by
+ * A ghost mark sits in the margin of steps whose control had no visible focus indicator. It is drawn by
  * CSS and marked aria-hidden on purpose: the sentence itself ends with "— no visible focus
  * indicator", so that clause is the icon's text alternative and a screen reader hears it once.
  */
@@ -25,10 +25,28 @@ export function StepList({ trace, currentStep }: { trace: Trace; currentStep: nu
             {description.invisibleFocus ? (
               <span className={styles.ghost} aria-hidden="true" data-testid="ghost-icon" />
             ) : null}
-            {description.text}
+            <LogLine text={description.text} />
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Sets "Step N: KEY → target" as log columns: the step number, the key as a keycap, then the rest.
+ * Only spans are added, so the item's text is exactly the sentence describeStep wrote; a sentence of
+ * any other shape is printed as it is.
+ */
+function LogLine({ text }: { text: string }) {
+  const match = /^(Step \d+:) (\S+) → ([\s\S]*)$/.exec(text);
+  if (match === null) return <>{text}</>;
+  return (
+    <>
+      <span className="step-no">{match[1]}</span>{' '}
+      <span>
+        <kbd>{match[2]}</kbd> → {match[3]}
+      </span>
+    </>
   );
 }
