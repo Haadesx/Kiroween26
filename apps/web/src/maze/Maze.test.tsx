@@ -846,5 +846,18 @@ describe('red string', () => {
     render(<Maze trace={golden} step={5} reducedMotion />);
     const d = screen.getByTestId('maze-string').getAttribute('d') ?? '';
     expect(d.match(/M/g)).toHaveLength(3);
+    // Each earlier tile's dot lands on that tile's own edge, not on another tile along the route.
+    const tiles = layoutMaze(golden).tiles;
+    const dots = Array.from(document.querySelectorAll('[data-testid="maze-trail"] circle'));
+    expect(dots.map((dot) => dot.getAttribute('data-node'))).toEqual(['4caa2012#6', '48796dfc#1']);
+    for (const dot of dots) {
+      const tile = tiles.get(dot.getAttribute('data-node')!)!;
+      const x = Number(dot.getAttribute('cx'));
+      const y = Number(dot.getAttribute('cy'));
+      expect(x).toBeGreaterThanOrEqual(tile.x);
+      expect(x).toBeLessThanOrEqual(tile.x + tile.w);
+      expect(y).toBeGreaterThanOrEqual(tile.y);
+      expect(y).toBeLessThanOrEqual(tile.y + tile.h);
+    }
   });
 });
