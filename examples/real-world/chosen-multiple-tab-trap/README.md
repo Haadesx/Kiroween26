@@ -87,8 +87,9 @@ findings: 2
 ```
 
 Identical findings. `disable_search: true` does not remove the search input from a multiple select — Chosen's
-documentation says the option is for single selects only — and the trace still shows four nodes in one macro state:
-`body`, the search input, the "Accept the terms" button and the "Back to the top" link.
+documentation says the option is for single selects only — and the trace still records focus on the same four
+controls (the body, the search input, the "Accept the terms" button and the "Back to the top" link) across six
+nodes in one macro state.
 
 ## Honest limits of this reproduction
 
