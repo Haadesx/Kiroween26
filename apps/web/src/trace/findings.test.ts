@@ -1,7 +1,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { Finding } from '@tabquest/core';
-import { FINDING_LABEL, findingHeading, findingLabel, findingStep } from './findings';
+import type { Finding, Trace } from '@tabquest/core';
+import { FINDING_LABEL, findingHeading, findingLabel, findingStep, lastProgressStep } from './findings';
+import cursedJson from '../../../../traces/golden/cursed-checkout.trace.json';
+import hauntedJson from '../../../../traces/golden/haunted-settings.trace.json';
 import { syntheticTrace } from './syntheticTrace';
 import { RUNS, traceArb } from './traceArbitrary';
 
@@ -40,23 +42,55 @@ describe('findingStep', () => {
     expect(findingStep(trace, finding({ nodes: ['synthetic#1', 'synthetic#2'] }))).toBe(2);
   });
 
-  it('falls back to step 1 for a start-state finding no step visits', () => {
-    const trace = syntheticTrace([{ name: 'A' }, { name: 'B' }], [1, 1]);
-    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(1);
+  it('sends a blocked start-state finding to the last step that reached a new focus position', () => {
+    // A, B, C, then B and C again: step 3 is the last press that got anywhere new.
+    const trace = syntheticTrace([{ name: 'S' }, { name: 'A' }, { name: 'B' }, { name: 'C' }], [1, 2, 3, 2, 3]);
+    expect(lastProgressStep(trace)).toBe(3);
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBe(3);
   });
 
-  it('Property 4 (pure half): the target is in range and is the first visiting step, or 1', () => {
+  it('gives no step to a blocked finding when the trace has no steps', () => {
+    const trace = syntheticTrace([{ name: 'A' }], []);
+    expect(findingStep(trace, finding({ kind: 'blocked', nodes: ['synthetic#0'] }))).toBeNull();
+  });
+
+  it('gives no step to any other finding no step visits, instead of an unrelated step 1', () => {
+    const trace = syntheticTrace([{ name: 'A' }, { name: 'B' }, { name: 'C' }], [0, 1]);
+    expect(findingStep(trace, finding({ kind: 'intentional-loop', nodes: ['synthetic#2'] }))).toBeNull();
+  });
+
+  it('on the Cursed Checkout golden trace, the blocked goal lands on step 3, not step 1 (G-74)', () => {
+    const trace = cursedJson as unknown as Trace;
+    const blocked = trace.findings.find((entry) => entry.kind === 'blocked');
+    expect(blocked).toBeDefined();
+    if (blocked === undefined) return;
+    // Steps: Shift+Tab → Checkout, Enter → Email (dialog), Tab → Join, Tab → Email, Escape → Email.
+    // Step 3 is the last press that reached a new focus position; after it the trap only cycles.
+    expect(findingStep(trace, blocked)).toBe(3);
+  });
+
+  it('on the Haunted Settings golden trace, the warded dialog no step enters gets no jump link', () => {
+    const trace = hauntedJson as unknown as Trace;
+    const loop = trace.findings.find((entry) => entry.kind === 'intentional-loop');
+    expect(loop).toBeDefined();
+    if (loop === undefined) return;
+    expect(findingStep(trace, loop)).toBeNull();
+  });
+
+  it('Property 4 (pure half): the target is in range and is the first visiting step, or the fallback', () => {
     fc.assert(
       fc.property(traceArb(), (trace) => {
         for (const entry of trace.findings) {
           const step = findingStep(trace, entry);
-          expect(step).toBeGreaterThanOrEqual(1);
-          expect(step).toBeLessThanOrEqual(Math.max(trace.steps.length, 1));
           const visits = (index: number) => entry.nodes.includes(trace.steps[index]?.node ?? '');
           const first = trace.steps.findIndex((_, index) => visits(index));
           if (first === -1) {
-            expect(step).toBe(1);
+            expect(step).toBe(entry.kind === 'blocked' ? lastProgressStep(trace) : null);
           } else {
+            expect(step).not.toBeNull();
+            if (step === null) return;
+            expect(step).toBeGreaterThanOrEqual(1);
+            expect(step).toBeLessThanOrEqual(trace.steps.length);
             expect(visits(step - 1)).toBe(true);
             for (let earlier = 0; earlier < step - 1; earlier += 1) expect(visits(earlier)).toBe(false);
           }
