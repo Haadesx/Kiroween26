@@ -1,11 +1,23 @@
 /* The possess panel: a live, same-origin fixture in an iframe plus the visitor's own path. */
 
 .possess {
+  /* WS-3 #9: a full-width section, not a sidebar. `main`'s two-column grid lists the sections that
+     span both columns and this one was missing, so it auto-placed into column 1 at about half the
+     page width. WS-1's grid areas (#1) name `possess` explicitly; when those land this is simply
+     redundant, so the two rules can never fight. */
+  grid-column: 1 / -1;
   margin: 2rem 0 0;
   padding: 1.25rem 1.4rem 1.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* One ornament, not two. `main > section + section::before` draws the section separator *inside*
+   the next section's box, so it landed directly above this panel's own h2 diamond. The h2 keeps its
+   ornament: that is the one the reader needs to separate this section from the one above it. */
+main > .possess::before {
+  content: none;
 }
 
 .possess h2 {

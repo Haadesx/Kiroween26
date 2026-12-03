@@ -42,10 +42,13 @@ export function JudgeHeadline({ cursed, fixed, showingFixed }: JudgeHeadlineProp
       : null;
 
   return (
+    // Same words as before, split into spans so each half can be set: the eyebrow in small caps
+    // over the big serif line. `textContent` is unchanged, which is what the tests pin.
     <p className={styles.hero} data-testid="judge-headline">
-      <span>
-        This checkout: axe ✓ 0 serious/critical WCAG A/AA violations · Keyboard user {keyboardVerdict(cursed)}
-      </span>
+      <span className={styles.eyebrow}>This checkout:</span>{' '}
+      <span className={styles.pass}>axe ✓ 0 serious/critical WCAG A/AA violations</span>
+      <span className={styles.sep}> · </span>
+      <span className={styles.fail}>Keyboard user {keyboardVerdict(cursed)}</span>
       {fixedLine === null ? null : (
         <span className={styles.fixed} data-testid="judge-headline-fixed">
           {' '}

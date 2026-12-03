@@ -229,13 +229,73 @@ a:focus-visible,
 
 /* ── Header ─────────────────────────────────────────────────────────────── */
 
+/* One row: mark + name, the tagline with the banner under it, and the one reading preference.
+   The old header stacked four blocks and measured 172px tall. */
 .site-header {
   position: relative;
-  padding: 1.75rem max(1.5rem, calc((100% - 1180px) / 2)) 1.35rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1.25rem;
+  padding: 0.75rem max(1.5rem, calc((100% - 1180px) / 2));
   border-bottom: 1px solid var(--hairline);
   background-image:
     radial-gradient(680px 240px at 12% 0%, var(--halo), transparent 72%),
     radial-gradient(420px 180px at 78% -10%, rgba(150, 106, 220, 0.14), transparent 70%);
+}
+
+.site-header .logo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.site-header .tagline {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+}
+
+.site-header .banner {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  align-self: start;
+}
+
+.site-header .prefs {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+@media (max-width: 760px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.35rem;
+    align-items: start;
+  }
+
+  .site-header .logo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .site-header .prefs {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .site-header .tagline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .site-header .banner {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
 }
 
 :root[data-theme='high-contrast'] .site-header {
@@ -248,7 +308,7 @@ a:focus-visible,
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin-bottom: 0.35rem;
+  margin: 0;
   font-size: 2.2rem;
   font-weight: 700;
   letter-spacing: 0.055em;
@@ -276,10 +336,10 @@ a:focus-visible,
 }
 
 .tagline {
-  margin-bottom: 0.75rem;
+  margin: 0;
   color: var(--muted);
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   font-style: italic;
   letter-spacing: 0.01em;
 }
@@ -288,14 +348,13 @@ a:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  margin-bottom: 0;
-  padding: 0.2rem 0.75rem 0.2rem 0.6rem;
+  margin: 0.3rem 0 0;
+  padding: 0.15rem 0.6rem 0.15rem 0.5rem;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
   border-radius: 4px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   letter-spacing: 0.01em;
 }
 
@@ -309,18 +368,9 @@ a:focus-visible,
 }
 
 .prefs {
-  position: absolute;
-  top: 1.85rem;
-  right: max(1.5rem, calc((100% - 1180px) / 2));
+  position: static;
   margin: 0;
   max-width: none;
-}
-
-@media (max-width: 760px) {
-  .prefs {
-    position: static;
-    margin-top: 0.9rem;
-  }
 }
 
 /* ── Layout ─────────────────────────────────────────────────────────────── */
@@ -328,39 +378,86 @@ a:focus-visible,
 main {
   max-width: 1180px;
   margin-inline: auto;
-  padding: 1.6rem 1.5rem 2.5rem;
+  padding: 1.35rem 1.5rem 2.5rem;
 }
 
-/* Wide screens: task and replay share one row so the maze starts near the fold. */
+/* Wide screens: the maze is the stage. The verdict runs across the top, the controls and the
+   trace stack in a 360px column beside it, and the tour sits under the stage instead of pushing
+   it below the fold. The grid areas follow the DOM order (headline, task, replay, maze, trace,
+   tour, ...), so the focus order matches what is on screen. */
 @media (min-width: 1080px) {
   main {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    grid-template-areas:
+      'verdict verdict'
+      'task maze'
+      'replay maze'
+      'trace maze'
+      'tour tour'
+      'findings findings'
+      'possess possess'
+      'export export'
+      'how how';
     column-gap: 1.75rem;
+    row-gap: 1.35rem;
     align-items: start;
   }
 
-  main > section {
-    margin-bottom: 1.35rem;
+  main > section,
+  main > .panes {
+    margin-bottom: 0;
   }
 
-  main > .task-picker {
-    grid-column: 1;
+  main > [data-testid='judge-headline'] {
+    grid-area: verdict;
   }
 
-  main > .replay {
-    grid-column: 2;
+  .task-picker {
+    grid-area: task;
+  }
+
+  .replay {
+    grid-area: replay;
+  }
+
+  /* The two panes keep their own DOM order (maze, trace) but the maze gets the wide column and
+     spans the task/replay/trace rows. display:contents keeps the wrapper's box out of the way
+     without changing what is inside it (it is a plain div, no role). */
+  main > .panes {
+    display: contents;
+  }
+
+  .maze-pane {
+    grid-area: maze;
+  }
+
+  .trace-pane {
+    grid-area: trace;
+  }
+
+  main > [data-testid='judges-tour'] {
+    grid-area: tour;
+  }
+
+  .findings {
+    grid-area: findings;
+  }
+
+  .possess {
+    grid-area: possess;
+  }
+
+  .export {
+    grid-area: export;
+  }
+
+  .how {
+    grid-area: how;
   }
 
   main > .replay::before {
     content: none;
-  }
-
-  main > .panes,
-  main > .findings,
-  main > .export,
-  main > .how {
-    grid-column: 1 / -1;
   }
 }
 
@@ -372,22 +469,22 @@ main > section {
   margin-bottom: 1.75rem;
 }
 
-/* Section ornament between major blocks: a drawn diamond on a hairline. */
-main > section + section::before {
-  content: '';
-  display: block;
-  height: 15px;
-  margin: 0.2rem 0 1.5rem;
-  background-image:
-    radial-gradient(circle at 50% 50%, var(--accent) 0 3px, transparent 3.6px),
-    linear-gradient(90deg, transparent, var(--hairline) 12%, var(--hairline) 88%, transparent);
-  background-repeat: no-repeat;
-  background-position:
-    50% 50%,
-    50% 50%;
-  background-size:
-    16px 15px,
-    100% 1px;
+/* The section headings carry their own hairline; the extra diamond between every block is gone
+   (it drew two rows of ornaments where two sections met). */
+
+.task-picker h2 {
+  /* Kept for the outline and the region label, removed from the picture: the picker already says
+     "Task" in its label, and the page said it three times above the maze. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .task-picker label {
@@ -446,7 +543,9 @@ button:disabled {
 }
 
 /* The Summon button is the one candle in the room: lit wax, dark ink, warm rim. */
+/* Summon is wider than Pause; without a floor the whole row reflows mid-autoplay. */
 button.primary {
+  min-width: 7.5rem;
   background-color: var(--accent);
   background-image: linear-gradient(180deg, #f6d79a, var(--accent) 55%, #cfa059);
   color: var(--accent-ink);
@@ -515,6 +614,36 @@ button[aria-pressed='true'] {
   gap: 0.6rem;
 }
 
+/* Show fix is the second beat of the story: the green ties it to the completed lantern path. */
+.control-row > button:nth-of-type(4):not(:disabled) {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* Motion is feedback, so it lives behind the preference and the pointer checks. */
+@media (hover: hover) and (pointer: fine) {
+  .control-row .try-it:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .control-row .try-it {
+    transition:
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      border-color 140ms ease,
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+
+  button:active:not(:disabled),
+  .control-row .try-it:active {
+    transform: scale(0.97);
+  }
+}
+
 .control-row .speed {
   display: inline-flex;
   align-items: center;
@@ -534,10 +663,6 @@ button[aria-pressed='true'] {
   text-decoration: none;
 }
 
-.control-row .try-it:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
 
 .hint,
 .trace-meta {
@@ -712,7 +837,8 @@ button[aria-pressed='true'] {
 }
 
 .finding--trap {
-  border-left: 6px solid var(--trap);
+  border-color: var(--trap);
+  border-top: 3px solid var(--trap);
   background-color: #2a0d12;
 }
 
@@ -722,7 +848,8 @@ button[aria-pressed='true'] {
 }
 
 .finding--intentional-loop {
-  border-left: 6px solid var(--loop);
+  border-color: var(--loop);
+  border-top: 3px solid var(--loop);
   background-color: #1e1430;
 }
 
@@ -732,7 +859,8 @@ button[aria-pressed='true'] {
 }
 
 .finding--blocked {
-  border-left: 6px solid var(--muted);
+  border-color: var(--muted);
+  border-top: 3px solid var(--muted);
   background-color: #191322;
 }
 
@@ -742,7 +870,8 @@ button[aria-pressed='true'] {
 }
 
 .finding--completed {
-  border-left: 6px solid var(--ok);
+  border-color: var(--ok);
+  border-top: 3px solid var(--ok);
   background-color: #0f2018;
 }
 
@@ -752,7 +881,8 @@ button[aria-pressed='true'] {
 }
 
 .finding--focus-lost {
-  border-left: 6px solid var(--muted);
+  border-color: var(--muted);
+  border-top: 3px solid var(--muted);
   background-color: #171126;
 }
 
@@ -763,7 +893,8 @@ button[aria-pressed='true'] {
 
 :root[data-theme='high-contrast'] .finding {
   background-color: var(--surface);
-  border-left-width: 8px;
+  border-width: 3px;
+  border-top-width: 6px;
 }
 
 /* ── How it works ───────────────────────────────────────────────────────── */
