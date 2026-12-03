@@ -30,9 +30,12 @@ Office publishes a notice when a statement is missing or incorrect, is set out i
 | GDS — **Accessibility statement for www.gov.uk**                      | Admits keyboard-only users cannot reach hidden table content, failing 2.1.1 Keyboard.                                                                                                                                                                                                                                                            | <https://www.gov.uk/help/accessibility-statement>                         | page updated **29 Jan 2026** (first published 23 Sep 2019, per gov.uk content API)                                                                                                                           | “If a table is too wide to fit on the screen, the hidden information cannot be reached with a keyboard.”                                                    |
 | GDS — **Accessibility statement for the GOV.UK app**                  | Admits parts of the app cannot be reached with an external keyboard; separately lists 2.4.7 Focus Visible (hard to see what is focused) and 2.4.3 Focus Order.                                                                                                                                                                                   | <https://www.gov.uk/guidance/accessibility-statement-for-the-govuk-app>   | page updated **10 Sep 2026** (first published 18 Mar 2025, per gov.uk content API)                                                                                                                           | “parts of the app cannot be easily navigated with an external keyboard, preventing some users from accessing all content or selecting links”                |
 
-What this establishes: the failure modes TabQuest reports are not hypothetical. A national digital government publishes
-statements in which its own sign-in service fails **2.1.2 No Keyboard Trap**, and in which focus is not visible for
-keyboard users. Both are exactly the `trap` and invisible-focus findings.
+What this establishes: keyboard barriers are not hypothetical. A national digital government publishes statements in
+which its own sign-in service fails **2.1.2 No Keyboard Trap**, and in which focus is not visible for keyboard users.
+The invisible focus matches TabQuest's invisible-focus finding. The two 2.1.2 failures do not match its `trap` verdict:
+they describe a document preview the keyboard cannot scroll and a webchat that focus may never reach, not a ring that
+focus cannot leave. The evidence for TabQuest's `trap` behaviour is the Monaco and CodeMirror 5 reproductions in this
+folder, not these statements.
 
 What it does **not** establish: these statements are self-assessment of UK public services, two of them mobile apps with
 an external keyboard. None of them is a shop, and none is a site we audited. They are evidence that the class of bug
@@ -94,15 +97,17 @@ leaves the ring as an exit and not as a trap — and why a loop whose only exit 
 
 | TabQuest finding                       | Supported by                                                                                                               | Strength                                                                 |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `trap`                                 | A (GOV.UK One Login app statement, 2.1.2) — an organisation declaring its own 2.1.2 failure                                | admits the class of bug in public                                        |
+| `trap`                                 | The Monaco and CodeMirror 5 reproductions in this folder (`trap` before the documented fix, `completed` after)             | reproduced and recorded here                                             |
+| keyboard barriers in general           | A (both GOV.UK One Login statements name 2.1.2; neither describes a focus loop)                                            | admitted by the organisation, not a `trap` as TabQuest defines it        |
 | invisible focus ring                   | A (One Login app 1.4.11 dark-mode focus; GOV.UK app 2.4.7) and C (axe has no `wcag247` rule)                               | admitted by the organisation, invisible to scanners                      |
 | `blocked` / unreachable goal           | A (www.gov.uk: table content cannot be reached with a keyboard; GOV.UK app: parts not reachable with an external keyboard) | admitted by the organisation                                             |
 | why a modal loop is `intentional-loop` | D (W3C Understanding 2.1.2)                                                                                                | W3C explanation (Understanding documents are informative, not normative) |
 | why a green scan means little          | C (axe rule list, W3C, GDS methodology)                                                                                    | primary, reproducible counts                                             |
 
 **What this file does not prove.** (1) It does not show TabQuest reporting any finding on a real third-party site: we
-did not run it there, by design — the explorer presses Enter and could submit a form. (2) The two 2.1.2 statements are
-mobile apps driven with an external keyboard, so they are near-misses for a web shop rather than one-to-one. (3) The
+did not run it there, by design — the explorer presses Enter and could submit a form. (2) The two 2.1.2 statements describe
+a native app's document preview and a browser webchat, both used with an external keyboard on a mobile device, so they
+are near-misses for a web shop rather than one-to-one. (3) The
 plainest 2.1.2 pattern in section A — a scrollable document preview that keyboard focus never enters, so it cannot be
 scrolled — is a _reachability_ failure, not a focus ring. TabQuest’s trap verdict is about a ring focus cannot leave, so
 it is **unverified** whether TabQuest would report that pattern at all; the honest expectation is that it would not, and
