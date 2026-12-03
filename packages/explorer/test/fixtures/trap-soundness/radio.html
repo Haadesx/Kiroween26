@@ -1,0 +1,15 @@
+<!doctype html><title>radio</title>
+<fieldset>
+  <legend>Shipping</legend>
+  <label><input type="radio" name="s" value="std" checked /> Standard</label
+  ><label><input type="radio" name="s" value="exp" /> Express</label>
+</fieldset>
+<p id="msg"></p>
+<script>
+  document.querySelectorAll('input').forEach(
+    (r) =>
+      (r.onchange = () => {
+        document.getElementById('msg').textContent = r.value === 'exp' ? 'Express chosen' : '';
+      }),
+  );
+</script>

@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import type { Edge, NodeId, Trace } from '@tabquest/core';
-import { BADGE_H, findStartNode, layoutMaze, nodeAtStep, orderMacros, ringOrder, ROOM_PAD, trailNodes } from './layout';
+import {
+  BADGE_H,
+  blockedText,
+  findStartNode,
+  layoutMaze,
+  nodeAtStep,
+  orderMacros,
+  ringOrder,
+  ROOM_PAD,
+  TILE_H,
+  trailNodes,
+  wrapLabel,
+} from './layout';
 
 import sampleJson from '../../../../traces/sample/cursed.sample.trace.json';
+import fixedGoldenJson from '../../../../traces/golden/cursed-checkout-fixed.trace.json';
 // The fixture predates the generated types: `key` widens to string in JSON inference.
 const sample = sampleJson as unknown as Trace;
+/** The golden recording the app actually ships for the fixed checkout. */
+const fixedGolden = fixedGoldenJson as unknown as Trace;
 
 function makeTrace(overrides: Pick<Trace, 'nodes' | 'macros' | 'edges'> & Partial<Trace>): Trace {
   return {
@@ -475,5 +490,79 @@ describe('scaling to real recorded traces', () => {
 
     expect(layout.tiles.size).toBeGreaterThan(0);
     expect(elapsed, `layoutMaze took ${elapsed.toFixed(1)} ms for 100 nodes`).toBeLessThan(50);
+  });
+});
+
+describe('blocked findings repeat the recorded evidence (G-30)', () => {
+  it('states the outcome and the goal, and reports the trap separately', () => {
+    const text = blockedText(sample);
+
+    expect(text.label).toBe('Goal unreachable');
+    expect(text.label2).toBe('‘Order placed’ never appeared');
+    // The finding's own sentence, not a guess about which element is to blame.
+    expect(text.title).toContain('was never reached in');
+    expect(text.title).toContain('Separately, a keyboard trap was observed');
+    expect(text.title).toContain('no key leaves it');
+  });
+
+  it('never infers a tag defect from a name that resembles the goal', () => {
+    // A focusable <main aria-label="Order placed"> would match a name heuristic while the real
+    // failure is that the text is not visible, so the badge must not claim "<div>, not a button".
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    trace.task.goal = { type: 'textVisible', text: 'Place order' };
+    trace.nodes['5544bfb9#1']!.focus.name = 'Place order';
+    trace.nodes['5544bfb9#1']!.focus.tag = 'div';
+    trace.nodes['5544bfb9#1']!.focus.role = null;
+
+    const text = blockedText(trace);
+
+    expect(text.label).toBe('Goal unreachable');
+    expect(text.label2).toBe('‘Place order’ never appeared');
+    expect(text.title).not.toContain('not a button');
+    expect(text.title).not.toContain('<div>');
+  });
+
+  it('keeps to the finding alone when no trap was recorded', () => {
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    trace.findings = trace.findings.filter((finding) => finding.kind !== 'trap');
+
+    const text = blockedText(trace);
+
+    expect(text.label).toBe('Goal unreachable');
+    expect(text.label2).toBe('‘Order placed’ never appeared');
+    expect(text.title).not.toContain('Separately');
+  });
+
+  it('speaks in the predicate own terms for a URL goal', () => {
+    const trace = JSON.parse(JSON.stringify(sample)) as Trace;
+    trace.task.goal = { type: 'urlMatches', pattern: 'confirmation' };
+
+    expect(blockedText(trace).label2).toBe('no reachable page matched ‘confirmation’');
+  });
+});
+
+describe('tile labels never cut a name off (G-30)', () => {
+  it('draws the longest recorded name in full and grows the tile instead', () => {
+    // Resolved from the freshly recorded golden rather than pinned: re-recording changed this
+    // label once already, and a test that hard-codes it fails for the wrong reason.
+    const confirmation = Object.entries(fixedGolden.nodes).find(
+      ([, entry]) => entry.focus.selector === '#confirmation',
+    );
+    expect(confirmation, 'the fixed golden trace records #confirmation').toBeDefined();
+    const [nodeId, entry] = confirmation!;
+    const recorded = entry.focus.name.replace(/\s+/g, ' ').trim();
+
+    const tile = layoutMaze(fixedGolden).tiles.get(nodeId);
+
+    expect(tile?.labelLines.join(' ')).toBe(recorded);
+    expect(tile?.labelLines.join(' ')).not.toContain('…');
+    expect(tile?.h, 'the tile grows to hold every line').toBeGreaterThan(TILE_H);
+  });
+
+  it('wraps a long name with no ellipsis at all', () => {
+    const lines = wrapLabel('Gift-wrap in cobwebs (+2 galleons)', 17, 3);
+
+    expect(lines).toEqual(['Gift-wrap in', 'cobwebs (+2', 'galleons)']);
+    expect(lines.join(' ')).toBe('Gift-wrap in cobwebs (+2 galleons)');
   });
 });

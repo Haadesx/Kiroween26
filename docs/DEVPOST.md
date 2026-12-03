@@ -8,16 +8,16 @@ Repo: <https://github.com/Haadesx/Kiroween26> · Demo: <https://haadesx.github.i
 ## Inspiration
 
 The tools we reached for check the wrong layer. axe reads the markup and tells you the page is fine; it never presses Tab. So we built the shop we were afraid of: a potion store with a "Join the
-Coven" promo that wraps Tab inside itself, swallows Escape and offers a mouse-only "×" to close. It passes axe with zero violations. A keyboard user cannot leave the modal, and if they somehow did, "Place order" is a `<div>` — so
+Coven" promo that wraps Tab inside itself, swallows Escape and offers a mouse-only "×" to close. It passes axe with zero serious or critical violations on load. A keyboard user cannot leave the modal, and if they somehow did, "Place order" is a `<div>` — so
 they cannot buy anything either. That gap is the whole product: automation tests rules, not journeys.
 
-The Costume Contest framing came second, and honestly it helped. A keyboard trap *is* a haunted room: you keep walking,
+The Costume Contest framing came second, and honestly it helped. A keyboard trap _is_ a haunted room: you keep walking,
 the corridor loops, and there is no door. Drawing it that way made the abstract graph legible to people who will never
 read a trace file.
 
 ## What it does
 
-TabQuest takes a task — a start URL plus a completion predicate such as "the text *Order placed* is visible" — and
+TabQuest takes a task — a start URL plus a completion predicate such as "the text _Order placed_ is visible" — and
 audits it with real keystrokes: Tab, Shift+Tab, Enter, Space and Escape, nothing else, no mouse. It records every focus
 position, builds a graph of where each key sends you, and classifies what it finds:
 
@@ -42,12 +42,16 @@ Playwright tests for supported dialog traps (the Escape route, and the close-con
 and for completed goals. Each trace retains the full findings, so the report is complete even where the generator does
 not synthesise a test.
 
+The repository root is also a composite GitHub Action: point it at your own task files and a preview URL and it fails
+the pull request when the journey traps or blocks, uploading the trace and the generated Playwright test. It was built
+from a Kiro spec and dogfooded on our own fixtures (`docs/ACTION.md`).
+
 ## How we built it
 
 A pnpm monorepo in TypeScript, Node 22:
 
 - `apps/fixtures` — three static Vite pages: the cursed checkout, the same page with `?fixed=1`, and a correctly built
-  native `<dialog>` settings page. All three pass axe with zero violations, which is the point.
+  native `<dialog>` settings page. All three pass axe with zero serious or critical violations on load, which is the point.
 - `packages/explorer` — the recorder, the two-level bounded explorer, the trace writer and the code generator.
 - `packages/core` — the graph/classifier core: state hashing, Tarjan SCCs, classification, predicates, shortest replay.
   Property-based tests with fast-check at 200 runs per property.
@@ -56,13 +60,13 @@ A pnpm monorepo in TypeScript, Node 22:
 
 The explorer is the interesting part. Keystrokes change the DOM (a modal opens, a step appears), so a single "focus
 ring" is not enough: we treat each DOM signature — URL, open dialogs, expanded widgets, the ordered focusable ring — as
-a *macro state*, walk the Tab ring inside it, and then, for every ring position and every key that mutates state, open
+a _macro state_, walk the Tab ring inside it, and then, for every ring position and every key that mutates state, open
 a fresh browser context, replay the shortest deterministic prefix, press the key and record where focus landed. That is
 bounded at 40 macro states, 80 ring positions, depth 25 and 90 seconds per task, and the trace records when a bound was
 hit.
 
 Classification is where the judgement lives. Rings are SCCs over Tab/Shift+Tab edges, but exits are judged with edges of
-*all* keys. A ring that Escape leaves is an `intentional-loop` even though it is topologically closed; a trap requires
+_all_ keys. A ring that Escape leaves is an `intentional-loop` even though it is topologically closed; a trap requires
 that no qualifying exit leaves, that no path returns to the page's top-level ring or the goal, and that the trace is not
 truncated. Truncation must never produce a trap verdict — an incomplete graph is not evidence of a prison. A native
 `<dialog>` that Tabs through `<body>` while still open stays an intentional loop, because the body vertex does not get
@@ -118,7 +122,6 @@ run.
 
 - Firefox and WebKit runs, since tab order and dialog focus differ at the edges.
 - Traps in iframes and shadow DOM, both currently out of scope.
-- A GitHub Action that audits a PR preview against a task file and comments with the trace.
 - Richer predicates (element visibility, ARIA state) so a task can express more than text and URL.
 - Recording a "before/after" pair per fix and treating the red-to-green transition as the regression signal.
 
@@ -135,6 +138,9 @@ follow-up fixes; the explorer itself, the AT1–AT4 harness and the golden-trace
 workers (`hades-ds-explorer-at` for the G-20/G-23 work) against that design. The Kiro steering files and specs in
 `.kiro/` were written by those agents in Kiro's formats, and the classifier core was implemented against those specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro itself, and it lists only sessions that really
-happened — so far one: a `kiro-cli` + Playwright MCP session that walked the deployed checkout and got trapped, with its
-transcript and screenshot in `docs/kiro-evidence/`. We would rather say that than claim credit Kiro has not earned.
-Every commit names the tool that wrote it in its `Built-With:` trailer.
+happened: fifteen rows, with session ids and commits. They run from the `kiro-cli` + Playwright MCP walk that got
+trapped in the shop (transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp spec and its eight
+property tests, the Kiro Power, the `trap-hunter` agent run and the Windows hook fix, to the reusable GitHub Action.
+One thing is still pending and is not claimed: the on-screen red-to-green replay of the bugfix spec (issue #99). We
+would rather say that than claim credit Kiro has not earned. Every commit names the tool that wrote it in its
+`Built-With:` trailer.

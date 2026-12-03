@@ -7,10 +7,10 @@ browser, reads a clock or depends on iteration order: the same trace must produc
 findings (AT4), and every finding must carry a `replay` that the CLI can re-press on a live page to
 reproduce it.
 
-The implementation replaces `stub.ts` without changing the contract. `packages/core/src/types.ts`
-stays frozen; `packages/core/src/index.ts` is the switch point and keeps exporting `core: CoreApi`
-(G-16). The seven scenarios in `packages/core/src/stub.test.ts` are the accepted semantics — they are
-the regression set, and they must pass unchanged after the swap.
+The implementation replaced `stub.ts` without changing the contract (G-15 wrote it, G-16 switched it
+in and deleted the stub). `packages/core/src/types.ts` stays frozen; `packages/core/src/index.ts` is
+the switch point and exports `core: CoreApi = kiroCore`. The seven stub scenarios are pinned in
+`scenarios.ts` (inputs) and `expected.ts` (outputs) and asserted by `core.test.ts`.
 
 Module split (all under `packages/core/src/`):
 
@@ -21,8 +21,13 @@ Module split (all under `packages/core/src/`):
 | `scc.ts` | `scc(g)` | 3 |
 | `classify.ts` | `classify(...)` | 4–6, 8, 11 |
 | `predicate.ts` | `evaluate(p, ctx)` | 9 |
-| `replayPlan.ts` | `shortestReplay(g, from, to)`, internal BFS used by `classify` | 7, 10 |
-| `core.ts` | `const core: CoreApi = { … }` | all |
+| `replayPlan.ts` | `bfsFrom(g, from)`, `shortestReplay(g, from, to)` | 7, 10 |
+| `core.ts` | `const kiroCore: CoreApi = { … }` | all |
+| `scenarios.ts`, `expected.ts`, `test-arbitraries.ts` | test-only fixtures and fast-check generators | 13 |
+
+Outside core, `packages/explorer/src/explore.ts` calls `core.classify` and then post-filters
+`focus-lost` and iframe-only `trap` findings (Requirements 8.4 and 14), folds duplicate dialog rings,
+and builds `goalNodes` (Requirement 7.3).
 
 ## Architecture
 
@@ -54,14 +59,21 @@ Order of work inside `classify`, which the requirements pin:
 1. reachability from `start` (BFS over all keys);
 2. rings = SCC over `Tab`/`Shift+Tab` only — using all keys would merge a dialog with its opener
    through the `Escape` edge and destroy the very loop AT2 must identify;
-3. the top-level ring = the ring containing the target of the first `Tab` edge from `start`;
-4. per reachable ring: compute internal Tab edges, leaving edges of all keys, the dialog name
-   (`<body>` vertices abstain, #15), the qualifying exit, and the closure check against
-   `start`/top ring/goal;
-5. trap ⇐ no qualifying exit ∧ not truncated ∧ not the top-level ring ∧ ring ∌ start ∧ closure
-   misses start/top ring/goal;
-6. `completed` (shortest goal replay) or `blocked`;
-7. `focus-lost` for `<body>` arrivals across a macro change.
+3. page-level Tab boundaries = `<body>` vertices reached by `Tab`/`Shift+Tab` from a reachable
+   control that is not `<body>` and has `inDialog` `null`; recovery positions = those boundaries plus
+   the reachable goal nodes. `canRecover` is the reverse all-key closure of the recovery positions
+   (GOAL.md trap Decision, #108);
+4. per reachable ring (skipped when it has no internal Tab edge or holds only `<body>` vertices):
+   the dialog name (`<body>` vertices abstain, #15) and `escapes = canRecover.has(ring[0])`;
+5. trap ⇔ not truncated ∧ ¬escapes. There is no exemption for `start`, the first `Tab`, the initial
+   ring or a qualifying exit;
+6. `intentional-loop` ⇔ escapes ∧ a single dialog name `d` ∧ a qualifying exit (`Escape`, or
+   `Enter`/`Space` from a `button`/`link`) to a node with `inDialog ≠ d` that is in `canRecover` and,
+   without re-entering the ring, reaches a boundary or a non-`<body>` goal outside `d`
+   (`recoversOutside`). Any other recoverable ring yields no finding;7. `completed` (shortest goal replay, goals sorted so ties break by node ID) or, only when not
+   truncated, `blocked`;
+8. `focus-lost` for reachable `<body>` nodes entered from another macro; the explorer narrows it to
+   same-document losses from a focused control (Requirement 8.4).
 
 ## Components and Interfaces
 
@@ -95,9 +107,10 @@ Internal seams worth naming in review:
   `trace.stats.truncated`. Bounds therefore stay the explorer's business (Requirement 6.4).
 - `classify` builds the Tab-only graph by filtering adjacency, keeping `nodes` identical, so ring
   node IDs are valid keys into the original graph.
-- `replayPlan.ts` exports one BFS (`visited: Map<NodeId, { prev, key }>`) used by both
-  `shortestReplay` and `classify`'s replay/closures; there is one traversal order in the package.
-- `core.ts` is a plain object literal; no class, no state, no module-level cache.
+- `replayPlan.ts` exports one BFS (`bfsFrom`, parents `Map<NodeId, { prev, key } | null>`) used by
+  both `shortestReplay` and `classify`'s reachability/closures; there is one traversal order in the
+  package.
+- `core.ts` is a plain object literal named `kiroCore`; no class, no state, no module-level cache.
 
 ## Data Models
 
@@ -131,63 +144,113 @@ any field, or hold the same `openDialogs`/`expanded` names in a different order,
 
 **Property 2 — SCC is mutual reachability.** For all random directed graphs `G` and all nodes `u`,
 `v`: `u` and `v` are in the same component of `scc(G)` if and only if `v` is reachable from `u` and
-`u` is reachable from `v` by brute-force BFS. Every node of `G` appears in exactly one component, each
-component is sorted, and the *partition* (not the component order, which follows Tarjan's discovery
-order) is invariant under a shuffled edge order.
+`u` is reachable from `v` by brute-force BFS. Every node of `G` appears in exactly one component and
+each component is sorted. (The shuffled-edge partition invariance in the original text is not tested
+for `scc` alone; edge-shuffle independence is tested at `classify` level, Property 10.)
 
-**Property 3 — An escapable loop is never a trap.** For all graphs where a ring's non-`<body>` nodes
-share one `inDialog` value and the graph has an `Escape` edge (or an `Enter`/`Space` edge out of a
-`button`/`link`) leaving that ring: `classify` never returns a `trap` for those nodes, and it returns
-`intentional-loop` whenever the goal is unsatisfied.
+**Property 3 — An escapable dialog ring is an intentional loop, never a trap.** For all dialog rings
+whose non-`<body>` nodes share one `inDialog` value, with an `Escape` edge from a ring node to an
+out-of-modal control whose `Tab` reaches `<body>` (a page-level boundary): `classify` never returns
+a `trap` for those nodes, and it returns `intentional-loop` with that dialog as `container`
+(`escapableRingArb`, `pbt.test.ts`).
 
 **Property 4 — Every trap's replay reaches the ring.** For all graphs and all `trap` findings `f`:
-pressing `f.replay` from `start` on the graph lands on a node of `f.nodes`, and `f.replay` is a
-shortest such sequence. It is an *entry* replay, not a lap: entry is enough, because a shortest path
-to a ring ends the moment it arrives (the stub's `['Tab', 'Enter']` lands on the first dialog control
-and never walks the ring).
+pressing `f.replay` from `start` on the graph lands on a node of `f.nodes`. In the implementation the
+replay is `shortestReplay(start, f.nodes[0])`, the entry path to the first sorted node, not a lap
+(the test pins `['Tab', 'Enter']` for the generated trap ring). The test asserts the landing, not
+that the length is minimal.
 
 **Property 5 — Truncation is never a verdict.** For all graphs and any goal set, if `truncated` is
-true then the result contains no `trap` and no `blocked` finding; only `intentional-loop`,
-`completed` (when a goal is reachable) and `focus-lost` may appear. This is issue #4's first
-regression.
+true then the result contains no `trap` and no `blocked` finding; `intentional-loop`, `completed`
+(when a goal is reachable) and `focus-lost` may still appear. This is issue #4's first regression.
 
-**Property 6 — An observed qualifying exit beats a trap.** For all graphs where a ring has a
-qualifying exit to any macro — including a dead-end macro from which neither the top-level ring nor
-the goal is reachable — `classify` contains no `trap` for that ring. This is issue #4's second
-regression.
+**Property 6 — A route to page-level focus beats a trap.** For all page rings of 1-3 controls with an
+`Escape`, `Enter` or `Space` edge to a control whose `Tab` returns to the page, so that a page-level
+Tab boundary is reachable: `classify` contains no `trap` for that ring (`exits.test.ts`). Before #108
+this property said any observed qualifying exit beats a trap, even into a dead end. That rule is
+retired: a qualifying exit into a dead end is now a `trap` (Requirement 4.4,
+`trap-soundness.test.ts`), and #108 removed the #4 dead-end regression from `pbt.test.ts`.
 
 **Property 7 — `<body>` does not vote on `inDialog`.** For all graphs where a ring's non-`<body>`
 nodes share `inDialog = d` and `<body>` nodes sit in the same ring: the `intentional-loop` finding's
-`container` is `d`, and the ring is never a `trap` when a qualifying exit exists. This is issue #15's
+`container` is `d`, and the ring is never a `trap` when its exit reaches page-level focus. This is issue #15's
 regression, taken from the real Chromium observation in that issue.
 
 **Property 8 — Completion is a shortest path.** For all graphs and reachable goal sets: if any goal
 node is reachable, exactly one `completed` finding is returned, its `replay` is a valid path from
-`start` to its own `nodes[0]`, no path from `start` to any reachable goal is shorter than it, and
-`evaluate(goal, ctxAt(goalNode))` is what selected it. If none is reachable and the graph is not
-truncated, exactly one `blocked` finding appears instead.
+`start` to its own `nodes[0]`, and its length equals the BFS distance to the nearest reachable goal.
+`classify` takes `goalNodes` as an argument and never calls `evaluate`; the explorer decides which
+nodes are goals. If none is reachable and the graph is not truncated, exactly one `blocked` finding
+appears instead.
 
 **Property 9 — `shortestReplay` agrees with BFS distance.** For all graphs and node pairs: the
 returned key sequence is a real path, its length equals the brute-force BFS distance, it is empty when
-`from === to` and `null` when `to` is unreachable. Determinism: two calls on the same graph return
-identical arrays, and shuffling the edge input order does not change the length.
+`from === to` and `null` when `to` is unreachable. Determinism follows from the single BFS with
+adjacency in input order; repeated calls and edge shuffles are not tested for `shortestReplay` itself.
 
 **Property 10 — Findings are deterministic and well-formed.** For all graphs: two calls with the same
 arguments produce equal `Finding[]` (deep equality, order included), and a shuffled edge array
 produces the same verdicts up to finding order and the choice among equally short replays (compare
-kind, container, sorted `nodes` and replay length, as the parity suite does). Every finding has
-`kind ∈ FindingKind`, a non-empty `explanation` that mentions no colour, and `nodes` that all exist
-in the graph or the `nodes` record. Ring findings precede `completed`/`blocked`, which precede
-`focus-lost`.
+kind, container, sorted `nodes` and replay length, as `canonical()` in `pbt.test.ts` does; that test
+is titled "Property 7 (design Property 10)"). The implementation emits rings first, then
+`completed`/`blocked`, then `focus-lost`. Colour-free explanations and non-empty text are true by
+construction of the templates in `classify.ts` but no test asserts them.
 
+**Property 11 - Rings are the Tab/Shift+Tab SCCs (Kiro-authored, AT8).** For all random digraphs
+whose edges carry any of the five `Key`s, restrict the edge set to `Tab` and `Shift+Tab`. Two nodes
+are in the same component of `scc` over that subgraph if and only if each reaches the other in that
+subgraph, with reachability computed by an independent per-node depth-first walk. Edges of
+`Enter`, `Space` and `Escape` never merge components.
+
+**Property 12 - Recovery decides the trap; a qualifying exit only labels the loop (AT8).** For all
+dialog rings of 2-5 controls (all in one `inDialog`, optionally with a `<body>` vertex) with one exit
+edge (`Escape`, `Enter` or `Space`, from a `button`, `link` or `textbox`) whose target is an
+out-of-modal control on a page with an observed Tab boundary, a goal control outside the dialog on a
+page with no observed boundary, a dead end, or a `<body>` vertex whose only `Tab` leads back into the
+ring: `classify` returns a `trap` for the ring, with `container` equal to the dialog, exactly when
+the target cannot reach a recovery position (dead end, blur-back), and an `intentional-loop` exactly
+when the target can recover and the exit qualifies. Controls: the shared escapable-ring generator
+gives an `intentional-loop` and no `trap`; a qualifying exit from a `button` into a dead end no
+longer saves an otherwise exit-less ring (the rule this property asserted before #108). Re-entry
+case: a dialog ring whose qualifying exit lands on a `<body>` vertex whose only `Tab` leads back into
+the ring, plus a separate `Enter` from a `textbox` in the ring to an out-of-modal control with an
+observed Tab boundary, gives neither a `trap` (the ring recovers) nor an `intentional-loop` (the named
+exit only recovers by re-entering the ring and taking the other edge).
+
+**Property 13 - Truncation never yields a trap, even on trap-shaped graphs (AT8).** For all random
+graphs and all goal sets, and for all exit-less dialog rings, `classify(..., truncated = true)`
+contains no `trap`. The same graph with `truncated = false` is the control: the exit-less ring is a
+trap there.
+
+**Property 14 - Traps are exactly the reachable rings with no route to recovery (AT8).** It ranges
+over all random graphs with unique `(from, key)` edges, with `truncated = false`. Recovery positions are computed
+independently of `classify.ts`: reachable goal nodes, plus `<body>` vertices reached by
+`Tab`/`Shift+Tab` from a reachable control outside every dialog. *Soundness:* for every `trap`
+finding `f`, an independent walker following `f.replay` from `start` ends on a node in `f.nodes`, no
+node of `f.nodes` reaches a recovery position by any key, and every non-body node's `inDialog` equals
+`f.container` when it is not `null`. There is no exemption for `start`, the first `Tab` or the
+initial ring. *Completeness:* every reachable Tab/Shift+Tab ring (found by brute-force mutual
+reachability) with an internal `Tab` edge and a non-body control, from which no key reaches a
+recovery position, is a reported `trap` with exactly those nodes. *Equality:* the set of reported
+`trap` node sets equals the set of those rings, compared in both directions, so a trap on an acyclic
+control or on a recoverable ring fails the property. The generator must produce at
+least one trap overall, so the property cannot pass vacuously.
+
+**Property 15 - `shortestReplay` is minimal and exact (AT8).** For all random graphs and node pairs
+(including a node absent from the graph): `shortestReplay` is `null` exactly when an independent
+breadth-first search over the edge list cannot reach `to`; otherwise its length equals that search's
+distance, and replaying its keys over the edges from `from` ends at `to`. `from === to` gives `[]`.
+
+**Property 16 - `stateHash` ignores object key order and sees every field (AT8).** For all
+`DomSignature`s: building the same signature with its four properties inserted in any order gives the
+same `MacroId`; changing exactly one field to a different value gives a different `MacroId`.
 ## Error Handling
 
 - School of thought: never invent data to avoid a throw. A missing `nodes[id]` in `classify` is a
   malformed trace — label it by ID, do not crash; a `null` adjacency entry is a bug in the caller and
   surfaces as a TypeError with the graph in the stack.
-- `evaluate` with an invalid `urlMatches` pattern throws: a typo in a task file must fail loudly at
-  load, not silently never match. `RegExp` construction happens per call; the message includes the
-  pattern.
+- `evaluate` with an invalid `urlMatches` pattern throws (the `RegExp` constructor's `SyntaxError`, which names the pattern): a typo in a task file must fail loudly at
+  load, not silently never match. `RegExp` construction happens per call.
 - `buildGraph` accepts edges whose endpoints are absent from `nodes` (the explorer may probe a state
   it then drops) and adds them to `Graph.nodes`; `classify` skips components it cannot reach, so a
   partial trace yields fewer findings, never a crash.
@@ -196,23 +259,100 @@ in the graph or the `nodes` record. Ring findings precede `completed`/`blocked`,
 
 ## Testing Strategy
 
-1. **Regression set first.** `packages/core/src/stub.test.ts` stays unchanged and green: trap with
-   container "Join the Coven" and replay `['Tab','Enter']`; escapable dialog → `intentional-loop`;
-   truncated → no `trap`; observed `Escape` to a dead-end macro → `intentional-loop`; native dialog
-   ring through `<body>` → `intentional-loop` with container "Familiar"; `completed` replay
-   `['Tab','Enter','Tab']`; `stateHash` deterministic plus `all`/`textVisible`/`urlMatches`.
-2. **Unit tests** per module: hand-built graphs for each requirement in `requirements.md`, one test
-   per acceptance criterion that is not covered by a property.
-3. **Properties 1–10** in `packages/core/src/*.pbt.test.ts` with `numRuns: 200` minimum, generators
-   above, and `seed` printed on failure (`fc.configureGlobal({ numRuns: 200, verbose: true })`).
-   Property 2 compares against a brute-force reachability matrix, not against a second SCC
-   implementation.
-4. **Fixture traces.** Classify `traces/sample/cursed.sample.trace.json` (schema-valid, hand-written)
-   and the golden traces once CI records them (G-23): cursed → exactly one `trap` with container
-   "Join the Coven", `?fixed=1` → `completed` with zero traps, haunted-settings → `intentional-loop`
-   and zero traps (AT1–AT3).
-5. **Determinism.** Classify the same trace five times and deep-compare the JSON (AT4); shuffle the
-   `edges` array and assert identical findings (ordering independence).
-6. **Coverage of the pass/fail boundary.** Every property is written so that the stub fails at least
-   one mutant of it: e.g. drop the `truncated` guard, drop the `<body>` filter, or use all-key SCCs —
-   each mutation must break a named property. A property that no mutation can break is not a test.
+1. **Regression set first.** `packages/core/src/core.test.ts` asserts the seven pinned scenarios from
+   `scenarios.ts`/`expected.ts` field by field (hash, graph nodes, adjacency, SCCs, findings,
+   replays, evaluation): trap with container "Join the Coven" and replay `['Tab','Enter']`;
+   escapable dialog → `intentional-loop`; truncated → no `trap`; observed `Escape` to a dead-end
+   focus → `trap` (it was `intentional-loop` before #108); native dialog ring through `<body>` → `intentional-loop` with
+   container "Familiar"; `completed` replay `['Tab','Enter','Tab']`; `stateHash` deterministic plus
+   `all`/`textVisible`/`urlMatches`.
+2. **Properties 1–5, 7–10** in `packages/core/src/pbt.test.ts` and the page-ring exit property in
+   `packages/core/src/exits.test.ts`, each with `numRuns: 200` (`NUM_RUNS`), generators in
+   `test-arbitraries.ts`. Property 2 compares against a brute-force reachability closure. fast-check
+   prints its seed on failure by default. Regressions #4 and #15 are example tests in the same file.
+3. **Fixture traces.** `core.test.ts` classifies `traces/sample/cursed.sample.trace.json` and expects
+   the recorded findings (a `trap` and a `blocked`, empty goal set). Golden traces under
+   `traces/golden/` are recorded by CI (`.github/workflows/golden.yml`): cursed checkout holds a
+   `trap` and a `blocked`; the fixed checkout holds an `intentional-loop` and a `completed`; haunted
+   settings holds an `intentional-loop` and a `completed`. No core-side test classifies the goldens.
+4. **Determinism.** `packages/explorer/src/explore.test.ts` records the trap room five times and
+   compares node, edge and finding sets (AT4); core-level edge-shuffle independence is Property 10.
+5. **Explorer-side boundaries.** The `iframe`, `variant-loop`, `same-document` and `inline-goal` cases
+   in `explore.test.ts` pin Requirements 7.3, 8.4 and 14.
+
+Not done: the deliberate-mutant review (drop the `truncated` guard, drop the `<body>` filter, use
+all-key SCCs) has no recorded evidence in the repo.
+
+## Drift found (Kiro audit, 2026-12-02)
+
+Audited against `packages/core/src/**`, `packages/explorer/src/explore.ts`, their tests and the
+`GOAL.md` trap Decision. No code was changed.
+
+- **Stub replaced by real core.** The spec said `stub.ts` and `stub.test.ts` were current. Shipped:
+  `core.ts` exports `kiroCore`, `index.ts` exports `core = kiroCore`, `stub.ts` is gone and the seven
+  scenarios live in `scenarios.ts`/`expected.ts`, asserted by `core.test.ts`. Module table and
+  Testing Strategy rewritten; Requirement 13.4 corrected.
+- **Trap definition (first pass, superseded by the next bullet).** Requirement 4.1 then stated "no qualifying exit" (not "no edge of any key"),
+  and the precise code conditions: ring shares no node with the top-level ring (the old text said
+  "is not the top-level ring"), closure must miss `start`, top ring and goals, and the exit test
+  looks only at edges leaving the ring.
+- **Trap definition after #108 (second pass, 2026-12-02).** #108 (71cc5a9) merged the recovery
+  reachability Decision into `GOAL.md` and `classify.ts`. Requirements 4 and 5 and design steps 3-6
+  are rewritten to it. A ring is a `trap` when no all-key path reaches a reachable goal or an observed
+  page-level Tab boundary. The top-level ring and the `start`, first-Tab and initial-position
+  exemptions are gone (4.3). A qualifying exit no longer exempts a ring and only labels an
+  `intentional-loop` when its route reaches recovery without re-entering the ring (5.1, 5.2).
+  Properties 3, 6 and 7 are restated, and Property 6's dead-end clause is retired because #108
+  removed that regression. The explorer's ambiguity rule (inconclusive when several
+  Escape/Enter/Space routes reach one `<body>` vertex with untested Tab directions) is cross-referenced
+  as 4.9. The independent property suite in #115 asserts the same definition (its Properties 12 and
+  14).
+- **Exits apply to every ring.** Design steps 4–6 and new Requirement 5.6 record that a page ring
+  with a qualifying exit is neither a trap nor an `intentional-loop`; only a ring with one dialog
+  name and an exit becomes `intentional-loop` (`exits.test.ts`). The old text implied dialog-only.
+- **No-exit but reachable ring** (first pass 5.7, merged into 5.6 after #108): neither finding.
+- **Truncation.** Requirement 6.2 says no `trap` and no `blocked` when truncated; the old 6.3
+  "describe in plain language" is replaced by "emit no `blocked`" because core emits no such text.
+  `truncated` is set by the explorer, including when a probe replay misses its source.
+- **Trap replay and container.** Replay is the shortest path to the first sorted component node, an
+  entry path (4.7); container is `null` for page rings or mixed dialog names (4.6); trap explanation
+  contents added (4.9).
+- **`completed`.** Old 7.3 said the explorer "appends the press". Shipped mechanism: the goal flag is
+  part of a focus position's identity, so an inline goal is its own node and core's shortest path
+  already contains the press. Explanation text and `container: null` added.
+- **`blocked`.** Old text said it names the nearest node; shipped: `nodes: [start]`, empty replay,
+  explanation with the reachable-position count (8.1). Tasks 5.5 corrected.
+- **`focus-lost`.** Core emits one finding listing all reachable `<body>` nodes entered across a macro
+  change. The explorer narrows it to same-document edges from a focused (non-`<body>`) control to
+  `<body>` and rewrites the replay (new 8.4). This is the "needs a focused control" rule; it lives in
+  the explorer, not core.
+- **Iframe boundary** (new Requirement 14). Core has no iframe logic. The explorer drops a trap whose
+  nodes are all `iframe`. After #109 the explorer also stops a walk when `Tab`/`Shift+Tab` stays on
+  an iframe or shadow host, marks the run truncated and adds an inconclusive `focus-lost` disclosure
+  (14.3); the iframe test asserts no trap and that disclosure. Requirement 12.2
+  cross-references it.
+- **SCC order.** Components come out in reverse topological order from sorted roots (3.4); the
+  design's "partition invariant under shuffle" property for `scc` is not tested.
+- **Properties.** Property 4 no longer claims the replay is checked as shortest; Property 8 no
+  longer says `evaluate` selects the goal (`classify` takes `goalNodes`); Property 10 no longer
+  claims a colour-free explanation check; test file names corrected from `*.pbt.test.ts` to
+  `pbt.test.ts` and `exits.test.ts`.
+- **fast-check seed reporting.** The spec required a custom configuration with `verbose`; shipped code
+  uses fast-check's default failure output (13.2).
+- **Requirement 15** added for the single API object, determinism and sample-trace classification.
+
+## Open questions
+
+1. Is `packages/core/schema/trace.v1.json` still an exact mirror of `Trace`? It was not re-audited
+   here and no test in `packages/core/src` checks it; `pnpm check:schema` is the guard.
+2. `evaluate` edge cases (empty `all` true, empty `any` false, invalid `urlMatches` throws, `focused`
+   exact match) are true by reading `predicate.ts`, but only the stub scenario's `all` +
+   `textVisible` + `urlMatches` case is tested. Is a dedicated predicate test wanted?
+3. Requirement 11.2 (no empty or colour-language explanation) is not asserted by any test.
+4. The deliberate-mutant review (task 9.2) has no recorded evidence.
+5. Golden traces are recorded by CI, but no core or explorer test classifies them against AT1–AT3;
+   it is unconfirmed which job asserts them.
+6. Requirement 10.2 (BFS-first tie-break and repeated-call determinism for `shortestReplay`) is
+   true by construction but untested.
+7. A recoverable ring with a qualifying exit but no dialog name yields no finding at all (5.6). Is that intended for
+   the nonvisual trace, or should such rings surface as `intentional-loop` with `container: null`?

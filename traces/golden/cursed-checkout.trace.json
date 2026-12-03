@@ -22,7 +22,7 @@
       "timeoutMs": 90000
     }
   },
-  "recordedAt": "2026-12-02T07:45:31.202Z",
+  "recordedAt": "2026-12-02T19:38:00.400Z",
   "engine": "playwright",
   "browser": "chromium 159.0.8154.6",
   "nodes": {
@@ -157,7 +157,7 @@
         "inDialog": null,
         "rect": {
           "x": 503,
-          "y": 360,
+          "y": 448,
           "w": 183,
           "h": 32
         },
@@ -175,7 +175,7 @@
         "inDialog": null,
         "rect": {
           "x": 473,
-          "y": 430,
+          "y": 518,
           "w": 164,
           "h": 32
         },
@@ -193,7 +193,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 494,
+          "y": 582,
           "w": 18,
           "h": 18
         },
@@ -211,7 +211,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 573,
+          "y": 661,
           "w": 123,
           "h": 47
         },
@@ -247,7 +247,7 @@
         "inDialog": null,
         "rect": {
           "x": 473,
-          "y": 360,
+          "y": 448,
           "w": 164,
           "h": 32
         },
@@ -265,7 +265,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 424,
+          "y": 512,
           "w": 18,
           "h": 18
         },
@@ -283,7 +283,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 503,
+          "y": 591,
           "w": 123,
           "h": 47
         },
@@ -404,7 +404,7 @@
         "inDialog": null,
         "rect": {
           "x": 503,
-          "y": 360,
+          "y": 448,
           "w": 183,
           "h": 32
         },
@@ -422,7 +422,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 424,
+          "y": 512,
           "w": 18,
           "h": 18
         },
@@ -440,7 +440,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 503,
+          "y": 591,
           "w": 123,
           "h": 47
         },
@@ -525,7 +525,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 483,
+          "y": 571,
           "w": 123,
           "h": 47
         },
@@ -592,7 +592,7 @@
         "inDialog": null,
         "rect": {
           "x": 223,
-          "y": 404,
+          "y": 492,
           "w": 18,
           "h": 18
         },
@@ -610,7 +610,7 @@
         "inDialog": null,
         "rect": {
           "x": 200,
-          "y": 278,
+          "y": 294,
           "w": 576,
           "h": 278
         },
@@ -1001,10 +1001,20 @@
     },
     {
       "from": "4caa2012#7",
+      "key": "Shift+Tab",
+      "to": "4caa2012#2"
+    },
+    {
+      "from": "4caa2012#7",
       "key": "Space",
       "to": "4caa2012#7"
     },
     {
+      "from": "4caa2012#7",
+      "key": "Tab",
+      "to": "4caa2012#3"
+    },
+    {
       "from": "6838e6c2#0",
       "key": "Enter",
       "to": "d704fb1c#0"
@@ -1166,10 +1176,20 @@
     },
     {
       "from": "6838e6c2#6",
+      "key": "Shift+Tab",
+      "to": "6838e6c2#5"
+    },
+    {
+      "from": "6838e6c2#6",
       "key": "Space",
       "to": "6838e6c2#6"
     },
     {
+      "from": "6838e6c2#6",
+      "key": "Tab",
+      "to": "6838e6c2#0"
+    },
+    {
       "from": "99f890c8#0",
       "key": "Enter",
       "to": "99f890c8#0"
@@ -1381,8 +1401,18 @@
     },
     {
       "from": "af55fa3a#6",
+      "key": "Shift+Tab",
+      "to": "af55fa3a#5"
+    },
+    {
+      "from": "af55fa3a#6",
       "key": "Space",
       "to": "af55fa3a#6"
+    },
+    {
+      "from": "af55fa3a#6",
+      "key": "Tab",
+      "to": "af55fa3a#0"
     },
     {
       "from": "d704fb1c#0",
@@ -1521,8 +1551,18 @@
     },
     {
       "from": "d704fb1c#5",
+      "key": "Shift+Tab",
+      "to": "d704fb1c#3"
+    },
+    {
+      "from": "d704fb1c#5",
       "key": "Space",
       "to": "d704fb1c#5"
+    },
+    {
+      "from": "d704fb1c#5",
+      "key": "Tab",
+      "to": "d704fb1c#4"
     },
     {
       "from": "daee8b8e#0",
@@ -1580,31 +1620,31 @@
       "i": 1,
       "key": "Shift+Tab",
       "node": "4caa2012#6",
-      "t": 33.14104099999895
+      "t": 31.363273000002664
     },
     {
       "i": 2,
       "key": "Enter",
       "node": "48796dfc#0",
-      "t": 65.0486159999964
+      "t": 64.51032699999996
     },
     {
       "i": 3,
       "key": "Tab",
       "node": "48796dfc#1",
-      "t": 98.2987979999998
+      "t": 97.81570500000089
     },
     {
       "i": 4,
       "key": "Tab",
       "node": "48796dfc#0",
-      "t": 131.8406329999998
+      "t": 131.07313500000237
     },
     {
       "i": 5,
       "key": "Escape",
       "node": "48796dfc#0",
-      "t": 165.12866599999688
+      "t": 164.32409700000062
     }
   ],
   "findings": [
@@ -1619,7 +1659,7 @@
         "Shift+Tab",
         "Enter"
       ],
-      "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button) and no key (Tab, Shift+Tab, Enter, Space, Escape) leaves."
+      "explanation": "Keyboard trap in dialog 'Join the Coven': focus cycles through 2 control(s) ('Email' textbox, 'Join' button). The tested keys offer no route to page-level focus or the goal."
     },
     {
       "kind": "blocked",
@@ -1628,14 +1668,14 @@
       ],
       "container": null,
       "replay": [],
-      "explanation": "The goal was never reached in 36 reachable focus positions; the target is likely not keyboard-focusable."
+      "explanation": "The goal was never reached with the tested keys (36 reachable focus positions)."
     }
   ],
   "stats": {
     "macroStates": 8,
     "nodes": 36,
-    "presses": 784,
-    "ms": 19476.767087,
+    "presses": 840,
+    "ms": 24018.532096,
     "truncated": false
   }
 }

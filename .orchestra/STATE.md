@@ -1,30 +1,27 @@
 # STATE — orchestrator handoff (hades-claude-orch)
-_Updated 2026-12-02 ~02:20 ET_
+_Updated 2026-12-02 ~16:00 ET_
 
 ## Done
-- P0 closed; Phase 0 PR #37 awaits re-review (Codex offline). Fixes for its 5 findings are on dev.
-- **P1 integrated on dev 96b5585:** fixtures (#39), fixture e2e (#40), a11y suite (#41), recorder (#42), core + PBT (#43), steering + specs (#44), UI shell (#45), maze (#46), CLI + codegen (#47), explorer (#38). Integrated verify:p1 green (fixture e2e 11/11, web e2e 12/12).
-- Decisions: solo-developer mode; Kiro lane open to all; while Codex is offline, merge on ds-review PASS + green integrated verify (label codex-review-pending).
+- **Phase 1 + 2 on main**, tagged `phase-1` and `phase-2` (22bc1b4). dev is ahead with everything below. Integrated verify:p1 is green at fb2af64+ (core 52, explorer 91, web 254, cli 49, fixtures e2e 12, web e2e 45).
+- **Adversarial round (critique + engineering review), all merged:**
+  - Judge UX: #100 (hero strip, autoplay, tour), #101 (fixtures), #102 (README/DEVPOST/VIDEO_SCRIPT), #105, #106 (maze legibility).
+  - Correctness: #107 (codegen guard), #108 (**trap classifier rewrite**, reachability rule, GOAL Decision c559718; 4 independent verification rounds), #109 (exit 3 = inconclusive, task validation, shadow/iframe boundaries), #136 (restored "a focus loop isn't a trap if you can leave").
+  - Dogfood (#96, closed): #134 (reduced motion + scope out the embedded fixture iframe; about 110–150 s of 300 s). Lint follow-up fb2af64.
+- **Teammate (mate-kiro), merged:** #110, #115, #116, #117, #121, #124, #126, #127, #131, #132, #133, #135, #139. check-provenance: 0 failures, 53 Kiro commits.
+- **Video b-roll:** 8 silent clips in /Volumes/Auxilary/Side_Projects/Kiroween_26-media/broll/ (README.txt there). Recorded before #108/#134; the UI is unchanged visually.
 
-## In flight (Herdr `tabquest`)
-| worker | task |
-|---|---|
-| core | G-16: switch index.ts to kiroCore, pin parity fixtures, delete stub |
-| wp1-fixtures | remove cross-fixture links (issue #10), so the explorer stops wandering |
-| wp6-ui-shell | MazeSlot → real Maze swap |
-| wp5-cli | goal-test decision, real engine wiring, AT5 |
-| explorer-at | AT1–AT4 on real fixtures (stand-in for Codex), then G-23 golden CI |
-| kiro-extras | G-24 hooks (.kiro/hooks/*.json v1), G-32 bugfix spec, G-34 trap-hunter agent |
-| a11y-audit, wp7-maze | idle, available for P3 (dogfood/polish) |
-| ds-review | first-pass review |
+## Open
+| item | owner | state |
+|---|---|---|
+| G-32 + G-39: Kiro IDE red→green hook run of cursed-checkout-trap-fix (brief: issue #99) | mate-kiro | not done yet; the on-camera Kiro moment |
+| G-41 KIRO_WRITEUP (#92) | mate-kiro | draft; updated after each merge |
+| G-37/G-55 TabQuest Patrol (separate repo) | mate-kiro | built / v1.1 in progress |
+| #103 backwards-wisp false hint on scroll | open | not fixed; documented workaround in fixtures |
+| G-43 video, G-44 blog/social, G-45 Devpost | Hades | pre-filled in docs/HUMAN_ACTIONS.md, docs/VIDEO_SCRIPT.md |
+| Phase 3 PR + tag, then G-46 `v1.0-submission` | hades-claude-orch | after G-32/G-41; re-run the deployed AT suite on the final dev first. Freeze Thu Dec 3 18:00 ET |
 
-## Overnight plan (Hades asleep; product must be done by morning)
-- hades-codex respawned via Herdr (codex harness, pane wT, worktree Kiroween26-wt/hades-codex, branch codex/review; sandbox workspace-write + network). Owns AT1–AT4 root cause with explorer-at + core, post-merge reviews, gate reviews.
-- Reassigned idle workers: wp7-maze → G-30 polish (wp/wp10-polish), a11y-audit → G-31 dogfood (wp/wp11-dogfood), wp6-ui-shell → export download + judge tour (wp/wp6-p3), wp1-fixtures → G-42 docs + README draft (wp/wp9-docs).
-- Codex hooks-trust dialog on start: closed with Esc (hooks left untrusted); re-prompt after.
-
-## Teammate (MuditxGarg / mate-kiro) is active
-- Claimed G-14 (PR #69, real kiro-cli + Playwright MCP evidence; needs commit trailers), G-37 (separate repo), G-38 backwards-wisp (Kiro spec mode, maze/rect), G-39 (real Kiro session over #63's hooks/agent/bugfix spec), G-41 write-up. Merge #63 ASAP for G-39.
+## Workers (Herdr `tabquest`)
+OpenCode/DeepSeek: wp1-fixtures, wp6-ui-shell, wp7-maze, a11y-audit, ds-review, explorer-at, kiro-extras (all idle). hades-codex = the gate (`[hades-codex] APPROVE <sha>`). Codex can't approve its own PRs: use an independent Opus adversarial verifier plus an integration run.
 
 ## Gotchas
 - Commit trailers: Goal/Agent/Built-With MUST be in the final paragraph together with Co-Authored-By (no blank line between); put any 'Approved:' or notes paragraph BEFORE them. 64 early orchestrator commits are unparseable (check-provenance warns); can't rewrite history.
@@ -34,4 +31,4 @@ _Updated 2026-12-02 ~02:20 ET_
 - Kiro hook format: `.kiro/hooks/<name>.json`, `{"version":"v1","hooks":[{name,trigger:"PostFileSave",matcher(regex),action:{type:"command",command}}]}`.
 
 ## Next
-P2 exit once AT1–AT5 are green and golden traces are bundled → Phase 2 PR. Then P3: wp10-polish, wp11-dogfood, deployed-URL ATs.
+Merge the teammate's G-41 / G-32 / G-39 PRs on Codex APPROVE, then the Phase 3 PR (dev → main) and tag. P4: final README pass, re-run the deployed AT suite on the final dev, the dev → main merge, tag `v1.0-submission`.

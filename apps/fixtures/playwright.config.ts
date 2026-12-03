@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: {
     // `--filter` keeps this correct whether playwright is launched from the repo root or from
     // `apps/fixtures`, and every script still runs with the package as its working directory.
-    command: `pnpm --filter @tabquest/fixtures build && pnpm --filter @tabquest/fixtures exec vite preview --port ${PORT} --strictPort`,
+    command: `pnpm --filter @tabquest/fixtures build && pnpm --filter @tabquest/fixtures exec vite preview --port ${PORT} --strictPort --bypass-lock`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -66,6 +66,12 @@ describe('generateSpec', () => {
     // The assertions must be "the dialog is gone and focus left it", never "focus is still inside".
     expect(spec).toContain(`await page.keyboard.press('Escape');`);
     expect(spec).toContain('await expect(dialog).toBeHidden();');
+    // Premise before postcondition: toBeHidden() also passes when the dialog never appeared,
+    // so the generated test has to prove the replay opened it before it proves it closes.
+    const visibleAt = spec.indexOf('await expect(dialog).toBeVisible();');
+    const escapeAt = spec.indexOf("await page.keyboard.press('Escape');");
+    expect(visibleAt).toBeGreaterThan(-1);
+    expect(visibleAt).toBeLessThan(escapeAt);
     expect(spec).toContain('await expect.poll(() => focusInside(dialog)).toBe(false);');
   });
 

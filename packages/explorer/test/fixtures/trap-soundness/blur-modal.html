@@ -1,0 +1,15 @@
+<!doctype html><title>blurmodal</title>
+<script src="trap.js"></script>
+<div id="m" role="dialog" aria-modal="true" aria-label="Offer"><button>Join</button><button>No thanks</button></div>
+<main>
+  <button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<script>
+  const m = document.getElementById('m');
+  wrapTab(m);
+  m.querySelector('button').focus();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && m.contains(document.activeElement)) document.activeElement.blur();
+  });
+</script>

@@ -1,0 +1,18 @@
+<!doctype html><title>link</title>
+<script src="trap.js"></script>
+<main>
+  <button id="open">Open offer</button
+  ><button onclick="document.getElementById('msg').textContent = 'Done'">Buy</button>
+  <p id="msg"></p>
+</main>
+<div id="m" role="dialog" aria-modal="true" aria-label="Offer" hidden>
+  <button>Join</button><a href="link-exit.html?left=1">No thanks</a>
+</div>
+<script>
+  const m = document.getElementById('m');
+  wrapTab(m);
+  document.getElementById('open').onclick = () => {
+    m.hidden = false;
+    m.querySelector('button').focus();
+  };
+</script>

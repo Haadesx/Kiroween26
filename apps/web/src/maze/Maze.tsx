@@ -1,12 +1,14 @@
-import { useMemo, type ReactNode } from 'react';
-import type { FindingKind, Trace } from '@tabquest/core';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { FindingKind, MacroId, Trace } from '@tabquest/core';
 import {
   layoutMaze,
   nodeAtStep,
   trailNodes,
   BADGE_H,
   ROOM_PAD,
+  TILE_FIRST_LINE,
   TILE_GAP,
+  TILE_LINE_H,
   type ConnectorLayout,
   type MarkerLayout,
   type RoomLayout,
@@ -14,6 +16,7 @@ import {
   type TileLayout,
 } from './layout';
 import { backwardsFocusSteps, type BackwardsStep } from '../trace/backwardsFocus';
+import { revealWithin } from './reveal';
 import styles from './Maze.module.css';
 
 export interface MazeProps {
@@ -48,17 +51,16 @@ function roomTint(room: RoomLayout): string {
 }
 
 function roomTitle(room: RoomLayout): string {
-  const tiles = room.tiles.length === 1 ? 'tile' : 'tiles';
+  const stops = room.tiles.length === 1 ? 'focus stop' : 'focus stops';
   const kind = room.dialog === null ? 'page' : `dialog "${room.dialog}"`;
   const ghosts = room.tiles.filter((tile) => tile.ghost).length;
   const ghostNote = ghosts === 0 ? '' : `, ${ghosts} with no visible focus indicator`;
-  const variants =
-    room.variants.length <= 1 ? '' : `, ${room.variants.length} variant${room.variants.length === 1 ? '' : 's'}`;
+  const variants = room.variants.length <= 1 ? '' : `, ${room.variants.length} Tab loops`;
   const folded =
     room.hiddenVariants === 0
       ? ''
-      : `, ${room.hiddenVariants} near-duplicate variant${room.hiddenVariants === 1 ? '' : 's'} folded`;
-  return `Room "${room.label}" (${kind}${variants}): ${room.tiles.length} ${tiles}${ghostNote}${folded}.`;
+      : `, ${room.hiddenVariants} more Tab loop${room.hiddenVariants === 1 ? '' : 's'} not drawn`;
+  return `Room "${room.label}" (${kind}${variants}): ${room.tiles.length} ${stops}${ghostNote}${folded}.`;
 }
 
 /** The Tab ring reads as a corridor: consecutive tiles are joined in the gap between rows. */
@@ -229,7 +231,7 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
             GOAL
           </text>
           <text x={stone.x + stone.w / 2} y={stone.y + 53} textAnchor="middle" className={styles.tombstoneText}>
-            UNREACHABLE
+            NO EXIT
           </text>
         </g>
       )}
@@ -239,15 +241,15 @@ function TombstoneBadge({ marker }: { marker: MarkerLayout }) {
         </g>
       </g>
       <text
-        x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 26)}
-        y={marker.y + 26}
+        x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 22)}
+        y={marker.y + 24}
         className={styles.badgeText}
       >
         {marker.label}
       </text>
       {marker.label2 === undefined ? null : (
         <text
-          x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 26)}
+          x={marker.x + (stone === undefined ? BADGE_TEXT_X : stone.w + 22)}
           y={marker.y + 43}
           className={styles.badgeTextSmall}
         >
@@ -404,8 +406,8 @@ function BackwardsArrow() {
 }
 
 function Tile({ tile, current, backwards }: { tile: TileLayout; current: boolean; backwards: BackwardsStep[] }) {
-  const lineHeight = 15;
-  const firstLineY = tile.y + 30;
+  // Geometry comes from layout.ts so a tile's drawn lines and its height cannot drift apart.
+  const firstLineY = tile.y + TILE_FIRST_LINE;
   return (
     <g
       data-testid="maze-tile"
@@ -446,12 +448,12 @@ function Tile({ tile, current, backwards }: { tile: TileLayout; current: boolean
         </g>
       ) : null}
       {tile.labelLines.map((line, index) => (
-        <text key={line + index} x={tile.x + 12} y={firstLineY + index * lineHeight} className={styles.tileName}>
+        <text key={line + index} x={tile.x + 12} y={firstLineY + index * TILE_LINE_H} className={styles.tileName}>
           {line}
         </text>
       ))}
       <text x={tile.x + 12} y={tile.y + tile.h - 12} className={styles.tileMeta}>
-        {tile.ghost ? `${tile.meta} · no visible focus` : tile.meta}
+        {tile.meta}
       </text>
     </g>
   );
@@ -472,11 +474,11 @@ function Variant({
 }) {
   return (
     <g data-testid="maze-variant" data-macro={variant.macro} data-visited={variant.visited ? 'true' : 'false'}>
-      <title>{`${variant.label}${variant.visited ? '' : ', never replayed'}`}</title>
+      <title>{`${variant.label}${variant.visited ? '' : ', not visited by this replay'}`}</title>
       {showLabel ? (
         <text x={variant.x} y={variant.y - 7} className={styles.variantLabel}>
           {variant.label}
-          {variant.visited ? '' : ' · not replayed'}
+          {variant.visited ? '' : ' · not visited'}
         </text>
       ) : null}
       {markers
@@ -496,18 +498,24 @@ function Variant({
 
 function Room({
   room,
+  variants,
   markers,
   current,
   backwards,
+  fullGraph,
 }: {
   room: RoomLayout;
+  /** The variants to draw: all of them when the full graph is shown, else only replayed ones. */
+  variants: RoomVariant[];
   markers: MarkerLayout[];
   current: TileLayout | undefined;
   backwards: BackwardsStep[];
+  fullGraph: boolean;
 }) {
-  const firstVariant = room.variants[0];
+  const firstVariant = variants[0];
   const tilesTop = firstVariant?.y ?? room.y + ROOM_PAD;
-  const tilesBottom = room.tiles.reduce((bottom, tile) => Math.max(bottom, tile.y + tile.h), tilesTop);
+  const drawnTiles = variants.flatMap((variant) => variant.tiles);
+  const tilesBottom = drawnTiles.reduce((bottom, tile) => Math.max(bottom, tile.y + tile.h), tilesTop);
   const foldedTop = room.y + room.h - ROOM_PAD - BADGE_H + 2;
   return (
     <g
@@ -574,15 +582,16 @@ function Room({
         {room.label}
       </text>
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 33} className={styles.roomMeta}>
-        {room.dialog === null ? 'page' : 'dialog'} · {room.tiles.length} {room.tiles.length === 1 ? 'tile' : 'tiles'}
-        {room.variants.length > 1 ? ` · ${room.variants.length} rings` : ''}
+        {room.dialog === null ? 'Page' : 'Dialog'} · {drawnTiles.length}{' '}
+        {drawnTiles.length === 1 ? 'focus stop' : 'focus stops'}
+        {variants.length > 1 ? ` · ${variants.length} Tab loops` : ''}
       </text>
       <Sconce x={room.x + room.w - ROOM_PAD - 6} y={room.y + ROOM_PAD + 10} />
-      {room.variants.map((variant) => (
+      {variants.map((variant) => (
         <Variant
           key={variant.macro}
           variant={variant}
-          showLabel={room.variants.length > 1}
+          showLabel={variants.length > 1}
           markers={markers}
           current={current}
           backwards={backwards}
@@ -590,7 +599,7 @@ function Room({
       ))}
       {room.closesRing ? (
         <g>
-          <title>Tab from the last tile returns to the first: the ring closes.</title>
+          <title>Tab from the last focus stop returns to the first: the loop closes.</title>
           <text x={room.x + room.w - ROOM_PAD} y={room.y + ROOM_PAD + 33} textAnchor="end" className={styles.ringEnd}>
             Tab ↺
           </text>
@@ -601,10 +610,10 @@ function Room({
         .map((marker, index) => (
           <MarkerDecorOver key={`over-${marker.kind}-${index}`} marker={marker} />
         ))}
-      {room.hiddenVariants > 0 ? (
+      {fullGraph && room.hiddenVariants > 0 ? (
         <g data-testid="maze-folded" data-room={room.macro} data-count={room.hiddenVariants}>
           <title>
-            {`${room.hiddenVariants} near-duplicate variant${room.hiddenVariants === 1 ? '' : 's'} of "${room.label}" folded: ${room.hiddenNodes} focus position${room.hiddenNodes === 1 ? '' : 's'} with no replay step. The trace list still has every step.`}
+            {`${room.hiddenVariants} more Tab loop${room.hiddenVariants === 1 ? '' : 's'} of "${room.label}" not drawn: ${room.hiddenNodes} focus stop${room.hiddenNodes === 1 ? '' : 's'} with no replay step. The trace list still has every step.`}
           </title>
           <rect
             x={room.x + ROOM_PAD}
@@ -615,7 +624,8 @@ function Room({
             className={styles.foldedBadge}
           />
           <text x={room.x + ROOM_PAD + 16} y={foldedTop + 18} className={styles.foldedText}>
-            +{room.hiddenVariants} variants · {room.hiddenNodes} tiles folded
+            {room.hiddenVariants} more Tab loop{room.hiddenVariants === 1 ? '' : 's'} · {room.hiddenNodes} focus stop
+            {room.hiddenNodes === 1 ? '' : 's'} not shown
           </text>
           {/* Folded nodes still get a title, so every recorded focus position keeps its text
               identity even when its tile is not drawn. */}
@@ -670,8 +680,71 @@ function Connector({ connector }: { connector: ConnectorLayout }) {
 export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const layout = useMemo(() => layoutMaze(trace), [trace]);
   const backwards = useMemo(() => backwardsFocusSteps(trace), [trace]);
+  const [fullGraph, setFullGraph] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const graphId = useId();
+
   const currentNode = nodeAtStep(trace, step);
   const current = currentNode === null ? undefined : layout.tiles.get(currentNode);
+
+  // Which macros have a finding: a room that holds one stays visible even when the replay never
+  // stood in it, because hiding the trap behind a toggle would hide the point of the map.
+  const findingRooms = useMemo(() => new Set(layout.markers.map((marker) => marker.room)), [layout]);
+
+  // Room each macro belongs to, so the wisp's room can be scrolled into view when it changes.
+  const roomOfMacro = useMemo(() => {
+    const map = new Map<MacroId, MacroId>();
+    for (const room of layout.rooms) {
+      for (const variant of room.variants) map.set(variant.macro, room.macro);
+    }
+    return map;
+  }, [layout]);
+
+  // Collapsed by default: the map shows what the replay walks. Unvisited variants, unvisited rooms
+  // and the fold counts sit behind one button, which is the difference between a map and a diagram.
+  const shown = useMemo(() => {
+    const rooms: { room: RoomLayout; variants: RoomVariant[] }[] = [];
+    for (const room of layout.rooms) {
+      const variants = fullGraph ? room.variants : room.variants.filter((variant) => variant.visited);
+      if (fullGraph || variants.length > 0 || findingRooms.has(room.macro)) rooms.push({ room, variants });
+    }
+    return rooms;
+  }, [fullGraph, layout, findingRooms]);
+
+  const drawnNodes = useMemo(
+    () =>
+      new Set(shown.flatMap(({ variants }) => variants.flatMap((variant) => variant.tiles.map((tile) => tile.node)))),
+    [shown],
+  );
+
+  const currentRoom = current === undefined ? undefined : roomOfMacro.get(current.macro);
+
+  // (a) On every replay step, bring the wisp into view inside the maze pane — and only there. The
+  // pane is scrolled by the target's overflow rather than with scrollIntoView, which would also
+  // scroll the document: on a phone that pulled the visitor out of the hero, and once the replay
+  // autoplays it would do so on every tick. The tile is the target, not its room: a room holding 15
+  // focus stops is taller than a phone's scroll window, so scrolling to the room's nearest edge can
+  // still leave the wisp off-screen.
+  const currentNodeForScroll = current?.node;
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (viewport === null || currentNodeForScroll === undefined) return;
+    const tile = viewport.querySelector(`[data-testid="maze-tile"][data-node="${currentNodeForScroll}"]`);
+    const room =
+      currentRoom === undefined
+        ? null
+        : viewport.querySelector(`[data-testid="maze-room"][data-room="${currentRoom}"]`);
+    const target = tile ?? room;
+    if (target === null) return;
+    revealWithin(viewport, target, reducedMotion ? 'auto' : 'smooth');
+  }, [currentNodeForScroll, currentRoom, step, reducedMotion, fullGraph]);
+
+  // A different trace is a different story: the disclosure goes back to its default collapsed state
+  // rather than landing the next task fully expanded.
+  useEffect(() => {
+    setFullGraph(false);
+  }, [trace]);
+
   const trail = useMemo(
     () =>
       trailNodes(trace, step)
@@ -680,92 +753,122 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           (tile, index, all): tile is TileLayout =>
             tile !== undefined &&
             tile.node !== currentNode &&
+            drawnNodes.has(tile.node) &&
             all.findIndex((candidate) => candidate?.node === tile.node) === index,
         ),
-    [layout, trace, step, currentNode],
+    [layout, trace, step, currentNode, drawnNodes],
   );
   const tail = trail.slice(-3);
+  const connectors = layout.connectors.filter(
+    (connector) => drawnNodes.has(connector.from) && drawnNodes.has(connector.to),
+  );
+  const roomWord = shown.length === 1 ? 'room' : 'rooms';
 
   return (
-    <div
-      className={styles.viewport}
-      data-testid="maze-viewport"
-      data-rooms={layout.rooms.length}
-      tabIndex={0}
-      role="group"
-      aria-label={`Maze map, ${layout.rooms.length} room${layout.rooms.length === 1 ? '' : 's'}. Scroll inside this region to see every room.`}
-    >
-      <svg
-        className={styles.maze}
-        viewBox={`0 0 ${layout.width} ${layout.height}`}
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-labelledby="maze-title"
-        aria-describedby="trace-list"
-        data-testid="maze-svg"
-        data-step={step}
-        data-current-node={currentNode ?? ''}
-        style={{ minWidth: layout.width }}
+    <div className={styles.frame} data-testid="maze-frame">
+      <div className={styles.toolbar}>
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={fullGraph}
+          aria-controls={graphId}
+          data-testid="maze-full-graph-toggle"
+          onClick={() => setFullGraph((shownOnce) => !shownOnce)}
+        >
+          Show full graph
+        </button>
+        <p className={styles.toggleHint}>
+          {fullGraph
+            ? 'Showing every room the explorer found, including the parts this replay never reached.'
+            : 'Showing the rooms this replay walks into. The rest of the graph is hidden.'}
+        </p>
+      </div>
+
+      <div
+        id={graphId}
+        ref={viewportRef}
+        className={styles.viewport}
+        data-testid="maze-viewport"
+        data-rooms={shown.length}
+        data-full-graph={fullGraph ? 'true' : 'false'}
+        tabIndex={0}
+        role="group"
+        aria-label={`Maze map, ${shown.length} of ${layout.rooms.length} ${roomWord}. Scroll inside this region to see every room.`}
       >
-        <title id="maze-title">{layout.summary}</title>
+        <svg
+          className={styles.maze}
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-labelledby="maze-title"
+          aria-describedby="trace-list"
+          data-testid="maze-svg"
+          data-step={step}
+          data-current-node={currentNode ?? ''}
+          style={{ minWidth: layout.width }}
+        >
+          <title id="maze-title">{layout.summary}</title>
 
-        {layout.rooms.map((room) => (
-          <Room
-            key={room.macro}
-            room={room}
-            markers={layout.markers.filter((marker) => marker.room === room.macro)}
-            current={current}
-            backwards={backwards}
-          />
-        ))}
-
-        <g data-testid="maze-connectors">
-          {layout.connectors.map((connector) => (
-            <Connector key={`${connector.from}->${connector.to}`} connector={connector} />
+          {shown.map(({ room, variants }) => (
+            <Room
+              key={room.macro}
+              room={room}
+              variants={variants}
+              markers={layout.markers.filter((marker) => marker.room === room.macro)}
+              current={current}
+              backwards={backwards}
+              fullGraph={fullGraph}
+            />
           ))}
-        </g>
 
-        <g data-testid="maze-trail" aria-hidden="true">
-          {trail.map((tile, index) => (
-            <g key={`${tile.node}-${index}`}>
-              <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
-            </g>
-          ))}
-        </g>
-
-        <g data-testid="wisp-tail" aria-hidden="true">
-          {tail.map((tile, index) => {
-            const weight = (index + 1) / (tail.length + 1);
-            return (
-              <circle
-                key={`${tile.node}-tail-${index}`}
-                cx={tile.x + tile.w / 2}
-                cy={tile.y + tile.h / 2}
-                r={4 + weight * 6}
-                className={styles.wispTail}
-                style={{ opacity: 0.08 + weight * 0.14 }}
-              />
-            );
-          })}
-        </g>
-
-        {current === undefined ? null : (
-          <g
-            data-testid="wisp"
-            data-node={current.node}
-            data-macro={current.macro}
-            data-animated={reducedMotion ? 'false' : 'true'}
-            className={styles.wisp}
-            transform={`translate(${current.x + current.w / 2} ${current.y + current.h / 2})`}
-            aria-hidden="true"
-          >
-            <circle r={40} className={styles.haloOuter} />
-            <circle r={26} className={styles.halo} />
-            <circle r={11} className={styles.core} />
-            <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
+          <g data-testid="maze-connectors">
+            {connectors.map((connector) => (
+              <Connector key={`${connector.from}->${connector.to}`} connector={connector} />
+            ))}
           </g>
-        )}
-      </svg>
+
+          <g data-testid="maze-trail" aria-hidden="true">
+            {trail.map((tile, index) => (
+              <g key={`${tile.node}-${index}`}>
+                <circle cx={tile.x + tile.w / 2} cy={tile.y + tile.h / 2} r={4} className={styles.trail} />
+              </g>
+            ))}
+          </g>
+
+          <g data-testid="wisp-tail" aria-hidden="true">
+            {tail.map((tile, index) => {
+              const weight = (index + 1) / (tail.length + 1);
+              return (
+                <circle
+                  key={`${tile.node}-tail-${index}`}
+                  cx={tile.x + tile.w / 2}
+                  cy={tile.y + tile.h / 2}
+                  r={4 + weight * 6}
+                  className={styles.wispTail}
+                  style={{ opacity: 0.08 + weight * 0.14 }}
+                />
+              );
+            })}
+          </g>
+
+          {current === undefined ? null : (
+            <g
+              data-testid="wisp"
+              data-node={current.node}
+              data-macro={current.macro}
+              data-animated={reducedMotion ? 'false' : 'true'}
+              className={styles.wisp}
+              transform={`translate(${current.x + current.w / 2} ${current.y + current.h / 2})`}
+              aria-hidden="true"
+            >
+              <circle r={40} className={styles.haloOuter} />
+              <circle r={26} className={styles.halo} />
+              <circle r={11} className={styles.core} />
+              <path d="M0 -20 C8 -10, 8 2, 0 7 C-8 2, -8 -10, 0 -20 Z" className={styles.flame} />
+            </g>
+          )}
+        </svg>
+      </div>
     </div>
   );
 }
