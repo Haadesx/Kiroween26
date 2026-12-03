@@ -97,3 +97,8 @@ Each change must fail a test, then be restored:
 - M8 `base.css`: button and select edge `var(--rule)` instead of `var(--ink)` (the default-theme walk).
 - M9 `base.css`: revert the corrected comment to 6.4 (Property 7).
 - M10 `contrast.pw.ts`: drop the starting click (the walk then misses the skip link in high contrast and fails its guard).
+- M11-M16 `contrast.ts` (added after the rgb() parser was split for Sonar S5843; Property 3): drop the second-slash
+  check (M11), drop the alpha check (M12), drop the three-channel check (M13), take the alpha from a fifth item
+  instead of a fourth (M14), unanchor the channel pattern (M15), unanchor the alpha pattern (M16). M11, M12 and M15
+  survived the first suite; the malformed-argument cases and the "one argument is not a number" property were added
+  for them.

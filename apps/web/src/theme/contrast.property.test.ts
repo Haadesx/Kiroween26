@@ -90,6 +90,28 @@ describe('Property 3: parsing round-trips (Req 1.3)', () => {
     );
     for (const bad of ['#12', '#12345', '#ggg', 'red', 'hsl(0 0% 0%)', 'rgb(1, 2)', 'currentcolor'])
       expect(parseColor(bad)).toBeNull();
+    // Malformed rgb() arguments: a bad number, a second slash, too few or too many channels.
+    for (const bad of [
+      'rgb(1a, 2, 3)',
+      'rgba(1, 2, 3, x)',
+      'rgb(1 2 3 / 0.5 / 0.6)',
+      'rgb(1, 2, 3, 4, 5)',
+      'rgb(1, 2, 3, )',
+      'rgb(1 2 3 4 / 0.5)',
+    ])
+      expect(parseColor(bad)).toBeNull();
+  });
+
+  it('returns null for rgb() when one argument is not a number', () => {
+    const channel = fc.integer({ min: 0, max: 255 }).map(String);
+    const junk = fc.constantFrom('x', 'a', '-', '#', 'px', 'e');
+    fc.assert(
+      fc.property(fc.array(channel, { minLength: 4, maxLength: 4 }), fc.nat(3), junk, (args, at, bad) => {
+        const broken = args.map((v, i) => (i === at ? v + bad : v));
+        expect(parseColor(`rgba(${broken.join(', ')})`)).toBeNull();
+      }),
+      RUNS,
+    );
     expect(parseColor('transparent')).toEqual({ r: 0, g: 0, b: 0, a: 0 });
   });
 });

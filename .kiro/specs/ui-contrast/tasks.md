@@ -11,4 +11,5 @@
   - _Requirements: 3.1-3.4_
 - [x] 6. Mutation check (design.md plan, M1-M10): 10 of 10 killed. Unit mutants M1-M4, M7, M9 failed 8, 7, 1, 2, 2, 1 tests of 43; M5 and M6 failed the token test (4 and 1) and one walk each; M8 failed the default-theme walk (control edge); M10 failed the high-contrast walk's skip-link guard (it started at the task picker)
 - [x] 7. Tick haunted-ui task 3.2 and update its Requirement 8 coverage note
-- [ ] 8. `pnpm --filter @tabquest/web test`, `typecheck`, `test:e2e`, `pnpm lint`, `check:encoding`, `kgit check`; PR `Closes #186`
+- [x] 8. `pnpm --filter @tabquest/web test`, `typecheck`, `test:e2e`, `pnpm lint`, `check:encoding`, `kgit check`; PR `Closes #186`
+- [x] 9. Sonar follow-up on PR #187: split the rgb() regex (S5843), no nested template (S4624), no async without await (S7503); mutants M11-M16 6 of 6 killed after two rejection tests were added
