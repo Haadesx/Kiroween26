@@ -327,6 +327,16 @@ describe('replay --diff-only', () => {
     expect(result.out).toContain('INCONCLUSIVE');
   });
 
+  it('exits 3 for an identical truncated trace that still has its trap and blocked findings', async () => {
+    const truncated = await readSample();
+    truncated.stats.truncated = true;
+    const path = await writeRecorded(truncated);
+
+    const result = await run(['replay', path, '--diff-only'], { trace: truncated });
+    expect(result.code).toBe(3);
+    expect(result.out).toContain('INCONCLUSIVE');
+  });
+
   it('exits 1, not 3, when a truncated fresh run also differs', async () => {
     const truncated = await readSample();
     truncated.findings = truncated.findings.filter((finding) => finding.kind === 'completed');

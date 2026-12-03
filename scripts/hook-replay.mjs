@@ -18,10 +18,15 @@ const run = spawnSync(process.execPath, ['packages/cli/dist/bin.js', 'replay', '
 });
 const code = run.status ?? 1;
 const output = `${run.stdout ?? ''}${run.stderr ?? ''}`;
-mkdirSync(LOG_DIR, { recursive: true });
-appendFileSync(
-  join(LOG_DIR, 'fixture-replay.log'),
-  `=== ${started} → ${new Date().toISOString()} · exit ${code} ===\n${output}\n`,
-);
 process.stdout.write(output);
+// A logging failure must never change the hook's verdict: report it and keep replay's exit code.
+try {
+  mkdirSync(LOG_DIR, { recursive: true });
+  appendFileSync(
+    join(LOG_DIR, 'fixture-replay.log'),
+    `=== ${started} → ${new Date().toISOString()} · exit ${code} ===\n${output}\n`,
+  );
+} catch (error) {
+  process.stderr.write(`hook-replay: could not write ${LOG_DIR}/fixture-replay.log: ${error.message}\n`);
+}
 process.exit(code);

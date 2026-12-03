@@ -15,7 +15,10 @@ Recording: [`g32-red-green.cast`](g32-red-green.cast) (asciinema v2, 160×45, 5 
 
 1. **Green baseline.** Kiro re-saves `fixed.ts` unchanged → hook `exit 0`, all identical.
 2. **Red.** Kiro removes only the Escape-closes-the-promo branch (Requirement 5.1, task 3.2) → hook `exit 1`,
-   `DIFFERENT`: the fixed page now traps again, so its fresh graph no longer matches the golden trace.
+   `DIFFERENT`. The fixed page's fresh graph no longer matches its golden trace: the Escape route out of the promo
+   is gone, so the replay's edges and steps change. It is not a trap again: the fresh findings are still
+   `completed` and `intentional-loop`, because Enter on the Close button still leaves the promo. The hook caught
+   the missing Escape route, which is exactly the regression Requirement 5.1 forbids.
 3. **Back to green.** Kiro executes tasks 3.2 and 3.3 from `bugfix.md` / `design.md` and writes the branch back
    (commit ce05cc0, `Built-With: kiro-spec`) → hook `exit 0`, all identical.
 
