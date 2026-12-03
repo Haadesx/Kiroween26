@@ -111,8 +111,8 @@ Keeping that deterministic under a 90-second budget took more care than the grap
 ## Accomplishments
 
 - The audit as measured on our own fixtures, in the CI recordings: the Cursed Checkout yields **exactly one trap**
-  (container "Join the Coven") in an audit of about 24 seconds, and the trap is reproduced by a two-key replay; the fixed
-  page **completes with the keyboard alone** — a seven-key replay — in an audit of about 68 seconds, with an untruncated
+  (container "Join the Coven") in an untruncated audit, and the trap is reproduced by a two-key replay; the fixed
+  page **completes with the keyboard alone** — a seven-key replay — with an untruncated
   trace; Haunted Settings is an **intentional loop plus a completion**, never a trap.
 - A classifier that distinguishes a keyboard trap from a correctly built modal, with property-based tests for the
   properties that distinguish them.
@@ -154,8 +154,8 @@ independent reviewer: it designed the two-level explorer and the determinism and
 follow-up fixes, including the reachability classifier. The initial Kiro steering files and specs in `.kiro/` were
 written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs.
 `docs/KIRO_LOG.md` is the canonical record of work done inside Kiro, and it lists only sessions that really happened,
-with session ids where they were recorded and the commit for each (64 rows and 76 commits that declare Kiro in their
-`Built-With:` trailer, at dev `4720301`). Both teammates ran Kiro: the teammate on his machine, and Hades on the same
+with session ids where they were recorded and the commit for each (every row pins a commit that declares Kiro in its
+`Built-With:` trailer). Both teammates ran Kiro: the teammate on his machine, and Hades on the same
 Builder ID in Kiro CLI 3.8.1. The log runs from the `kiro-cli` + Playwright MCP walk that got trapped in the shop
 (transcript and screenshot in `docs/kiro-evidence/`), through the backwards-wisp feature built spec-first with ten
 numbered focus-order detector properties, the Kiro Power and its CI skill, the reusable GitHub Action, four custom agents (`trap-hunter`,

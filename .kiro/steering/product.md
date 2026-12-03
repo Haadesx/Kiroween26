@@ -45,17 +45,15 @@ cannot buy anything.
 
 ## What counts as a trap
 
-**Ships today:** the canonical GOAL.md Decision (2026-12-02, "Trap definition"). Rings are SCCs
-over Tab/Shift+Tab; a ring is a `trap` only if the graph is not truncated, it is not the page's
-top-level ring, it has no qualifying exit (Escape, or Enter/Space on a button or link), and no path
-from it reaches start, the top-level ring or a goal.
-
-**Proposed — pending [#108](https://github.com/Haadesx/Kiroween26/pull/108), not shipped:** in an
-untruncated audit, a reachable Tab/Shift+Tab cycle through a control is a trap if no tested-key
-path reaches the goal or an observed page-level Tab boundary. An intentional modal exit must give a
-route to recovery or the goal without returning to the ring. A blur to body or a state change can
-still leave focus confined, so neither counts as an exit by itself. Use this wording only once #108
-lands and its Decision replaces the one above.
+**Ships (Decision 2026-12-02, "Trap definition", merged with [#108](https://github.com/Haadesx/Kiroween26/pull/108)):**
+rings are reachable SCCs with an observed Tab or Shift+Tab cycle through at least one control. In an
+untruncated audit, a ring is a `trap` when no path of tested keys reaches the goal or an observed
+page-level Tab boundary (Tab or Shift+Tab from an out-of-modal control onto body). A named modal ring
+is an `intentional-loop` when Escape, or Enter/Space on a button or link, gives a route to recovery
+(page-level focus or the goal) without re-entering the ring. A blur to body or a state change can still leave focus
+confined, so neither counts as an exit by itself. A truncated run, or a would-be trap whose body
+routes were not all tested, is inconclusive. The GOAL.md Decision is the text of record; read it
+rather than trusting this summary.
 
 ## Guardrails — verbatim from `docs/KIRO_BRIEF.md` §2. Never weaken one.
 

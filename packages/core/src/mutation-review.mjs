@@ -22,6 +22,9 @@ const src = (file) => join(pkg, 'src', file);
 const vitestPkg = createRequire(join(pkg, 'package.json')).resolve('vitest/package.json');
 const vitestBin = join(dirname(vitestPkg), JSON.parse(readFileSync(vitestPkg, 'utf8')).bin.vitest);
 
+/** The label template in classify.ts, mutated twice by the G-68 mutants. */
+const LABEL = "return focus ? `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}` : id;";
+
 /** @type {{ id: string, targets: string, file: string, find: string, replace: string, expect: RegExp }[]} */
 const MUTANTS = [
   {
@@ -158,6 +161,17 @@ const MUTANTS = [
     replace: 'try { return new RegExp(p.pattern).test(ctx.url); } catch { return false; }',
     expect: /evaluate unit tests/,
   },
+  // G-68: explanation text (Requirement 11, Property 19). One line each: same file, same target.
+  ...[
+    ['M23', 'label drops the role', LABEL, "return focus ? `'${focus.name || focus.tag}'` : id;"],
+    ['M24', 'no node-ID fallback, 11.3', LABEL, "return `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}`;"],
+    ['M25', 'trap sentence starts lower-case', 'explanation: `Keyboard trap${', 'explanation: `keyboard trap${'],
+    ['M26', 'colour word in focus-lost', "'Focus fell back to the page body after the page changed.'", "'Focus fell back to the grey page body after the page changed.'"],
+    ['M27', 'intentional-loop names a node ID, not a label', '${exit.key} on ${label(nodes, exit.from)}', '${exit.key} on ${exit.from}'],
+    ['M28', 'trap lists node IDs, not labels', '.map((node) => label(nodes, node))', '.map((node) => node)'],
+    ['M29', 'completed is always plural', "count(goal.keys.length, 'key press', 'key presses')", "count(goal.keys.length, 'key presses', 'key presses')"],
+    ['M30', 'blocked is always plural', "count(reach.size, 'reachable focus position', 'reachable focus positions')", "count(reach.size, 'reachable focus positions', 'reachable focus positions')"],
+  ].map(([id, what, find, replace]) => ({ id, targets: `P19 (${what})`, file: 'classify.ts', find, replace, expect: /Property 19\b/ })),
 ];
 
 const scratch = mkdtempSync(join(tmpdir(), 'tq-mutants-'));

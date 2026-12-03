@@ -7,6 +7,9 @@ const label = (nodes: Trace['nodes'], id: NodeId): string => {
   return focus ? `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}` : id;
 };
 
+/** "1 key press", "2 key presses": a count of one takes the singular (Requirement 11.5). */
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
 const arrowKeyRoles = new Set(['radio', 'tab', 'menuitem', 'menuitemradio', 'menuitemcheckbox', 'option']);
 
 /**
@@ -134,7 +137,7 @@ export function classify(
       nodes: [goal.node],
       container: null,
       replay: goal.keys,
-      explanation: `Task completed keyboard-only in ${goal.keys.length} key presses.`,
+      explanation: `Task completed keyboard-only in ${count(goal.keys.length, 'key press', 'key presses')}.`,
     });
   } else if (!truncated) {
     const roles = [...new Set([...reach.keys()].map((node) => nodes[node]?.focus.role ?? ''))]
@@ -146,7 +149,7 @@ export function classify(
       nodes: [start],
       container: null,
       replay: [],
-      explanation: `The goal was never reached with the tested keys (${reach.size} reachable focus positions).${arrowHint}`,
+      explanation: `The goal was never reached with the tested keys (${count(reach.size, 'reachable focus position', 'reachable focus positions')}).${arrowHint}`,
     });
   }
 
