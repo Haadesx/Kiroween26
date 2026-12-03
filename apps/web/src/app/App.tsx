@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DotReveal } from './DotReveal';
 import { ExportTest } from './ExportTest';
 import { Findings } from './Findings';
 import { HowItWorks } from './HowItWorks';
+import { CaseStory } from './CaseStory';
 import { JudgeHeadline } from './JudgeHeadline';
 import { JudgesTour } from './JudgesTour';
 import { MazeSlot } from './MazeSlot';
@@ -39,27 +41,34 @@ export function App() {
   // step again and a stale notice can never mask it.
   const [notice, setNotice] = useState('');
   const clearNotice = () => setNotice('');
+  // Set by the one-time autoplay below, and by any replay action the visitor takes first: a judge
+  // who already stepped or paused has chosen where the replay stands, so it must not start by itself.
+  const autoplayed = useRef(false);
+  const act = () => {
+    clearNotice();
+    autoplayed.current = true;
+  };
 
   const controls = {
     ...replay,
     play: () => {
-      clearNotice();
+      act();
       replay.play();
     },
     toggle: () => {
-      clearNotice();
+      act();
       replay.toggle();
     },
     next: () => {
-      clearNotice();
+      act();
       replay.next();
     },
     prev: () => {
-      clearNotice();
+      act();
       replay.prev();
     },
     goToStep: (step: number) => {
-      clearNotice();
+      act();
       replay.goToStep(step);
     },
   };
@@ -80,14 +89,44 @@ export function App() {
 
   // Play the cursed recording once, unprompted, so the first ten seconds show the wisp landing in
   // the red room. Motion is decoration here, not information, so reduced motion skips it and the
-  // page simply loads on step 1.
-  const autoplayed = useRef(false);
+  // page simply loads on step 1. It waits for the dot-matrix reveal to hand over (DotReveal calls
+  // back at once when it does not run), so the first press is never spent under the reveal. The
+  // case story now sits above the maze, so it also waits until the maze is on screen: a judge who
+  // reads the story first still arrives in time to watch the wisp walk into the trap.
+  const [revealed, setRevealed] = useState(false);
+  const mazeRef = useRef<HTMLElement>(null);
+  // No IntersectionObserver (jsdom, very old browsers): behave as before and treat the maze as seen.
+  const [mazeSeen, setMazeSeen] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
-    if (autoplayed.current || reducedMotion) return;
+    const maze = mazeRef.current;
+    if (mazeSeen || maze === null) return;
+    // Seen once the maze's top edge is in the upper 60% of the viewport, not on a sliver at the
+    // bottom. In pixels: a percentage rootMargin resolves against the root's width, not its height.
+    // The margin is fixed when an observer is built, so a resize builds a new one.
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) setMazeSeen(true);
+        },
+        { rootMargin: `0px 0px -${Math.round(window.innerHeight * 0.4)}px 0px` },
+      );
+      observer.observe(maze);
+    };
+    watch();
+    window.addEventListener('resize', watch);
+    return () => {
+      window.removeEventListener('resize', watch);
+      observer?.disconnect();
+    };
+  }, [mazeSeen]);
+  useEffect(() => {
+    if (!revealed || !mazeSeen || autoplayed.current || reducedMotion) return;
     if (taskId !== 'cursed-checkout' || trace === null) return;
     autoplayed.current = true;
     controls.play();
-  }, [reducedMotion, taskId, trace, controls]);
+  }, [revealed, mazeSeen, reducedMotion, taskId, trace, controls]);
 
   // With no trace for the current task every replay control is disabled, which leaves the task
   // select as the only way out — a dead end for a keyboard user with no arrow-key model (the
@@ -120,6 +159,7 @@ export function App() {
 
   return (
     <>
+      <DotReveal reducedMotion={reducedMotion} onDone={() => setRevealed(true)} />
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
@@ -140,6 +180,8 @@ export function App() {
       <main id="main" tabIndex={-1}>
         {/* The verdict is the first thing on the page: it is the sentence the video opens on. */}
         <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
+        {/* The verdict is the hook; the case explains it, problem first, before the live tool. */}
+        <CaseStory repoUrl={REPO_URL} />
 
         {/* Deliberately not a labelled region: an aria-labelledby containing "Task" collides
             with the select's own label for getByLabel-style queries. */}
@@ -197,7 +239,7 @@ export function App() {
         </section>
 
         <div className="panes">
-          <section className="maze-pane" aria-labelledby="maze-heading">
+          <section className="maze-pane" aria-labelledby="maze-heading" ref={mazeRef}>
             <h2 id="maze-heading">Maze</h2>
             {traceEntry ? (
               <>

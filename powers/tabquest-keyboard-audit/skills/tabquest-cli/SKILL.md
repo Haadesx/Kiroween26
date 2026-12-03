@@ -50,7 +50,7 @@ node packages/cli/dist/bin.js explore tasks/cursed-checkout.task.json --base <ur
 node packages/cli/dist/bin.js replay traces/run/cursed-checkout.trace.json --base <url> --fail-on-diff
 ```
 
-Re-explores the trace's task and compares it with the recorded trace, a determinism check. `--fail-on-diff` makes a difference an error. A directory of traces is accepted. Replay exits 1 on a difference with `--fail-on-diff`, or when the fresh trace has a `trap` or `blocked` finding. Add `--diff-only` to judge drift alone: exit 1 when any trace differs, 3 when none differs and a fresh run was truncated, otherwise 0, and an unchanged `trap` or `blocked` finding no longer fails the run (a changed one is a difference). Use it for a trace of a page that is meant to stay broken (the Cursed Checkout golden). Exit 0 carries the same caveat as `explore`: check `stats.truncated` yourself.
+Re-explores the trace's task and compares it with the recorded trace, a determinism check. `--fail-on-diff` makes a difference an error. A directory of traces is accepted. Replay exits 1 on a difference with `--fail-on-diff`, or when the fresh trace has a `trap` or `blocked` finding. Otherwise it exits 3 when a fresh run was truncated without a trap or blocked finding, and 0 when none was. Add `--diff-only` to judge drift alone: exit 1 when any trace differs, 3 when none differs and a fresh run was truncated, otherwise 0, and an unchanged `trap` or `blocked` finding no longer fails the run (a changed one is a difference). Use it for a trace of a page that is meant to stay broken (the Cursed Checkout golden). Exit 0 carries the same caveat as `explore`: it does not show that the task completes.
 
 ## Codegen
 
@@ -74,8 +74,9 @@ On the cursed checkout the generated trap tests fail, which is the point: they a
 | 0 | The trace has no `trap` and no `blocked` finding. This is not a success signal. |
 | 1 | At least one `trap` or `blocked` finding |
 | 2 | Usage error or crash (bad flag, missing file) |
+| 3 | Truncated without a verdict: the run hit a bound and found no `trap` or `blocked` finding. Inconclusive, never clean |
 
-The exit code looks only at finding kinds (`exitCodeFor` in `packages/cli/src/traces.ts`). It never looks at `trace.stats.truncated` or at whether the goal was reached. Exit 0 can therefore come from a truncated trace, and the same trace can carry a `completed` finding. The classifier suppresses `trap` and `blocked` when the exploration hit a bound (timeout, maximum macro states, Tab ring or depth, or a probe replay that missed its source), because incomplete evidence is not proof that no exit exists.
+The code comes from `exitCodeFor` in `packages/cli/src/traces.ts`: 1 when the trace has a `trap` or `blocked` finding, otherwise 3 when `trace.stats.truncated` is true, otherwise 0. A truncated run that already found a trap or blocked finding exits 1, so exit 1 does not tell you the run was complete either. The exit code never looks at whether the goal was reached: exit 0 can come from a trace with no `completed` finding. The classifier suppresses `trap` and `blocked` when the exploration hit a bound (timeout, maximum macro states, Tab ring or depth, or a probe replay that missed its source), because incomplete evidence is not proof that no exit exists.
 
 Before you report anything, read the trace:
 
