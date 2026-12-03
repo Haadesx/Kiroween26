@@ -50,7 +50,7 @@
 
 **`tabquest-patrol`** (section 10) went the same way: spec → our review against a real Crew install → a Kiro revision (in-gateway Python routes like the built-in apps, instead of a standalone MCP server) → tasks 1–17.
 
-**Compared with vibe coding.** The spec made the reviewer's job cheap: the wrap-around bug was found by reading a paragraph of `design.md`, not by debugging the maze. The review fixes for this feature arrived as a spec change, a new property and code together (`tasks.md` ends with tasks 10 and 11, both review fixes). Spec drift did happen elsewhere: the day-two spec sync (#124) found and fixed it.
+**Compared with vibe coding.** The spec made the reviewer's job cheap: the wrap-around bug was found by reading a paragraph of `design.md`, not by debugging the maze. The review fixes for this feature arrived as a spec change, a new property and code together (tasks 10 and 11 in `tasks.md` record both review fixes; task 12 came later with G-63 in #152). Spec drift did happen elsewhere: the day-two spec sync (#124) found and fixed it.
 
 ## 3. Property-based testing
 
@@ -139,7 +139,7 @@
   - a nightly cron that ships paused and silent, so an idle install costs nothing;
   - a **Patrol log** dashboard of haunted rooms (blood-red trap, warded circle, lantern, tombstone) with a text-equivalent table.
 - **Live run.** The real CLI went through the app's own routes against our deployed fixtures: trap / completed / completed. A second run on the same target diffs as "new / fixed".
-- **Tests.** At the original build: 111 pytest passing and 17 Hypothesis properties. At patrol `6b439dd`: 21 numbered properties, 22 UI tests, and a backend run of 148 passed, 1 skipped by hades-codex, which excluded the live-fixture integration tests.
+- **Tests.** At the original build: 111 pytest passing and 17 Hypothesis properties. At patrol `6b439dd`: 21 numbered properties, 30 UI test cases (22 at the original build `74a7e14`; the rest are parameterized cases added since), and a backend run of 148 passed, 1 skipped by hades-codex, which excluded the live-fixture integration tests.
 - **Installed in Kiro Crew 0.14.1.** TabQuest Patrol is installed and enabled in Kiro Crew 0.14.1 on Hades's machine (screenshot: [`g55-crew-patrol-enabled.jpg`](kiro-evidence/g55-crew-patrol-enabled.jpg)).
 - **A real patrol through Crew.** We patrolled https://haadesx.github.io/Kiroween26/fixtures/ (the cursed-checkout task). The result was a **trap** in "Join the Coven" plus a **blocked** goal, and a baseline diff, shown in the screenshot [`g55-crew-patrol-log.jpg`](kiro-evidence/g55-crew-patrol-log.jpg), which also shows the Draft fix buttons. The Draft fix markdown and codegen spec are supported by the app's implementation and tests and by the API run, not by that screenshot.
 - **The install found a real bug.** The Patrol page would not load on Crew 0.14: `ui.entry` was `ui/dist/index.mjs`, which Crew resolves relative to `ui/`, so it asked for `ui/ui/dist/index.mjs`. Kiro (`claude-haiku-5.5`) fixed it in [tabquest-patrol PR #1](https://github.com/MuditxGarg/tabquest-patrol/pull/1) (open at the time of writing, not merged). After `kirocrew app update` the bundle returned 200, per the PR description.
@@ -147,7 +147,7 @@
 
 ## Day two: Kiro as the reviewer, the tester and the auditor
 
-On the second day, Kiro took over most of the remaining development work. Each item has its own issue and PR; the Kiro log and the PRs say what Kiro wrote, and the PRs below went through Codex review. Items marked *(PR open)* were still in review when this was written.
+On the second day, Kiro took over most of the remaining development work. The TabQuest items below each have a PR that went through Codex review, and the Kiro log and those PRs say what Kiro wrote. Patrol v1.1 is the exception: a direct commit in the companion repo, referenced in #120, not a reviewed PR. Items marked *(PR open)* were still in review when this was written.
 
 - **Kiro-authored PBT for the core classifier** (#115, merged):
   - It extends the spec (Requirement 16, Properties 11–16) with SCC checked against brute force, escapable rings, truncation, a trap witness from an independent walker, `shortestReplay` checked against BFS, and `stateHash`.
