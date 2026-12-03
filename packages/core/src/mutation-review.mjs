@@ -158,6 +158,55 @@ const MUTANTS = [
     replace: 'try { return new RegExp(p.pattern).test(ctx.url); } catch { return false; }',
     expect: /evaluate unit tests/,
   },
+  // G-68: explanation text (Requirement 11, Property 19).
+  {
+    id: 'M23', targets: 'P19 (label drops the role)', file: 'classify.ts',
+    find: "return focus ? `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}` : id;",
+    replace: "return focus ? `'${focus.name || focus.tag}'` : id;",
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M24', targets: 'P19 (no node-ID fallback, 11.3)', file: 'classify.ts',
+    find: "return focus ? `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}` : id;",
+    replace: "return `'${focus.name || focus.tag}' ${focus.role ?? focus.tag}`;",
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M25', targets: 'P19 (trap sentence starts lower-case)', file: 'classify.ts',
+    find: 'explanation: `Keyboard trap${',
+    replace: 'explanation: `keyboard trap${',
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M26', targets: 'P19 (colour word in focus-lost)', file: 'classify.ts',
+    find: "'Focus fell back to the page body after the page changed.'",
+    replace: "'Focus fell back to the grey page body after the page changed.'",
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M27', targets: 'P19 (intentional-loop names a node ID, not a label)', file: 'classify.ts',
+    find: '${exit.key} on ${label(nodes, exit.from)}',
+    replace: '${exit.key} on ${exit.from}',
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M28', targets: 'P19 (trap lists node IDs, not labels)', file: 'classify.ts',
+    find: '.map((node) => label(nodes, node))',
+    replace: '.map((node) => node)',
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M29', targets: 'P19 (completed is always plural)', file: 'classify.ts',
+    find: "count(goal.keys.length, 'key press', 'key presses')",
+    replace: "count(goal.keys.length, 'key presses', 'key presses')",
+    expect: /Property 19\b/,
+  },
+  {
+    id: 'M30', targets: 'P19 (blocked is always plural)', file: 'classify.ts',
+    find: "count(reach.size, 'reachable focus position', 'reachable focus positions')",
+    replace: "count(reach.size, 'reachable focus positions', 'reachable focus positions')",
+    expect: /Property 19\b/,
+  },
 ];
 
 const scratch = mkdtempSync(join(tmpdir(), 'tq-mutants-'));
