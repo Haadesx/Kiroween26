@@ -135,7 +135,8 @@ export function invocations(md) {
     if (!inFence) return;
     const m = INVOCATION.exec(l);
     if (!m) return;
-    out.push({ command: m[1], flags: [...m[2].matchAll(/(?:^|\s)(--[a-z][a-z-]*)/g)].map((f) => f[1]), line: i + 1 });
+    // Requirement 3.5: the whole option name, as packages/cli/src/args.ts reads it (token up to its first `=`).
+    out.push({ command: m[1], flags: [...m[2].matchAll(/(?:^|\s)(--[^\s=]+)/g)].map((f) => f[1]), line: i + 1 });
   });
   return out;
 }
@@ -146,7 +147,7 @@ export function proseFlags(md) {
   withoutFences(md)
     .split('\n')
     .forEach((l, i) => {
-      for (const m of l.matchAll(/`(--[a-z][a-z-]*)[^`]*`/g)) out.push({ flag: m[1], line: i + 1 });
+      for (const m of l.matchAll(/`(--[^\s=`]+)[^`]*`/g)) out.push({ flag: m[1], line: i + 1 });
     });
   return out;
 }
@@ -198,7 +199,7 @@ describe('Property 1: exit-table parsing is exact', () => {
 });
 
 describe('Property 2: invocation parsing is exact', () => {
-  const flag = fc.stringMatching(/^[a-z][a-z-]{0,12}$/).map((f) => `--${f}`);
+  const flag = fc.stringMatching(/^[a-z][a-z0-9_.-]{0,12}$/).map((f) => `--${f}`);
   const prefix = fc.constantFrom('node packages/cli/dist/bin.js', 'pnpm tabquest', 'tabquest');
   const value = fc.constantFrom('<url>', 'x.json', 'dir/a', '4173');
 
@@ -219,6 +220,34 @@ describe('Property 2: invocation parsing is exact', () => {
       ),
       RUNS,
     );
+  });
+});
+
+describe('Property 2b: a supported flag with a suffix is not that flag', () => {
+  const usage = cliUsage(CLI_SOURCE);
+  const pairs = [...usage].flatMap(([command, flags]) => [...flags].map((f) => ({ command, flag: f })));
+  const allFlags = new Set(pairs.map((p) => p.flag));
+  const suffix = fc.stringMatching(/^[A-Za-z0-9_.:/+-]{1,6}$/);
+
+  it('reads the whole token in a fence and in a code span (3.5)', () => {
+    expect(pairs.length).toBeGreaterThanOrEqual(3);
+    fc.assert(
+      fc.property(fc.constantFrom(...pairs), suffix, ({ command, flag }, tail) => {
+        const long = `${flag}${tail}`;
+        fc.pre(!allFlags.has(long));
+        const fenced = `x\n\n\`\`\`bash\nnode packages/cli/dist/bin.js ${command} a.json ${long} v\n\`\`\`\n`;
+        expect(invocations(fenced)[0].flags).toEqual([long]);
+        expect(proseFlags(`Use \`${long} <v>\` here.`)).toEqual([{ flag: long, line: 1 }]);
+        expect(allFlags.has(long)).toBe(false);
+      }),
+      RUNS,
+    );
+  });
+
+  it('reads --base_url as itself, not as --base (Codex CHANGES 0949a6a on #185)', () => {
+    const md = '```bash\nnode packages/cli/dist/bin.js explore tasks/a.task.json --base_url <url> --out=x.json\n```\n';
+    expect(invocations(md)[0].flags).toEqual(['--base_url', '--out']);
+    expect(proseFlags('Pass `--out2 dir` or `--out=dir`.').map((p) => p.flag)).toEqual(['--out2', '--out']);
   });
 });
 
