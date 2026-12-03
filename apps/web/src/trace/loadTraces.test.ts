@@ -42,7 +42,8 @@ describe('task data', () => {
     // library's task reads examples/real-world/<case>/before (the task) and after (its -fixed twin).
     for (const task of TASKS) {
       const entry = getTrace(task.id);
-      expect(entry?.source).toBe('golden');
+      // Real-library recordings were made locally, not by the CI recorder, and say so.
+      expect(entry?.source).toBe(task.realWorld ? 'real-world' : 'golden');
       const recorded = task.realWorld
         ? task.id.endsWith('-fixed')
           ? task.id.replace(/-fixed$/, '-after')

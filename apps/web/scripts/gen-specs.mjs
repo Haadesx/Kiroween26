@@ -64,7 +64,12 @@ for (const name of existsSync(realWorld) ? readdirSync(realWorld).sort() : []) {
     ['after', `${name}-fixed`],
   ]) {
     const path = join(realWorld, name, `${file}.trace.json`);
-    if (existsSync(path)) chosen.set(taskId, { trace: JSON.parse(readFileSync(path, 'utf8')), source: 'real-world' });
+    if (!existsSync(path)) continue;
+    const trace = JSON.parse(readFileSync(path, 'utf8'));
+    // Recorded against examples/real-world served at its root; the site publishes the same pages under
+    // fixtures/real-world/, so the spec resolves against the same fixtures base as our own tasks.
+    trace.task.startUrl = `/real-world/${name}/${file}.html`;
+    chosen.set(taskId, { trace, source: 'real-world' });
   }
 }
 
@@ -78,7 +83,17 @@ for (const taskId of [...chosen.keys()].sort()) {
   if (source !== 'real-world' && trace.task.id !== taskId) {
     throw new Error('gen-specs: task id changed while reading traces');
   }
-  specs[taskId] = { fileName: specFileName(taskId), spec: generateSpec(trace) };
+  let spec = generateSpec(trace);
+  // codegen exports a trap test only for a trap inside a dialog; these pages' findings are not, so the
+  // file holds just the goal test, which passes on the broken page too. Say so where it is read.
+  if (source === 'real-world' && !taskId.endsWith('-fixed') && (spec.match(/^test\(/gm) ?? []).length <= 1) {
+    spec = spec.replace(
+      '\n',
+      "\n// NOTE: this page's finding is not exported (codegen exports trap tests only for traps inside a dialog).\n" +
+        '// This file only checks that the goal is reachable by the recorded route, so it passes on the broken page too.\n',
+    );
+  }
+  specs[taskId] = { fileName: specFileName(taskId), spec };
 }
 
 const header = [

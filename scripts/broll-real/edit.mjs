@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Cuts the real-world segment from the rw*.webm shots: title cards and lower-third captions are
- * rendered on the TabQuest site itself (so they use its own self-hosted faces and colours), laid
- * over the clips with ffmpeg, and concatenated into real-world-segment.mp4. Silent, 1920x1080, 30 fps.
+ * Cuts a real-world segment from one library's four shots (record.mjs): title cards and lower-third
+ * captions are rendered on the TabQuest site itself (so they use its own self-hosted faces and
+ * colours), laid over the clips with ffmpeg, and concatenated. Silent, 1920x1080, 30 fps.
  *
- * Needs the site served (see record.mjs). Every caption only restates what the shot's assertions in
- * record.mjs checked.
+ *   LIB=monaco node scripts/broll-real/edit.mjs            # real-world-monaco-segment.mp4 (full)
+ *   LIB=ace SHORT=1 node scripts/broll-real/edit.mjs       # real-world-ace-short.mp4 (main-video cut)
+ *
+ * Needs the site served (see record.mjs). Every caption only restates what that shot's assertions in
+ * record.mjs checked. Shots 2 and 3 load TabQuest's bundled recordings; nothing is re-run on camera.
  */
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
@@ -17,6 +20,9 @@ const OUT = import.meta.dirname;
 const TMP = join(OUT, '.edit');
 const W = 1920;
 const H = 1080;
+const LIB = process.env.LIB ?? 'monaco';
+const SHORT = process.env.SHORT === '1';
+const FILE = `real-world-${LIB}-${SHORT ? 'short' : 'segment'}.mp4`;
 
 const STYLE = `
   html, body { margin: 0; width: ${W}px; height: ${H}px; background: transparent !important; overflow: hidden; }
@@ -27,52 +33,133 @@ const STYLE = `
   .eyebrow { font: 700 26px/1 var(--font-mono, Menlo, monospace); letter-spacing: .18em; text-transform: uppercase; color: #ffcb5c; }
   .title { font: 400 92px/1.05 var(--font-display, Georgia, serif); max-width: 1500px; }
   .sub { font: 400 34px/1.35 Georgia, serif; color: #d9d2c3; max-width: 1400px; margin: 0 auto; }
-  .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 80px 38px;
-    background: linear-gradient(to top, rgba(20,18,15,.94) 70%, rgba(20,18,15,0)); color: #f4f0e6;
+  /* Sits above the recorder's key and focus read-outs (bottom corners), which stay visible below it. */
+  .cap { position: absolute; left: 0; right: 0; bottom: 128px; padding: 24px 80px 28px;
+    background: rgba(20,18,15,.92); color: #f4f0e6;
     font: 400 40px/1.3 Georgia, serif; }
   .cap b { font: 700 24px/1 var(--font-mono, Menlo, monospace); letter-spacing: .16em; text-transform: uppercase; color: #ffcb5c; display: block; margin-bottom: 12px; }
   .cap kbd { font: 700 32px/1 var(--font-mono, Menlo, monospace); border: 2px solid #ffcb5c; border-radius: 6px; padding: 2px 10px; }
 `;
 
-const cards = {
-  open: `<div class="card"><div class="eyebrow">A real-life test</div>
-    <div class="title">Monaco Editor 0.52.2</div>
-    <div class="sub">The code editor inside VS Code, loaded exactly as published, default settings.</div></div>`,
-  tq: `<div class="card"><div class="eyebrow">TabQuest</div>
-    <div class="title">We pointed TabQuest at the same page</div>
-    <div class="sub">It pressed Tab, Shift+Tab, Enter, Space and Escape from every place focus landed, within set limits.</div></div>`,
-  close: `<div class="card"><div class="eyebrow">Not just Monaco</div>
-    <div class="title">Ace and CodeMirror 5 trap Tab too</div>
-    <div class="sub">And the tingle.js modal drops focus on the page when it closes. Each one replays in TabQuest, and Show fix replays the fixed version.</div></div>`,
+const card = (eyebrow, title, sub) =>
+  `<div class="card"><div class="eyebrow">${eyebrow}</div><div class="title">${title}</div><div class="sub">${sub}</div></div>`;
+const cap = (label, text) => `<div class="cap"><b>${label}</b>${text}</div>`;
+const k = (key) => `<kbd>${key}</kbd>`;
+
+const TQ = card(
+  'TabQuest',
+  'We pointed TabQuest at the same page',
+  'It pressed Tab, Shift+Tab, Enter, Space and Escape from every place focus landed, within set limits.',
+);
+
+const LIBRARIES = {
+  monaco: {
+    open: card(
+      'A real-life test',
+      'Monaco Editor 0.52.2',
+      'The code editor inside VS Code, loaded exactly as published, default settings.',
+    ),
+    close: card(
+      'Not just Monaco',
+      'Ace and CodeMirror 5 trap Tab too',
+      'And the tingle.js modal drops focus on the page when it closes. Each one replays in TabQuest, and Show fix replays the fixed version.',
+    ),
+    caps: [
+      cap(
+        'A keyboard user',
+        `Two ${k('Tab')}s reach the editor. After that ${k('Tab')} only indents, and ${k('Shift+Tab')} and ${k('Escape')} don't get out.`,
+      ),
+      cap(
+        "TabQuest's verdict",
+        'Keyboard trap in “Editor content”: none of the five keys leads back to the page or the goal.',
+      ),
+      cap(
+        'Show fix',
+        "TabQuest's recording of the same version with Monaco's own Tab-moves-focus mode on: the trap is gone.",
+      ),
+      cap('The fixed page', `${k('Tab')} now leaves the editor, and ${k('Enter')} completes the task.`),
+    ],
+  },
+  ace: {
+    open: card(
+      'A real-life test',
+      'Ace editor 1.32.7',
+      'The code editor behind Cloud9 and many config pages, loaded exactly as published, default settings.',
+    ),
+    close: card(
+      'Not just Ace',
+      'Monaco and CodeMirror 5 trap Tab too',
+      'And the tingle.js modal drops focus on the page when it closes. Each one replays in TabQuest, and Show fix replays the fixed version.',
+    ),
+    caps: [
+      cap(
+        'A keyboard user',
+        `Two ${k('Tab')}s reach the editor. After that ${k('Tab')} only indents, and ${k('Shift+Tab')} and ${k('Escape')} don't get out.`,
+      ),
+      cap(
+        "TabQuest's verdict",
+        "Keyboard trap in the editor's text box: none of the five keys leads back to the page or the goal.",
+      ),
+      cap(
+        'Show fix',
+        "TabQuest's recording of the same version with Ace's own keyboard-accessibility mode on: the trap is gone.",
+      ),
+      cap(
+        'The fixed page',
+        `${k('Tab')} now stops on the editor and moves on. ${k('Enter')} starts editing, ${k('Escape')} comes back out, and ${k('Tab')} goes on to finish the task.`,
+      ),
+    ],
+  },
+  tingle: {
+    open: card(
+      'A real-life test',
+      'tingle.js 0.16.0 modal',
+      'A popup library for notices and dialogs, loaded exactly as published, default settings.',
+    ),
+    close: card(
+      'Not just tingle.js',
+      'Monaco, Ace and CodeMirror 5 trap Tab',
+      'Each one replays in TabQuest, and Show fix replays the fixed version.',
+    ),
+    caps: [
+      cap(
+        'A keyboard user',
+        `The notice opens, but focus stays behind it, and ${k('Tab')} walks the hidden page first. Closing it drops focus on the page, so ${k('Tab')} starts over at the top.`,
+      ),
+      cap("TabQuest's verdict", 'Focus lost: after the page changed, focus fell back to the page body.'),
+      cap(
+        'Show fix',
+        "TabQuest's recording of the same version with focus handled in tingle's documented callbacks (page code): no focus lost.",
+      ),
+      cap(
+        'The fixed page',
+        `Opening moves focus to the close button. Closing hands it back, and ${k('Tab')} goes on to finish the task.`,
+      ),
+    ],
+  },
 };
 
-const captions = {
-  rw1: `<div class="cap"><b>A keyboard user</b>Two <kbd>Tab</kbd>s reach the editor. After that <kbd>Tab</kbd> only indents, and <kbd>Shift+Tab</kbd> and <kbd>Escape</kbd> don't get out.</div>`,
-  rw2: `<div class="cap"><b>TabQuest's verdict</b>Keyboard trap in “Editor content”: none of the five keys leads back to the page or the goal.</div>`,
-  rw3: `<div class="cap"><b>Show fix</b>Same version with Monaco's own Tab-moves-focus mode on. TabQuest runs it again: the trap is gone.</div>`,
-  rw4: `<div class="cap"><b>The fixed page</b><kbd>Tab</kbd> now leaves the editor, and <kbd>Enter</kbd> completes the task.</div>`,
-};
+const lib = LIBRARIES[LIB];
+if (!lib) throw new Error(`unknown LIB '${LIB}'; one of ${Object.keys(LIBRARIES).join(', ')}`);
+const clips = ['1-stuck', '2-tabquest-finds-it', '3-show-fix', '4-fixed'].map((s) => `${LIB}${s}`);
 
-// [kind, name, card seconds | clip trim start, caption, clip max seconds]. SHORT=1 cuts the ~33 s
-// version for the main video (Shot 5b in docs/VIDEO_SCRIPT.md); the default is the full 48 s segment.
-const SHORT = process.env.SHORT === '1';
-const FILE = SHORT ? 'real-world-shot-5b.mp4' : 'real-world-segment.mp4';
+// [kind, card | clip, card seconds | clip trim start, caption index, clip max seconds]
 const timeline = SHORT
   ? [
       ['card', 'open', 2.5],
-      ['clip', 'rw1-monaco-stuck', 0.6, 'rw1', 9.5],
-      ['clip', 'rw2-tabquest-finds-it', 1.6, 'rw2', 6.5],
-      ['clip', 'rw3-show-fix', 1.6, 'rw3', 5],
-      ['clip', 'rw4-monaco-fixed', 0.6, 'rw4', 6],
+      ['clip', clips[0], 0.6, 0, LIB === 'tingle' ? 12 : 9.5],
+      ['clip', clips[1], 1.6, 1, 6.5],
+      ['clip', clips[2], 1.6, 2, 5],
+      ['clip', clips[3], 0.6, 3, LIB === 'ace' ? 8 : 6],
       ['card', 'close', 3.5],
     ]
   : [
       ['card', 'open', 3.5],
-      ['clip', 'rw1-monaco-stuck', 0.6, 'rw1'],
+      ['clip', clips[0], 0.6, 0],
       ['card', 'tq', 3.5],
-      ['clip', 'rw2-tabquest-finds-it', 1.6, 'rw2'],
-      ['clip', 'rw3-show-fix', 1.6, 'rw3'],
-      ['clip', 'rw4-monaco-fixed', 0.6, 'rw4'],
+      ['clip', clips[1], 1.6, 1],
+      ['clip', clips[2], 1.6, 2],
+      ['clip', clips[3], 0.6, 3],
       ['card', 'close', 5],
     ];
 
@@ -93,14 +180,15 @@ const render = async (html, file, transparent) => {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: join(TMP, file), omitBackground: transparent });
 };
-for (const [name, html] of Object.entries(cards)) await render(html, `card-${name}.png`, false);
-for (const [name, html] of Object.entries(captions)) await render(html, `cap-${name}.png`, true);
+await render(lib.open, 'card-open.png', false);
+await render(TQ, 'card-tq.png', false);
+await render(lib.close, 'card-close.png', false);
+for (const [index, html] of lib.caps.entries()) await render(html, `cap-${index}.png`, true);
 await browser.close();
 
 const ff = (args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 const enc = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-r', '30', '-an'];
-const parts = [];
-timeline.forEach(([kind, name, value, cap, max], index) => {
+const parts = timeline.map(([kind, name, value, capIndex, max], index) => {
   const part = join(TMP, `part-${index}.mp4`);
   if (kind === 'card') {
     ff([
@@ -123,15 +211,16 @@ timeline.forEach(([kind, name, value, cap, max], index) => {
       '-i',
       join(OUT, `${name}.webm`),
       '-i',
-      join(TMP, `cap-${cap}.png`),
+      join(TMP, `cap-${capIndex}.png`),
       '-filter_complex',
       `[0:v]scale=${W}:${H},fps=30[v];[v][1:v]overlay=0:0`,
       ...enc,
       part,
     ]);
   }
-  parts.push(part);
+  return part;
 });
 writeFileSync(join(TMP, 'list.txt'), parts.map((p) => `file '${p}'`).join('\n'));
 ff(['-f', 'concat', '-safe', '0', '-i', join(TMP, 'list.txt'), '-c', 'copy', join(OUT, FILE)]);
+rmSync(TMP, { recursive: true, force: true });
 console.log(`wrote ${join(OUT, FILE)}`);

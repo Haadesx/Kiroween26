@@ -13,7 +13,7 @@ published" in the task picker, with Show fix playing the fixed run.
 | [`monaco-tab-trapping/`](monaco-tab-trapping)           | `monaco-editor@0.52.2` (MIT) | `trap`: Tab never leaves the editor                     | no trap; Tab and Shift+Tab leave in both directions                                    |
 | [`codemirror5-tab-trapping/`](codemirror5-tab-trapping) | `codemirror@5.65.21` (MIT)   | `trap`: Tab and Shift+Tab both stay in the editor       | no trap; both directions rebound via `extraKeys`                                       |
 | [`ace-tab-trapping/`](ace-tab-trapping)                 | `ace-builds@1.32.7` (BSD-3)  | `trap`: Tab indents, focus stays in the editor          | no trap; the editor's opt-in keyboard-accessibility mode                               |
-| [`tingle-modal-focus-lost/`](tingle-modal-focus-lost)   | `tingle.js@0.16.0` (MIT)     | `focus-lost`: closing the modal drops focus on the body | completed; focus handled in its documented callbacks (page code, not a library option) |
+| [`tingle-modal-focus-lost/`](tingle-modal-focus-lost)   | `tingle.js@0.16.0` (MIT)     | `focus-lost`: closing the modal drops focus on the body | no focus-lost; focus handled in its documented callbacks (page code, not a library option) |
 
 ## Found, with no documented fix
 

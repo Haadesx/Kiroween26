@@ -322,10 +322,10 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <h4>tingle.js modal</h4>
               <p>
-                A different bug: the popup never takes focus, and closing it leaves focus on the page body, so the next{' '}
-                <kbd>Tab</kbd> starts from the top. On 0.16.0 TabQuest reports focus lost; with focus moved in and
-                handed back through the library's documented callbacks (page code, since it has no focus option), the
-                task completes.
+                A different bug: opening the popup leaves focus behind it, and closing it leaves focus on the page body,
+                so the next <kbd>Tab</kbd> starts from the top. On 0.16.0 TabQuest reports focus lost. With focus moved
+                in and handed back through the library's documented callbacks (page code, since it has no focus option),
+                the focus-lost finding is gone.
               </p>
               <p>
                 <a href={`${examples}/tingle-modal-focus-lost`}>The reproduction, task and both traces</a>

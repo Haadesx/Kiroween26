@@ -68,9 +68,10 @@ goldens CI recorded, while against the repo's own fixtures build it prints `3 tr
 
 ## Shot 5b — after Shot 5 · A real-life test (33 s)
 
-- **On screen:** the pre-cut clip `real-world-shot-5b.mp4` (recorded by `scripts/broll-real/record.mjs`, cut by
-  `SHORT=1 node scripts/broll-real/edit.mjs`; the 48 s long cut is `real-world-segment.mp4`). Monaco Editor 0.52.2, the
-  editor inside VS Code, loaded exactly as published (`examples/real-world/monaco-tab-trapping/`): two **Tab**s reach
+- **On screen:** the pre-cut clip `real-world-monaco-short.mp4` (recorded by `scripts/broll-real/record.mjs`, cut by
+  `LIB=monaco SHORT=1 node scripts/broll-real/edit.mjs`; the ~48 s long cut is `real-world-monaco-segment.mp4`, and
+  the same pair exists for Ace and for tingle.js with `LIB=ace` and `LIB=tingle`, either a drop-in swap for this shot; they run 35 s).
+  Monaco Editor 0.52.2, the editor inside VS Code, loaded exactly as published (`examples/real-world/monaco-tab-trapping/`): two **Tab**s reach
   the editor, more **Tab**s only indent, **Shift+Tab** and **Escape** do not get out. Then TabQuest with that
   recording picked under "Real libraries, as published": the ghost on _Editor content_ and the **Keyboard trap**
   card. **Show fix**: the trap card is gone. Then the fixed page: **Tab** leaves the editor, **Enter** shows "Terms

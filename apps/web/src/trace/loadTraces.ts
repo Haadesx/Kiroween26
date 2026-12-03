@@ -109,7 +109,7 @@ export const TASKS: readonly TaskOption[] = [
     id: 'tingle-modal-focus-lost',
     label: 'tingle.js 0.16.0 modal',
     blurb:
-      'A popup library, as published, default settings: focus never moves into the modal, and when it closes focus falls back to the page body.',
+      'A popup library, as published, default settings: opening the modal leaves focus behind it, and closing it drops focus on the page body.',
     fixturePath: 'real-world/tingle-modal-focus-lost/before.html',
     realWorld: true,
   },
@@ -139,13 +139,15 @@ for (const [path, trace] of Object.entries(bundled)) {
   }
 }
 
+// Recorded locally against the published library, not by the CI recorder, so kept apart from golden.
+const realWorldTraces = new Map<string, Trace>();
 for (const [path, trace] of Object.entries(realWorld)) {
   const match = /real-world\/([^/]+)\/(before|after)\.trace\.json$/.exec(path);
   if (match === null) continue;
-  golden.set(match[2] === 'before' ? match[1]! : `${match[1]}-fixed`, trace);
+  realWorldTraces.set(match[2] === 'before' ? match[1]! : `${match[1]}-fixed`, trace);
 }
 
-export type TraceSource = 'golden' | 'sample';
+export type TraceSource = 'golden' | 'sample' | 'real-world';
 
 export interface TraceEntry {
   trace: Trace;
@@ -156,6 +158,8 @@ export interface TraceEntry {
 export function getTrace(taskId: TaskId): TraceEntry | null {
   const goldenTrace = golden.get(taskId);
   if (goldenTrace !== undefined) return { trace: goldenTrace, source: 'golden' };
+  const realWorldTrace = realWorldTraces.get(taskId);
+  if (realWorldTrace !== undefined) return { trace: realWorldTrace, source: 'real-world' };
   const sample = samples.find((trace) => trace.task.id === taskId);
   return sample === undefined ? null : { trace: sample, source: 'sample' };
 }
