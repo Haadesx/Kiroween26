@@ -64,9 +64,9 @@ trace. Exit code 1 on a `before` run is the expected result: it means the trap w
 
 - Every claim has a public primary source with a URL and a date; at most one short sentence is quoted per
   source.
-- No live third-party site is ever driven: each page is a local file, and the only network traffic is the
-  pinned library from jsDelivr. The explorer presses Enter, and pressing Enter on someone else's site can
-  submit a form.
+- Each page in this folder is a local file, and the only network traffic is the pinned library from jsDelivr.
+  (This describes these cases. It is not a rule against running TabQuest on live sites; see GOAL.md Decisions,
+  2026-12-03.)
 - Only MIT/Apache/BSD code is loaded, from a jsDelivr URL pinned to an exact version, credited in a comment in
   the page.
 - If the audit misses a documented bug, the README says so instead of dressing the trace up.
