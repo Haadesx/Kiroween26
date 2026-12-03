@@ -12,7 +12,7 @@ import { useHighContrast } from '../controls/useHighContrast';
 import { useReplay } from '../controls/useReplay';
 import { recordedOutcome } from '../trace/judgeOutcome';
 import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '../trace/loadTraces';
-import { provenanceLine } from '../trace/provenance';
+import { boundsLine, provenanceLine } from '../trace/provenance';
 import { StepList } from '../trace/StepList';
 import { stepAnnouncement } from '../trace/stepText';
 import { tourFacts } from '../trace/tourFacts';
@@ -204,6 +204,9 @@ export function App() {
                 <MazeSlot trace={traceEntry.trace} step={replay.cursor} reducedMotion={reducedMotion} />
                 <p className="hint" data-testid="provenance">
                   {provenanceLine(traceEntry)}
+                </p>
+                <p className="hint" data-testid="bounds">
+                  {boundsLine(traceEntry.trace)}
                 </p>
               </>
             ) : (

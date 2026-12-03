@@ -36,7 +36,8 @@ describe('boundsLine properties', () => {
       fc.property(tracesWithBounds, (trace) => {
         const m = LINE.exec(boundsLine(trace));
         expect(m, boundsLine(trace)).not.toBeNull();
-        const [, states, ring, depth, time, unit] = m!;
+        if (!m) return;
+        const [, states, ring, depth, time, unit] = m;
         const { maxMacroStates, maxTabRing, maxDepth, timeoutMs } = trace.task.bounds;
         expect(Number(states)).toBe(maxMacroStates);
         expect(Number(ring)).toBe(maxTabRing);
@@ -62,8 +63,9 @@ describe('boundsLine properties', () => {
         } else {
           const done = FINISHED.exec(tail);
           expect(done, tail).not.toBeNull();
-          expect(Number(done![1])).toBe(trace.stats.macroStates);
-          expect(Number(done![2])).toBe(trace.stats.nodes);
+          if (!done) return;
+          expect(Number(done[1])).toBe(trace.stats.macroStates);
+          expect(Number(done[2])).toBe(trace.stats.nodes);
           expect(line).not.toContain('stopped at a bound');
         }
       }),
@@ -72,9 +74,8 @@ describe('boundsLine properties', () => {
   });
 
   it('uses the singular for a count of one', () => {
-    const one: Trace = {
-      ...fc.sample(traceArb(), { numRuns: 1, seed: 1 })[0]!,
-    };
+    const [one] = fc.sample(traceArb(), { numRuns: 1, seed: 1 });
+    if (!one) throw new Error('traceArb produced no sample');
     const trace: Trace = {
       ...one,
       task: { ...one.task, bounds: { maxMacroStates: 1, maxTabRing: 1, maxDepth: 1, timeoutMs: 1000 } },
