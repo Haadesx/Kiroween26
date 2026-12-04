@@ -9,10 +9,10 @@ gets stuck.
 
 A Kiroween 2026 entry (Devpost, **Costume Contest**). **Demo video (2:59):** <https://youtu.be/VR6XbkFziDk>
 
-> **Bounded keyboard audit — not a WCAG certification.**
+> **A keyboard test, not a full accessibility (WCAG) certification.**
 
 **Live demo:** <https://haadesx.github.io/Kiroween26/>. Static site, no backend, no tracking.
-Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/),
+Test pages: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/),
 [/fixtures/cursed-checkout/?fixed=1](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1),
 [/fixtures/haunted-settings/](https://haadesx.github.io/Kiroween26/fixtures/haunted-settings/).
 
@@ -42,8 +42,8 @@ position, builds a graph of where each key sends you, and shows the exact step w
 
 ## For judges: 60-second tour
 
-1. Open the live URL. The banner states the scope: a bounded keyboard audit, not a WCAG certification.
-2. **Cursed Checkout** is selected. Press **Summon** (or Space) and the will-o'-wisp walks the rooms with the
+1. Open the live URL. The banner states the scope: a keyboard test, not a full accessibility (WCAG) certification.
+2. **Cursed Checkout** is selected. Press **Play** (or Space) and the will-o'-wisp walks the rooms with the
    recorded keystrokes; the trace list beside it advances one line per press.
 3. The golden recording is five presses — `Shift+Tab`, `Enter`, `Tab`, `Tab`, `Escape`. The last one changes
    nothing: focus is still on the **Email** textbox inside **Join the Coven**. That room is drawn blood-red with a
@@ -52,9 +52,9 @@ position, builds a graph of where each key sends you, and shows the exact step w
    goal node and the findings panel reports `completed`.
 5. Switch to **Haunted Settings**. The same apparatus draws a purple warded ring instead of a red room: a focus
    loop that Escape leaves is an `intentional-loop`, never a trap.
-6. Press **Try it yourself** to open the fixture and walk into the trap with your own keyboard; **Possess the
-   wisp** further down the page does the same inside the page, with your own path beside it. Press **Escape
-   twice** to leave; the shop swallows the first press.
+6. Press **Try it yourself** to open the test page and walk into the trap with your own keyboard; **Try it with
+   your keyboard** further down the page does the same inside the page, with your own path beside it. Press
+   **Escape twice** to leave; the shop swallows the first press.
 7. Press **Export test** to download the `@playwright/test` regression test generated for the bundled trace. It
    asserts the desired behaviour, so it fails on the cursed page and passes on the fixed one.
 
@@ -187,9 +187,9 @@ draws such nodes as dashed "ghost" tiles whose title says _no visible focus indi
 
 | Check                               | Evidence                                                                                                                                                                                              |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cursed Checkout is trapped          | golden trace `traces/golden/cursed-checkout.trace.json`: one `trap` (container "Join the Coven"), one `blocked`, not truncated                                                                 |
-| The fixed page completes            | golden trace `cursed-checkout-fixed.trace.json`: `completed` in 7 keys, not truncated                                                                                                          |
-| A correct dialog is not a trap      | golden trace `haunted-settings.trace.json`: `intentional-loop` + `completed` in 2 keys, not truncated                                                                                                          |
+| Cursed Checkout is trapped          | golden trace `traces/golden/cursed-checkout.trace.json`: one `trap` (container "Join the Coven"), one `blocked`, not truncated                                                                        |
+| The fixed page completes            | golden trace `cursed-checkout-fixed.trace.json`: `completed` in 7 keys, not truncated                                                                                                                 |
+| A correct dialog is not a trap      | golden trace `haunted-settings.trace.json`: `intentional-loop` + `completed` in 2 keys, not truncated                                                                                                 |
 | The exported test is red then green | `tabquest codegen` spec fails on the cursed page and passes against `?fixed=1` (see [PR #52](https://github.com/Haadesx/Kiroween26/pull/52))                                                          |
 | Web accessibility checks            | the web e2e suite (keyboard, focus visibility, axe in both themes, reduced motion) runs in CI on every PR                                                                                             |
 | The deployed site works             | `scripts/smoke-deployed.mjs` in [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml)                                                                                                          |
@@ -315,13 +315,13 @@ is copied from another project.
 
 ## Progress
 
-| Phase                                                           | Status                                                                                                                     |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| P0 Bootstrap                                                    | ✅ done                                                                                                                    |
-| P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done                                                                                                                    |
-| P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done                                                                                                                    |
-| P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | ✅ done — Kiro hook red→green recorded (#163)                                                                               |
-| P4 Submission (docs, video, Devpost)                            | docs done; video on YouTube; blog post and Devpost submit are human steps                                                  |
+| Phase                                                           | Status                                                                    |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| P0 Bootstrap                                                    | ✅ done                                                                   |
+| P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done                                                                   |
+| P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done                                                                   |
+| P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | ✅ done — Kiro hook red→green recorded (#163)                             |
+| P4 Submission (docs, video, Devpost)                            | docs done; video on YouTube; blog post and Devpost submit are human steps |
 
 ## Licence
 
