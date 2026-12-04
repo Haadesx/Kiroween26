@@ -7,7 +7,7 @@
 TabQuest turns keyboard-only navigation into a visible haunted maze and finds the exact step where a real task
 gets stuck.
 
-A Kiroween 2026 entry (Devpost, **Costume Contest**).
+A Kiroween 2026 entry (Devpost, **Costume Contest**). **Demo video (2:59):** <https://youtu.be/VR6XbkFziDk>
 
 > **Bounded keyboard audit — not a WCAG certification.**
 
@@ -296,7 +296,7 @@ is copied from another project.
 | P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done                                                                                                                    |
 | P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done                                                                                                                    |
 | P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | ✅ done — Kiro hook red→green recorded (#163)                                                                               |
-| P4 Submission (docs, video, Devpost)                            | docs and video done; YouTube upload, blog post and Devpost submit are human steps                                          |
+| P4 Submission (docs, video, Devpost)                            | docs done; video on YouTube; blog post and Devpost submit are human steps                                                  |
 
 ## Licence
 
