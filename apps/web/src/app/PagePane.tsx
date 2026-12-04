@@ -89,7 +89,7 @@ export function PagePane({ trace, step, src, label, reducedMotion, shotRects, se
     const { focus } = node;
     let text = focus.isBody
       ? 'The keyboard is on the page itself, so the next Tab starts from the top.'
-      : `The keyboard is on “${focus.name || 'an unnamed control'}”, ${focus.role ?? focus.tag}.`;
+      : `The keyboard is on the “${focus.name || 'unnamed'}” ${focus.role ?? focus.tag}.`;
     if (node.macro !== startMacro) {
       text += ' The page has changed since it loaded, so this picture is out of date.';
     }

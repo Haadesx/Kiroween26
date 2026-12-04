@@ -39,7 +39,7 @@ describe('PagePane', () => {
     const ring = screen.getByTestId('page-ring');
     expect(ring.style.left).toBe(`${focus.rect!.x - 8}px`);
     expect(ring.style.top).toBe(`${focus.rect!.y - 8}px`);
-    expect(caption()).toContain(`The keyboard is on “${focus.name}”`);
+    expect(caption()).toContain(`The keyboard is on the “${focus.name}”`);
   });
 
   it('boxes the trap where it sits on the page', () => {
