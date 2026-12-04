@@ -25,7 +25,7 @@ describe('findingHeading and findingLabel', () => {
     );
     expect(findingHeading(finding({ kind: 'blocked', container: null }))).toBe('Goal not reached');
     expect(findingHeading(finding({ kind: 'intentional-loop', container: 'Choose your familiar' }))).toBe(
-      "Intentional loop in 'Choose your familiar'",
+      "Loop with a way out in 'Choose your familiar'",
     );
   });
 

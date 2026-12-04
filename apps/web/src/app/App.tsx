@@ -14,6 +14,7 @@ import { ReplayControls } from '../controls/ReplayControls';
 import { useGlobalReplayKeys } from '../controls/useGlobalReplayKeys';
 import { useHighContrast } from '../controls/useHighContrast';
 import { useReplay } from '../controls/useReplay';
+import { invisibleFocusNodes } from '../trace/invisibleFocus';
 import { recordedOutcome } from '../trace/judgeOutcome';
 import { TASKS, getFixedTask, getTask, getTrace, isTaskId, type TaskId } from '../trace/loadTraces';
 import { boundsLine, provenanceLine } from '../trace/provenance';
@@ -311,10 +312,11 @@ export function App() {
                   {trace.steps.length} {trace.steps.length === 1 ? 'step' : 'steps'} · {Object.keys(trace.nodes).length}{' '}
                   {Object.keys(trace.nodes).length === 1 ? 'place' : 'places'} reached ·{' '}
                   {(() => {
-                    // A completed task and a popup with a working exit are results, not problems.
-                    const problems = trace.findings.filter(
-                      (f) => f.kind !== 'completed' && f.kind !== 'intentional-loop',
-                    ).length;
+                    // A completed task and a popup with a working exit are results, not problems; a control
+                    // with no outline is one (Findings lists it), so it counts.
+                    const problems =
+                      trace.findings.filter((f) => f.kind !== 'completed' && f.kind !== 'intentional-loop').length +
+                      invisibleFocusNodes(trace).length;
                     return problems === 0
                       ? 'no problems found'
                       : `${problems} ${problems === 1 ? 'problem' : 'problems'} found`;

@@ -143,7 +143,9 @@ describe('findings', () => {
     const heading = screen.getByRole('heading', { level: 3, name: "Keyboard trap in 'Join the Coven'" });
     expect(heading).toBeTruthy();
     expect(
-      screen.getByText('In the “Join the Coven” popup the keyboard goes round Email and Join, and no key gets it out.'),
+      screen.getByText(
+        'In the “Join the Coven” popup the keyboard goes round “Email” and “Join”, and no key gets it out.',
+      ),
     ).toBeTruthy();
   });
 
