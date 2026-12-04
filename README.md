@@ -242,7 +242,7 @@ account. Some early examples, then the later work:
   scroll-invariant focus rects (#152), line-ending and encoding guards (#151, #141) and portable scripts (#159); #157
   tests the tooling disclosures and steering against the shipped classifier, and #164 tests the README and DEVPOST
   claims against the golden traces.
-- **Kiro Crew.** The companion app [TabQuest Patrol](https://github.com/MuditxGarg/tabquest-patrol) ran a manual audit
+- **Kiro Crew.** The companion app [TabQuest Patrol](https://github.com/Haadesx/tabquest-patrol) ran a manual audit
   of the deployed Cursed Checkout inside Kiro Crew
   ([screenshot](docs/kiro-evidence/g55-crew-patrol-log.jpg)).
 
