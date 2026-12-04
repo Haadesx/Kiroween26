@@ -295,7 +295,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               {replay('tingle-modal-focus-lost', 'tingle.js')}
             </li>
             <li>
-              <h4>GOV.UK One Login lists a keyboard trap</h4>
+              <h4>GOV.UK One Login reports failing No Keyboard Trap</h4>
               <p>
                 The app's accessibility statement lists a failure of “2.1.2 No Keyboard Trap (Level A)”: keyboard users
                 cannot scroll to see a whole document preview. We have not reproduced this one.
