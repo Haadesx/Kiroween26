@@ -8,7 +8,7 @@ import styles from './PagePane.module.css';
 /** The explorer's window width (packages/explorer/src/reset.ts); rects and screenshots share it. */
 const RECORDED_WIDTH = 1280;
 type Rect = NonNullable<FocusSnapshot['rect']>;
-const PROBLEM = { trap: 'Keyboard trap', blocked: 'Blocked', 'focus-lost': 'Focus lost' } as const;
+const PROBLEM = { trap: 'Keyboard trap', blocked: 'Goal not reached', 'focus-lost': 'Keyboard lost' } as const;
 
 export interface PagePaneProps {
   trace: Trace | null;
@@ -68,7 +68,11 @@ export function PagePane({ trace, step, src, label, reducedMotion, shotRects, se
     const kind = PROBLEM[finding.kind as keyof typeof PROBLEM];
     const found = finding.nodes.flatMap((id) => boxOf(id) ?? []);
     if (found.length === 0) {
-      unboxed.push(`${kind}: no control on the starting page to box. Findings, below, explains it.`);
+      unboxed.push(
+        kind === 'Keyboard trap'
+          ? 'Keyboard trap: not on screen at this step. See Findings below.'
+          : `${kind}: see Findings below.`,
+      );
       return [];
     }
     const x = Math.min(...found.map((r) => r.x));
@@ -84,10 +88,10 @@ export function PagePane({ trace, step, src, label, reducedMotion, shotRects, se
     if (!node || at <= 0) return 'Before the first key press.';
     const { focus } = node;
     let text = focus.isBody
-      ? 'Focus: the page itself. Nothing is focused, so the next Tab starts over.'
-      : `Focus: “${focus.name || 'unnamed'}” ${focus.role ?? focus.tag}.`;
+      ? 'The keyboard is on the page itself, so the next Tab starts from the top.'
+      : `The keyboard is on the “${focus.name || 'unnamed'}” ${focus.role ?? focus.tag}.`;
     if (node.macro !== startMacro) {
-      text += ' The page has changed since it loaded, so the screenshot no longer shows it as it is now.';
+      text += ' The page has changed since it loaded, so this picture is out of date.';
     }
     return text;
   };
@@ -101,7 +105,7 @@ export function PagePane({ trace, step, src, label, reducedMotion, shotRects, se
   return (
     <section ref={sectionRef} className="page-pane" aria-labelledby="page-heading" data-testid="page-pane">
       <h2 id="page-heading">The page</h2>
-      <p className="hint">The page as it loads. The ring marks where focus is at this replay step.</p>
+      <p className="hint">The yellow ring shows where the keyboard is at this step.</p>
       {/* The box stays mounted (the ResizeObserver watches it); only its content swaps. */}
       <div ref={boxRef} className={styles.box} style={missing === src ? undefined : { height: height * scale }}>
         {missing === src ? (

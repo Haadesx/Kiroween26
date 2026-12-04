@@ -64,7 +64,7 @@ describe('useGlobalReplayKeys', () => {
   });
 
   it.each([
-    ['button', () => Object.assign(document.createElement('button'), { textContent: 'Summon' })],
+    ['button', () => Object.assign(document.createElement('button'), { textContent: 'Play' })],
     ['link', () => Object.assign(document.createElement('a'), { href: '#x', textContent: 'Jump' })],
     ['select', () => document.createElement('select')],
     ['input', () => document.createElement('input')],

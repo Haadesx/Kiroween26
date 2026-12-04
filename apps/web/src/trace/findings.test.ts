@@ -23,7 +23,7 @@ describe('findingHeading and findingLabel', () => {
     expect(findingHeading(finding({ kind: 'trap', container: 'Join the Coven' }))).toBe(
       "Keyboard trap in 'Join the Coven'",
     );
-    expect(findingHeading(finding({ kind: 'blocked', container: null }))).toBe('Blocked goal');
+    expect(findingHeading(finding({ kind: 'blocked', container: null }))).toBe('Goal not reached');
     expect(findingHeading(finding({ kind: 'intentional-loop', container: 'Choose your familiar' }))).toBe(
       "Intentional loop in 'Choose your familiar'",
     );

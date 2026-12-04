@@ -61,7 +61,7 @@ describe('useReplay', () => {
     expect(result.current.playing).toBe(false);
   });
 
-  it('restarts from step 1 when Summon is pressed on the last step', () => {
+  it('restarts from step 1 when Play is pressed on the last step', () => {
     const { result } = renderHook(() => useReplay(TRACES[3]!));
     act(() => result.current.goToStep(3));
     act(() => result.current.toggle());

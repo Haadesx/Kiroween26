@@ -11,7 +11,7 @@
  *   pnpm --filter @tabquest/web build
  *   node scripts/record-hero.mjs            # starts vite preview on 47901 if nothing is listening
  *
- * The GIF opens on the Cursed Checkout maze, summons the replay, follows the wisp into the
+ * The GIF opens on the Cursed Checkout maze, starts the replay, follows the wisp into the
  * "Join the Coven" trap and ends on the carved sigil. If a fixed trace is bundled (the
  * Kiro-fixed Cursed Checkout with a `completed` finding), the script presses "Show fix" and
  * holds on the lantern path instead of stopping at the trap; without it the app has nothing to
@@ -136,7 +136,7 @@ async function main() {
     const hasFixedTrace = await probeFixedTrace(page);
 
     // The page plays the cursed replay by itself once the dot-matrix reveal hands over and the maze
-    // is on screen (App's autoplay), so the camera rolls on that instead of a Summon press, which
+    // is on screen (App's autoplay), so the camera rolls on that instead of a Play press, which
     // would now pause it. Any key ends the reveal; then frame the panes, which starts the replay.
     await page.keyboard.press('Shift');
     await delay(600);
@@ -162,11 +162,11 @@ async function main() {
       },
       {
         at: 12_000,
-        // The fixed trace loads on step 1 and autoplay is the cursed run's alone: summon it by keyboard
+        // The fixed trace loads on step 1 and autoplay is the cursed run's alone: start it by keyboard
         // so the camera follows the escape route (seven steps on the 900 ms clock).
         run: async () => {
           if (!hasFixedTrace) return;
-          await page.getByRole('button', { name: /^summon/i }).focus();
+          await page.getByRole('button', { name: /^play/i }).focus();
           await page.keyboard.press('Enter');
         },
       },

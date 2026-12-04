@@ -30,7 +30,9 @@ function seedFromEnv(): number {
   const seed = Number(raw);
   // fast-check takes a 32-bit integer seed; reject anything else rather than silently reseeding.
   if (!Number.isInteger(seed) || seed < -0x80000000 || seed > 0xffffffff) {
-    throw new Error(`FC_SEED must be a 32-bit integer, got "${raw}". Unset it to use the default seed ${DEFAULT_SEED}.`);
+    throw new Error(
+      `FC_SEED must be a 32-bit integer, got "${raw}". Unset it to use the default seed ${DEFAULT_SEED}.`,
+    );
   }
   return seed;
 }
@@ -103,7 +105,10 @@ export function traceArb(shape: Partial<TraceShape> = {}): fc.Arbitrary<Trace> {
         return `m${spec.macro}#${index}`;
       });
       const nodeRef = fc.integer({ min: 0, max: ids.length - 1 }).map((index) => ids[index] ?? MISSING_NODE);
-      const stepNode = fc.oneof({ weight: 12, arbitrary: nodeRef }, { weight: 1, arbitrary: fc.constant(MISSING_NODE) });
+      const stepNode = fc.oneof(
+        { weight: 12, arbitrary: nodeRef },
+        { weight: 1, arbitrary: fc.constant(MISSING_NODE) },
+      );
       const finding = fc.record({
         kind: fc.constantFrom(...KINDS),
         nodes: fc.uniqueArray(nodeRef, { minLength: 1, maxLength: Math.min(3, ids.length) }),
@@ -117,9 +122,12 @@ export function traceArb(shape: Partial<TraceShape> = {}): fc.Arbitrary<Trace> {
           minLength: stepCount.min,
           maxLength: stepCount.max,
         }),
-        edges: fc.array(fc.record({ from: nodeRef, key: fc.constantFrom<Key>('Tab', 'Enter', 'Escape'), to: nodeRef }), {
-          maxLength: 6,
-        }),
+        edges: fc.array(
+          fc.record({ from: nodeRef, key: fc.constantFrom<Key>('Tab', 'Enter', 'Escape'), to: nodeRef }),
+          {
+            maxLength: 6,
+          },
+        ),
         findings: fc.array(finding, { minLength: findingCount.min, maxLength: findingCount.max }),
         truncated: fc.boolean(),
       });

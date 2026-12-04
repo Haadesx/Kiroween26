@@ -50,7 +50,7 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
 
   const panel = page.getByTestId('possess-panel');
   await expect(panel).toBeVisible();
-  await expect(panel).toContainText('Your path, not an audit');
+  await expect(panel).toContainText('Try the test shop yourself with Tab, Enter, Space and Escape');
 
   // Open the disclosure with the keyboard alone.
   const summary = panel.locator('summary');
@@ -66,11 +66,11 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
 
   // The escape hatch sits before the iframe, so one Tab reaches it and the next enters the shop.
   await page.keyboard.press('Tab');
-  const leave = page.getByRole('button', { name: 'Leave the fixture' });
+  const leave = page.getByRole('button', { name: 'Leave the demo' });
   await expect(leave).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(list.locator('li')).toHaveCount(1);
-  await expect(list.locator('li').first()).toContainText('Your step 1: focus on');
+  await expect(list.locator('li').first()).toContainText('Your step 1: the keyboard on');
 
   // Shift+Tab from inside the fixture reaches the hatch (the visitor is not trapped yet).
   await page.keyboard.press('Shift+Tab');
@@ -107,7 +107,7 @@ test('possess: the visitor path grows with real keys, and the trap names itself'
   // Two presses cycle Email -> Join -> Email inside the dialog: a loop, not progress.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
-  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no keyboard exit");
+  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no key gets you out.");
 
   await expect(list).toHaveAttribute('aria-live', 'polite');
   await expect(list.locator('li').last()).toContainText('in dialog "Join the Coven"');
@@ -141,7 +141,7 @@ test('possess: switching task with the frame open clears the captured path', asy
   await expect(frame.locator('#cart')).toBeVisible();
 
   const list = page.getByTestId('possess-path');
-  await page.keyboard.press('Tab'); // the Leave the fixture button
+  await page.keyboard.press('Tab'); // the Leave the demo button
   await page.keyboard.press('Tab'); // into the shop
   await expect(list.locator('li')).toHaveCount(1);
 
@@ -161,12 +161,12 @@ test('possess: switching task with the frame open clears the captured path', asy
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
-  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no keyboard exit");
+  await expect(page.getByTestId('possess-status')).toHaveText("You're stuck in Join the Coven: no key gets you out.");
 
   await page.getByRole('combobox', { name: 'Task', exact: true }).selectOption('cursed-checkout-fixed');
   await expect(list.locator('li')).toHaveCount(0);
   await expect(page.getByTestId('possess-status')).toHaveText('');
-  await expect(panel).toContainText('This is the fixed shop');
+  await expect(panel).toContainText('The fixed shop closes the popup on Escape');
 
   // The panel is still open on the new fixture, so the demo continues rather than silently closing.
   await expect(panel.locator('details')).toHaveAttribute('open', '');
