@@ -11,7 +11,7 @@ function items(): HTMLElement[] {
 }
 
 describe('StepList', () => {
-  it('marks a step with no visible focus indicator and leaves visible ones unmarked', () => {
+  it('marks a step with no outline and leaves visible ones unmarked', () => {
     const trace = syntheticTrace([
       { name: 'Checkout', role: 'button', visibleFocus: true },
       { name: 'Remove Ghost Lantern', role: 'button', visibleFocus: false },
@@ -21,7 +21,7 @@ describe('StepList', () => {
 
     expect(items().map((item) => item.textContent)).toEqual([
       "Step 1: Tab → focus on 'Checkout' button",
-      "Step 2: Tab → focus on 'Remove Ghost Lantern' button — no visible focus indicator",
+      "Step 2: Tab → focus on 'Remove Ghost Lantern' button — no outline",
     ]);
     expect(screen.getAllByTestId('ghost-icon')).toHaveLength(1);
     expect(items()[1]?.querySelector('[data-testid="ghost-icon"]')).not.toBeNull();
@@ -36,8 +36,6 @@ describe('StepList', () => {
     const ghost = screen.getByTestId('ghost-icon');
     expect(ghost.getAttribute('aria-hidden')).toBe('true');
     expect(ghost.textContent).toBe('');
-    expect(items()[0]?.textContent).toBe(
-      "Step 1: Tab → focus on 'Remove Ghost Lantern' button — no visible focus indicator",
-    );
+    expect(items()[0]?.textContent).toBe("Step 1: Tab → focus on 'Remove Ghost Lantern' button — no outline");
   });
 });

@@ -60,26 +60,22 @@ function roomTint(room: RoomLayout): string {
 }
 
 function roomTitle(trace: Trace, room: RoomLayout): string {
-  const kind = room.dialog === null ? 'page' : `dialog "${room.dialog}"`;
+  const kind = room.dialog === null ? 'page' : `“${room.dialog}” popup`;
   const { stops, offLoop } = countFocusStops(room.tiles);
-  const offNote =
-    offLoop === 0
-      ? ''
-      : `, plus ${offLoop} focus position${offLoop === 1 ? '' : 's'} not on the Tab loop`;
+  const offNote = offLoop === 0 ? '' : `, plus ${offLoop} place${offLoop === 1 ? '' : 's'} not on the loop`;
   const startNote = room.tiles.some((tile) => tile.isBody) ? ', and the page start' : '';
   // Per control, like the findings panel: one checkbox seen in two DOM states is one control.
   const ghosts = invisibleControlCount(
     trace,
     room.tiles.map((tile) => tile.node),
   );
-  const ghostNote =
-    ghosts === 0 ? '' : `, ${ghosts} ${ghosts === 1 ? 'control' : 'controls'} with no visible focus indicator`;
-  const variants = room.variants.length <= 1 ? '' : `, ${room.variants.length} Tab loops`;
+  const ghostNote = ghosts === 0 ? '' : `, ${ghosts} ${ghosts === 1 ? 'control' : 'controls'} with no outline`;
+  const variants = room.variants.length <= 1 ? '' : `, ${room.variants.length} keyboard loops`;
   const folded =
     room.hiddenVariants === 0
       ? ''
-      : `, ${room.hiddenVariants} more Tab loop${room.hiddenVariants === 1 ? '' : 's'} not drawn`;
-  return `Room "${room.label}" (${kind}${variants}): ${focusStopsPhrase(stops)}${offNote}${startNote}${ghostNote}${folded}.`;
+      : `, ${room.hiddenVariants} more keyboard loop${room.hiddenVariants === 1 ? '' : 's'} not drawn`;
+  return `Room “${room.label}” (${kind}${variants}): ${focusStopsPhrase(stops)}${offNote}${startNote}${ghostNote}${folded}.`;
 }
 
 /** The Tab ring reads as a corridor: consecutive tiles are joined in the gap between rows. */
@@ -468,7 +464,7 @@ function Variant({
 }) {
   return (
     <g data-testid="maze-variant" data-macro={variant.macro} data-visited={variant.visited ? 'true' : 'false'}>
-      <title>{`${variant.label}${variant.visited ? '' : ', not visited by this replay'}`}</title>
+      <title>{`${variant.label}${variant.visited ? '' : ', not visited by this run'}`}</title>
       {showLabel ? (
         <text x={variant.x} y={variant.y - 7} className={styles.variantLabel}>
           {variant.label}
@@ -534,8 +530,8 @@ function Room({
         {room.label}
       </text>
       <text x={room.x + ROOM_PAD} y={room.y + ROOM_PAD + 33} className={styles.roomMeta}>
-        {room.dialog === null ? 'Page' : 'Dialog'} · {focusStopsPhrase(countFocusStops(drawnTiles).stops)}
-        {variants.length > 1 ? ` · ${variants.length} Tab loops` : ''}
+        {room.dialog === null ? 'Page' : 'Popup'} · {focusStopsPhrase(countFocusStops(drawnTiles).stops)}
+        {variants.length > 1 ? ` · ${variants.length} keyboard loops` : ''}
       </text>
       {variants.map((variant) => (
         <Variant
@@ -549,7 +545,7 @@ function Room({
       ))}
       {room.closesRing ? (
         <g>
-          <title>Tab from the last focus stop returns to the first: the loop closes.</title>
+          <title>Tab from the last place returns to the first: the loop closes.</title>
           <text x={room.x + room.w - ROOM_PAD} y={room.y + ROOM_PAD + 33} textAnchor="end" className={styles.ringEnd}>
             Tab ↺
           </text>
@@ -563,7 +559,7 @@ function Room({
       {fullGraph && room.hiddenVariants > 0 ? (
         <g data-testid="maze-folded" data-room={room.macro} data-count={room.hiddenVariants}>
           <title>
-            {`${room.hiddenVariants} more Tab loop${room.hiddenVariants === 1 ? '' : 's'} of "${room.label}" not drawn: ${room.hiddenNodes} focus stop${room.hiddenNodes === 1 ? '' : 's'} with no replay step. The trace list still has every step.`}
+            {`${room.hiddenVariants} more keyboard loop${room.hiddenVariants === 1 ? '' : 's'} of “${room.label}” not drawn: ${room.hiddenNodes} stop${room.hiddenNodes === 1 ? '' : 's'} with no replay step. The step list still has every step.`}
           </title>
           <rect
             x={room.x + ROOM_PAD}
@@ -574,15 +570,13 @@ function Room({
             className={styles.foldedBadge}
           />
           <text x={room.x + ROOM_PAD + 16} y={foldedTop + 18} className={styles.foldedText}>
-            {room.hiddenVariants} more Tab loop{room.hiddenVariants === 1 ? '' : 's'} · {room.hiddenNodes} focus stop
+            {room.hiddenVariants} more keyboard loop{room.hiddenVariants === 1 ? '' : 's'} · {room.hiddenNodes} stop
             {room.hiddenNodes === 1 ? '' : 's'} not shown
           </text>
           {/* Folded nodes still get a title, so every recorded focus position keeps its text
               identity even when its tile is not drawn. */}
           <desc>
-            {room.folded.length === 0
-              ? ''
-              : `Folded focus positions: ${room.folded.map((entry) => entry.title).join('; ')}.`}
+            {room.folded.length === 0 ? '' : `Folded places: ${room.folded.map((entry) => entry.title).join('; ')}.`}
           </desc>
           {room.folded.map((entry) => (
             <g key={entry.node} data-testid="maze-folded-node" data-node={entry.node}>
@@ -689,7 +683,8 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   // finding points at (hiding the trap behind a toggle would hide the point of the map). The rest
   // and the fold counts sit behind one button. The replay-view layout already holds exactly that.
   const shown = useMemo(
-    () => layout.rooms.map((room): { room: RoomLayout; variants: RoomVariant[] } => ({ room, variants: room.variants })),
+    () =>
+      layout.rooms.map((room): { room: RoomLayout; variants: RoomVariant[] } => ({ room, variants: room.variants })),
     [layout],
   );
 
@@ -870,20 +865,20 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
   const hiddenCount = hiddenNodes.length;
   const foldedCount = hiddenNodes.filter((node) => !drawnWhenFull.has(node)).length;
   const revealCount = hiddenCount - foldedCount;
-  const positions = (n: number) => `${n} focus position${n === 1 ? '' : 's'}`;
+  const positions = (n: number) => `${n} place${n === 1 ? '' : 's'} the keyboard reaches`;
   const scrollNote = 'Scroll inside this region to see the rooms drawn.';
   let hiddenNote = '';
   if (revealCount > 0 && foldedCount === 0) {
-    hiddenNote = `${positions(revealCount)} ${revealCount === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw ${revealCount === 1 ? 'it' : 'them'}.`;
+    hiddenNote = `${positions(revealCount)} ${revealCount === 1 ? 'is' : 'are'} not drawn; press Show the whole map to draw ${revealCount === 1 ? 'it' : 'them'}.`;
   } else if (revealCount > 0) {
-    hiddenNote = `${positions(hiddenCount)} ${hiddenCount === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw ${revealCount} of them. The other ${foldedCount} stay folded into summaries.`;
+    hiddenNote = `${positions(hiddenCount)} ${hiddenCount === 1 ? 'is' : 'are'} not drawn; press Show the whole map to draw ${revealCount} of them. The other ${foldedCount} stay folded into summaries.`;
   } else if (foldedCount > 0) {
-    hiddenNote = `${positions(foldedCount)} ${foldedCount === 1 ? 'is' : 'are'} folded into summaries and not drawn; Show full graph does not draw ${foldedCount === 1 ? 'it' : 'them'}.`;
+    hiddenNote = `${positions(foldedCount)} ${foldedCount === 1 ? 'is' : 'are'} folded into summaries and not drawn; Show the whole map does not draw ${foldedCount === 1 ? 'it' : 'them'}.`;
   }
   const viewportLabel =
     hiddenCount === 0
-      ? `Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. Scroll inside this region to see every room.`
-      : `Maze map, ${shown.length} of ${layout.totalRooms} ${roomWord}. ${hiddenNote} ${scrollNote}`;
+      ? `Map, ${shown.length} of ${layout.totalRooms} ${roomWord}. Scroll inside this region to see every room.`
+      : `Map, ${shown.length} of ${layout.totalRooms} ${roomWord}. ${hiddenNote} ${scrollNote}`;
 
   return (
     <div className={styles.frame} data-testid="maze-frame">
@@ -896,12 +891,12 @@ export function Maze({ trace, step, reducedMotion }: MazeProps) {
           data-testid="maze-full-graph-toggle"
           onClick={() => setFullGraph((shownOnce) => !shownOnce)}
         >
-          Show full graph
+          Show the whole map
         </button>
         <p className={styles.toggleHint}>
           {fullGraph
-            ? 'Showing every room the explorer found, including the parts this replay never reached.'
-            : 'Showing the rooms this replay walks into. The rest of the graph is hidden.'}
+            ? 'Showing every part of the map, including the parts this run never visits.'
+            : 'Showing only the parts of the map this run visits.'}
         </p>
       </div>
 

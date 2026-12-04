@@ -8,7 +8,7 @@ import { PossessPanel } from './PossessPanel';
 afterEach(cleanup);
 
 function summary(): HTMLElement {
-  return screen.getByText('Possess the wisp', { selector: 'summary' });
+  return screen.getByText('Try it with your keyboard', { selector: 'summary' });
 }
 
 describe('PossessPanel', () => {
@@ -23,18 +23,22 @@ describe('PossessPanel', () => {
     fireEvent.click(summary());
     const frame = await waitFor(() => screen.getByTestId('possess-frame'));
     expect(frame.getAttribute('src')).toBe('/fixtures/cursed-checkout/');
-    expect(frame.getAttribute('title')).toBe('Cursed Checkout fixture — press Tab to walk it with your own keyboard');
+    expect(frame.getAttribute('title')).toBe('Cursed Checkout — press Tab to walk it with your own keyboard');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Leave the fixture' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the demo' }));
     await waitFor(() => expect(screen.queryByTestId('possess-frame')).toBeNull());
     expect(document.activeElement).toBe(summary());
     expect(summary().closest('details')?.open).toBe(false);
   });
 
   it.each([
-    ['cursed-checkout', /traps the keyboard on purpose/, '/fixtures/cursed-checkout/'],
-    ['cursed-checkout-fixed', /Escape closes the promo and hands focus back/, '/fixtures/cursed-checkout/?fixed=1'],
-    ['haunted-settings', /native dialog: Escape closes it/, '/fixtures/haunted-settings/'],
+    ['cursed-checkout', /swallows the first Escape/, '/fixtures/cursed-checkout/'],
+    [
+      'cursed-checkout-fixed',
+      /closes the popup on Escape and hands the keyboard back/,
+      '/fixtures/cursed-checkout/?fixed=1',
+    ],
+    ['haunted-settings', /Escape closes this popup and returns the keyboard/, '/fixtures/haunted-settings/'],
   ] as const)('describes the Escape behaviour of %s and loads its own fixture', async (taskId, note, src) => {
     render(<PossessPanel taskId={taskId} />);
     expect(screen.getByText(note)).toBeTruthy();
@@ -43,7 +47,7 @@ describe('PossessPanel', () => {
     expect(frame.getAttribute('src')).toBe(src);
   });
 
-  it('never claims a trap for the fixed shop or the native dialog', () => {
+  it('never claims a trap for the fixed shop or the settings popup', () => {
     const { rerender } = render(<PossessPanel taskId="cursed-checkout-fixed" />);
     expect(screen.queryByText(/traps the keyboard/)).toBeNull();
     rerender(<PossessPanel taskId="haunted-settings" />);

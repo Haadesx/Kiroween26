@@ -1,5 +1,5 @@
 import type { Trace } from '@tabquest/core';
-import { findingHeading, findingStep } from '../trace/findings';
+import { findingHeading, findingStep, plainExplanation } from '../trace/findings';
 import { backwardsFocusSteps } from '../trace/backwardsFocus';
 import { invisibleFocusNodes } from '../trace/invisibleFocus';
 
@@ -9,13 +9,13 @@ interface FindingsProps {
 }
 
 /**
- * Findings are prose first: an <h3> per finding, the explanation from the trace, then a
- * "Jump to step" link. The link targets the step's own id so it also scrolls there; the click
- * cues the replay, which sets aria-current="step" on that list item.
+ * Findings are prose first: an <h3> per finding, one plain sentence built from the trace's fields,
+ * then a "Jump to step" link. The link targets the step's own id so it also scrolls there; the
+ * click cues the replay, which sets aria-current="step" on that list item.
  *
  * The focus-visibility summary above the list is a stat rather than a FindingKind, so the frozen
- * trace contract stays unchanged (G-35): it names the count, the criterion, and the first step
- * where a control was reached without a visible indicator.
+ * trace contract stays unchanged (G-35): it names the count and the first step where a control was
+ * reached without a visible outline.
  */
 export function Findings({ trace, onJumpToStep }: FindingsProps) {
   const findings = trace?.findings ?? [];
@@ -29,8 +29,8 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
       {invisible.length > 0 ? (
         <p className="focus-gap" data-testid="invisible-focus-summary">
           {invisible.length === 1
-            ? '1 control shows no visible focus indicator (WCAG 2.4.7).'
-            : `${invisible.length} controls show no visible focus indicator (WCAG 2.4.7).`}
+            ? '1 control shows no outline when the keyboard is on it.'
+            : `${invisible.length} controls show no outline when the keyboard is on them.`}
           {firstInvisibleStep !== null ? (
             <>
               {' '}
@@ -46,7 +46,7 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
         </p>
       ) : null}
       {findings.length === 0 ? (
-        <p className="hint">No findings recorded for this task.</p>
+        <p className="hint">No problems recorded for this task.</p>
       ) : (
         <ul className="finding-list">
           {findings.map((finding, index) => {
@@ -58,13 +58,13 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
             return (
               <li key={`${finding.kind}-${index}`} className={`finding finding--${finding.kind}`}>
                 <h3>{findingHeading(finding)}</h3>
-                <p>{finding.explanation}</p>
+                <p>{trace === null ? finding.explanation : plainExplanation(trace, finding)}</p>
                 {step === null ? null : (
                   <p className="finding-jump">
                     <a className="jump-link" href={`#step-${step}`} onClick={() => onJumpToStep(step)}>
                       Jump to step {step}
                     </a>
-                    {lastProgress ? ', the last step that reached a new focus position.' : null}
+                    {lastProgress ? ', the last new place the keyboard reached.' : null}
                   </p>
                 )}
               </li>
@@ -74,18 +74,22 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
       )}
       {trace?.stats.truncated === true ? (
         <p className="hint" data-testid="truncated-note">
-          This run hit its exploration bounds before it finished, so findings past those bounds are not covered.
+          The test hit its time or size limit before it finished, so it may not have found every problem.
         </p>
       ) : null}
       {backwards.length > 0 ? (
-        <section className="backwards-hint" aria-labelledby="backwards-hint-heading" data-testid="backwards-focus-summary">
-          <h3 id="backwards-hint-heading">Focus order hints</h3>
+        <section
+          className="backwards-hint"
+          aria-labelledby="backwards-hint-heading"
+          data-testid="backwards-focus-summary"
+        >
+          <h3 id="backwards-hint-heading">Keyboard order hints</h3>
           <p>
             {backwards.length === 1
-              ? '1 step where focus jumped backwards'
-              : `${backwards.length} steps where focus jumped backwards`}{' '}
-            (Tab moved earlier in reading order, or Shift+Tab moved later). This is a hint about focus order, not
-            a finding.
+              ? '1 step where the keyboard jumped backwards'
+              : `${backwards.length} steps where the keyboard jumped backwards`}{' '}
+            (Tab moved earlier on the page, or Shift+Tab moved later). This is a hint about the order of the page, not a
+            finding.
           </p>
         </section>
       ) : null}

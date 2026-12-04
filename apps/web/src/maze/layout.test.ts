@@ -79,7 +79,7 @@ describe('layoutMaze on the sample trace', () => {
     expect(layout.rooms[1]?.tiles.map((tile) => tile.node)).toEqual(['5544bfb9#0', '5544bfb9#1']);
     expect(layout.tiles.size).toBe(8);
     expect(layout.summary).toContain('2 rooms');
-    expect(layout.summary).toContain('8 focus positions');
+    expect(layout.summary).toContain('8 places the keyboard reaches');
   });
 
   it('starts on the body node and identifies the step-9 node', () => {
@@ -181,7 +181,7 @@ describe('layout helpers', () => {
     const tile = layout.tiles.get('aa#0' as NodeId);
     // Still drawn as a focus position, just not counted as a Tab stop.
     expect(tile, 'the initial control stays visible').toBeDefined();
-    expect(tile?.title).toContain('not on the Tab ring');
+    expect(tile?.title).toContain('not on the loop');
     const room = layout.rooms[0];
     expect(room === undefined ? null : countFocusStops(room.tiles)).toEqual({ stops: 0, offLoop: 1 });
   });
@@ -423,8 +423,8 @@ describe('scaling to real recorded traces', () => {
     expect(markers).toHaveLength(1);
     expect(markers[0]?.count).toBe(3);
     expect(markers[0]?.label).toContain('×3');
-    expect(markers[0]?.title).toContain('3 warded loops');
-    expect(layout.summary).toContain('3 warded loops');
+    expect(markers[0]?.title).toContain('3 loops with a way out');
+    expect(layout.summary).toContain('3 loops with a way out');
   });
 
   it('connects two variants of the same room when a key changes the focusable set', () => {
@@ -583,10 +583,11 @@ describe('blocked findings repeat the recorded evidence (G-30)', () => {
   it('states the outcome and the goal, and reports the trap separately', () => {
     const text = blockedText(sample);
 
-    expect(text.label).toBe('Goal unreachable');
+    expect(text.label).toBe('Goal not reached');
     expect(text.label2).toBe('‘Order placed’ never appeared');
     // The finding's own sentence, not a guess about which element is to blame.
-    expect(text.title).toContain('was never reached in');
+    expect(text.title).toContain('never appears');
+    expect(text.title).toContain('places reached');
     expect(text.title).toContain('Separately, a keyboard trap was observed');
     expect(text.title).toContain('no key leaves it');
   });
@@ -602,7 +603,7 @@ describe('blocked findings repeat the recorded evidence (G-30)', () => {
 
     const text = blockedText(trace);
 
-    expect(text.label).toBe('Goal unreachable');
+    expect(text.label).toBe('Goal not reached');
     expect(text.label2).toBe('‘Place order’ never appeared');
     expect(text.title).not.toContain('not a button');
     expect(text.title).not.toContain('<div>');
@@ -614,7 +615,7 @@ describe('blocked findings repeat the recorded evidence (G-30)', () => {
 
     const text = blockedText(trace);
 
-    expect(text.label).toBe('Goal unreachable');
+    expect(text.label).toBe('Goal not reached');
     expect(text.label2).toBe('‘Order placed’ never appeared');
     expect(text.title).not.toContain('Separately');
   });

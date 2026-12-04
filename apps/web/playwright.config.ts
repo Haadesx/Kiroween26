@@ -15,7 +15,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
-  // A zero-serious/critical gate must not paper over a regression with a retry.
+  // A zero-serious-or-critical gate must not paper over a regression with a retry.
   retries: 0,
   reporter: [['list']],
   outputDir: 'test-results',

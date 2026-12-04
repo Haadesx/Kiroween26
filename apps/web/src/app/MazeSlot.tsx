@@ -20,8 +20,7 @@ export function MazeSlot({ trace, step, reducedMotion }: MazeSlotProps) {
     <figure className="maze" data-testid="maze" data-reduced-motion={reducedMotion ? 'true' : 'false'}>
       <Maze trace={trace} step={step} reducedMotion={reducedMotion} />
       <figcaption>
-        Maze for “{trace.task.title}”, showing step {step} of {trace.steps.length}. The trace list is the full text
-        equivalent of this drawing.
+        Map of “{trace.task.title}”, step {step} of {trace.steps.length}. The step list below says the same in words.
       </figcaption>
     </figure>
   );

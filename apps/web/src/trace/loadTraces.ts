@@ -2,7 +2,7 @@ import type { Trace } from '@tabquest/core';
 
 /**
  * No backend (AT7): every trace is bundled at build time. Golden traces win over samples,
- * and a task with neither shows "Not recorded yet" instead of an empty shell.
+ * and a task with neither shows "No recording for this task yet." instead of an empty shell.
  *
  * The path is relative to this file: apps/web/src/trace -> repo root.
  */
@@ -45,79 +45,74 @@ export const TASKS: readonly TaskOption[] = [
   {
     id: 'cursed-checkout',
     label: 'Cursed Checkout',
-    blurb: 'A modal that closes over the keyboard: the trap we ship as the haunted example.',
+    blurb: "Our test shop: a newsletter popup at checkout that the keyboard can't leave.",
     fixturePath: 'cursed-checkout/',
   },
   {
     id: 'cursed-checkout-fixed',
     label: 'Cursed Checkout (fixed)',
-    blurb: 'The same shop after the fix: the close button is reachable and Escape works.',
+    blurb: 'The same shop after the fix.',
     fixturePath: 'cursed-checkout/?fixed=1',
   },
   {
     id: 'haunted-settings',
     label: 'Haunted Settings',
-    blurb: 'A correct native dialog: it loops while open, but Escape leaves it.',
+    blurb: 'A settings popup that keeps the keyboard inside on purpose and closes with Escape.',
     fixturePath: 'haunted-settings/',
   },
   {
     id: 'monaco-tab-trapping',
     label: 'Monaco Editor 0.52.2',
-    blurb:
-      'The code editor inside VS Code, as published, default settings: Tab indents, so a keyboard user who enters the editor cannot Tab out of it.',
+    blurb: 'Monaco, the editor inside VS Code, as published.',
     fixturePath: 'real-world/monaco-tab-trapping/before.html',
     realWorld: true,
   },
   {
     id: 'monaco-tab-trapping-fixed',
     label: 'Monaco Editor 0.52.2 (fixed)',
-    blurb: "The same version with the editor's own Tab-moves-focus mode switched on.",
+    blurb: 'The same editor with the setting that makes Tab move on.',
     fixturePath: 'real-world/monaco-tab-trapping/after.html',
     realWorld: true,
   },
   {
     id: 'codemirror5-tab-trapping',
     label: 'CodeMirror 5.65.21',
-    blurb:
-      'A code editor used across many sites, as published, default keymap: Tab and Shift+Tab indent, so focus cannot leave the editor.',
+    blurb: 'CodeMirror, a code editor used on many sites, as published.',
     fixturePath: 'real-world/codemirror5-tab-trapping/before.html',
     realWorld: true,
   },
   {
     id: 'codemirror5-tab-trapping-fixed',
     label: 'CodeMirror 5.65.21 (fixed)',
-    blurb: "The same version with Tab and Shift+Tab rebound through the editor's documented extraKeys option.",
+    blurb: 'The same editor with Tab and Shift+Tab set to move on.',
     fixturePath: 'real-world/codemirror5-tab-trapping/after.html',
     realWorld: true,
   },
   {
     id: 'ace-tab-trapping',
     label: 'Ace editor 1.32.7',
-    blurb:
-      'The code editor behind Cloud9 and many config pages, as published, default settings: Tab indents, so focus cannot leave the editor.',
+    blurb: 'Ace, the code editor behind Cloud9 and many settings pages, as published.',
     fixturePath: 'real-world/ace-tab-trapping/before.html',
     realWorld: true,
   },
   {
     id: 'ace-tab-trapping-fixed',
     label: 'Ace editor 1.32.7 (fixed)',
-    blurb: "The same version with the editor's own opt-in keyboard-accessibility mode switched on.",
+    blurb: 'The same editor with its keyboard-accessibility setting on.',
     fixturePath: 'real-world/ace-tab-trapping/after.html',
     realWorld: true,
   },
   {
     id: 'tingle-modal-focus-lost',
     label: 'tingle.js 0.16.0 modal',
-    blurb:
-      'A popup library, as published, default settings: opening the modal leaves focus behind it, and closing it drops focus on the page body.',
+    blurb: 'tingle.js, a popup library, as published.',
     fixturePath: 'real-world/tingle-modal-focus-lost/before.html',
     realWorld: true,
   },
   {
     id: 'tingle-modal-focus-lost-fixed',
     label: 'tingle.js 0.16.0 modal (fixed)',
-    blurb:
-      "The same version with focus moved in and handed back through the library's documented open and close callbacks (page code; the library has no focus option).",
+    blurb: 'The same library with a few lines of page code that move the keyboard in and back.',
     fixturePath: 'real-world/tingle-modal-focus-lost/after.html',
     realWorld: true,
   },

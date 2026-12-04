@@ -29,46 +29,43 @@ export function JudgesTour({ repoUrl, fixturesUrl, fixedTraceBundled, trap }: Ju
     <details className={styles.tour} data-testid="judges-tour" open>
       <summary className={styles.summary}>For judges: 60-second tour</summary>
       <ol className={styles.steps}>
+        <li>Choose Cursed Checkout from the list.</li>
         <li>
-          Pick <strong>Cursed Checkout</strong> in the task picker. Nothing loads: the recording is bundled.
-        </li>
-        <li>
-          Press <strong>Summon</strong> and watch the trace list advance one keystroke at a time, or step by hand with
-          the arrow keys.
+          Press <strong>Play</strong> and watch the steps, or step through with the arrow keys.
         </li>
         <li>
           {trap === null ? (
             <>
-              Somewhere in the replay focus enters the <strong>Join the Coven</strong> dialog and never comes back out.
-              The findings panel names it a keyboard trap and explains why.
+              At some step the keyboard enters the <strong>Join the Coven</strong> popup and never gets out. Findings
+              names this a keyboard trap and says why.
             </>
           ) : (
             <>
               {trap.enterStep === null ? (
-                <>At some point focus enters the </>
+                <>At some step the keyboard enters the </>
               ) : (
-                <>At step {trap.enterStep} focus enters the </>
+                <>At step {trap.enterStep} the keyboard enters the </>
               )}
-              <strong>{trap.trapContainer}</strong> dialog and never comes back out
+              <strong>{trap.trapContainer}</strong> popup and never gets out
               {trap.escapeStep !== null && trap.escapeName !== null ? (
                 <>
-                  : the Escape at step {trap.escapeStep} leaves focus on <strong>{trap.escapeName}</strong> inside it
+                  ; even Escape at step {trap.escapeStep} leaves it on <strong>{trap.escapeName}</strong>
                 </>
               ) : null}
-              . The findings panel names it a keyboard trap and explains why.
+              . Findings names this a keyboard trap.
             </>
           )}
         </li>
         <li>
           {fixedTraceBundled ? (
             <>
-              Press <strong>Show fix</strong> to replay the fixed recording, where the same journey finishes with the
-              keyboard alone.
+              Press <strong>Show fix</strong> to replay the fixed shop, where the same task finishes with the keyboard
+              alone.
             </>
           ) : (
             <>
-              Press <strong>Show fix</strong> to switch to the fixed checkout. Its recording is not bundled in this
-              build yet, so the panel says so; <strong>Try it yourself</strong> opens the fixed fixture.
+              Press <strong>Show fix</strong> to switch to the fixed checkout. Its recording is not in this build yet,
+              so the panel says so; <strong>Try it yourself</strong> opens the fixed page.
             </>
           )}
         </li>
@@ -76,7 +73,7 @@ export function JudgesTour({ repoUrl, fixturesUrl, fixedTraceBundled, trap }: Ju
       <p className={styles.links}>
         <a href={repoUrl}>Source on GitHub</a>
         <span aria-hidden="true"> · </span>
-        <a href={fixturesUrl}>Live fixtures</a>
+        <a href={fixturesUrl}>Test pages</a>
       </p>
     </details>
   );

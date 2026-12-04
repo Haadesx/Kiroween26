@@ -82,7 +82,7 @@ export async function taskPicker(page: Page): Promise<Locator> {
 }
 
 export function summonPause(page: Page): Locator {
-  return page.getByRole('button', { name: /^(summon|pause)\b/i }).first();
+  return page.getByRole('button', { name: /^(play|pause)\b/i }).first();
 }
 
 export function stepForward(page: Page): Locator {

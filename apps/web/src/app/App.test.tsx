@@ -29,7 +29,7 @@ const STEP_TEXTS = [
 ];
 
 function traceItems(): HTMLElement[] {
-  const list = screen.getByRole('list', { name: 'Trace' });
+  const list = screen.getByRole('list', { name: 'Steps' });
   return within(list).getAllByRole('listitem');
 }
 
@@ -110,11 +110,11 @@ describe('replay controls', () => {
   it('leaves Space to the focused button instead of toggling the replay', () => {
     render(<App />);
 
-    const toggle = screen.getByRole('button', { name: 'Summon' });
+    const toggle = screen.getByRole('button', { name: 'Play' });
     fireEvent.keyDown(toggle, { key: ' ' });
 
-    // The global shortcut must not have fired: the button still reads Summon, not Pause.
-    expect(screen.getByRole('button', { name: 'Summon' })).toBe(toggle);
+    // The global shortcut must not have fired: the button still reads Play, not Pause.
+    expect(screen.getByRole('button', { name: 'Play' })).toBe(toggle);
   });
 
   it('switches to the fixed task from Show fix', () => {
@@ -129,10 +129,10 @@ describe('replay controls', () => {
     expect(screen.getByTestId('task-title').textContent).toBe('Cursed Checkout (fixed)');
     expect(screen.getByTestId('fix-panel')).toBeTruthy();
     // The fixed trace is Kiro's P2 output, so the pane says so instead of rendering an empty maze.
-    expect(screen.getByText('Not recorded yet.')).toBeTruthy();
+    expect(screen.getByText('No recording for this task yet.')).toBeTruthy();
     // Controls stay mounted and disable themselves: unmounting would strand the keyboard user.
     expect((screen.getByRole('button', { name: 'Step forward' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Summon' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Play' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -142,8 +142,9 @@ describe('findings', () => {
 
     const heading = screen.getByRole('heading', { level: 3, name: "Keyboard trap in 'Join the Coven'" });
     expect(heading).toBeTruthy();
-    expect(screen.getByText(/focus cycles through 2 control\(s\)/)).toBeTruthy();
-    expect(screen.getByText(/no key \(Tab, Shift\+Tab, Enter, Space, Escape\) leaves/)).toBeTruthy();
+    expect(
+      screen.getByText('In the “Join the Coven” popup the keyboard goes round Email and Join, and no key gets it out.'),
+    ).toBeTruthy();
   });
 
   it('jumps the replay to the first step that reaches the finding', () => {
@@ -184,7 +185,7 @@ describe('task picker', () => {
 
     expect(screen.getByLabelText('Task')).toHaveProperty('value', 'haunted-settings');
     expect(screen.getByTestId('task-title').textContent).toBe('Haunted Settings');
-    expect(screen.getByText('Not recorded yet.')).toBeTruthy();
+    expect(screen.getByText('No recording for this task yet.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Step forward' }) as HTMLButtonElement).disabled).toBe(true);
     // The reading preference must not disappear with the replay controls.
     expect(screen.getByRole('button', { name: 'High contrast' })).toBeTruthy();
@@ -247,7 +248,7 @@ describe('export test', () => {
 
     const button = screen.getByRole('button', { name: 'Export test' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    expect(screen.getByText(/cursed-checkout\.spec\.ts/)).toBeTruthy();
+    expect(screen.getByText(/repeats the keys recorded in the sample/)).toBeTruthy();
 
     // The live region is always mounted and empty until a download is asked for.
     expect(screen.getByTestId('export-status').textContent).toBe('');
@@ -271,7 +272,7 @@ describe('export test', () => {
 
     const button = screen.getByRole('button', { name: 'Export test' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(screen.getByText(/so there is no test to export/)).toBeTruthy();
+    expect(screen.getByText(/so there is no test to download/)).toBeTruthy();
   });
 });
 
@@ -280,8 +281,8 @@ describe('provenance', () => {
     render(<App />);
 
     const line = screen.getByTestId('provenance').textContent ?? '';
-    expect(line).toContain('2026-12-02');
-    expect(line).toMatch(/hand-written sample|real Playwright in CI/);
+    expect(line).toContain('2 Dec 2026');
+    expect(line).toMatch(/hand-written sample|real browser/);
   });
 
   // Feature: bounds-line, Requirement 1.1 and 2.1: How it works promises the budgets are printed with each trace.
@@ -308,7 +309,7 @@ describe('judges tour', () => {
     expect(within(tour).getByRole('link', { name: 'Source on GitHub' }).getAttribute('href')).toBe(
       'https://github.com/Haadesx/Kiroween26',
     );
-    expect(within(tour).getByRole('link', { name: 'Live fixtures' }).getAttribute('href')).toBe('/fixtures/');
+    expect(within(tour).getByRole('link', { name: 'Test pages' }).getAttribute('href')).toBe('/fixtures/');
   });
 });
 
@@ -319,13 +320,13 @@ describe('show fix announcement', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show fix' }));
 
     expect(screen.getByTestId('live-region').textContent).toContain(
-      'Showing the fixed trace for Cursed Checkout (fixed).',
+      'Showing the fixed version: Cursed Checkout (fixed).',
     );
 
     fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'cursed-checkout' } });
 
     expect(screen.getByTestId('live-region').textContent).toContain('Step 1 of 9');
-    expect(screen.getByTestId('live-region').textContent).not.toContain('Showing the fixed trace');
+    expect(screen.getByTestId('live-region').textContent).not.toContain('Showing the fixed version');
   });
 });
 

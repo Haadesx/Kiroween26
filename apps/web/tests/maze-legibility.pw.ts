@@ -141,7 +141,9 @@ test('mobile: the unvisited graph sits behind one real toggle, off by default', 
   expect(text).not.toMatch(/\bring \d/i);
   expect(text).not.toMatch(/\d+ tiles/);
   expect(text).not.toContain('tiles folded');
-  expect(text).toContain('focus stops');
+  expect(text).toContain('stops');
+  expect(text).not.toContain('focus stops');
+  expect(text).not.toContain('Tab loop');
 });
 
 test('mobile: tile labels are drawn in full instead of clipped', async ({ page }) => {

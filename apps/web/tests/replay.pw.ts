@@ -37,9 +37,7 @@ test('replay: three Step forwards advance aria-current three steps and the live 
   const start = await currentStepNumber(page);
   expect(start, 'the shell marks the first step current on load').toBe(1);
   const total = await items.count();
-  expect(start + 3, 'the trace has at least three steps after the current one').toBeLessThanOrEqual(
-    total,
-  );
+  expect(start + 3, 'the trace has at least three steps after the current one').toBeLessThanOrEqual(total);
 
   for (const offset of [1, 2, 3]) {
     await keyboardActivate(page, stepForward(page));
@@ -52,9 +50,7 @@ test('replay: three Step forwards advance aria-current three steps and the live 
   expect(currentText).toMatch(new RegExp(`^Step ${target}:`));
   expect(currentText).toContain("focus on '");
 
-  await expect
-    .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
-    .not.toBe(announcementBefore);
+  await expect.poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim()).not.toBe(announcementBefore);
   await expect
     .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
     .toMatch(new RegExp(`step ${target}\\b`, 'i'));
@@ -64,7 +60,7 @@ test('replay: three Step forwards advance aria-current three steps and the live 
   await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
 });
 
-test('replay: Space toggles Summon/Pause when focus is on main', async ({ page }) => {
+test('replay: Space toggles Play/Pause when focus is on main', async ({ page }) => {
   await gotoApp(page);
 
   // Keyboard path to main: Tab to the skip link, Enter moves focus into main.
@@ -81,11 +77,11 @@ test('replay: Space toggles Summon/Pause when focus is on main', async ({ page }
     .toBe(true);
 
   const toggle = summonPause(page);
-  await expect(toggle).toHaveText(/summon/i);
+  await expect(toggle).toHaveText(/play/i);
 
   await page.keyboard.press('Space');
   await expect(toggle).toHaveText(/pause/i);
 
   await page.keyboard.press('Space');
-  await expect(toggle).toHaveText(/summon/i);
+  await expect(toggle).toHaveText(/play/i);
 });

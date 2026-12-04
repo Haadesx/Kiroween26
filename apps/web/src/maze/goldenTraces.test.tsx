@@ -47,7 +47,7 @@ describe('Haunted Settings: the warded dialog draws its focus stops (G-74 b)', (
     render(<Maze trace={haunted} step={0} reducedMotion />);
     const dialog = room('Choose your familiar');
 
-    expect(roomMeta(dialog)).toBe('Dialog · 3 focus stops');
+    expect(roomMeta(dialog)).toBe('Popup · 3 stops');
     expect(dialog.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(3);
   });
 });
@@ -59,9 +59,9 @@ describe('room headers count real focus stops only (G-74 e)', () => {
 
     // Ten tiles are drawn: body, seven Tab stops, the skip-link target region and the saved state.
     expect(page.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(10);
-    expect(roomMeta(page)).toBe('Page · 7 focus stops');
+    expect(roomMeta(page)).toBe('Page · 7 stops');
     expect(page.querySelector(':scope > title')?.textContent).toBe(
-      'Room "Page" (page): 7 focus stops, plus 2 focus positions not on the Tab loop, and the page start.',
+      `Room “Page” (page): 7 stops, plus 2 places not on the loop, and the page start.`,
     );
   });
 
@@ -75,14 +75,14 @@ describe('room headers count real focus stops only (G-74 e)', () => {
     expect(tiles).toHaveLength(8);
     expect(drawn.filter((tile) => tile.isBody)).toHaveLength(1);
     expect(drawn.filter((tile) => tile.leftover && !tile.isBody).map((tile) => tile.role)).toEqual(['region']);
-    expect(roomMeta(page)).toBe('Page · 6 focus stops');
+    expect(roomMeta(page)).toBe('Page · 6 stops');
   });
 });
 
 describe('focus-indicator count agrees between the findings and the maze (G-74 d)', () => {
   function findingsCount(): number {
     const text = screen.getByTestId('invisible-focus-summary').textContent ?? '';
-    return Number(/^(\d+) controls? shows? no visible focus indicator/.exec(text)?.[1]);
+    return Number(/^(\d+) controls? shows? no outline/.exec(text)?.[1]);
   }
 
   function mazeCounts(): number[] {
@@ -92,7 +92,7 @@ describe('focus-indicator count agrees between the findings and the maze (G-74 d
       ...Array.from(svg.querySelectorAll('[data-testid="maze-room"] > title'), (title) => title.textContent ?? ''),
     ];
     return titles.flatMap((title) => {
-      const match = /(\d+) controls? with no visible focus indicator/.exec(title);
+      const match = /(\d+) controls? with no outline/.exec(title);
       return match === null ? [] : [Number(match[1])];
     });
   }
@@ -114,7 +114,9 @@ describe('focus-indicator count agrees between the findings and the maze (G-74 d
 
     fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
     // The full graph draws the checkbox twice (two Page variants); it is still one control.
-    expect(screen.getAllByTestId('maze-tile').filter((tile) => tile.getAttribute('data-ghost') === 'true')).toHaveLength(2);
+    expect(
+      screen.getAllByTestId('maze-tile').filter((tile) => tile.getAttribute('data-ghost') === 'true'),
+    ).toHaveLength(2);
     expect(new Set(mazeCounts())).toEqual(new Set([1]));
   });
 });

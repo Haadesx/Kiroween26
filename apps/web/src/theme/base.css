@@ -624,7 +624,7 @@ button:disabled {
   border-style: dashed;
 }
 
-/* Summon is the one solid control. Wider than Pause, so the row does not reflow mid-autoplay. */
+/* Play is the one solid control. Wider than Pause, so the row does not reflow mid-autoplay. */
 button.primary {
   min-width: 7.5rem;
 }
@@ -686,7 +686,7 @@ button[aria-pressed='true']:hover:not(:disabled) {
   margin-bottom: 0.7rem;
 }
 
-/* min-width 0 lets Summon (button.primary keeps 7.5rem elsewhere) shrink to its track at 320px. */
+/* min-width 0 lets Play (button.primary keeps 7.5rem elsewhere) shrink to its track at 320px. */
 .control-row > button {
   width: 100%;
   min-width: 0;
@@ -980,7 +980,7 @@ button[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .finding--focus-lost::after {
-  content: 'Focus lost' / '';
+  content: 'Keyboard lost' / '';
   text-transform: none;
 }
 
