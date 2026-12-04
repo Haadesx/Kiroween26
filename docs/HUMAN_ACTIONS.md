@@ -357,7 +357,7 @@ Each line names its GOAL item and how you know it is done.
 | 8   | README carries the live URL, the judge tour and the tooling disclosure                    | **G-40** | The repo's README shows them on `main`                                                                        |
 | 9   | Live site smoke green after the final deploy                                              | **G-33** | `node scripts/smoke-deployed.mjs` prints `20/20 checks passed`                                                |
 | 10  | Devpost field "Try it out" opens the live app, not a 404                                  | **G-45** | Click it once from the submitted page                                                                         |
-| 11  | Bonus Kiro Crew App public: `MuditxGarg/tabquest-patrol`                                  | **G-37** | <https://github.com/MuditxGarg/tabquest-patrol> returns 200 and the README explains it                        |
+| 11  | Bonus Kiro Crew App public: `Haadesx/tabquest-patrol`                                     | **G-37** | <https://github.com/Haadesx/tabquest-patrol> returns 200 and the README explains it                           |
 
 ---
 
