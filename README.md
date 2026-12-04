@@ -111,7 +111,8 @@ suites).
 
 ## Architecture
 
-TabQuest has two halves that only share JSON files: one records, the other shows.
+TabQuest has two halves that record and show: they meet at the trace JSON files, and at build time the web
+app also uses the explorer's test generator for Export test.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/tabquest-architecture-dark.svg">
@@ -124,12 +125,14 @@ How to read it:
   real keys in Playwright Chromium against the fixtures app, and the explorer writes a trace JSON file.
   `@tabquest/core` is pure logic with no I/O: it turns the recorded focus states into a graph and finds the traps.
 - **Showing.** The web app bundles the trace files at build time, so the live site has no server.
-- **What runs the CLI.** Three things do: the golden-traces workflow on every push to `dev`, which records the
-  golden traces and commits them to [`traces/golden/`](traces/golden); the GitHub Action in other repositories;
-  and a Kiro hook that replays the golden traces when a fixture file is saved. Real-world cases are recorded on a
-  local machine with the same CLI, not in CI.
+- **What runs the CLI.** Several things do: the golden-traces workflow on every push to `dev`, which records the
+  golden traces and commits them to [`traces/golden/`](traces/golden); the dogfood workflow, which audits this
+  repo's own web UI through `scripts/dogfood.mjs` on every push to `dev`; the GitHub Action, in other
+  repositories and, through the action-dogfood workflow, in this one; and a Kiro hook that replays the golden
+  traces when a fixture file is saved. Real-world cases are recorded on a local machine with the same CLI, not
+  in CI.
 
-The diagram below zooms into the recording engine itself.
+The diagram below follows one trace through the engine, the web UI and codegen.
 
 ## How it works
 
