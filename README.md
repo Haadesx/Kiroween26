@@ -109,6 +109,31 @@ timings and other volatile data such as press counts. Plain `replay` also exits 
 Full gate: `pnpm verify` (build, typecheck, lint, unit tests, contract + `.kiro` + schema checks, and the Playwright
 suites).
 
+## Architecture
+
+TabQuest has two halves that record and show: they meet at the trace JSON files, and at build time the web
+app also uses the explorer's test generator for Export test.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/tabquest-architecture-dark.svg">
+  <img alt="TabQuest system architecture. A task file goes to the @tabquest/cli, which runs @tabquest/explorer; the explorer presses real keys in Playwright Chromium against the fixtures app, asks @tabquest/core to build the focus graph and classify it, and writes trace JSON. The React web app bundles those traces (plus the real-world before/after traces) at build time, the deploy workflow publishes it to GitHub Pages, and visitors open it over HTTPS. The golden-traces workflow, the GitHub Action and a Kiro hook each run the CLI." src="docs/architecture/tabquest-architecture-light.svg">
+</picture>
+
+How to read it:
+
+- **Recording.** A task file goes to the `@tabquest/cli`, which runs `@tabquest/explorer`. The explorer presses
+  real keys in Playwright Chromium against the fixtures app, and the explorer writes a trace JSON file.
+  `@tabquest/core` is pure logic with no I/O: it turns the recorded focus states into a graph and finds the traps.
+- **Showing.** The web app bundles the trace files at build time, so the live site has no server.
+- **What runs the CLI.** Several things do: the golden-traces workflow on every push to `dev`, which records the
+  golden traces and commits them to [`traces/golden/`](traces/golden); the dogfood workflow, which audits this
+  repo's own web UI through `scripts/dogfood.mjs` on every push to `dev`; the GitHub Action, in other
+  repositories and, through the action-dogfood workflow, in this one; and a Kiro hook that replays the golden
+  traces when a fixture file is saved. Real-world cases are recorded on a local machine with the same CLI, not
+  in CI.
+
+The diagram below follows one trace through the engine, the web UI and codegen.
+
 ## How it works
 
 ```mermaid
