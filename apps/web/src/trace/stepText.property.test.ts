@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { findingLabel } from './findings';
+import { findingLabel, plainExplanation } from './findings';
 import { describeStep, stepAnnouncement } from './stepText';
 import { syntheticTrace } from './syntheticTrace';
 import { MISSING_NODE, RUNS, traceArb } from './traceArbitrary';
@@ -58,7 +58,7 @@ describe('step sentence properties', () => {
           for (const finding of trace.findings) {
             const enters =
               finding.nodes.includes(step.node) && !(previous !== undefined && finding.nodes.includes(previous.node));
-            const clause = `Finding (${findingLabel(finding.kind)}): ${finding.explanation}`;
+            const clause = `Finding (${findingLabel(finding.kind)}): ${plainExplanation(trace, finding)}`;
             expect(text.includes(clause), `${clause} on step ${cursor}`).toBe(enters);
           }
         },

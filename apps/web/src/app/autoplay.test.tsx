@@ -62,7 +62,7 @@ describe('autoplay of the cursed recording', () => {
 
     render(<App />);
 
-    expect(screen.getByRole('button', { name: 'Summon' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     expect(screen.getByRole('listitem', { current: 'step' })).toBeTruthy();
   });
 
@@ -70,7 +70,7 @@ describe('autoplay of the cursed recording', () => {
     stubReducedMotion(false);
     const io = stubIntersection();
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Summon' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     // A percentage rootMargin would resolve against the viewport's width; the band is height-based.
     expect(io.observers[0]?.options?.rootMargin).toMatch(/^0px 0px -\d+px 0px$/);
     io.showMaze();
@@ -97,7 +97,7 @@ describe('autoplay of the cursed recording', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Step forward' }));
     expect(screen.getByRole('listitem', { current: 'step' }).id).toBe('step-2');
     io.showMaze();
-    expect(screen.getByRole('button', { name: 'Summon' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     expect(screen.getByRole('listitem', { current: 'step' }).id).toBe('step-2');
   });
 });

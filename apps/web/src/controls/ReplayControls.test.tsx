@@ -44,9 +44,9 @@ function renderControls(props: Partial<Parameters<typeof ReplayControls>[0]> = {
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 
 describe('ReplayControls', () => {
-  it('names the action it will take: Summon while paused, Pause while playing', () => {
+  it('names the action it will take: Play while paused, Pause while playing', () => {
     const { rerender } = renderControls();
-    expect(button('Summon')).toBeTruthy();
+    expect(button('Play')).toBeTruthy();
     rerender(
       <ReplayControls
         trace={syntheticTrace([{ name: 'A' }])}
@@ -63,7 +63,7 @@ describe('ReplayControls', () => {
   it('wires each control to its replay action and reports the position in text', () => {
     const actions = replay();
     const { onShowFix } = renderControls({ replay: actions });
-    fireEvent.click(button('Summon'));
+    fireEvent.click(button('Play'));
     fireEvent.click(button('Step back'));
     fireEvent.click(button('Step forward'));
     fireEvent.click(button('Show fix'));
@@ -79,10 +79,10 @@ describe('ReplayControls', () => {
 
   it('disables only the replay actions when there is no trace, and says why', () => {
     renderControls({ trace: null });
-    for (const name of ['Summon', 'Step back', 'Step forward']) expect(button(name).disabled).toBe(true);
+    for (const name of ['Play', 'Step back', 'Step forward']) expect(button(name).disabled).toBe(true);
     expect((screen.getByRole('combobox', { name: 'Speed' }) as HTMLSelectElement).disabled).toBe(true);
     expect(button('Show fix').disabled).toBe(false);
-    expect(screen.getByText(/No trace is recorded for this task yet/)).toBeTruthy();
+    expect(screen.getByText(/No recording for this task yet/)).toBeTruthy();
   });
 
   it('disables Show fix when the task has no fixed twin', () => {
@@ -96,6 +96,6 @@ describe('ReplayControls', () => {
     expect(link.getAttribute('href')).toBe('/fixtures/cursed-checkout/');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')?.split(' ')).toContain('noreferrer');
-    expect(link.textContent).toContain('opens the Cursed Checkout fixture in a new tab');
+    expect(link.textContent).toContain('opens Cursed Checkout in a new tab');
   });
 });

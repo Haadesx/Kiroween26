@@ -30,16 +30,16 @@ export function ExportTest({ taskId, hasTrace, source }: ExportTestProps) {
   const statusText = status !== null && status.taskId === taskId ? status.text : '';
 
   const note = !hasTrace
-    ? 'No trace is recorded for this task yet, so there is no test to export.'
+    ? 'No recording for this task yet, so there is no test to download.'
     : spec === null
-      ? 'This build has no generated spec for the task. Regenerate it with `pnpm --filter @tabquest/web gen:specs` and rebuild.'
+      ? 'This build has no automated test for this task yet.'
       : source === 'golden'
-        ? `Downloads ${spec.fileName}: the @playwright/test regression test generated from this trace. It asserts the desired behaviour, so it fails on the cursed page and passes once the fix is in.`
+        ? 'Downloads an automated test for your developers. It fails while the trap is there and passes once it is fixed.'
         : source === 'real-world' && taskId.endsWith('-fixed')
-          ? `Downloads ${spec.fileName}, generated from this fixed recording: it checks that the goal is reachable by the recorded route. Point TABQUEST_BASE_URL at the site's fixtures/ folder.`
+          ? 'Downloads an automated test for your developers, made from this fixed recording: it checks that the goal can be reached by the recorded route.'
           : source === 'real-world'
-            ? `Downloads ${spec.fileName}, generated from this recording. It checks only that the goal is reachable by the recorded route, so it passes on the broken page too: codegen exports a trap test only for a trap inside a dialog, and this page's finding is not one. Point TABQUEST_BASE_URL at the site's fixtures/ folder.`
-            : `Downloads ${spec.fileName}: the @playwright/test regression test generated from the bundled sample trace. It pins the sample's recorded keys; a golden trace recorded in CI makes it pin the live fixture.`;
+            ? 'Downloads an automated test for your developers, made from this recording. It only checks that the goal can be reached by the recorded route, so it passes on the broken page too.'
+            : 'Downloads an automated test for your developers, made from the bundled sample recording. It repeats the keys recorded in the sample.';
 
   const exportSpec = () => {
     const entry = getSpec(taskId);

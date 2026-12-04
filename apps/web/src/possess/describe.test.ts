@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  accessibleName,
-  describeStop,
-  enclosingDialog,
-  roleOf,
-  snapshotOf,
-  stopKey,
-} from './describe';
+import { accessibleName, describeStop, enclosingDialog, roleOf, snapshotOf, stopKey } from './describe';
 
 function mount(html: string): void {
   document.body.innerHTML = html;

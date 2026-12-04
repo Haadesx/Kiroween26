@@ -66,7 +66,7 @@ export function useReplay(trace: Trace | null): Replay {
 
   const play = useCallback(() => {
     if (count === 0) return;
-    // Summon at the end replays from the top instead of doing nothing.
+    // Play at the end replays from the top instead of doing nothing.
     setCursor((current) => (current >= count ? 1 : current));
     setPlaying(true);
   }, [count]);

@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Findings } from './Findings';
-import { findingHeading, findingStep } from '../trace/findings';
+import { findingHeading, findingStep, plainExplanation } from '../trace/findings';
 import { StepList } from '../trace/StepList';
 import { syntheticTrace } from '../trace/syntheticTrace';
 import { RUNS, traceArb } from '../trace/traceArbitrary';
@@ -31,7 +31,7 @@ describe('Findings panel properties', () => {
             const heading = item.querySelector('h3');
             expect(heading?.textContent).toBe(findingHeading(finding));
             expect(heading?.nextElementSibling?.tagName).toBe('P');
-            expect(heading?.nextElementSibling?.textContent).toBe(finding.explanation);
+            expect(heading?.nextElementSibling?.textContent).toBe(plainExplanation(trace, finding));
 
             const step = findingStep(trace, finding);
             if (step === null) {
@@ -61,13 +61,13 @@ describe('Findings panel states', () => {
   it('says so in a sentence when there are no findings', () => {
     render(<Findings trace={syntheticTrace([{ name: 'Checkout' }])} onJumpToStep={vi.fn()} />);
     const panel = screen.getByTestId('findings');
-    expect(within(panel).getByText('No findings recorded for this task.')).toBeTruthy();
+    expect(within(panel).getByText('No problems recorded for this task.')).toBeTruthy();
     expect(within(panel).queryAllByRole('heading', { level: 3 })).toHaveLength(0);
   });
 
   it('says so in a sentence when no task trace is loaded', () => {
     render(<Findings trace={null} onJumpToStep={vi.fn()} />);
-    expect(screen.getByText('No findings recorded for this task.')).toBeTruthy();
+    expect(screen.getByText('No problems recorded for this task.')).toBeTruthy();
   });
 
   it('renders no jump link for a trace with zero steps, because #step-1 would not exist (haunted-ui Property 4)', () => {
@@ -82,8 +82,8 @@ describe('Findings panel states', () => {
       </>,
     );
     const panel = screen.getByTestId('findings');
-    expect(within(panel).getByRole('heading', { level: 3, name: 'Blocked goal' })).toBeTruthy();
-    expect(within(panel).getByText('Goal never reached.')).toBeTruthy();
+    expect(within(panel).getByRole('heading', { level: 3, name: 'Goal not reached' })).toBeTruthy();
+    expect(within(panel).queryByRole('link', { name: /jump to step/i })).toBeNull();
     expect(within(panel).queryAllByRole('link', { name: /jump to step/i })).toHaveLength(0);
   });
 
@@ -92,7 +92,7 @@ describe('Findings panel states', () => {
     trace.stats.truncated = true;
     render(<Findings trace={trace} onJumpToStep={vi.fn()} />);
     expect(within(screen.getByTestId('findings')).getByTestId('truncated-note').textContent).toMatch(
-      /hit its exploration bounds/,
+      /hit its time or size limit/,
     );
   });
 

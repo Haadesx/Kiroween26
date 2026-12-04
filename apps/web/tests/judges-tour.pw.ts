@@ -27,5 +27,5 @@ test('judges tour: native details opens by keyboard and its steps are reachable'
   await expect(tour.getByRole('link').first()).toBeFocused();
 
   const violations = await seriousViolations(page);
-  expect(violations, `Serious/critical axe violations with the tour open:\n${violations.join('\n')}`).toEqual([]);
+  expect(violations, `Serious or critical axe violations with the tour open:\n${violations.join('\n')}`).toEqual([]);
 });

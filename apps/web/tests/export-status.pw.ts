@@ -20,5 +20,5 @@ test('export: keyboard activation downloads the spec and announces it politely',
   await expect(status).toHaveText('Download requested: cursed-checkout.spec.ts');
 
   const violations = await seriousViolations(page);
-  expect(violations, `Serious/critical axe violations after export:\n${violations.join('\n')}`).toEqual([]);
+  expect(violations, `Serious or critical axe violations after export:\n${violations.join('\n')}`).toEqual([]);
 });

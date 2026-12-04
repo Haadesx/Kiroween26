@@ -168,10 +168,10 @@ h2 {
   margin: 0 0 0.75rem;
   font-family: var(--font-mono);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.3;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-transform: none;
   color: var(--ink-soft);
 }
 
@@ -361,7 +361,7 @@ footer,
   letter-spacing: -0.01em;
 }
 
-/* The mark is the wisp: a small flame with the only glow on the desk. */
+/* The mark is the wisp: a small flame with a ring, on the desk. */
 .logo::before {
   content: '';
   flex: none;
@@ -370,11 +370,6 @@ footer,
   border: 2px solid var(--desk-ink);
   border-radius: 50%;
   background: var(--amber);
-  box-shadow: 0 0 0.6em 0.1em rgb(255 184 77 / 0.55);
-}
-
-:root[data-theme='high-contrast'] .logo::before {
-  box-shadow: none;
 }
 
 .tagline {
@@ -389,8 +384,8 @@ footer,
   color: var(--desk-soft);
   font-family: var(--font-mono);
   font-size: var(--text-label);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .prefs {
@@ -576,9 +571,9 @@ main > section > h2,
   color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: var(--text-label);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
 }
 
 .task-picker select {
@@ -629,7 +624,7 @@ button:disabled {
   border-style: dashed;
 }
 
-/* Summon is the one solid control. Wider than Pause, so the row does not reflow mid-autoplay. */
+/* Play is the one solid control. Wider than Pause, so the row does not reflow mid-autoplay. */
 button.primary {
   min-width: 7.5rem;
 }
@@ -691,7 +686,7 @@ button[aria-pressed='true']:hover:not(:disabled) {
   margin-bottom: 0.7rem;
 }
 
-/* min-width 0 lets Summon (button.primary keeps 7.5rem elsewhere) shrink to its track at 320px. */
+/* min-width 0 lets Play (button.primary keeps 7.5rem elsewhere) shrink to its track at 320px. */
 .control-row > button {
   width: 100%;
   min-width: 0;
@@ -948,7 +943,7 @@ button[aria-pressed='true']:hover:not(:disabled) {
   font-family: var(--font-mono);
   font-size: var(--text-label);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   line-height: 1.4;
   color: var(--ink);
   transform: rotate(-4deg);
@@ -964,29 +959,29 @@ button[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .finding--trap::after {
-  content: '✖ Trap' / '';
-  text-transform: uppercase;
+  content: 'Trap' / '';
+  text-transform: none;
 }
 
 .finding--intentional-loop::after {
-  content: '↻ Warded' / '';
-  text-transform: uppercase;
+  content: 'Warded' / '';
+  text-transform: none;
   color: var(--violet);
 }
 
 .finding--blocked::after {
-  content: '⊘ Blocked' / '';
-  text-transform: uppercase;
+  content: 'Blocked' / '';
+  text-transform: none;
 }
 
 .finding--completed::after {
-  content: '⚑ Completed' / '';
-  text-transform: uppercase;
+  content: 'Completed' / '';
+  text-transform: none;
 }
 
 .finding--focus-lost::after {
-  content: '☁ Focus lost' / '';
-  text-transform: uppercase;
+  content: 'Keyboard lost' / '';
+  text-transform: none;
 }
 
 /* ── How it works ───────────────────────────────────────────────────────── */
