@@ -2,11 +2,6 @@
    one sheet (main > section in base.css); inside it the pages are ruled off, not boxed, so the
    story reads as one document. Every colour is a Night Shift token, so high contrast follows. */
 
-.lede {
-  font-size: var(--text-small);
-  color: var(--ink-soft);
-}
-
 .chapters {
   margin: 0;
   padding: 0;
@@ -155,31 +150,6 @@
   color: var(--red);
 }
 
-.flow {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: flow;
-}
-
-.flow li {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  align-items: baseline;
-  padding: 0.7rem 0;
-  border-bottom: var(--rule-weight) solid var(--rule);
-  counter-increment: flow;
-}
-
-.flow li::before {
-  content: counter(flow);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--red);
-}
-
 .found {
   display: grid;
   gap: 1.5rem 2.5rem;
@@ -236,12 +206,6 @@
 
 .inline {
   max-width: 420px;
-}
-
-.also {
-  margin: 0;
-  font-size: var(--text-small);
-  color: var(--ink-soft);
 }
 
 .keys {
