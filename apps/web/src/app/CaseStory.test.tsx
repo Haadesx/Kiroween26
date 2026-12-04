@@ -33,8 +33,7 @@ describe('CaseStory', () => {
     render(<CaseStory repoUrl="https://example.test/repo" />);
     const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
     expect(headings).toEqual([
-      'A shop that works fine with a mouse',
-      'The automated scan passes it',
+      'The shop passes the automated scan',
       "A keyboard user can't buy anything",
       'What TabQuest does',
       'What it found in this shop',

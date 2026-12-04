@@ -2,7 +2,6 @@ import type { Trace } from '@tabquest/core';
 import styles from './CaseStory.module.css';
 import { getTrace, type TaskId } from '../trace/loadTraces';
 import { invisibleFocusNodes } from '../trace/invisibleFocus';
-import shop from '../assets/story/shop.webp';
 import trapOpen from '../assets/story/trap-1-open.webp';
 import trapTab from '../assets/story/trap-2-tab.webp';
 import trapEscape from '../assets/story/trap-3-escape.webp';
@@ -34,8 +33,8 @@ export function storyFacts(cursed: Trace | null, fixed: Trace | null, haunted: T
 
 /**
  * The problem before the product: a judge who knows nothing about keyboard access reads, in order,
- * the shop, the scan that passes it, the person who cannot buy, what TabQuest does about it, what it
- * found, and the fix proven. Pictures are real captures of the bundled fixtures; every picture's
+ * the scan that passes the shop, the person who cannot buy, what TabQuest does, what it found, the
+ * fix proven, and the same bugs in real libraries. Pictures are real captures of the bundled fixtures; every picture's
  * point is also in its text, so nothing here depends on seeing it.
  *
  * Rendered by App right under the verdict and above the live tool, which it hands over to at the end.
@@ -63,39 +62,16 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
   return (
     <section className={styles.story} aria-labelledby="story-heading" data-testid="case-story">
       <h2 id="story-heading">The case</h2>
-      <p className={styles.lede}>
-        Seven short pages: the problem first, what TabQuest does about it, then the same bug in real code. The live
-        replay is right after.
-      </p>
 
       <ol className={styles.chapters}>
         <li className={styles.chapter}>
           <div className={styles.text}>
             <p className={styles.number}>1</p>
-            <h3>A shop that works fine with a mouse</h3>
+            <h3>The shop passes the automated scan</h3>
             <p>
-              Potions &amp; Peril is a small test shop. With a mouse you tick gift-wrap, press Checkout, close the
-              newsletter popup with its × and place the order. Nothing on the page looks broken.
-            </p>
-          </div>
-          <figure className={styles.figure}>
-            <img
-              src={shop}
-              width={1000}
-              height={640}
-              alt="The Potions & Peril cart: Ghost Lantern and Spirit Board, a gift-wrap checkbox and the total."
-            />
-          </figure>
-        </li>
-
-        <li className={styles.chapter}>
-          <div className={styles.text}>
-            <p className={styles.number}>2</p>
-            <h3>The automated scan passes it</h3>
-            <p>
-              axe, a standard accessibility scanner, finds no serious or critical WCAG A/AA problems on this page.
-              Scanners read a page's code one rule at a time; none of them tries to finish a task with the keyboard.
-              axe-core 4.14.1 has 105 rules, and not one of them checks for a keyboard trap (WCAG 2.1.2).
+              axe, a standard accessibility scanner, finds no serious or critical WCAG A/AA problems in Potions &amp;
+              Peril, our test shop. axe-core 4.14.1 has 105 rules, and not one of them checks for a keyboard trap (WCAG
+              2.1.2): a scanner reads the code and never tries to finish a task with the keyboard.
             </p>
           </div>
           <div className={styles.scan} aria-hidden="true">
@@ -107,12 +83,10 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
 
         <li className={`${styles.chapter} ${styles.wide}`}>
           <div className={styles.text}>
-            <p className={styles.number}>3</p>
+            <p className={styles.number}>2</p>
             <h3>A keyboard user can't buy anything</h3>
             <p>
-              Many people never use a mouse: people with tremors or paralysis, blind people using a screen reader,
-              people whose trackpad has died. They move with <kbd>Tab</kbd> and press <kbd>Enter</kbd> to act. Here is
-              what happens to them, from the recorded run:
+              Many people can't use a mouse. They move with <kbd>Tab</kbd> and act with <kbd>Enter</kbd>.
             </p>
           </div>
           <ol className={styles.frames}>
@@ -141,29 +115,22 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
           </p>
         </li>
 
-        <li className={styles.chapter}>
+        <li className={`${styles.chapter} ${styles.wide}`}>
           <div className={styles.text}>
-            <p className={styles.number}>4</p>
+            <p className={styles.number}>3</p>
             <h3>What TabQuest does</h3>
             <p>
-              TabQuest opens the page in a real browser and uses only the keyboard: <kbd>Tab</kbd>, <kbd>Shift+Tab</kbd>
-              , <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>. From every place focus lands it presses each
-              of those keys, within set limits, and draws the result as a map: each state of the screen is a room, each
-              focus stop a tile.
+              You give it a task, such as “reach Order placed”. It opens the page in a real browser and uses only the
+              keyboard: <kbd>Tab</kbd>, <kbd>Shift+Tab</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>.
+              From every place focus lands it presses each of those keys, within set limits, and draws the result as a
+              map: each state of the screen is a room, each focus stop a tile.
             </p>
-            <p>It answers the one question scanners skip: can a keyboard user finish this task?</p>
           </div>
-          <ol className={styles.flow} aria-label="TabQuest in four steps">
-            <li>Give it a task: “reach Order placed”</li>
-            <li>It presses real keys in a real browser</li>
-            <li>It maps every focus stop it reaches, and where each key leads</li>
-            <li>It names what blocks the task, and proves the fix</li>
-          </ol>
         </li>
 
         <li className={`${styles.chapter} ${styles.wide}`}>
           <div className={styles.text}>
-            <p className={styles.number}>5</p>
+            <p className={styles.number}>4</p>
             <h3>What it found in this shop</h3>
           </div>
           <ul className={styles.found}>
@@ -220,7 +187,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
                 <p>
                   Haunted Settings has a popup, “{facts.loopContainer}”, that keeps focus inside on purpose.{' '}
                   <kbd>Escape</kbd> closes it, so TabQuest files it as an intentional loop with a tested exit, not as a
-                  trap. Telling a real trap from a correct popup is the hard part.
+                  trap.
                 </p>
                 <img
                   className={styles.inline}
@@ -232,15 +199,11 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               </li>
             )}
           </ul>
-          <p className={styles.also}>
-            It also checks for focus that jumps backwards across the page and focus that falls off the page entirely.
-            None of these three recordings has either.
-          </p>
         </li>
 
         <li className={styles.chapter}>
           <div className={styles.text}>
-            <p className={styles.number}>6</p>
+            <p className={styles.number}>5</p>
             <h3>The fix, proven</h3>
             <p>
               In the fixed shop <kbd>Escape</kbd> closes the popup
@@ -258,7 +221,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               ))}
             </p>
             <p>
-              The trap also exports as a Playwright regression test, so it can't quietly come back once it is fixed.
+              The trap also exports as a Playwright regression test that fails while the trap is there and passes once
+              it is fixed.
             </p>
           </div>
           <figure className={styles.figure}>
@@ -273,13 +237,11 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
 
         <li className={`${styles.chapter} ${styles.wide}`}>
           <div className={styles.text}>
-            <p className={styles.number}>7</p>
+            <p className={styles.number}>6</p>
             <h3>Not just our test shop</h3>
             <p>
               The same bugs ship in widely used code. We loaded four libraries exactly as published, ran each through
-              TabQuest, then ran it again with the fix. Each one replays in the tool below, under “Real libraries, as
-              published”, and Show fix plays the fixed run. Public reports, after them, show that keyboard failures are
-              common in live services.
+              TabQuest, then ran it again with the fix.
             </p>
           </div>
           <ul className={styles.found}>
@@ -323,9 +285,9 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>tingle.js modal</h4>
               <p>
                 A different bug: opening the popup leaves focus behind it, and closing it leaves focus on the page body,
-                so the next <kbd>Tab</kbd> starts from the top. On 0.16.0 TabQuest reports focus lost. With focus moved
-                in and handed back through the library's documented callbacks (page code, since it has no focus option),
-                the focus-lost finding is gone.
+                so the next <kbd>Tab</kbd> starts from the top. On 0.16.0 TabQuest reports focus lost. The library has
+                no focus option, so the fix is page code that moves focus in and back through its documented callbacks;
+                with it, the focus-lost finding is gone.
               </p>
               <p>
                 <a href={`${examples}/tingle-modal-focus-lost`}>The reproduction, task and both traces</a>
@@ -333,11 +295,10 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               {replay('tingle-modal-focus-lost', 'tingle.js')}
             </li>
             <li>
-              <h4>A public service reports a failure of the rule</h4>
+              <h4>GOV.UK One Login reports failing No Keyboard Trap</h4>
               <p>
-                The accessibility statement for the GOV.UK One Login app lists a failure of “2.1.2 No Keyboard Trap
-                (Level A)”: keyboard users cannot scroll to see a whole document preview. We have not reproduced this
-                one.
+                The app's accessibility statement lists a failure of “2.1.2 No Keyboard Trap (Level A)”: keyboard users
+                cannot scroll to see a whole document preview. We have not reproduced this one.
               </p>
               <p>
                 <a href="https://www.gov.uk/guidance/govuk-one-login-app-accessibility-statement">
@@ -346,7 +307,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               </p>
             </li>
             <li>
-              <h4>And it is common</h4>
+              <h4>Keyboard failures are common</h4>
               <p>
                 In UK government checks of public-sector websites from 2022 to 2024, a missing focus indicator was the
                 most common issue found and keyboard access the third; 64% of the sites checked failed on keyboard
