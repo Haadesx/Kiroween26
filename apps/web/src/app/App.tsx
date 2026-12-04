@@ -308,7 +308,8 @@ export function App() {
             {trace ? (
               <>
                 <p className="trace-meta">
-                  {trace.steps.length} steps ·{' '}
+                  {trace.steps.length} {trace.steps.length === 1 ? 'step' : 'steps'} · {Object.keys(trace.nodes).length}{' '}
+                  {Object.keys(trace.nodes).length === 1 ? 'place' : 'places'} reached ·{' '}
                   {trace.findings.length === 0
                     ? 'no problems found'
                     : `${trace.findings.length} ${trace.findings.length === 1 ? 'problem' : 'problems'} found`}

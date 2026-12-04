@@ -28,13 +28,45 @@ export function provenanceLine(entry: TraceEntry): string {
   return `Recorded on ${recorded} from a hand-written sample, not from our automated test yet.`;
 }
 
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** Whole seconds where the trace used whole seconds, milliseconds otherwise: never rounds a limit down. */
+function plainTime(ms: number): string {
+  if (ms % 1000 === 0) return `${count(ms / 1000, 'second', 'seconds')}`;
+  return `${count(ms, 'millisecond', 'milliseconds')}`;
+}
+
 /**
- * Whether the run finished inside the time and size limits it was given, read from the trace itself
- * (How it works promises the limits are printed with each run). A truncated run stopped at one of
- * them, so it is inconclusive: it says so and never claims to have finished.
+ * The limits the run actually reached, read from its own stats against its own bounds. A truncated
+ * run stopped at one of these; naming the ones the numbers prove reached is more useful than
+ * "a limit", and it never names one it cannot show.
+ */
+function limitsReached(trace: Trace): string[] {
+  const { maxMacroStates, maxTabRing, timeoutMs } = trace.task.bounds;
+  const reached: string[] = [];
+  if (trace.stats.macroStates >= maxMacroStates) reached.push(`${count(maxMacroStates, 'screen', 'screens')}`);
+  if (trace.stats.nodes >= maxTabRing) {
+    reached.push(`${count(maxTabRing, 'place in one loop', 'places in one loop')}`);
+  }
+  if (trace.stats.ms >= timeoutMs) reached.push(plainTime(timeoutMs));
+  return reached;
+}
+
+/**
+ * What the run covered and the limits it ran under, read from the trace itself (How it works
+ * promises the limits are printed with each run). A truncated run stopped at one of them, so it
+ * says which one and never claims to have finished.
  */
 export function boundsLine(trace: Trace): string {
-  return trace.stats.truncated
-    ? 'The test hit its time or size limit, so it may not have found every problem.'
-    : 'The test finished inside its time and size limits, so this result is complete.';
+  const { maxMacroStates, timeoutMs } = trace.task.bounds;
+  if (trace.stats.truncated) {
+    const reached = limitsReached(trace);
+    const which = reached.length === 0 ? 'one of its limits' : reached.join(' and ');
+    return `Stopped at its limit (${which}), so it may not have found every problem.`;
+  }
+  return `Checked ${count(trace.stats.macroStates, 'screen', 'screens')} and ${count(
+    trace.stats.nodes,
+    'place',
+    'places',
+  )}, inside its limits of ${count(maxMacroStates, 'screen', 'screens')} and ${plainTime(timeoutMs)}, so this result is complete.`;
 }
