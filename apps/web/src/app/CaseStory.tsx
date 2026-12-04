@@ -248,7 +248,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>Monaco Editor, the editor inside VS Code</h4>
               <p>
                 By default <kbd>Tab</kbd> types a tab character, so a keyboard user who lands in the editor can't Tab
-                out. TabQuest finds the trap; with the editor's own setting that makes Tab move on, the trap is gone.
+                out. On version 0.52.2 TabQuest finds the trap; with the editor's own setting that makes Tab move on,
+                the trap is gone.
               </p>
               <p>
                 <a href={`${examples}/monaco-tab-trapping`}>How we tested it</a>
@@ -259,7 +260,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>CodeMirror 5</h4>
               <p>
                 A popular code editor. By default <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> indent text, so the keyboard
-                can't leave. TabQuest finds the trap; with both keys set to move on instead, the task completes.
+                can't leave. On version 5.65.21 TabQuest finds the trap; with both keys set to move on instead, the task
+                completes.
               </p>
               <p>
                 <a href={`${examples}/codemirror5-tab-trapping`}>How we tested it</a>
@@ -270,8 +272,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>Ace editor</h4>
               <p>
                 The code editor behind Cloud9 and many settings pages. By default <kbd>Tab</kbd> indents, so the
-                keyboard can't leave. TabQuest finds the trap; with the editor's own keyboard-accessibility setting on,
-                the trap is gone.
+                keyboard can't leave. On version 1.32.7 TabQuest finds the trap; with the editor's own
+                keyboard-accessibility setting on, the trap is gone.
               </p>
               <p>
                 <a href={`${examples}/ace-tab-trapping`}>How we tested it</a>
@@ -282,8 +284,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>tingle.js modal</h4>
               <p>
                 A popup library. When the popup opens, the keyboard is left behind it, and when it closes, the keyboard
-                is dropped on the page itself, so the next Tab starts from the top. TabQuest reports that the keyboard
-                is lost; with a few lines of page code that move it in and back, the problem is gone.
+                is dropped on the page itself, so the next Tab starts from the top. On version 0.16.0 TabQuest reports
+                that the keyboard is lost; with a few lines of page code that move it in and back, the problem is gone.
               </p>
               <p>
                 <a href={`${examples}/tingle-modal-focus-lost`}>How we tested it</a>
@@ -305,8 +307,9 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <h4>Keyboard failures are common</h4>
               <p>
-                When the UK government checked public-sector websites from 2022 to 2024, keyboard access was the third
-                most common failure it found. Its checkers test by hand, because automated tools rarely catch this.
+                When the UK government checked 1,151 public-sector websites from 2022 to 2024, a missing keyboard
+                outline was the most common problem it found and keyboard access the third. 64% of those sites failed on
+                keyboard access. Its checkers test by hand, because automated tools rarely catch this.
               </p>
               <p>
                 <a href="https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024">
