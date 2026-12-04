@@ -50,8 +50,8 @@ export function plainExplanation(trace: Trace, finding: Finding): string {
       const names = nameList(finding.nodes.map((node) => controlName(trace, node)));
       if (finding.nodes.length === 1) {
         return finding.container === null
-          ? `The keyboard is stuck on ${names}: no key moves it on.`
-          : `In the “${finding.container}” popup the keyboard is stuck on ${names}: no key moves it on.`;
+          ? `The keyboard is stuck on ${names}: no key gets it out.`
+          : `In the “${finding.container}” popup the keyboard is stuck on ${names}: no key gets it out.`;
       }
       return finding.container === null
         ? `The keyboard goes round ${names}, and no key gets it out.`

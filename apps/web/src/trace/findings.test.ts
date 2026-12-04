@@ -1,7 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Finding, Trace } from '@tabquest/core';
-import { FINDING_LABEL, findingHeading, findingLabel, findingStep, lastProgressStep } from './findings';
+import {
+  FINDING_LABEL,
+  findingHeading,
+  findingLabel,
+  findingStep,
+  lastProgressStep,
+  plainExplanation,
+} from './findings';
 import cursedJson from '../../../../traces/golden/cursed-checkout.trace.json';
 import hauntedJson from '../../../../traces/golden/haunted-settings.trace.json';
 import { syntheticTrace } from './syntheticTrace';
@@ -33,6 +40,39 @@ describe('findingHeading and findingLabel', () => {
     const labels = Object.keys(FINDING_LABEL).map((kind) => findingLabel(kind as Finding['kind']));
     expect(new Set(labels).size).toBe(labels.length);
     for (const label of labels) expect(label.trim()).not.toBe('');
+  });
+});
+
+describe('plainExplanation', () => {
+  const cursed = cursedJson as unknown as Trace;
+  const nodeNamed = (trace: Trace, name: string) =>
+    Object.keys(trace.nodes).find((id) => trace.nodes[id]?.focus.name === name)!;
+
+  it('says a one-control trap is stuck, and claims only that no key gets it out', () => {
+    const email = nodeNamed(cursed, 'Email');
+    expect(plainExplanation(cursed, finding({ nodes: [email] }))).toBe(
+      'The keyboard is stuck on “Email”: no key gets it out.',
+    );
+    expect(plainExplanation(cursed, finding({ nodes: [email], container: 'Join the Coven' }))).toBe(
+      'In the “Join the Coven” popup the keyboard is stuck on “Email”: no key gets it out.',
+    );
+  });
+
+  it('names an unnamed control by its role', () => {
+    const copy = structuredClone(cursed);
+    const email = nodeNamed(copy, 'Email');
+    copy.nodes[email]!.focus.name = '';
+    copy.nodes[email]!.focus.role = 'textbox';
+    expect(plainExplanation(copy, finding({ nodes: [email] }))).toBe(
+      'The keyboard is stuck on an unnamed text box: no key gets it out.',
+    );
+  });
+
+  it('lists several controls as one loop', () => {
+    const nodes = [nodeNamed(cursed, 'Email'), nodeNamed(cursed, 'Join')];
+    expect(plainExplanation(cursed, finding({ nodes }))).toBe(
+      'The keyboard goes round “Email” and “Join”, and no key gets it out.',
+    );
   });
 });
 
