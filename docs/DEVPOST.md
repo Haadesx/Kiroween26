@@ -137,8 +137,7 @@ TypeScript, Node 22, pnpm, Vite, React 19, SVG, Playwright, Vitest, fast-check, 
 A two-person team, each running several coding agents. Claude Code (Opus) orchestrated, integrated and reviewed; OpenCode
 workers on DeepSeek V4.1 Flash implemented most of the code from written briefs. Codex acted as senior engineer and
 independent reviewer: it designed the two-level explorer and the determinism and acceptance criteria, and wrote the
-follow-up fixes, including the reachability classifier. The initial Kiro steering files and specs in `.kiro/` were
-written by DeepSeek workers in Kiro's formats; Kiro itself made the logged revisions and wrote the later specs. Both
+follow-up fixes, including the reachability classifier. Both
 teammates ran Kiro: the teammate on his machine, and Hades in Kiro CLI 3.8.1.
 
 What Kiro did, from the TL;DR of `docs/KIRO_WRITEUP.md`:
