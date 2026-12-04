@@ -66,9 +66,9 @@ trace. Exit code 1 on a `before` run is the expected result: it means the trap w
   source.
 - Each page in this folder is a local file, and the only network traffic is the pinned libraries from jsDelivr.
   (This describes these cases. It is not a rule against running TabQuest on live sites; see GOAL.md Decisions,
-  2026-12-03. Running on a live site is allowed, but the explorer presses Enter, and pressing Enter on someone
-  else's site can submit a form, so run it on live sites only where that is safe, such as a page you own or a
-  staging copy.)
+  2026-12-03. Running on a live site with the local CLI is allowed (the hosted site still scans no arbitrary URL),
+  but the explorer presses Enter and Space, and either can submit a form on someone else's site, so run it on live
+  sites only where that is safe, such as a page you own or a staging copy.)
 - Only MIT/Apache/BSD code is loaded, from a jsDelivr URL pinned to an exact version, credited in a comment in
   the page.
 - If the audit misses a documented bug, the README says so instead of dressing the trace up.
