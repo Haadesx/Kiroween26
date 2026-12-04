@@ -93,7 +93,7 @@ for (const vp of VIEWPORTS) {
     await page.keyboard.press('Tab');
   }
 
-  // Summon with Space from main, then step with the arrow keys.
+  // Play with Space from main, then step with the arrow keys.
   await page.evaluate(() => document.getElementById('main')?.focus());
   await page.keyboard.press('Space');
   facts.summonStarted = (await page.getByRole('button', { name: 'Pause' }).count()) > 0;

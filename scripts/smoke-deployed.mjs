@@ -101,7 +101,7 @@ async function main() {
 
     const appSerious = await axeViolations(page);
     check(
-      'axe serious/critical = 0 on the app',
+      'axe serious or critical = 0 on the app',
       appSerious.length === 0,
       appSerious.map((violation) => violation.id).join(','),
     );
@@ -120,7 +120,7 @@ async function main() {
       check(`${fixture.label} renders "${fixture.heading}"`, text === fixture.heading, text);
       const serious = await axeViolations(page);
       check(
-        `axe serious/critical = 0 on ${fixture.label}`,
+        `axe serious or critical = 0 on ${fixture.label}`,
         serious.length === 0,
         serious.map((violation) => violation.id).join(','),
       );
