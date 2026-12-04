@@ -37,7 +37,7 @@ function recordedTaskIds(): Set<string> {
 
 /**
  * Serve the app bundle with one task's recording renamed away, so the loader finds no trace for
- * it and the shell renders its "Not recorded yet" state. The real bundle always records every
+ * it and the shell renders its "No recording for this task yet." state. The real bundle always records every
  * task (asserted in the test), so this is the only way to reach that state end to end. Mirrors
  * `withBackwardsStep` in helpers.ts; call before `gotoApp`.
  */

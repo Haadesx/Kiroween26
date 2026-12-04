@@ -2,7 +2,7 @@ import type { Trace } from '@tabquest/core';
 
 /**
  * No backend (AT7): every trace is bundled at build time. Golden traces win over samples,
- * and a task with neither shows "Not recorded yet" instead of an empty shell.
+ * and a task with neither shows "No recording for this task yet." instead of an empty shell.
  *
  * The path is relative to this file: apps/web/src/trace -> repo root.
  */
