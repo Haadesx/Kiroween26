@@ -30,7 +30,7 @@ test('haunted settings: the native dialog is a warded loop, never a trap', async
   const panel = page.getByTestId('findings');
   await expect(panel.getByRole('heading', { level: 3, name: /^Intentional loop/ })).toHaveCount(1);
   await expect(panel.getByRole('heading', { level: 3, name: /Keyboard trap/ })).toHaveCount(0);
-  await expect(panel).toContainText('keeps the keyboard inside on purpose, and Escape closes it, so it is not a trap');
+  await expect(panel).toContainText('keeps the keyboard inside on purpose, and Escape takes the keyboard out of it');
 });
 
 for (const task of [

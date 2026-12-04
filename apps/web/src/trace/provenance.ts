@@ -35,6 +35,6 @@ export function provenanceLine(entry: TraceEntry): string {
  */
 export function boundsLine(trace: Trace): string {
   return trace.stats.truncated
-    ? 'The test hit its time or size limit, so this result is inconclusive.'
+    ? 'The test hit its time or size limit, so it may not have found every problem.'
     : 'The test finished inside its time and size limits, so this result is complete.';
 }

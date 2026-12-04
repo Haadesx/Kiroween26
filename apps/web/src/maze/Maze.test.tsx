@@ -69,7 +69,7 @@ describe('maze accessibility', () => {
 
     const blocked = svg.querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
     // (d) the badge repeats the recorded outcome and the goal, and reports the trap separately.
-    expect(blocked?.querySelector('title')?.textContent).toContain('never reached');
+    expect(blocked?.querySelector('title')?.textContent).toContain('never appears');
     expect(blocked?.textContent).toContain('Goal not reached');
     expect(blocked?.textContent).toContain('‘Order placed’ never appeared');
     expect(blocked?.querySelector('title')?.textContent).toContain('Separately, a keyboard trap');

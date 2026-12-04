@@ -1,4 +1,5 @@
 import type { FindingKind, FocusSnapshot, Key, MacroId, NodeId, Trace } from '@tabquest/core';
+import { plainExplanation } from '../trace/findings';
 import { hasInvisibleFocus, invisibleFocusNodes } from '../trace/invisibleFocus';
 
 /**
@@ -216,7 +217,7 @@ const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null, c
   completed: (room, _dialog, count) =>
     `Completed: the lanterns mark the replay path to the exit in room "${room}"${count > 1 ? ` (${count} runs)` : ''}.`,
   'focus-lost': (room, _dialog, count) =>
-    `${count > 1 ? `${count} lost keyboards` : 'Keyboard lost'}: the fog patch in room "${room}" covers the place where the keyboard fell back to the page.`,
+    `${count > 1 ? `${count} lost keyboards` : 'Keyboard lost'}: the fog patch in room "${room}" covers the place where the keyboard is on the page itself.`,
 };
 
 const FINDING_NOUN: Record<FindingKind, readonly [string, string]> = {
@@ -343,7 +344,7 @@ function tileText(focus: FocusSnapshot, dialog: string | null, leftover: boolean
   const meta = clean(role);
   const title = [
     focus.isBody ? 'Page start (body has focus)' : `${clean(focus.name) || focus.tag} — ${role}`,
-    dialog === null ? null : `in dialog "${dialog}"`,
+    dialog === null ? null : `in the “${dialog}” popup`,
     ghost ? 'no outline' : null,
     leftover ? 'not on the loop' : null,
   ]
@@ -515,7 +516,7 @@ export interface BlockedText {
  */
 export function blockedText(trace: Trace): BlockedText {
   const finding = trace.findings.find((candidate) => candidate.kind === 'blocked');
-  const explanation = finding === undefined ? null : clean(finding.explanation);
+  const explanation = finding === undefined ? null : plainExplanation(trace, finding);
   const trap = trace.findings.find((candidate) => candidate.kind === 'trap' && candidate.container !== null);
   const separately =
     trap === undefined

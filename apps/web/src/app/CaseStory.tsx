@@ -282,8 +282,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>tingle.js modal</h4>
               <p>
                 A popup library. When the popup opens, the keyboard is left behind it, and when it closes, the keyboard
-                jumps back to the top of the page. TabQuest reports that the keyboard is lost; with a few lines of page
-                code that move it in and back, the problem is gone.
+                is dropped on the page itself, so the next Tab starts from the top. TabQuest reports that the keyboard
+                is lost; with a few lines of page code that move it in and back, the problem is gone.
               </p>
               <p>
                 <a href={`${examples}/tingle-modal-focus-lost`}>How we tested it</a>
@@ -293,8 +293,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <h4>GOV.UK One Login reports a keyboard-access failure</h4>
               <p>
-                The app's own accessibility statement says it fails the “No Keyboard Trap” rule: keyboard users can't
-                scroll through a document preview. We have not reproduced this one.
+                The app's own accessibility statement says it fails the “No Keyboard Trap” rule: keyboard users with an
+                external keyboard can't scroll through a document preview. We have not reproduced this one.
               </p>
               <p>
                 <a href="https://www.gov.uk/guidance/govuk-one-login-app-accessibility-statement">
@@ -305,9 +305,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <h4>Keyboard failures are common</h4>
               <p>
-                When the UK government checked public-sector websites from 2022 to 2024, a missing keyboard outline was
-                the most common problem and keyboard access the third; 64% of the sites checked failed on keyboard
-                access. Its checkers test by hand, because automated tools rarely catch this.
+                When the UK government checked public-sector websites from 2022 to 2024, keyboard access was the third
+                most common failure it found. Its checkers test by hand, because automated tools rarely catch this.
               </p>
               <p>
                 <a href="https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024">

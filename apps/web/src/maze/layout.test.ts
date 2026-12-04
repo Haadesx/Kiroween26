@@ -586,7 +586,8 @@ describe('blocked findings repeat the recorded evidence (G-30)', () => {
     expect(text.label).toBe('Goal not reached');
     expect(text.label2).toBe('‘Order placed’ never appeared');
     // The finding's own sentence, not a guess about which element is to blame.
-    expect(text.title).toContain('was never reached in');
+    expect(text.title).toContain('never appears');
+    expect(text.title).toContain('places reached');
     expect(text.title).toContain('Separately, a keyboard trap was observed');
     expect(text.title).toContain('no key leaves it');
   });

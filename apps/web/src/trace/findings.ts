@@ -6,7 +6,7 @@ export const FINDING_LABEL: Record<FindingKind, string> = {
   blocked: 'Goal not reached',
   'intentional-loop': 'Intentional loop',
   completed: 'Task completed',
-  'focus-lost': 'Focus lost',
+  'focus-lost': 'Keyboard lost',
 };
 
 export function findingLabel(kind: FindingKind): string {
@@ -55,15 +55,15 @@ export function plainExplanation(trace: Trace, finding: Finding): string {
       const escape = trace.edges.find((edge) => inside.has(edge.from) && !inside.has(edge.to) && edge.key === 'Escape');
       const where = finding.container === null ? 'The popup' : `The “${finding.container}” popup`;
       return escape === undefined
-        ? `${where} keeps the keyboard inside on purpose, but a key gets out, so it is not a trap.`
-        : `${where} keeps the keyboard inside on purpose, and Escape closes it, so it is not a trap.`;
+        ? `${where} keeps the keyboard inside on purpose, but a key takes the keyboard out of it, so it is not a trap.`
+        : `${where} keeps the keyboard inside on purpose, and Escape takes the keyboard out of it, so it is not a trap.`;
     }
     case 'completed':
       return `The task can be finished with the keyboard alone, in ${finding.replay.length} ${
         finding.replay.length === 1 ? 'key press' : 'key presses'
       }.`;
     case 'focus-lost':
-      return 'The keyboard fell back to the top of the page after the page changed.';
+      return 'The keyboard is dropped on the page itself after the page changed, so the next Tab starts from the top.';
   }
 }
 

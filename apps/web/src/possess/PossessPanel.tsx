@@ -57,7 +57,7 @@ const POSSESSED: Record<TaskId, { fixturePath: string; escapeNote: string }> = {
   'tingle-modal-focus-lost': {
     fixturePath: 'real-world/tingle-modal-focus-lost/before.html',
     escapeNote:
-      'The real tingle.js popup: opening it leaves the keyboard behind it, and closing it drops the keyboard at the top of the page.',
+      'The real tingle.js popup: opening it leaves the keyboard behind it, and closing it drops the keyboard on the page itself, so the next Tab starts from the top.',
   },
   'tingle-modal-focus-lost-fixed': {
     fixturePath: 'real-world/tingle-modal-focus-lost/after.html',

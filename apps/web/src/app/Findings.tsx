@@ -74,7 +74,7 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
       )}
       {trace?.stats.truncated === true ? (
         <p className="hint" data-testid="truncated-note">
-          The test hit its time or size limit before it finished, so this result is inconclusive.
+          The test hit its time or size limit before it finished, so it may not have found every problem.
         </p>
       ) : null}
       {backwards.length > 0 ? (

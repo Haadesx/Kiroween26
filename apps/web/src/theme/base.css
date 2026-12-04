@@ -980,7 +980,7 @@ button[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .finding--focus-lost::after {
-  content: 'Focus lost' / '';
+  content: 'Keyboard lost' / '';
   text-transform: none;
 }
 

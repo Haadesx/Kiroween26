@@ -5,10 +5,10 @@ import { boundsLine } from './provenance';
 import { RUNS, traceArb } from './traceArbitrary';
 
 // Feature: bounds-line, Requirements 1.1-1.4. The line is read from the trace's own `truncated` flag: a
-// run that stopped at a limit must say the result is inconclusive, and a complete run must say so.
+// run that stopped at a limit must say it may have missed something, and a complete run must say so.
 
 const COMPLETE = 'The test finished inside its time and size limits, so this result is complete.';
-const INCONCLUSIVE = 'The test hit its time or size limit, so this result is inconclusive.';
+const INCONCLUSIVE = 'The test hit its time or size limit, so it may not have found every problem.';
 
 /** A generated trace with random bounds and stats; the shared traceArb fixes them at the defaults. */
 const tracesWithBounds = fc
@@ -49,10 +49,10 @@ describe('boundsLine properties', () => {
         const line = boundsLine(trace);
         if (trace.stats.truncated) {
           expect(line).not.toContain('complete.');
-          expect(line).toContain('inconclusive');
+          expect(line).toContain('may not have found every problem');
         } else {
           expect(line).toContain('complete');
-          expect(line).not.toContain('inconclusive');
+          expect(line).not.toContain('may not have found every problem');
         }
       }),
       RUNS,
