@@ -2,7 +2,7 @@
 
 A Kiro Power (Agent Plugins format) that teaches Kiro to audit a page keyboard-only, find keyboard traps, fix them, and prove the fix. It bundles the Playwright MCP server and four skills.
 
-It is a bounded keyboard audit. It is not WCAG certification.
+It is a bounded keyboard audit, not WCAG certification.
 
 ## What is inside
 
