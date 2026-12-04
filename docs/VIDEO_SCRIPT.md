@@ -9,9 +9,9 @@ The end card credits Varesh (@Haadesx) and Mudit (@MuditxGarg).
 
 Sources for the statistics in *How common it is*:
 - WHO, Disability fact sheet (2023): about 1.3 billion people, 1 in 6 worldwide, live with significant disability —
-  <https://www.who.int/news-room/facts-in-pictures/detail/disabilities>
-- UK Government Digital Service, accessibility monitoring of public-sector websites 2022–2024: 64% of the sites
-  checked failed on keyboard access — <https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024>
+  <https://www.who.int/news-room/fact-sheets/detail/disability-and-health>
+- UK Government Digital Service, accessibility monitoring of public-sector websites 2022–2024: 63.6% for WCAG 2.1.1
+  (Keyboard) among sites monitored by simplified testing — <https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024>
 
 ---
 
@@ -43,6 +43,8 @@ Not every loop is a problem. This settings window keeps the keyboard inside whil
 
 Here is the shop after the fix. Escape closes the pop-up, and the order goes through. TabQuest also turns each problem into an automated test that fails on the broken shop and passes on the fixed one.
 
+> Scope of "each problem": the line above is the narration as recorded. Every finding is kept in the trace and shown in the report, but `packages/explorer/src/codegen/index.ts` emits a runnable test only for dialog traps and completed goals; a trap with no dialog container is written out as a comment instead. The red/green footage later in the video is the Join the Coven Escape regression.
+
 ## 8. Real code: Monaco (real recording) · 1:29.8–1:48.9
 
 This is Monaco, the editor inside VS Code, exactly as it's published. Once a keyboard user tabs into it, Tab only adds spaces, and no key gets them out. TabQuest finds the trap and marks it on the real page. Turn on Monaco's own Tab setting, and the trap is gone.
@@ -53,6 +55,10 @@ This is Monaco, the editor inside VS Code, exactly as it's published. Once a key
 
 How does it decide? Every key press moves the keyboard from one spot to another. A trap is a group of spots that no key can leave. We tested that rule a hundred and forty thousand ways. When TabQuest can't be sure, it says so instead of guessing.
 
+> Scope of "a group of spots that no key can leave": the line above is the narration as recorded. The shipped rule (GOAL.md Decision 2026-12-02; `canRecover` and `recoversOutside` in `packages/core/src/classify.ts`) is a ring where no path of tested keys reaches the goal or page-level focus, so an exit into a dead end still leaves a trap. The tested keys are Tab, Shift+Tab, Enter, Space and Escape. The same rule scopes Scene 5's "a spot that no key can leave".
+
+> Scope of "a hundred and forty thousand ways": the line above is the narration as recorded. The committed suite runs 200 cases per property (`NUM_RUNS` in `packages/core/src/test-arbitraries.ts`). The 140,000 figure comes from a one-off local run at 10,000 cases per property, whose log is not in the repository.
+
 ## 10. Built with Kiro (real Kiro CLI recording and hook log) · 2:06.9–2:25.5
 
 We built TabQuest with Kiro. Here, Kiro follows our written bug-fix spec, and each time it saves, a hook replays our recordings. They pass. Kiro removes the Escape fix, and they fail. Kiro writes the fix back from the spec, and they pass again.
@@ -60,6 +66,8 @@ We built TabQuest with Kiro. Here, Kiro follows our written bug-fix spec, and ea
 ## 11. Accessible itself · 2:25.5–2:35.1
 
 TabQuest is accessible too. Everything in the map is also written out as text for screen readers, and you can try the shop yourself, right on the page.
+
+> Scope of "everything in the map": the line above is the narration as recorded. Screen readers get the step list, the findings, and the map summary (counts only), not a text version of every room; rooms off the replay path are not listed.
 
 ## 12. Use it in GitHub and in Kiro Crew (real Kiro Crew screenshots) · 2:35.1–2:51.6
 
