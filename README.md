@@ -7,11 +7,11 @@
 TabQuest turns keyboard-only navigation into a visible haunted maze and finds the exact step where a real task
 gets stuck.
 
-A Kiroween 2026 entry (Devpost, **Costume Contest**).
+A Kiroween 2026 entry (Devpost, **Costume Contest**). **Demo video (2:59):** <https://youtu.be/VR6XbkFziDk>
 
 > **Bounded keyboard audit — not a WCAG certification.**
 
-**Live demo:** <https://haadesx.github.io/Kiroween26/> — static site, no backend, no tracking.
+**Live demo:** <https://haadesx.github.io/Kiroween26/>. Static site, no backend, no tracking.
 Fixtures: [/fixtures/cursed-checkout/](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/),
 [/fixtures/cursed-checkout/?fixed=1](https://haadesx.github.io/Kiroween26/fixtures/cursed-checkout/?fixed=1),
 [/fixtures/haunted-settings/](https://haadesx.github.io/Kiroween26/fixtures/haunted-settings/).
@@ -34,7 +34,7 @@ real keystrokes and fails the job on a trap or a blocked task. Inputs and the fu
 ## What it does
 
 axe checks markup, not journeys. No axe rule reliably detects a keyboard trap, and telling a genuine trap from an
-intentional modal loop needs behavioural judgement — so a checkout can pass axe with zero serious or critical violations
+intentional modal loop needs behavioural judgement, so a checkout can pass axe with zero serious or critical violations
 and still trap a keyboard user in a promo modal they cannot close.
 
 TabQuest drives a real browser with nothing but **Tab, Shift+Tab, Enter, Space and Escape**, records every focus
@@ -54,7 +54,7 @@ position, builds a graph of where each key sends you, and shows the exact step w
    loop that Escape leaves is an `intentional-loop`, never a trap.
 6. Press **Try it yourself** to open the fixture and walk into the trap with your own keyboard; **Possess the
    wisp** further down the page does the same inside the page, with your own path beside it. Press **Escape
-   twice** to leave — the shop swallows the first press.
+   twice** to leave; the shop swallows the first press.
 7. Press **Export test** to download the `@playwright/test` regression test generated for the bundled trace. It
    asserts the desired behaviour, so it fails on the cursed page and passes on the fixed one.
 
@@ -109,6 +109,31 @@ timings and other volatile data such as press counts. Plain `replay` also exits 
 Full gate: `pnpm verify` (build, typecheck, lint, unit tests, contract + `.kiro` + schema checks, and the Playwright
 suites).
 
+## Architecture
+
+TabQuest has two halves that record and show: they meet at the trace JSON files, and at build time the web
+app also uses the explorer's test generator for Export test.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/tabquest-architecture-dark.svg">
+  <img alt="TabQuest system architecture. A task file goes to the @tabquest/cli, which runs @tabquest/explorer; the explorer presses real keys in Playwright Chromium against the fixtures app, asks @tabquest/core to build the focus graph and classify it, and writes trace JSON. The React web app bundles those traces (plus the real-world before/after traces) at build time, the deploy workflow publishes it to GitHub Pages, and visitors open it over HTTPS. The golden-traces workflow, the GitHub Action and a Kiro hook each run the CLI." src="docs/architecture/tabquest-architecture-light.svg">
+</picture>
+
+How to read it:
+
+- **Recording.** A task file goes to the `@tabquest/cli`, which runs `@tabquest/explorer`. The explorer presses
+  real keys in Playwright Chromium against the fixtures app, and the explorer writes a trace JSON file.
+  `@tabquest/core` is pure logic with no I/O: it turns the recorded focus states into a graph and finds the traps.
+- **Showing.** The web app bundles the trace files at build time, so the live site has no server.
+- **What runs the CLI.** Several things do: the golden-traces workflow on every push to `dev`, which records the
+  golden traces and commits them to [`traces/golden/`](traces/golden); the dogfood workflow, which audits this
+  repo's own web UI through `scripts/dogfood.mjs` on every push to `dev`; the GitHub Action, in other
+  repositories and, through the action-dogfood workflow, in this one; and a Kiro hook that replays the golden
+  traces when a fixture file is saved. Real-world cases are recorded on a local machine with the same CLI, not
+  in CI.
+
+The diagram below follows one trace through the engine, the web UI and codegen.
+
 ## How it works
 
 ```mermaid
@@ -122,7 +147,7 @@ graph LR
   G --> P["Deterministic Playwright test"]
 ```
 
-1. **Record.** A real browser is driven with real key presses (no synthetic `KeyboardEvent`s — they do not move
+1. **Record.** A real browser is driven with real key presses (no synthetic `KeyboardEvent`s: they do not move
    focus). After each press the recorder snapshots `document.activeElement`: a stable selector, role and
    accessible name, the enclosing open dialog, the geometry, and whether a visible focus indicator is painted.
 2. **Explore.** A _macro state_ is the DOM signature (URL, open dialogs, expanded widgets, the focusable ring).
@@ -134,14 +159,14 @@ graph LR
    `<body>`, and an untruncated ring is a `trap` only when no tested key path reaches that page-level boundary or the
    goal. Merely leaving the dialog is not enough: an Escape that only blurs to `<body>` while the dialog stays open,
    then Tabs straight back in, is still a trap. A named modal loop with a qualifying exit (Escape, or Enter/Space on a
-   button or link) that reaches the boundary or the goal without re-entering the ring is an `intentional-loop` — never
+   button or link) that reaches the boundary or the goal without re-entering the ring is an `intentional-loop`, never
    a trap. A truncated run is never a trap, and when a would-be trap reaches the same `<body>` position through
    several Enter, Space or Escape arrivals and an allowed Tab direction was left untested after one of them, the run
    is reported as inconclusive rather than a trap (the rule is the #108 Decision in
    [`GOAL.md`](GOAL.md)). `blocked` means the goal is unreachable and the graph is complete; `completed` carries the
    shortest key replay; `focus-lost` flags focus falling back to `<body>` after a state change.
-4. **Show and export.** The web UI draws the graph as rooms and corridors — macros that share a URL and dialog
-   become one room with variant rings — and renders the same information as an ordered trace list with a live
+4. **Show and export.** The web UI draws the graph as rooms and corridors (macros that share a URL and dialog
+   become one room with variant rings) and renders the same information as an ordered trace list with a live
    region. `tabquest codegen` writes a `@playwright/test` file for the supported cases; the web app bundles the
    generated specs and downloads them from the **Export test** button.
 
@@ -153,7 +178,7 @@ graph LR
 | Potions & Peril — fixed                  | `/cursed-checkout/?fixed=1` | axe: 0 serious/critical | `completed` in 7 keys; the promo dialog is an `intentional-loop`                                                                                     |
 | Hollow Hunters Supply — Haunted Settings | `/haunted-settings/`        | axe: 0 serious/critical | `intentional-loop` for the native dialog, `completed` in 2 keys                                                                                      |
 
-All three are themed shops styled with system fonts and CSS-drawn ornaments only — no images, icon fonts or web
+All three are themed shops styled with system fonts and CSS-drawn ornaments only: no images, icon fonts or web
 fonts. The cursed cart also carries one real checkbox, "Gift-wrap in cobwebs", with **no visible focus indicator**
 (`outline: none` on `:focus` and `:focus-visible`): the one thing a recorder sees and axe never does. The maze
 draws such nodes as dashed "ghost" tiles whose title says _no visible focus indicator_.
@@ -176,11 +201,11 @@ the earlier 180 s budget truncated on the runner ([#96](https://github.com/Haade
 
 ## Verification and provenance
 
-- [`docs/PROVENANCE.md`](docs/PROVENANCE.md) — what the `Goal:` / `Agent:` / `Built-With:` commit trailers mean and
+- [`docs/PROVENANCE.md`](docs/PROVENANCE.md): what the `Goal:` / `Agent:` / `Built-With:` commit trailers mean and
   how the checks keep them honest.
-- [`docs/VERIFY_REPORT.md`](docs/VERIFY_REPORT.md) — the consolidated end-to-end verification report: a fresh clone
+- [`docs/VERIFY_REPORT.md`](docs/VERIFY_REPORT.md): the consolidated end-to-end verification report: a fresh clone
   of `dev` and AT1–AT9 PASS against the deployed site, with the commands and their output.
-- [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) — the canonical record of actions actually performed inside Kiro.
+- [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md): the canonical record of actions actually performed inside Kiro.
 
 ## How Kiro was used
 
@@ -226,8 +251,8 @@ specs (`focus-graph-core`, `keyboard-explorer`, `haunted-ui`), the bugfix spec, 
 agent were written by `hades-ds-kiro-specs` and `hades-ds-kiro-extras` (`Built-With: deepseek`, PRs
 [#44](https://github.com/Haadesx/Kiroween26/pull/44) and [#63](https://github.com/Haadesx/Kiroween26/pull/63)) against
 the Kiro v1 reference; the graph/classifier core in `packages/core/src/**` was implemented by DeepSeek workers against
-`focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker too. The later artefacts —
-`backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite — were produced in Kiro sessions, and
+`focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker too. The later artefacts
+(`backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite) were produced in Kiro sessions, and
 their commits say `kiro-spec`, `kiro-pbt`, `kiro-cli` or `kiro-hook`. Session ids are given where they were captured;
 some rows have none. Commits carry a `Built-With:` trailer naming the tool that ran, and `scripts/check-provenance.mjs`
 lists older commits whose trailers git cannot parse as warnings rather than hiding them;
@@ -245,7 +270,7 @@ terminal recording above.
 ## Honest limits
 
 - **Not a WCAG certification.** A bounded, keyboard-only, behavioural audit of one task. It says nothing about
-  screen readers, zoom, contrast ratios (use axe for that — it is what our fixtures pass while failing the
+  screen readers, zoom, contrast ratios (use axe for that; it is what our fixtures pass while failing the
   journey) or non-keyboard assistive technology.
 - **Chromium only.** Real keystrokes through Playwright's Chromium; Firefox and WebKit behave differently at the
   edges (for example where focus goes when Tab leaves a modal dialog).
@@ -282,7 +307,7 @@ A two-person team, each running several coding agents.
   lists only what Kiro itself did.
 
 Every pull request into `dev` is meant to pass that review; Codex was offline for part of the build window, so PRs
-#38–#47 were merged under the documented exception in [`GOAL.md`](GOAL.md) — ds-review PASS plus a green integrated
+#38–#47 were merged under the documented exception in [`GOAL.md`](GOAL.md): ds-review PASS plus a green integrated
 `verify:p1`, labelled `codex-review-pending`, with Codex reviewing them after merge and its findings becoming fix
 items. Coordination happened entirely through the repository: `GOAL.md` for the plan and claims, one issue per work
 item, pull requests with review comments, and commit trailers naming the tool that wrote each change. Nothing here
@@ -296,10 +321,10 @@ is copied from another project.
 | P1 Foundations (fixtures, recorder, UI shell, Kiro specs, core) | ✅ done                                                                                                                    |
 | P2 Engine (explorer, CLI/codegen, maze, golden traces)          | ✅ done                                                                                                                    |
 | P3 Haunt + Harden (costume pass, dogfood, Kiro bugfix)          | ✅ done — Kiro hook red→green recorded (#163)                                                                               |
-| P4 Submission (docs, video, Devpost)                            | docs and video done; YouTube upload, blog post and Devpost submit are human steps                                          |
+| P4 Submission (docs, video, Devpost)                            | docs done; video on YouTube; blog post and Devpost submit are human steps                                                  |
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 > **Agents and new contributors: read [`AGENTS.md`](AGENTS.md) first, then [`GOAL.md`](GOAL.md).**
