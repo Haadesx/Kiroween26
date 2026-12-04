@@ -56,7 +56,9 @@ const trace = {
 
 describe('stepAnnouncement', () => {
   it('announces the finding on the step that first enters it', () => {
-    expect(stepAnnouncement(trace, 2)).toContain('Finding (Keyboard trap): span finding');
+    expect(stepAnnouncement(trace, 2)).toContain(
+      'Finding (Keyboard trap): The keyboard goes round Button 1 and Button 3, and no key gets it out.',
+    );
   });
 
   it('stays quiet while the replay continues inside the span, and on steps outside it', () => {
@@ -64,7 +66,9 @@ describe('stepAnnouncement', () => {
   });
 
   it('announces again when a later step re-enters the span from outside', () => {
-    expect(stepAnnouncement(trace, 4)).toContain('Finding (Keyboard trap): span finding');
+    expect(stepAnnouncement(trace, 4)).toContain(
+      'Finding (Keyboard trap): The keyboard goes round Button 1 and Button 3, and no key gets it out.',
+    );
   });
 
   it('returns nothing for a cursor past the end of the trace', () => {

@@ -25,16 +25,16 @@ describe('backwards-focus summary', () => {
     render(<Findings trace={syntheticTrace(nodes, [0, 1, 0])} onJumpToStep={vi.fn()} />);
 
     const summary = screen.getByTestId('backwards-focus-summary');
-    expect(summary.textContent).toContain('1 step where focus jumped backwards');
+    expect(summary.textContent).toContain('1 step where the keyboard jumped backwards');
     expect(summary.textContent).toContain('hint');
-    expect(screen.getByRole('heading', { name: 'Focus order hints' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Keyboard order hints' })).toBeTruthy();
   });
 
   it('uses the plural for several steps', () => {
     render(<Findings trace={syntheticTrace(nodes, [0, 1, 0, 1, 0])} onJumpToStep={vi.fn()} />);
 
     expect(screen.getByTestId('backwards-focus-summary').textContent).toContain(
-      '2 steps where focus jumped backwards',
+      '2 steps where the keyboard jumped backwards',
     );
   });
 
@@ -57,7 +57,7 @@ describe('focus-visibility summary', () => {
     render(<Findings trace={trace} onJumpToStep={jump} />);
 
     expect(screen.getByTestId('invisible-focus-summary').textContent).toContain(
-      '2 controls show no visible focus indicator (WCAG 2.4.7).',
+      '2 controls show no outline when the keyboard is on them.',
     );
     const link = screen.getByRole('link', { name: 'Jump to first' });
     expect(link.getAttribute('href')).toBe('#step-2');
@@ -71,7 +71,7 @@ describe('focus-visibility summary', () => {
     render(<Findings trace={trace} onJumpToStep={vi.fn()} />);
 
     expect(screen.getByTestId('invisible-focus-summary').textContent).toContain(
-      '1 control shows no visible focus indicator (WCAG 2.4.7).',
+      '1 control shows no outline when the keyboard is on it.',
     );
   });
 
@@ -95,7 +95,7 @@ describe('blocked goal jump link (G-74 f)', () => {
         <Findings trace={cursed} onJumpToStep={vi.fn()} />
       </>,
     );
-    const blocked = screen.getByRole('heading', { level: 3, name: 'Blocked goal' }).closest('li');
+    const blocked = screen.getByRole('heading', { level: 3, name: 'Goal not reached' }).closest('li');
     expect(blocked).not.toBeNull();
     if (blocked === null) return;
 
@@ -103,7 +103,7 @@ describe('blocked goal jump link (G-74 f)', () => {
     expect(link.textContent).toBe('Jump to step 3');
     expect(link.getAttribute('href')).toBe('#step-3');
     expect(document.querySelector('#step-3')).not.toBeNull();
-    expect(blocked.textContent).toContain('the last step that reached a new focus position');
+    expect(blocked.textContent).toContain('the last new place the keyboard reached');
   });
 
   it('renders no jump link for the Haunted Settings loop that no step enters', () => {

@@ -1,9 +1,9 @@
-import type { Finding, FindingKind, Trace } from '@tabquest/core';
+import type { Finding, FindingKind, NodeId, Trace } from '@tabquest/core';
 
 /** Spoken/visible label per finding kind; the wording carries the meaning, not the colour. */
 export const FINDING_LABEL: Record<FindingKind, string> = {
   trap: 'Keyboard trap',
-  blocked: 'Blocked goal',
+  blocked: 'Goal not reached',
   'intentional-loop': 'Intentional loop',
   completed: 'Task completed',
   'focus-lost': 'Focus lost',
@@ -16,6 +16,55 @@ export function findingLabel(kind: FindingKind): string {
 export function findingHeading(finding: Finding): string {
   const label = FINDING_LABEL[finding.kind];
   return finding.container ? `${label} in '${finding.container}'` : label;
+}
+
+/** The goal in the page's own words: the text a finished task shows, else the task's title. */
+export function goalText(trace: Trace): string {
+  const goal = trace.task.goal;
+  return goal.type === 'textVisible' ? goal.text : trace.task.title;
+}
+
+const controlName = (trace: Trace, node: NodeId): string => {
+  const name = trace.nodes[node]?.focus.name.trim();
+  return name === undefined || name.length === 0 ? 'an unnamed control' : name;
+};
+
+/** "Email and Join", "Email, Join and Close": the controls as one plain list. */
+function nameList(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The finding in the words a customer would use, built from the trace's own fields. The core's
+ * explanation is written for people who already know what a focus graph is ("focus cycles through
+ * 2 control(s) ... page-level focus"), so the web app says the same thing plainly instead.
+ */
+export function plainExplanation(trace: Trace, finding: Finding): string {
+  switch (finding.kind) {
+    case 'trap': {
+      const names = nameList(finding.nodes.map((node) => controlName(trace, node)));
+      return finding.container === null
+        ? `The keyboard goes round ${names}, and no key gets it out.`
+        : `In the “${finding.container}” popup the keyboard goes round ${names}, and no key gets it out.`;
+    }
+    case 'blocked':
+      return `“${goalText(trace)}” never appears: no key from any of the ${Object.keys(trace.nodes).length} places reached leads there.`;
+    case 'intentional-loop': {
+      const inside = new Set(finding.nodes);
+      const escape = trace.edges.find((edge) => inside.has(edge.from) && !inside.has(edge.to) && edge.key === 'Escape');
+      const where = finding.container === null ? 'The popup' : `The “${finding.container}” popup`;
+      return escape === undefined
+        ? `${where} keeps the keyboard inside on purpose, but a key gets out, so it is not a trap.`
+        : `${where} keeps the keyboard inside on purpose, and Escape closes it, so it is not a trap.`;
+    }
+    case 'completed':
+      return `The task can be finished with the keyboard alone, in ${finding.replay.length} ${
+        finding.replay.length === 1 ? 'key press' : 'key presses'
+      }.`;
+    case 'focus-lost':
+      return 'The keyboard fell back to the top of the page after the page changed.';
+  }
 }
 
 /**

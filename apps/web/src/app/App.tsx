@@ -144,12 +144,20 @@ export function App() {
   const taskSelectRef = useRef<HTMLSelectElement>(null);
   const focusTaskPicker = () => taskSelectRef.current?.focus();
 
+  // Whether an automated accessibility check covers the page on show. The test shop (before and
+  // after the fix) and the Haunted Settings page are in the gate; the published libraries are not.
+  const automatedOn: 'checkout' | 'page' | null = taskId.startsWith('cursed-checkout')
+    ? 'checkout'
+    : taskId === 'haunted-settings'
+      ? 'page'
+      : null;
+
   const showFix = () => {
     if (fixedTask === null) return;
     // The Show fix button becomes disabled on the next render (the fixed task has no twin), and a
     // focused control that turns disabled drops focus to <body>. Park focus on the picker first.
     focusTaskPicker();
-    setNotice(`Showing the fixed trace for ${fixedTask.label}.`);
+    setNotice(`Showing the fixed version: ${fixedTask.label}.`);
     setTaskId(fixedTask.id);
   };
 
@@ -171,7 +179,7 @@ export function App() {
       <header className="site-header">
         <h1 className="logo">TabQuest</h1>
         <p className="tagline">Find where keyboard users get lost — before they do</p>
-        <p className="banner">Bounded keyboard audit — not a WCAG certification</p>
+        <p className="banner">A keyboard test, not a full accessibility (WCAG) certification</p>
         {/* A reading preference, not a replay control: it stays reachable whatever task is
             selected, including tasks whose trace is not bundled yet. */}
         <p className="prefs">
@@ -183,7 +191,12 @@ export function App() {
 
       <main id="main" tabIndex={-1}>
         {/* The verdict is the first thing on the page: it is the sentence the video opens on. */}
-        <JudgeHeadline cursed={cursedOutcome} fixed={fixedOutcome} showingFixed={showingFixed} />
+        <JudgeHeadline
+          cursed={cursedOutcome}
+          fixed={fixedOutcome}
+          showingFixed={showingFixed}
+          automatedOn={automatedOn}
+        />
         {/* The verdict is the hook; the case explains it, problem first, before the live tool. */}
         <CaseStory
           repoUrl={REPO_URL}
@@ -228,13 +241,12 @@ export function App() {
           </select>
           <p className="hint">{task.blurb}</p>
           <p className="hint" data-testid="any-page">
-            These pages are examples. TabQuest runs on any page a browser can open: give it a start address and a goal,
-            and it walks the page with the same five keys. Run <code>pnpm tabquest explore</code> on your own task file,
-            or add the <a href={`${REPO_URL}/blob/main/docs/ACTION.md`}>GitHub Action</a> to check every pull request.
+            These are examples. TabQuest works on any web page: give it an address and a goal. Teams can run it from the
+            command line, or on every change through <a href={`${REPO_URL}/blob/main/docs/ACTION.md`}>GitHub</a>.
           </p>
           {taskId.endsWith('-fixed') ? (
             <p className="fix-panel" data-testid="fix-panel">
-              Showing the fixed trace: the same task after the fix, replayed from a fresh recording.
+              Showing the fixed version: the same task after the fix, from a new recording.
             </p>
           ) : null}
         </section>
@@ -287,22 +299,24 @@ export function App() {
                 </p>
               </>
             ) : (
-              <p className="hint">No maze map yet for this task.</p>
+              <p className="hint">No map for this task yet.</p>
             )}
           </section>
 
           <section className="trace-pane" aria-labelledby="trace-heading">
-            <h2 id="trace-heading">Trace</h2>
+            <h2 id="trace-heading">Steps</h2>
             {trace ? (
               <>
                 <p className="trace-meta">
-                  {trace.steps.length} steps · {Object.keys(trace.nodes).length} focus positions ·{' '}
-                  {trace.findings.length} findings
+                  {trace.steps.length} steps ·{' '}
+                  {trace.findings.length === 0
+                    ? 'no problems found'
+                    : `${trace.findings.length} ${trace.findings.length === 1 ? 'problem' : 'problems'} found`}
                 </p>
                 <StepList trace={trace} currentStep={replay.cursor} />
               </>
             ) : (
-              <p className="hint">Not recorded yet.</p>
+              <p className="hint">No recording for this task yet.</p>
             )}
           </section>
         </div>
@@ -332,7 +346,7 @@ export function App() {
             <a href={`${REPO_URL}/blob/main/docs/KIRO_LOG.md`}>Kiro log</a>
           </li>
           <li>
-            <a href={FIXTURES_URL}>Fixtures</a>
+            <a href={FIXTURES_URL}>Test pages</a>
           </li>
         </ul>
       </footer>

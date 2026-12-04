@@ -117,7 +117,7 @@ export function countFocusStops(tiles: readonly Pick<TileLayout, 'isBody' | 'lef
 }
 
 export function focusStopsPhrase(count: number): string {
-  return `${count} ${count === 1 ? 'focus stop' : 'focus stops'}`;
+  return `${count} ${count === 1 ? 'stop' : 'stops'}`;
 }
 
 /** Height a tile needs for `lines` name lines: never less than the default three-line tile. */
@@ -167,7 +167,7 @@ export interface MarkerLayout extends Rect {
 }
 
 /**
- * `full` lays out every room the explorer found (Show full graph). `replay` lays out only what the
+ * `full` lays out every room the explorer found (Show the whole map). `replay` lays out only what the
  * collapsed map draws: the variants the replay stands in plus the ones a finding points at. Each
  * view gets its own geometry, so a collapsed room is only as tall as what it draws rather than
  * keeping blank space for variants it hides (which pushed the blocked tombstone ~600 px down).
@@ -196,35 +196,35 @@ const FINDING_LABEL: Record<FindingKind, string> = {
   trap: 'No keyboard exit',
   // The loop's own label is built from the keys the graph proves can leave it; this is the
   // fallback for a finding the maze cannot pin to an edge.
-  'intentional-loop': 'Warded loop — keyboard exit',
-  blocked: 'Goal unreachable',
-  completed: 'Completed: lantern path to the exit',
-  'focus-lost': 'Focus lost: no visible focus',
+  'intentional-loop': 'Loop with a way out',
+  blocked: 'Goal not reached',
+  completed: 'Completed: path to the exit',
+  'focus-lost': 'Keyboard lost',
 };
 
 const FINDING_LABEL_2: Partial<Record<FindingKind, string>> = {
-  blocked: 'no keyboard route from the page start',
+  blocked: 'no keyboard route from the start',
 };
 
 const FINDING_TITLE: Record<FindingKind, (room: string, dialog: string | null, count: number) => string> = {
   trap: (room, dialog, count) =>
-    `${count > 1 ? `${count} keyboard traps` : 'Keyboard trap'} in room "${room}": no keyboard exit from ${dialog ? `dialog "${dialog}"` : "the page's tab order"}.`,
+    `${count > 1 ? `${count} keyboard traps` : 'Keyboard trap'} in room "${room}": no key gets the keyboard out of ${dialog ? `the “${dialog}” popup` : 'the page'}.`,
   'intentional-loop': (room, _dialog, count) =>
-    `${count > 1 ? `${count} warded loops` : 'Warded loop'} in room "${room}": focus cycles on purpose and a keyboard exit leaves it, so ${count > 1 ? 'they are' : 'it is'} not a trap.`,
+    `${count > 1 ? `${count} loops with a way out` : 'Loop with a way out'} in room "${room}": the keyboard goes round on purpose and a key leaves it, so ${count > 1 ? 'they are' : 'it is'} not a trap.`,
   blocked: (room, _dialog, count) =>
-    `${count > 1 ? `${count} blocked goals` : 'Goal unreachable'}: the tombstone marks room "${room}" where the keyboard route starts.`,
+    `${count > 1 ? `${count} goals not reached` : 'Goal not reached'}: the tombstone marks room "${room}" where the keyboard route starts.`,
   completed: (room, _dialog, count) =>
-    `Completed: lanterns mark the replay path to the exit door in room "${room}"${count > 1 ? ` (${count} runs)` : ''}.`,
+    `Completed: the lanterns mark the replay path to the exit in room "${room}"${count > 1 ? ` (${count} runs)` : ''}.`,
   'focus-lost': (room, _dialog, count) =>
-    `${count > 1 ? `${count} focus-lost nodes` : 'Focus lost'}: the fog patch in room "${room}" covers the node where the body has focus.`,
+    `${count > 1 ? `${count} lost keyboards` : 'Keyboard lost'}: the fog patch in room "${room}" covers the place where the keyboard fell back to the page.`,
 };
 
 const FINDING_NOUN: Record<FindingKind, readonly [string, string]> = {
   trap: ['keyboard trap', 'keyboard traps'],
-  blocked: ['blocked goal', 'blocked goals'],
-  'intentional-loop': ['warded loop', 'warded loops'],
+  blocked: ['goal not reached', 'goals not reached'],
+  'intentional-loop': ['loop with a way out', 'loops with a way out'],
   completed: ['completed task', 'completed tasks'],
-  'focus-lost': ['lost-focus patch', 'lost-focus patches'],
+  'focus-lost': ['lost keyboard', 'lost keyboards'],
 };
 
 const KEY_GLYPH: Record<Key, string> = {
@@ -344,8 +344,8 @@ function tileText(focus: FocusSnapshot, dialog: string | null, leftover: boolean
   const title = [
     focus.isBody ? 'Page start (body has focus)' : `${clean(focus.name) || focus.tag} — ${role}`,
     dialog === null ? null : `in dialog "${dialog}"`,
-    ghost ? 'no visible focus indicator' : null,
-    leftover ? 'not on the Tab ring' : null,
+    ghost ? 'no outline' : null,
+    leftover ? 'not on the loop' : null,
   ]
     .filter((part): part is string => part !== null)
     .join(', ');
@@ -522,7 +522,7 @@ export function blockedText(trace: Trace): BlockedText {
       ? ''
       : ` Separately, a keyboard trap was observed in the dialog “${trap.container ?? ''}”: no key leaves it.`;
   return {
-    label: 'Goal unreachable',
+    label: 'Goal not reached',
     label2: goalPhrase(trace),
     title: `${explanation ?? 'The goal was never reached.'}${separately}`,
   };
@@ -607,12 +607,11 @@ function summaryOf(trace: Trace, rooms: RoomLayout[], markers: MarkerLayout[], f
           })
           .join(', ');
   const roomWord = rooms.length === 1 ? 'room' : 'rooms';
-  const tileWord = tileCount === 1 ? 'focus position' : 'focus positions';
+  const tileWord = tileCount === 1 ? 'place the keyboard reaches' : 'places the keyboard reaches';
   const ghostNote =
-    ghostCount === 0
-      ? ''
-      : `, ${ghostCount} ${ghostCount === 1 ? 'control' : 'controls'} with no visible focus indicator`;
-  const foldedNote = folded === 0 ? '' : `, ${folded} more Tab loop${folded === 1 ? '' : 's'} behind Show full graph`;
+    ghostCount === 0 ? '' : `, ${ghostCount} ${ghostCount === 1 ? 'control' : 'controls'} with no outline`;
+  const foldedNote =
+    folded === 0 ? '' : `, ${folded} more keyboard loop${folded === 1 ? '' : 's'} behind Show the whole map`;
   return `Haunted maze for “${trace.task.title}”: ${rooms.length} ${roomWord}, ${tileCount} ${tileWord}${ghostNote}${foldedNote}, ${findings}.`;
 }
 
@@ -663,9 +662,7 @@ export function layoutMaze(trace: Trace, view: MazeView = 'full'): MazeLayout {
   const groups =
     view === 'full'
       ? allGroups
-      : allGroups.filter((group) =>
-          group.macros.some((macro) => visitedMacros.has(macro) || findingMacros.has(macro)),
-        );
+      : allGroups.filter((group) => group.macros.some((macro) => visitedMacros.has(macro) || findingMacros.has(macro)));
 
   const usedLabels = new Map<string, number>();
   const plans: GroupPlan[] = groups.map((group) => {
@@ -761,7 +758,8 @@ export function layoutMaze(trace: Trace, view: MazeView = 'full'): MazeLayout {
     if (finding.kind === 'trap') plan.trapSigil = true;
     // The blocked tombstone is about the goal, not a room's ring: it gets its own slot in the grid
     // (below), so it takes no space inside the start room.
-    else if (finding.kind !== 'blocked') plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind), count: 1 });
+    else if (finding.kind !== 'blocked')
+      plan.badges.push({ kind: finding.kind, height: badgeHeight(finding.kind), count: 1 });
   }
   for (const entry of pending) {
     const plan = plans[entry.planIndex];
@@ -890,7 +888,7 @@ export function layoutMaze(trace: Trace, view: MazeView = 'full'): MazeLayout {
         tiles.set(tile.node, tile);
       });
 
-      variantLayout.label = `Tab loop ${variantIndex + 1} — ${focusStopsPhrase(countFocusStops(variantLayout.tiles).stops)}`;
+      variantLayout.label = `Keyboard loop ${variantIndex + 1} — ${focusStopsPhrase(countFocusStops(variantLayout.tiles).stops)}`;
 
       const lastNode = order.at(-1)?.node;
       const firstNode = order.at(0)?.node;

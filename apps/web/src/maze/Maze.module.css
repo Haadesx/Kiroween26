@@ -725,7 +725,6 @@
   .lamp[data-animated='true'][data-sealed='true'] .lampGlow {
     animation: gutter 1.4s ease-out 1;
   }
-
 }
 
 @keyframes breathe {

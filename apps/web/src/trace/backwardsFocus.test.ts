@@ -377,10 +377,12 @@ describe('backwardsFocusSteps record-order independence', () => {
     fc.assert(
       fc.property(
         traceArb.chain((input) =>
-          fc.shuffledSubarray(
-            input.focuses.map((_, index) => index),
-            { minLength: input.focuses.length, maxLength: input.focuses.length },
-          ).map((order) => ({ input, order })),
+          fc
+            .shuffledSubarray(
+              input.focuses.map((_, index) => index),
+              { minLength: input.focuses.length, maxLength: input.focuses.length },
+            )
+            .map((order) => ({ input, order })),
         ),
         ({ input, order }) => {
           const trace = syntheticTrace(input.focuses, input.visit, input.keys);

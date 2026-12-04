@@ -69,15 +69,15 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <p className={styles.number}>1</p>
             <h3>The shop passes the automated scan</h3>
             <p>
-              axe, a standard accessibility scanner, finds no serious or critical WCAG A/AA problems in Potions &amp;
-              Peril, our test shop. axe-core 4.14.1 has 105 rules, and not one of them checks for a keyboard trap (WCAG
-              2.1.2): a scanner reads the code and never tries to finish a task with the keyboard.
+              axe, a standard automated accessibility checker, finds no serious problems in Potions &amp; Peril, our
+              test shop. None of its 105 rules checks whether a keyboard user can get out of a popup: a checker reads
+              the page's code and never tries to use the page.
             </p>
           </div>
           <div className={styles.scan} aria-hidden="true">
-            <span className={styles.scanTool}>axe scan</span>
+            <span className={styles.scanTool}>Automated check</span>
             <span className={styles.scanCount}>0</span>
-            <span className={styles.scanLabel}>serious or critical issues</span>
+            <span className={styles.scanLabel}>serious problems found</span>
           </div>
         </li>
 
@@ -93,7 +93,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <img src={trapOpen} width={720} height={461} alt="" />
               <p>
-                <kbd>Shift+Tab</kbd> <kbd>Enter</kbd> on Checkout. The “{trapIn}” popup opens and takes focus.
+                <kbd>Shift+Tab</kbd> <kbd>Enter</kbd> on Checkout. The “{trapIn}” popup opens and takes the keyboard.
               </p>
             </li>
             <li>
@@ -106,7 +106,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <img src={trapEscape} width={720} height={461} alt="" />
               <p>
-                <kbd>Escape</kbd> does nothing. Focus is still on Email.
+                <kbd>Escape</kbd> does nothing. The keyboard is still on Email.
               </p>
             </li>
           </ol>
@@ -122,8 +122,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <p>
               You give it a task, such as “reach Order placed”. It opens the page in a real browser and uses only the
               keyboard: <kbd>Tab</kbd>, <kbd>Shift+Tab</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>.
-              From every place focus lands it presses each of those keys, within set limits, and draws the result as a
-              map: each state of the screen is a room, each focus stop a tile.
+              From every place the keyboard reaches it tries each key, within set limits, and draws a map of where each
+              one leads.
             </p>
           </div>
         </li>
@@ -145,7 +145,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <li>
                 <h4>A task that can't be finished</h4>
                 <p>
-                  “Order placed” never appears. TabQuest reached {facts.reachable} focus positions, and from none of
+                  “Order placed” never appears. TabQuest reached {facts.reachable} places on the page, and from none of
                   them do the five keys lead there.
                 </p>
               </li>
@@ -154,8 +154,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <li>
                 <h4>Focus you can't see</h4>
                 <p>
-                  On “{facts.invisibleName}” the focus ring is missing, so a keyboard user can't tell where they are
-                  (WCAG 2.4.7).
+                  On “{facts.invisibleName}” no outline shows where the keyboard is, so the user can't tell where they
+                  are.
                 </p>
                 <div className={styles.compare}>
                   <figure>
@@ -163,9 +163,9 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
                       src={focusCursed}
                       width={420}
                       height={78}
-                      alt="The gift-wrap checkbox focused, with no ring."
+                      alt="The gift-wrap checkbox with the keyboard on it, and no outline."
                     />
-                    <figcaption>Before: focused, but nothing shows</figcaption>
+                    <figcaption>Before: no outline</figcaption>
                   </figure>
                   {facts.fixedInvisible === 0 ? (
                     <figure>
@@ -173,9 +173,9 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
                         src={focusFixed}
                         width={420}
                         height={78}
-                        alt="The same checkbox focused, with a yellow ring."
+                        alt="The same checkbox with the keyboard on it, and a clear outline."
                       />
-                      <figcaption>After the fix: a clear ring</figcaption>
+                      <figcaption>After the fix: a clear outline</figcaption>
                     </figure>
                   ) : null}
                 </div>
@@ -185,16 +185,15 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <li>
                 <h4>And what it does not call a trap</h4>
                 <p>
-                  Haunted Settings has a popup, “{facts.loopContainer}”, that keeps focus inside on purpose.{' '}
-                  <kbd>Escape</kbd> closes it, so TabQuest files it as an intentional loop with a tested exit, not as a
-                  trap.
+                  Haunted Settings has a popup, “{facts.loopContainer}”, that keeps the keyboard inside on purpose.{' '}
+                  <kbd>Escape</kbd> closes it, so TabQuest reports it as working correctly, not as a trap.
                 </p>
                 <img
                   className={styles.inline}
                   src={hauntedOpen}
                   width={720}
                   height={461}
-                  alt="The Choose your familiar popup open on the Haunted Settings page, focus on the Familiar list."
+                  alt="The “Choose your familiar” popup open on the Haunted Settings page, with the keyboard on the Familiar list."
                 />
               </li>
             )}
@@ -207,7 +206,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <h3>The fix, proven</h3>
             <p>
               In the fixed shop <kbd>Escape</kbd> closes the popup
-              {facts.fixedInvisible === 0 ? ' and the checkbox gets its focus ring' : ''}. TabQuest replays the same
+              {facts.fixedInvisible === 0 ? ' and the checkbox gets its outline back' : ''}. TabQuest replays the same
               task with the keyboard alone, and the order goes through:
             </p>
             <p className={styles.keys}>
@@ -221,8 +220,8 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               ))}
             </p>
             <p>
-              The trap also exports as a Playwright regression test that fails while the trap is there and passes once
-              it is fixed.
+              TabQuest also writes an automated test that fails while the trap is there and passes once it is fixed, so
+              the bug can't quietly come back.
             </p>
           </div>
           <figure className={styles.figure}>
@@ -230,7 +229,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               src={fixedDone}
               width={720}
               height={461}
-              alt="The fixed shop's confirmation page after the keyboard-only run: Order placed."
+              alt="The fixed shop's confirmation page after the run with the keyboard alone: Order placed."
             />
           </figure>
         </li>
@@ -248,57 +247,54 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <h4>Monaco Editor, the editor inside VS Code</h4>
               <p>
-                By default <kbd>Tab</kbd> types a tab character, so a keyboard user who lands in the editor cannot Tab
-                out; the VS Code docs call this “Tab trapping”. On version 0.52.2 TabQuest reports a keyboard trap. With
-                the editor's documented tab-moves-focus mode switched on, the trap is gone.
+                By default <kbd>Tab</kbd> types a tab character, so a keyboard user who lands in the editor can't Tab
+                out. TabQuest finds the trap; with the editor's own setting that makes Tab move on, the trap is gone.
               </p>
               <p>
-                <a href={`${examples}/monaco-tab-trapping`}>The reproduction, task and both traces</a>
+                <a href={`${examples}/monaco-tab-trapping`}>How we tested it</a>
               </p>
               {replay('monaco-tab-trapping', 'Monaco')}
             </li>
             <li>
               <h4>CodeMirror 5</h4>
               <p>
-                Its default keymap binds <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> to indentation. On 5.65.21 TabQuest
-                reports a keyboard trap in the editor; with both keys rebound through the documented{' '}
-                <code>extraKeys</code> option, the task completes.
+                A popular code editor. By default <kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> indent text, so the keyboard
+                can't leave. TabQuest finds the trap; with both keys set to move on instead, the task completes.
               </p>
               <p>
-                <a href={`${examples}/codemirror5-tab-trapping`}>The reproduction, task and both traces</a>
+                <a href={`${examples}/codemirror5-tab-trapping`}>How we tested it</a>
               </p>
               {replay('codemirror5-tab-trapping', 'CodeMirror 5')}
             </li>
             <li>
               <h4>Ace editor</h4>
               <p>
-                The editor behind Cloud9 and many config pages indents on <kbd>Tab</kbd> by default. On 1.32.7 TabQuest
-                reports a keyboard trap; with the editor's own keyboard-accessibility mode switched on, the trap is
-                gone.
+                The code editor behind Cloud9 and many settings pages. By default <kbd>Tab</kbd> indents, so the
+                keyboard can't leave. TabQuest finds the trap; with the editor's own keyboard-accessibility setting on,
+                the trap is gone.
               </p>
               <p>
-                <a href={`${examples}/ace-tab-trapping`}>The reproduction, task and both traces</a>
+                <a href={`${examples}/ace-tab-trapping`}>How we tested it</a>
               </p>
               {replay('ace-tab-trapping', 'Ace')}
             </li>
             <li>
               <h4>tingle.js modal</h4>
               <p>
-                A different bug: opening the popup leaves focus behind it, and closing it leaves focus on the page body,
-                so the next <kbd>Tab</kbd> starts from the top. On 0.16.0 TabQuest reports focus lost. The library has
-                no focus option, so the fix is page code that moves focus in and back through its documented callbacks;
-                with it, the focus-lost finding is gone.
+                A popup library. When the popup opens, the keyboard is left behind it, and when it closes, the keyboard
+                jumps back to the top of the page. TabQuest reports that the keyboard is lost; with a few lines of page
+                code that move it in and back, the problem is gone.
               </p>
               <p>
-                <a href={`${examples}/tingle-modal-focus-lost`}>The reproduction, task and both traces</a>
+                <a href={`${examples}/tingle-modal-focus-lost`}>How we tested it</a>
               </p>
               {replay('tingle-modal-focus-lost', 'tingle.js')}
             </li>
             <li>
-              <h4>GOV.UK One Login reports failing No Keyboard Trap</h4>
+              <h4>GOV.UK One Login reports a keyboard-access failure</h4>
               <p>
-                The app's accessibility statement lists a failure of “2.1.2 No Keyboard Trap (Level A)”: keyboard users
-                cannot scroll to see a whole document preview. We have not reproduced this one.
+                The app's own accessibility statement says it fails the “No Keyboard Trap” rule: keyboard users can't
+                scroll through a document preview. We have not reproduced this one.
               </p>
               <p>
                 <a href="https://www.gov.uk/guidance/govuk-one-login-app-accessibility-statement">
@@ -309,9 +305,9 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
             <li>
               <h4>Keyboard failures are common</h4>
               <p>
-                In UK government checks of public-sector websites from 2022 to 2024, a missing focus indicator was the
-                most common issue found and keyboard access the third; 64% of the sites checked failed on keyboard
-                access. The checkers tab through each page by hand, because automated tests are not likely to find it.
+                When the UK government checked public-sector websites from 2022 to 2024, a missing keyboard outline was
+                the most common problem and keyboard access the third; 64% of the sites checked failed on keyboard
+                access. Its checkers test by hand, because automated tools rarely catch this.
               </p>
               <p>
                 <a href="https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024">
@@ -327,7 +323,7 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
       </ol>
 
       <p className={styles.handover}>
-        <a href="#replay-heading">Now replay the cursed run yourself</a>
+        <a href="#replay-heading">Watch the recorded run</a>
       </p>
     </section>
   );

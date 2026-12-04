@@ -56,7 +56,7 @@ describe('Maze properties', () => {
   }, 60_000);
 
   // Feature: maze-copy, Requirement 1.1-1.4. The reference is the DOM, not the set the component uses.
-  it('Property 12: the viewport label says what is hidden behind Show full graph, and never claims every room while it is', () => {
+  it('Property 12: the viewport label says what is hidden behind Show the whole map, and never claims every room while it is', () => {
     fc.assert(
       fc.property(
         traceArb().chain((trace) =>
@@ -75,43 +75,43 @@ describe('Maze properties', () => {
             const rooms = () => viewport.querySelectorAll('[data-testid="maze-room"]').length;
             const drawn = drawnTiles();
             const collapsed = viewport.getAttribute('aria-label') ?? '';
-            expect(collapsed).toMatch(new RegExp(`^Maze map, ${rooms()} of \\d+ rooms?\\.`));
+            expect(collapsed).toMatch(new RegExp(`^Map, ${rooms()} of \\d+ rooms?\\.`));
             fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
             const drawnFull = drawnTiles();
             // What the toggle really draws, from the DOM before and after it: the rest stays folded.
             const reveal = Object.keys(trace.nodes).filter((node) => !drawn.has(node) && drawnFull.has(node)).length;
             const folded = Object.keys(trace.nodes).filter((node) => !drawnFull.has(node)).length;
-            const noun = (n: number) => `${n} focus position${n === 1 ? '' : 's'}`;
+            const noun = (n: number) => `${n} place${n === 1 ? '' : 's'} the keyboard reaches`;
             if (reveal > 0 && folded === 0) {
               expect(collapsed).toContain(
-                `${noun(reveal)} ${reveal === 1 ? 'is' : 'are'} not drawn; press Show full graph to draw`,
+                `${noun(reveal)} ${reveal === 1 ? 'is' : 'are'} not drawn; press Show the whole map to draw`,
               );
             } else if (reveal > 0) {
               expect(collapsed).toContain(
                 `${noun(reveal + folded)} ${reveal + folded === 1 ? 'is' : 'are'} not drawn;`,
               );
               expect(collapsed).toContain(
-                `press Show full graph to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
+                `press Show the whole map to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
               );
             } else if (folded > 0) {
               expect(collapsed).toContain(
                 `${noun(folded)} ${folded === 1 ? 'is' : 'are'} folded into summaries and not drawn;`,
               );
-              expect(collapsed).not.toContain('press Show full graph to draw');
+              expect(collapsed).not.toContain('press Show the whole map to draw');
             }
             if (reveal + folded > 0) {
-              expect(collapsed).toContain('Show full graph');
+              expect(collapsed).toContain('Show the whole map');
               expect(collapsed).not.toContain('every room');
             } else {
               expect(collapsed).toContain('every room');
             }
             // The label never promises that the toggle draws folded positions. Scoped to the promise:
-            // the folded-only label legitimately says "Show full graph does not draw them."
-            if (folded > 0) expect(collapsed).not.toMatch(/press Show full graph to draw (them|it)\./);
+            // the folded-only label legitimately says "Show the whole map does not draw them."
+            if (folded > 0) expect(collapsed).not.toMatch(/press Show the whole map to draw (them|it)\./);
             const full = viewport.getAttribute('aria-label') ?? '';
             expect(full).toContain('every room');
             expect(full).not.toContain('not drawn');
-            expect(full).toMatch(new RegExp(`^Maze map, ${rooms()} of ${rooms()} rooms?\\.`));
+            expect(full).toMatch(new RegExp(`^Map, ${rooms()} of ${rooms()} rooms?\\.`));
             // The positions still omitted after the toggle are the folded ones, each with a title.
             expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
           } finally {

@@ -41,9 +41,9 @@ describe('maze accessibility', () => {
 
     const title = svg.querySelector('#maze-title');
     expect(title?.textContent).toContain('2 rooms');
-    expect(title?.textContent).toContain('8 focus positions');
+    expect(title?.textContent).toContain('8 places the keyboard reaches');
     expect(title?.textContent).toContain('keyboard trap');
-    expect(title?.textContent).toContain('blocked goal');
+    expect(title?.textContent).toContain('goal not reached');
   });
 
   it('gives every tile, room and finding marker a <title>', () => {
@@ -70,7 +70,7 @@ describe('maze accessibility', () => {
     const blocked = svg.querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
     // (d) the badge repeats the recorded outcome and the goal, and reports the trap separately.
     expect(blocked?.querySelector('title')?.textContent).toContain('never reached');
-    expect(blocked?.textContent).toContain('Goal unreachable');
+    expect(blocked?.textContent).toContain('Goal not reached');
     expect(blocked?.textContent).toContain('‘Order placed’ never appeared');
     expect(blocked?.querySelector('title')?.textContent).toContain('Separately, a keyboard trap');
   });
@@ -147,11 +147,11 @@ describe('finding markers', () => {
     ]);
     expect(svg.textContent).toContain('No keyboard exit');
     // This synthetic loop has no edge leaving it, so the drawing must not promise a key.
-    expect(svg.textContent).toContain('Warded loop — keyboard exit');
+    expect(svg.textContent).toContain('Loop with a way out');
     const loopDecor = Array.from(svg.querySelectorAll('[data-testid="finding-decor"][data-kind="intentional-loop"]'));
     expect(loopDecor.map((group) => group.textContent).join(' ')).toContain('exit');
-    expect(svg.textContent).toContain('Completed: lantern path to the exit');
-    expect(svg.textContent).toContain('Focus lost: no visible focus');
+    expect(svg.textContent).toContain('Completed: path to the exit');
+    expect(svg.textContent).toContain('Keyboard lost');
     for (const marker of markers) {
       expect(marker.querySelector('title')?.textContent?.trim().length).toBeGreaterThan(0);
     }
@@ -185,8 +185,8 @@ describe('invisible focus ghosts (G-35)', () => {
 
     const tile = svg.querySelector('[data-node="5061ba0a#3"]');
     expect(tile?.getAttribute('data-ghost')).toBe('true');
-    expect(tile?.querySelector('title')?.textContent).toContain('no visible focus indicator');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 control with no visible focus indicator');
+    expect(tile?.querySelector('title')?.textContent).toContain('no outline');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('1 control with no outline');
     // The body node also has visibleFocus:false in the sample; it is not a ghost.
     expect(svg.querySelector('[data-node="5061ba0a#0"]')?.getAttribute('data-ghost')).toBe('false');
   });
@@ -398,7 +398,7 @@ describe('blur and re-entry (codex graph)', () => {
     // G-74: the unvisited loop room draws its Tab loop inside the warded circle, not an empty box.
     const room = svg.querySelector('[data-testid="maze-room"][data-room="d"]');
     expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(2);
-    expect(room?.textContent).toContain('Dialog · 2 focus stops');
+    expect(room?.textContent).toContain('Popup · 2 stops');
     const ward = room?.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"]');
     expect(ward, 'the unvisited loop room draws the warded circle').toBeTruthy();
     const door = svg.querySelector('[data-testid="finding-decor"][data-kind="intentional-loop"] text');
@@ -407,9 +407,9 @@ describe('blur and re-entry (codex graph)', () => {
     const marker = svg.querySelector('[data-testid="finding-marker"][data-kind="intentional-loop"]');
     const label = marker?.getAttribute('data-label') ?? '';
     const title = marker?.querySelector('title')?.textContent ?? '';
-    expect(label).toBe('Warded loop — keyboard exit');
+    expect(label).toBe('Loop with a way out');
     expect(label).not.toMatch(/\d/);
-    expect(title).toContain('a keyboard exit leaves it');
+    expect(title).toContain('a key leaves it');
     // The dialog name deliberately contains "Escape"; only the clause after the room name is the
     // claim, and that clause names no key.
     const clause = title.slice(title.indexOf(': ') + 2);
@@ -446,10 +446,8 @@ describe('focus stops come from observed Tab navigation (hades-codex #191 findin
     render(<Maze trace={trace} step={1} reducedMotion />);
     const room = screen.getByTestId('maze-svg').querySelector('[data-testid="maze-room"]');
     expect(room?.querySelectorAll('[data-testid="maze-tile"]')).toHaveLength(1);
-    expect(room?.textContent).toContain('Page · 0 focus stops');
-    expect(room?.querySelector('title')?.textContent).toContain(
-      '0 focus stops, plus 1 focus position not on the Tab loop',
-    );
+    expect(room?.textContent).toContain('Page · 0 stops');
+    expect(room?.querySelector('title')?.textContent).toContain('0 stops, plus 1 place not on the loop');
   });
 });
 
@@ -464,9 +462,9 @@ describe('warded loop badge', () => {
       const title = marker?.querySelector('title')?.textContent ?? '';
       const label = marker?.getAttribute('data-label') ?? '';
 
-      expect(label).toBe('Warded loop — keyboard exit');
+      expect(label).toBe('Loop with a way out');
       expect(label).not.toMatch(/\d/);
-      expect(title).toContain('a keyboard exit leaves it');
+      expect(title).toContain('a key leaves it');
       // The room name may contain a key word; only the clause after it is the claim.
       const clause = title.slice(title.indexOf(': ') + 2);
       expect(clause).not.toMatch(/\b(Escape|Enter|Space|Tab)\b/);
@@ -521,11 +519,11 @@ describe('scaling to real traces', () => {
     expect(svg.querySelectorAll('[data-testid="maze-variant"]')[1]?.getAttribute('data-visited')).toBe('false');
 
     const folded = svg.querySelector('[data-testid="maze-folded"]');
-    expect(folded?.textContent).toContain('2 more Tab loops');
-    expect(folded?.textContent).toContain('9 focus stops not shown');
-    expect(folded?.querySelector('title')?.textContent).toContain('2 more Tab loops');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('more Tab loop');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show full graph');
+    expect(folded?.textContent).toContain('2 more keyboard loops');
+    expect(folded?.textContent).toContain('9 stops not shown');
+    expect(folded?.querySelector('title')?.textContent).toContain('2 more keyboard loops');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('more keyboard loop');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show the whole map');
   });
 
   it('keeps a <title> for every node, including the folded ones', () => {
@@ -560,7 +558,7 @@ describe('scaling to real traces', () => {
     expect(foldedNodes).toBeGreaterThan(0);
     expect(svg.querySelectorAll('[data-testid="maze-folded-node"]')).toHaveLength(foldedNodes);
     const folded = svg.querySelector('[data-testid="maze-folded"]');
-    expect(folded?.querySelector('desc')?.textContent).toContain('Folded focus positions');
+    expect(folded?.querySelector('desc')?.textContent).toContain('Folded places');
   });
 
   it('keeps the wisp on the step node across rooms on a multi-screen trace', () => {
@@ -725,7 +723,7 @@ describe('show full graph toggle (G-30)', () => {
     expect(toggle.getAttribute('type')).toBe('button');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-controls')).toBe(viewport.id);
-    expect(toggle.textContent).toContain('Show full graph');
+    expect(toggle.textContent).toContain('Show the whole map');
     expect(viewport.getAttribute('data-full-graph')).toBe('false');
   });
 
@@ -735,11 +733,11 @@ describe('show full graph toggle (G-30)', () => {
 
     expect(svg.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(1);
     expect(svg.querySelector('[data-testid="maze-folded"]')).toBeNull();
-    expect(svg.textContent).not.toContain('Tab loop 2');
+    expect(svg.textContent).not.toContain('Keyboard loop 2');
     // Nothing drawn mentions the hidden loops; the titles say they sit behind the toggle.
     const drawnText = Array.from(svg.querySelectorAll('text'), (node) => node.textContent).join(' ');
-    expect(drawnText).not.toContain('more Tab loops');
-    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show full graph');
+    expect(drawnText).not.toContain('more keyboard loops');
+    expect(svg.querySelector('#maze-title')?.textContent).toContain('behind Show the whole map');
 
     fireEvent.click(screen.getByTestId('maze-full-graph-toggle'));
     const expanded = screen.getByTestId('maze-svg');
@@ -748,7 +746,7 @@ describe('show full graph toggle (G-30)', () => {
     expect(screen.getByTestId('maze-viewport').getAttribute('data-full-graph')).toBe('true');
     expect(expanded.querySelectorAll('[data-testid="maze-variant"]')).toHaveLength(2);
     expect(expanded.querySelector('[data-testid="maze-folded"]')).toBeTruthy();
-    expect(expanded.textContent).toContain('Tab loop 2');
+    expect(expanded.textContent).toContain('Keyboard loop 2');
   });
 
   it('uses plain words instead of engine terms', () => {
@@ -760,8 +758,8 @@ describe('show full graph toggle (G-30)', () => {
     expect(text).not.toMatch(/\bring \d/i);
     expect(text).not.toContain('tiles folded');
     expect(text).not.toMatch(/\d+ tiles/);
-    expect(text).toContain('focus stops');
-    expect(text).toContain('Tab loops');
+    expect(text).toContain('stops');
+    expect(text).toContain('keyboard loops');
   });
 
   it('collapses again when the chosen trace changes', () => {
@@ -865,7 +863,7 @@ describe('blocked finding stays inside the recorded evidence (G-30)', () => {
     render(<Maze trace={blockedTrace({ type: 'textVisible', text: 'Order placed' })} step={1} reducedMotion />);
     const badge = screen.getByTestId('maze-svg').querySelector('[data-testid="finding-marker"][data-kind="blocked"]');
 
-    expect(badge?.textContent).toContain('Goal unreachable');
+    expect(badge?.textContent).toContain('Goal not reached');
     expect(badge?.textContent).toContain('‘Order placed’ never appeared');
   });
 
@@ -900,17 +898,18 @@ describe('maze copy is truthful (maze-copy, #122)', () => {
     // Only useful if the toggle both draws some positions and leaves others folded; counts come from the DOM.
     expect(reveal).toBeGreaterThan(0);
     expect(folded).toBeGreaterThan(0);
+    const places = (n: number) => `${n} place${n === 1 ? '' : 's'} the keyboard reaches`;
     expect(label).toContain(
-      `${reveal + folded} focus positions are not drawn; press Show full graph to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
+      `${places(reveal + folded)} are not drawn; press Show the whole map to draw ${reveal} of them. The other ${folded} stay folded into summaries.`,
     );
     expect(label).not.toContain('every room');
-    expect(label).not.toMatch(/press Show full graph to draw (them|it)\./);
+    expect(label).not.toMatch(/press Show the whole map to draw (them|it)\./);
     expect(viewport.getAttribute('aria-label')).toContain('Scroll inside this region to see every room.');
     // After the toggle the folded positions are still omitted, each as a titled summary entry.
     expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
   });
 
-  it('Requirement 1.3: when the cap folds every hidden position, the label says Show full graph draws none', () => {
+  it('Requirement 1.3: when the cap folds every hidden position, the label says Show the whole map draws none', () => {
     // Two visited variants fill the room's cap, so the third stays folded and the toggle draws nothing new.
     const trace = syntheticTrace(
       [
@@ -943,9 +942,9 @@ describe('maze copy is truthful (maze-copy, #122)', () => {
     expect(folded).toBe(4);
     expect(after.size).toBe(before.size);
     expect(label).toContain(
-      `${folded} focus positions are folded into summaries and not drawn; Show full graph does not draw them.`,
+      `${folded} places the keyboard reaches are folded into summaries and not drawn; Show the whole map does not draw them.`,
     );
-    expect(label).not.toMatch(/press Show full graph to draw/);
+    expect(label).not.toMatch(/press Show the whole map to draw/);
     expect(label).not.toContain('every room');
     expect(viewport.querySelectorAll('[data-testid="maze-folded-node"]').length).toBe(folded);
   });

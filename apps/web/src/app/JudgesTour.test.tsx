@@ -32,23 +32,23 @@ describe('JudgesTour', () => {
   it('promises the fixed replay only when a fixed trace is bundled', () => {
     const { last } = renderTour(true);
 
-    expect(last).toContain('replay the fixed recording');
+    expect(last).toContain('replay the fixed shop');
     expect(last).not.toContain('not bundled');
   });
 
   it('says the fixed recording is missing instead of promising it', () => {
     const { last } = renderTour(false);
 
-    expect(last).toContain('not bundled in this build');
-    expect(last).not.toContain('replay the fixed recording');
+    expect(last).toContain('not in this build yet');
+    expect(last).not.toContain('replay the fixed shop');
   });
 
   it('quotes the step numbers the bundled trace actually has', () => {
     const { trap } = renderTour(true);
 
-    expect(trap).toContain('At step 2 focus enters the');
+    expect(trap).toContain('At step 2 the keyboard enters the');
     expect(trap).toContain('Join the Coven');
-    expect(trap).toContain('the Escape at step 5 leaves focus on');
+    expect(trap).toContain('even Escape at step 5 leaves it on');
     expect(trap).toContain('Email');
     expect(trap).not.toContain('step 6');
   });
@@ -56,15 +56,15 @@ describe('JudgesTour', () => {
   it('quotes no numbers when the trace has no trap to point at', () => {
     const { trap } = renderTour(true, null);
 
-    expect(trap).toContain('Somewhere in the replay focus enters the');
+    expect(trap).toContain('At some step the keyboard enters the');
     expect(trap).not.toMatch(/step \d/i);
   });
 
   it('drops the Escape clause when no Escape stays inside the dialog', () => {
     const { trap } = renderTour(true, { ...GOLDEN_TRAP, escapeStep: null, escapeName: null });
 
-    expect(trap).toContain('At step 2 focus enters the');
-    expect(trap).not.toContain('the Escape at step');
+    expect(trap).toContain('At step 2 the keyboard enters the');
+    expect(trap).not.toContain('even Escape at step');
   });
 });
 
@@ -76,8 +76,8 @@ describe('JudgesTour against the bundled golden trace', () => {
     render(<JudgesTour repoUrl="https://example.test/repo" fixturesUrl="/fixtures/" fixedTraceBundled trap={facts} />);
 
     const trapItem = screen.getAllByRole('listitem')[2]?.textContent ?? '';
-    expect(trapItem).toContain('At step 2 focus enters the');
-    expect(trapItem).toContain('the Escape at step 5 leaves focus on');
+    expect(trapItem).toContain('At step 2 the keyboard enters the');
+    expect(trapItem).toContain('even Escape at step 5 leaves it on');
     expect(trapItem).not.toMatch(/step 6/);
   });
 });

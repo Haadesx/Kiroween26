@@ -1,5 +1,5 @@
 import type { Trace } from '@tabquest/core';
-import { findingLabel } from './findings';
+import { findingLabel, plainExplanation } from './findings';
 import { isBackwardsStep, type BackwardsStep } from './backwardsFocus';
 import { hasInvisibleFocus } from './invisibleFocus';
 
@@ -133,7 +133,7 @@ export function stepAnnouncement(trace: Trace, cursor: number): string {
 
   for (const finding of trace.findings) {
     const enters = finding.nodes.includes(step.node) && !(previous && finding.nodes.includes(previous.node));
-    if (enters) parts.push(`Finding (${findingLabel(finding.kind)}): ${finding.explanation}`);
+    if (enters) parts.push(`Finding (${findingLabel(finding.kind)}): ${plainExplanation(trace, finding)}`);
   }
   return parts.join(' ');
 }

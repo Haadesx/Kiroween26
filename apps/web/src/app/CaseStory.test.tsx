@@ -42,9 +42,7 @@ describe('CaseStory', () => {
     ]);
     expect(screen.getByText(/After 2 keys they are stuck for good/)).toBeTruthy();
     expect(screen.getByText(/7 keys: Shift\+Tab, Enter, Escape, Tab, Tab, Tab, Enter/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Now replay the cursed run yourself' }).getAttribute('href')).toBe(
-      '#replay-heading',
-    );
+    expect(screen.getByRole('link', { name: 'Watch the recorded run' }).getAttribute('href')).toBe('#replay-heading');
   });
 
   it('says nothing about a run that is not bundled', () => {
@@ -58,8 +56,8 @@ describe('CaseStory', () => {
     const text = document.body.textContent ?? '';
     expect(text).not.toMatch(/every way out|all \d+ places|marks it safe|Each finding also exports/);
     expect(text).toMatch(/from none of them do the five keys lead there/);
-    expect(text).toMatch(/intentional loop with a tested exit/);
-    expect(text).toMatch(/The trap also exports as a Playwright regression test/);
+    expect(text).toMatch(/reports it as working correctly, not as a trap/);
+    expect(text).toMatch(/writes an automated test that fails while the trap is there/);
     // Only the two editors were run through TabQuest; the public statement is reported, not reproduced.
     expect(text).not.toMatch(/Each case below was rebuilt/);
     expect(text).toMatch(/We loaded four libraries exactly as published/);
