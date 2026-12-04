@@ -47,6 +47,8 @@ Here is the shop after the fix. Escape closes the pop-up, and the order goes thr
 
 This is Monaco, the editor inside VS Code, exactly as it's published. Once a keyboard user tabs into it, Tab only adds spaces, and no key gets them out. TabQuest finds the trap and marks it on the real page. Turn on Monaco's own Tab setting, and the trap is gone.
 
+> Scope of "no key": the line above is the narration as recorded. It means none of the five keys TabQuest tests (Tab, Shift+Tab, Enter, Space, Escape). Monaco documents its own escape, the "Toggle Tab Key Moves Focus" action (Ctrl+M in VS Code), which is outside that set; see `examples/real-world/monaco-tab-trapping/README.md`.
+
 ## 9. How it decides · 1:48.9–2:06.9
 
 How does it decide? Every key press moves the keyboard from one spot to another. A trap is a group of spots that no key can leave. We tested that rule a hundred and forty thousand ways. When TabQuest can't be sure, it says so instead of guessing.
