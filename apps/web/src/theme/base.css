@@ -266,6 +266,7 @@ footer,
 
 /* The skip link sits over the lit logo, so a ring drawn outside it crosses the logo's pale letters
    (1.15:1 in the G-82 walk). Draw it inside the link's paper box, in ink. */
+/* Default theme only: in high contrast `:root[data-theme='high-contrast'] :focus-visible` wins and draws the ring outside, in black on white (21:1). */
 .skip-link:focus-visible {
   outline-color: var(--ink);
   outline-offset: -6px;
