@@ -42,12 +42,9 @@ function plainTime(ms: number): string {
  * "a limit", and it never names one it cannot show.
  */
 function limitsReached(trace: Trace): string[] {
-  const { maxMacroStates, maxTabRing, timeoutMs } = trace.task.bounds;
+  const { maxMacroStates, timeoutMs } = trace.task.bounds;
   const reached: string[] = [];
   if (trace.stats.macroStates >= maxMacroStates) reached.push(`${count(maxMacroStates, 'screen', 'screens')}`);
-  if (trace.stats.nodes >= maxTabRing) {
-    reached.push(`${count(maxTabRing, 'place in one loop', 'places in one loop')}`);
-  }
   if (trace.stats.ms >= timeoutMs) reached.push(plainTime(timeoutMs));
   return reached;
 }

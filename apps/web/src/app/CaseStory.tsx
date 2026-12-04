@@ -308,8 +308,9 @@ export function CaseStory({ repoUrl, onReplay }: { repoUrl: string; onReplay?: (
               <h4>Keyboard failures are common</h4>
               <p>
                 When the UK government checked 1,151 public-sector websites from 2022 to 2024, a missing keyboard
-                outline was the most common problem it found and keyboard access the third. 64% of those sites failed on
-                keyboard access. Its checkers test by hand, because automated tools rarely catch this.
+                outline was the most common problem it found (13.3% of all issues) and keyboard access the third
+                (10.8%). 64% of those sites failed on keyboard access. Its checkers test by hand, because automated
+                tools rarely catch this.
               </p>
               <p>
                 <a href="https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024">

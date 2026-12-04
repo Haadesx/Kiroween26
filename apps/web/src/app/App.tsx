@@ -310,9 +310,15 @@ export function App() {
                 <p className="trace-meta">
                   {trace.steps.length} {trace.steps.length === 1 ? 'step' : 'steps'} · {Object.keys(trace.nodes).length}{' '}
                   {Object.keys(trace.nodes).length === 1 ? 'place' : 'places'} reached ·{' '}
-                  {trace.findings.length === 0
-                    ? 'no problems found'
-                    : `${trace.findings.length} ${trace.findings.length === 1 ? 'problem' : 'problems'} found`}
+                  {(() => {
+                    // A completed task and a popup with a working exit are results, not problems.
+                    const problems = trace.findings.filter(
+                      (f) => f.kind !== 'completed' && f.kind !== 'intentional-loop',
+                    ).length;
+                    return problems === 0
+                      ? 'no problems found'
+                      : `${problems} ${problems === 1 ? 'problem' : 'problems'} found`;
+                  })()}
                 </p>
                 <StepList trace={trace} currentStep={replay.cursor} />
               </>
