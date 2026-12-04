@@ -34,7 +34,7 @@ function stepUrl(trace: Trace, step: Trace['steps'][number] | undefined): string
  * node missing from the trace falls back to its id instead of printing '' or undefined.
  *
  * Two special cases are worded here rather than in the components:
- * - a control with no visible focus indicator gets the clause appended (the ghost glyph beside it
+ * - a control with no outline gets the clause appended (the ghost glyph beside it
  *   is decoration; this clause is its text alternative, which is why the icon is aria-hidden);
  * - a step that ends on the page body is not a control. "focus on '' body" is meaningless to a
  *   reader, so it says focus is on the page itself; a body step is NOT proof that a navigation
@@ -82,8 +82,8 @@ export function describeStep(
   }
 
   const dialog = inDialog ? ` in dialog '${inDialog}'` : '';
-  const gap = invisibleFocus ? ' — no visible focus indicator' : '';
-  const jump = backwardsFocus ? ' — focus jumped backwards' : '';
+  const gap = invisibleFocus ? ' — no outline' : '';
+  const jump = backwardsFocus ? ' — the keyboard jumped backwards' : '';
   return {
     i: step.i,
     name,
@@ -128,7 +128,7 @@ export function stepAnnouncement(trace: Trace, cursor: number): string {
     parts.push(
       `Step ${description.i} of ${trace.steps.length}: ${step.key}. Focus is on '${description.name}', ${description.role}${dialog}.`,
     );
-    if (description.invisibleFocus) parts.push('No visible focus indicator.');
+    if (description.invisibleFocus) parts.push('No outline shows where the keyboard is.');
   }
 
   for (const finding of trace.findings) {

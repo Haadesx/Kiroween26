@@ -66,7 +66,7 @@ test('ghosts: a golden trace with invisible-focus nodes renders the summary, til
   // shortest trap replay may skip an invisible-focus graph node (the unvisited-checkbox case).
   // Which branch applies is read from the trace, not from the page, so a page that drops the
   // ghost step clause cannot pass by looking like the "unvisited" case.
-  const ghostSteps = page.locator('[data-testid="trace-steps"] li').filter({ hasText: /no visible focus indicator/i });
+  const ghostSteps = page.locator('[data-testid="trace-steps"] li').filter({ hasText: /no outline/i });
   const jump = summary.getByRole('link', { name: /jump to first/i });
 
   if (!replayVisitsGhost) {
@@ -77,7 +77,7 @@ test('ghosts: a golden trace with invisible-focus nodes renders the summary, til
     await expect(jump).toBeVisible();
     await jump.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[aria-current="step"]')).toContainText(/no visible focus indicator/i);
+    await expect(page.locator('[aria-current="step"]')).toContainText(/no outline/i);
   }
 
   const violations = await seriousViolations(page);

@@ -181,7 +181,7 @@ test('backwards-wisp: the arrow, the summary and the step text appear, and add n
   await expect(tile.locator('title', { hasText: 'Focus jumped backwards' })).toHaveCount(1);
 
   // The same fact as text in the trace list (the nonvisual twin of the arrow).
-  await expect(page.locator('#step-3')).toContainText('focus jumped backwards');
+  await expect(page.locator('#step-3')).toContainText('the keyboard jumped backwards');
 
   const panel = await findings(page);
   const summary = panel.locator('[data-testid="backwards-focus-summary"]');
