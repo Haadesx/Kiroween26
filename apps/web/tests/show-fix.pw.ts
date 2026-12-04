@@ -78,18 +78,14 @@ test('show fix: announces the switch, parks focus on the picker, and the picker 
   const picker = page.getByRole('combobox', { name: 'Task', exact: true });
   await expect(page.getByTestId('task-title')).toHaveText('Cursed Checkout (fixed)');
   await expect(picker).toHaveValue('cursed-checkout-fixed');
-  await expect
-    .poll(async () => (await live.innerText()).trim())
-    .toContain('Showing the fixed trace');
+  await expect.poll(async () => (await live.innerText()).trim()).toContain('Showing the fixed version');
   expect((await live.innerText()).trim()).not.toBe(before);
 
   // The focused control disables/removes itself; focus must land on the picker, never body.
   await expect(picker).toBeFocused();
 
   const violations = await seriousViolations(page);
-  expect(violations, `Serious/critical axe violations after Show fix:\n${violations.join('\n')}`).toEqual(
-    [],
-  );
+  expect(violations, `Serious or critical axe violations after Show fix:\n${violations.join('\n')}`).toEqual([]);
 
   // Go back with the keyboard. Native selects on headless Chromium do not honour ArrowUp/Down
   // on a closed list, so use type-to-select (the cross-platform keyboard path) and Enter.
@@ -123,7 +119,7 @@ test('show fix: the back control is keyboard-operable when a task has no recordi
   await picker.pressSequentially(missing.label);
   await picker.press('Enter');
   await expect(page.getByTestId('task-title')).toHaveText(missing.label);
-  await expect(page.getByText('Not recorded yet.')).toBeVisible();
+  await expect(page.getByText('No recording for this task yet.')).toBeVisible();
 
   const back = page.getByTestId('back-to-recorded-task');
   await expect(back).toBeVisible();

@@ -32,9 +32,7 @@ test('keyboard: skip link comes first, moves focus into main, and controls follo
   expect(first.name).toMatch(/skip/i);
 
   await page.keyboard.press('Enter');
-  await expect
-    .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('main'))))
-    .toBe(true);
+  await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('main')))).toBe(true);
 
   const stops = await collectTabOrder(page, 80);
   await test.info().attach('tab-order.json', {
@@ -45,7 +43,7 @@ test('keyboard: skip link comes first, moves focus into main, and controls follo
   expect(stops.length, 'the page should expose more than a handful of Tab stops').toBeGreaterThan(10);
 
   const taskPicker = findStop(stops, (s) => /^task$/i.test(s.name) || s.testId === 'task-picker');
-  const summon = findStop(stops, (s) => /^(summon|pause)\b/i.test(s.name));
+  const summon = findStop(stops, (s) => /^(play|pause)\b/i.test(s.name));
   const back = findStop(stops, (s) => /^step back\b/i.test(s.name));
   const forward = findStop(stops, (s) => /^step forward\b/i.test(s.name));
   const speed = findStop(stops, (s) => /^speed$/i.test(s.name) || /0\.5|1×|2×/.test(s.name));
@@ -53,7 +51,7 @@ test('keyboard: skip link comes first, moves focus into main, and controls follo
   const tryIt = findStop(stops, (s) => /^try it yourself\b/i.test(s.name));
 
   expect(taskPicker, 'task picker is in the Tab order').toBeGreaterThanOrEqual(0);
-  expect(summon, 'Summon/Pause is in the Tab order').toBeGreaterThanOrEqual(0);
+  expect(summon, 'Play/Pause is in the Tab order').toBeGreaterThanOrEqual(0);
   expect(back, 'Step back is in the Tab order').toBeGreaterThanOrEqual(0);
   expect(forward, 'Step forward is in the Tab order').toBeGreaterThanOrEqual(0);
   expect(speed, 'the speed control is in the Tab order').toBeGreaterThanOrEqual(0);
@@ -61,7 +59,7 @@ test('keyboard: skip link comes first, moves focus into main, and controls follo
   expect(tryIt, 'Try it yourself is in the Tab order').toBeGreaterThanOrEqual(0);
 
   expect(taskPicker, 'task picker comes before the replay controls').toBeLessThan(summon);
-  expect(summon, 'Summon precedes Step back').toBeLessThan(back);
+  expect(summon, 'Play precedes Step back').toBeLessThan(back);
   expect(back, 'Step back precedes Step forward').toBeLessThan(forward);
 });
 
@@ -93,15 +91,13 @@ test('keyboard: every control is operable with Enter or Space', async ({ page })
   await keyboardActivate(page, stepBack(page));
   await expect.poll(() => currentStepNumber(page)).toBe(start + 1);
 
-  // Summon starts replaying: the polite region announces the first step.
+  // Play starts replaying: the polite region announces the first step.
   const live = await liveRegion(page);
   const announcementBefore = (await live.innerText()).replace(/\s+/g, ' ').trim();
   const summon = summonPause(page);
-  await expect(summon).toHaveText(/summon/i);
+  await expect(summon).toHaveText(/play/i);
   await keyboardActivate(page, summon);
-  await expect
-    .poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim())
-    .not.toBe(announcementBefore);
+  await expect.poll(async () => (await live.innerText()).replace(/\s+/g, ' ').trim()).not.toBe(announcementBefore);
 
   // Speed: a native select responds to type-ahead, otherwise a 2× button is pressed.
   const speedSelect = page.getByRole('combobox', { name: /speed/i });
@@ -148,9 +144,7 @@ test('keyboard: Try it yourself opens the fixture in a new tab', async ({ page }
   await popup.close();
 });
 
-test('findings use <h3> headings and their Jump to step links move the current step', async ({
-  page,
-}) => {
+test('findings use <h3> headings and their Jump to step links move the current step', async ({ page }) => {
   await gotoApp(page);
 
   const panel = await findings(page);
@@ -174,7 +168,7 @@ test('findings use <h3> headings and their Jump to step links move the current s
 
   await keyboardActivate(page, jump);
   await expect
-    .poll(async () => (await page.locator('[aria-current="step"]').innerText()))
+    .poll(async () => await page.locator('[aria-current="step"]').innerText())
     .toContain(`Step ${stepNumber}`);
 });
 
@@ -192,18 +186,20 @@ test('backwards-wisp: the arrow, the summary and the step text appear, and add n
   const panel = await findings(page);
   const summary = panel.locator('[data-testid="backwards-focus-summary"]');
   await expect(summary).toBeVisible();
-  await expect(summary).toContainText('1 step where focus jumped backwards');
+  await expect(summary).toContainText('1 step where the keyboard jumped backwards');
   await expect(summary).toContainText('hint');
-  await expect(summary.getByRole('heading', { name: 'Focus order hints' })).toBeVisible();
+  await expect(summary.getByRole('heading', { name: 'Keyboard order hints' })).toBeVisible();
 
   // Reachable in tab order: from the last finding's link, Tab moves on past the summary (it is
   // plain text, so it is read in order rather than being a tab stop) and focus is not trapped.
   const lastJump = panel.getByRole('link', { name: /jump to step/i }).last();
   await lastJump.focus();
   await expect(lastJump).toBeFocused();
-  const before = await page.evaluate(() => document.activeElement?.compareDocumentPosition(
-    document.querySelector('[data-testid="backwards-focus-summary"]') as Node,
-  ));
+  const before = await page.evaluate(() =>
+    document.activeElement?.compareDocumentPosition(
+      document.querySelector('[data-testid="backwards-focus-summary"]') as Node,
+    ),
+  );
   // 4 = DOCUMENT_POSITION_FOLLOWING: the summary comes after the last finding link in DOM order.
   expect((before ?? 0) & 4).toBe(4);
   await page.keyboard.press('Tab');
@@ -219,7 +215,9 @@ test('backwards-wisp: the arrow, the summary and the step text appear, and add n
   );
   expect(tabindexed).toEqual([]);
   const positive = await page.evaluate(
-    () => Array.from(document.querySelectorAll('[tabindex]')).filter((el) => Number(el.getAttribute('tabindex')) > 0).length,
+    () =>
+      Array.from(document.querySelectorAll('[tabindex]')).filter((el) => Number(el.getAttribute('tabindex')) > 0)
+        .length,
   );
   expect(positive).toBe(0);
 });

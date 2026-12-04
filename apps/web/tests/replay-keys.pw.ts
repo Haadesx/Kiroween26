@@ -66,7 +66,7 @@ test('replay keys: changing the speed with the keyboard never moves the current 
   await expect(speed).toHaveValue('2');
   expect(await currentStepNumber(page)).toBe(2);
   await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
-  await expect(summonPause(page)).toHaveText('Summon');
+  await expect(summonPause(page)).toHaveText('Play');
 });
 
 test('replay keys: Step forward stops on the last step instead of running past it', async ({ page }) => {
@@ -84,10 +84,14 @@ test('replay keys: Step forward stops on the last step instead of running past i
   await expect(forward).toBeFocused();
 });
 
-test('replay keys: a finding jump link pauses the replay, cues its step and announces the finding', async ({ page }) => {
+test('replay keys: a finding jump link pauses the replay, cues its step and announces the finding', async ({
+  page,
+}) => {
   await gotoApp(page);
   const panel = await findings(page);
-  const trap = panel.locator('li.finding').filter({ has: page.getByRole('heading', { level: 3, name: /^Keyboard trap/ }) });
+  const trap = panel
+    .locator('li.finding')
+    .filter({ has: page.getByRole('heading', { level: 3, name: /^Keyboard trap/ }) });
   await expect(trap).toHaveCount(1);
   const explanation = ((await trap.locator('h3 + p').textContent()) ?? '').trim();
   expect(explanation.length).toBeGreaterThan(0);
@@ -100,7 +104,7 @@ test('replay keys: a finding jump link pauses the replay, cues its step and anno
   await expect(summonPause(page)).toHaveText('Pause');
 
   await keyboardActivate(page, jump);
-  await expect(summonPause(page)).toHaveText('Summon');
+  await expect(summonPause(page)).toHaveText('Play');
   await expect.poll(() => currentStepNumber(page)).toBe(step);
   await expect.poll(() => liveText(page)).toContain(`Step ${step} of `);
   await expect.poll(() => liveText(page)).toContain(explanation);
