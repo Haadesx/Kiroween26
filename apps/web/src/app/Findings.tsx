@@ -46,7 +46,9 @@ export function Findings({ trace, onJumpToStep }: FindingsProps) {
         </p>
       ) : null}
       {findings.length === 0 ? (
-        <p className="hint">No problems recorded for this task.</p>
+        invisible.length === 0 ? (
+          <p className="hint">No problems recorded for this task.</p>
+        ) : null
       ) : (
         <ul className="finding-list">
           {findings.map((finding, index) => {

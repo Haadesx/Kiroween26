@@ -137,13 +137,31 @@ describe('replay controls', () => {
 });
 
 describe('findings', () => {
+  it('counts the same problems in the steps line as the findings panel shows', () => {
+    const { container } = render(<App />);
+    const results = ['Task completed', 'Loop with a way out'];
+    const kinds = [...results, 'Keyboard trap', 'Goal not reached', 'Keyboard lost'];
+    const cards = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent ?? '')
+      .filter((text) => kinds.some((label) => text.startsWith(label)));
+    const problems = cards.filter((text) => !results.some((label) => text.startsWith(label))).length;
+    const outline = Number(/(\d+) controls? shows? no outline/.exec(container.textContent ?? '')?.[1] ?? 0);
+    const expected = problems + outline;
+    const line = container.querySelector('.trace-meta')?.textContent ?? '';
+    if (expected === 0) expect(line.endsWith('no problems found')).toBe(true);
+    else expect(line.endsWith(expected + (expected === 1 ? ' problem found' : ' problems found'))).toBe(true);
+  });
+
   it('renders the Join the Coven trap as a heading with its explanation', () => {
     render(<App />);
 
     const heading = screen.getByRole('heading', { level: 3, name: "Keyboard trap in 'Join the Coven'" });
     expect(heading).toBeTruthy();
     expect(
-      screen.getByText('In the “Join the Coven” popup the keyboard goes round Email and Join, and no key gets it out.'),
+      screen.getByText(
+        'In the “Join the Coven” popup the keyboard goes round “Email” and “Join”, and no key gets it out.',
+      ),
     ).toBeTruthy();
   });
 
