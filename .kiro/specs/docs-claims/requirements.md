@@ -64,7 +64,7 @@ purpose. Out of scope: marketing claims that are not facts about the repo, and t
 Added for G-80 (issue #182). The TabQuest Patrol Crew app ships its `nightly-patrol` cron with `"enabled": false`
 (tabquest-patrol `app.json`, main 4af0e57), and no scheduled run has been verified; patrols so far were started by
 hand. On dev 566e3d1, `docs/KIRO_WRITEUP.md` line 16 said "nightly keyboard-trap patrols" with no qualifier, while
-its own line 146 says no scheduled patrol was verified. The test written for this requirement also found line 136\n("patrols a watch-list of sites for keyboard traps every night"), which the first manual search for "nightly" missed.
+its own line 146 says no scheduled patrol was verified. The test written for this requirement also found line 136 ("patrols a watch-list of sites for keyboard traps every night"), which the first manual search for "nightly" missed.
 
 **User Story:** As a judge, I want the docs to describe the Patrol schedule as it ships, so that I do not expect runs that do not happen.
 
