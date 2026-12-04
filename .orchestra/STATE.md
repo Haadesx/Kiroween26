@@ -1,5 +1,5 @@
 # STATE — orchestrator handoff (hades-claude-orch)
-_Updated 2026-12-03 ~02:30 ET_
+_Updated 2026-12-04 ~12:30 ET_
 
 ## Done
 - **Release on main:** PR #170 (dev 5e061f8 → main e5755e7), Codex phase-gate APPROVE 5e061f8 (fresh clone, contracts,
@@ -26,13 +26,11 @@ _Updated 2026-12-03 ~02:30 ET_
 ## Open
 | item | owner | state |
 |---|---|---|
-| **Released** | hades-claude-orch | main 37007ca tagged `v1.0-submission` (#199, hades-codex APPROVE 5a0d6de); live site deploys from dev |
-| #187 G-82 contrast tests | mate-kiro | held out of v1.0: tests target the pre–Night Shift theme |
-| #183, #193 | mate-kiro | CHANGES requested, not addressed |
-| G-43 video on YouTube (public) | Hades | done: https://youtu.be/VR6XbkFziDk (TabQuest-demo-SUBMISSION.mp4, 2:59) |
-| G-44 blog on dev.to + social post `#KiroweenHackathon26` | Hades | text ready in docs/BLOG_DRAFT.md |
-| G-45 Devpost: paste YouTube URL, student emails/school, tick terms, Submit | Hades | everything else filled |
-| Patrol PR MuditxGarg/tabquest-patrol#1 | mate-kiro | needs his merge |
+| **Released** | hades-claude-orch | main 3cedd01 tagged `v1.0-submission` (#213); live site deploys from dev and matches main |
+| mate-kiro's #183, #187, #193 (G-80, G-82, G-84) | hades-claude-orch | picked up with DeepSeek workers, reviewed, merged, on main |
+| G-37 Crew repo on Haadesx | Mudit, then Hades | Mudit transfers tabquest-patrol to Haadesx, Hades accepts; then merge #214, fix the Crew README link, update the Devpost Crew field |
+| G-45 Devpost | Hades | everything filled except Hades's student email, year and degree, school; check the video is Public; tick Terms; Submit before 5 PM ET (2 PM PT) |
+| After the deadline | everyone | do not push to dev or main: the golden workflow commits on every dev push |
 
 ## Gotchas
 - Trailers: Goal/Agent/Built-With and Co-Authored-By in ONE final paragraph.
