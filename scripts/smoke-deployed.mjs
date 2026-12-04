@@ -89,19 +89,19 @@ async function main() {
       // Either a trace renders, or the page explains that this task has no recording yet.
       await page.waitForFunction(() => {
         const steps = document.querySelectorAll('[data-testid="trace-steps"] li').length;
-        return steps > 0 || document.body.innerText.includes('Not recorded yet');
+        return steps > 0 || document.body.innerText.includes('No recording for this task yet.');
       });
       const steps = await page.locator('[data-testid="trace-steps"] li').count();
-      const notRecorded = (await page.getByText('Not recorded yet').count()) > 0;
+      const notRecorded = (await page.getByText('No recording for this task yet.').count()) > 0;
       check(
-        `task "${option.value}" shows a trace (${steps} steps) or "Not recorded yet"`,
+        `task "${option.value}" shows a trace (${steps} steps) or "No recording for this task yet."`,
         steps > 0 || notRecorded,
       );
     }
 
     const appSerious = await axeViolations(page);
     check(
-      'axe serious/critical = 0 on the app',
+      'axe serious or critical = 0 on the app',
       appSerious.length === 0,
       appSerious.map((violation) => violation.id).join(','),
     );
@@ -120,7 +120,7 @@ async function main() {
       check(`${fixture.label} renders "${fixture.heading}"`, text === fixture.heading, text);
       const serious = await axeViolations(page);
       check(
-        `axe serious/critical = 0 on ${fixture.label}`,
+        `axe serious or critical = 0 on ${fixture.label}`,
         serious.length === 0,
         serious.map((violation) => violation.id).join(','),
       );

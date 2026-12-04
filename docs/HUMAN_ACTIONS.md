@@ -3,7 +3,8 @@
 > Written against `dev` @ `c17d34a` and re-measured on the **deployed** site on 2026-12-02. Every URL, key sequence,
 > count and command below was executed on that tree or against Pages; the appendix lists what was run and what it
 > printed. Two sources stay canonical if this file drifts: [`docs/DEVPOST.md`](DEVPOST.md) for the form text and
-> [`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md) for the shot list and the voice-over.
+> the pre-final video script, `git show 0e7ec76:docs/VIDEO_SCRIPT.md`, for the nine-shot list and the voice-over
+> (`docs/VIDEO_SCRIPT.md` in the tree is now the final animated script).
 >
 > Order matters: **form text first** (it does not depend on the video), then **record and upload**, then **blog +
 > social**, then **press submit**. Total hands-on time is about 2 hours, mostly video.
@@ -268,8 +269,8 @@ whole thing in one take if you can; cut only between shots.
 
 ### 2.2 Shot list with exact keys and URLs
 
-The shot list (nine shots, 2:45) and the verbatim voice-over are canonical in
-[`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md). What this file keeps is the part that has to be true on the day, measured
+The shot list (nine shots, 2:45) and the verbatim voice-over are canonical in the pre-final script:
+`git show 0e7ec76:docs/VIDEO_SCRIPT.md`. What this file keeps is the part that has to be true on the day, measured
 on the deployed site on 2026-12-02:
 
 | Flow                           | Keys (deployed fixture)                                                                                                                                                             |
@@ -280,8 +281,8 @@ on the deployed site on 2026-12-02:
 
 ### 2.3 What to say
 
-Verbatim in [`docs/VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md), nine shots, ~370 words ≈ 148 s. Do not ad-lib the claims; the
-narration notes at the bottom of that file list the words we never use.
+Verbatim in the pre-final script, `git show 0e7ec76:docs/VIDEO_SCRIPT.md`, nine shots, ~370 words ≈ 148 s. Do not
+ad-lib the claims; the narration notes at the bottom of that file list the words we never use.
 
 ### 2.4 The trace facts you may say out loud (measured 2026-12-02, deployed fixtures)
 

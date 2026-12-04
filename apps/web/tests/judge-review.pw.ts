@@ -29,7 +29,7 @@ test('judge review (a): the Goal unreachable tombstone is on the first screen', 
   await gotoApp(page);
   const tombstone = page.getByTestId('maze-svg').locator('[data-testid="finding-marker"][data-kind="blocked"]');
   await expect(tombstone).toHaveCount(1);
-  await expect(tombstone).toContainText('Goal unreachable');
+  await expect(tombstone).toContainText('Goal not reached');
   await onFirstScreen(page, tombstone);
 });
 
@@ -39,30 +39,33 @@ test('judge review (b, e): Haunted Settings rooms count their real focus stops',
   const maze = page.getByTestId('maze-svg');
 
   const dialog = maze.locator('[data-testid="maze-room"][data-label="Choose your familiar"]');
-  await expect(dialog).toContainText('Dialog · 3 focus stops');
+  await expect(dialog).toContainText('Popup · 3 stops');
   await expect(dialog.locator('[data-testid="maze-tile"]')).toHaveCount(3);
 
   const pageRoom = maze.locator('[data-testid="maze-room"][data-label="Page"]');
-  await expect(pageRoom).toContainText('Page · 7 focus stops');
+  await expect(pageRoom).toContainText('Page · 7 stops');
 });
 
-test('judge review (c): the Fixed stamp starts with its check mark, not a separator dot', async ({ page }) => {
+test('judge review (c): the fixed line names the fix and the key presses, with no stamp symbol', async ({ page }) => {
   await gotoApp(page);
   await keyboardActivate(page, page.getByRole('button', { name: 'Show fix' }));
   const fixed = page.getByTestId('judge-headline-fixed');
   await expect(fixed).toBeVisible();
-  expect((await fixed.innerText()).trim()).toBe('✓ Fixed: Task completed in 7 keys');
+  expect((await fixed.innerText()).trim()).toBe('With the fix, the same task finishes in 7 key presses.');
+  expect(await fixed.innerText()).not.toMatch(/[✓✗]/);
 });
 
 test('judge review (d): findings and maze name the same number of controls with no focus indicator', async ({
   page,
 }) => {
   await gotoApp(page);
-  await expect(page.getByTestId('invisible-focus-summary')).toHaveText(/^1 control shows no visible focus indicator/);
-  await expect(page.locator('#maze-title')).toContainText('1 control with no visible focus indicator');
+  await expect(page.getByTestId('invisible-focus-summary')).toHaveText(
+    /^1 control shows no outline when the keyboard is on it/,
+  );
+  await expect(page.locator('#maze-title')).toContainText('1 control with no outline');
 });
 
-test('judge review (f): the Blocked goal link lands on the last step that made progress', async ({ page }) => {
+test('judge review (f): the Goal not reached link lands on the last step that made progress', async ({ page }) => {
   await gotoApp(page);
   const blocked = page.getByTestId('findings').locator('li.finding--blocked');
   const jump = blocked.getByRole('link', { name: 'Jump to step 3' });
