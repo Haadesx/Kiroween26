@@ -1,6 +1,6 @@
 # How we used Kiro to build TabQuest
 
-> Based on the draft by the teammate who ran Kiro (`mate-kiro`, PR #92); structure, voice and every claim that is still true are his. Every claim points to a file, a PR or a row in [`docs/KIRO_LOG.md`](KIRO_LOG.md). Lines marked **⏳ open** are not done. Provenance is honest by design. Every commit from the Kiro lane, and every commit Kiro wrote, carries `Built-With:` naming the tool that actually wrote it; `node scripts/check-provenance.mjs` reports 0 failures and counts 74 Kiro-tagged commits on `origin/dev` at `503b1b4`, the commit all counts below are pinned to (they will move as PRs merge). Not every commit in the repo has a parseable trailer block: early commits from all agents put the three values outside one, and some merges have none. The script lists them as warnings. TabQuest was built by a two-person team. Both teammates used Kiro: the teammate (`mate-kiro`) and Hades, who operated `hades-kiro` sessions (for example #160 and #163). Hades also ran Claude Code with OpenCode/DeepSeek workers and Codex as a reviewer. This document covers only the Kiro part.
+> Based on the draft by the teammate who ran Kiro (`mate-kiro`, PR #92); structure, voice and every claim that is still true are his. Every claim points to a file, a PR or a row in [`docs/KIRO_LOG.md`](KIRO_LOG.md). Lines marked **⏳ open** are not done. Every commit from the Kiro lane, and every commit Kiro wrote, carries `Built-With:` naming the tool that actually wrote it; `node scripts/check-provenance.mjs` reports 0 failures and counts 74 Kiro-tagged commits on `origin/dev` at `503b1b4`, the commit all counts below are pinned to (they will move as PRs merge). Not every commit in the repo has a parseable trailer block: early commits from all agents put the three values outside one, and some merges have none. The script lists them as warnings. TabQuest was built by a two-person team. Both teammates used Kiro: the teammate (`mate-kiro`) and Hades, who operated `hades-kiro` sessions (for example #160 and #163). Hades also ran Claude Code with OpenCode/DeepSeek workers and Codex as a reviewer. This document covers only the Kiro part.
 
 ## TL;DR
 
@@ -121,7 +121,7 @@
 
 - **What it is.** `powers/tabquest-keyboard-audit/` (Agent Plugins format, built by Kiro): `plugin.json` with 17 activation keywords, `mcp.json` (Playwright MCP), and four skills (`keyboard-trap-audit`, `keyboard-trap-fix`, `tabquest-cli`, and `keyboard-trap-ci`, added in `5e629c1`). The initial version in PR #84 had 12 keywords and three skills, and that is the version the activation transcript tested.
 - **Verified.** `kiro-cli powers install` succeeded. From an **unrelated empty folder**, a question about a promo-modal keyboard trap made Kiro activate the power and load the audit and fix skills, and the answer used TabQuest's trap versus intentional-loop rules.
-- **Why it matters.** This is how TabQuest's know-how reaches developers who never open our repo.
+- **Reach.** It carries TabQuest's know-how to developers who never open our repo.
 
 ## 9. A spec that became a shipped tool: the GitHub Action
 
