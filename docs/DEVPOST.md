@@ -14,16 +14,17 @@ But too many websites stop working the moment you put the mouse down.
 My brother is a CAD developer. He would live on the keyboard if he could, and he can't, because the apps and sites he
 uses were never built for it. So he reaches back for the mouse, like everyone else.
 
-Two people in one family, for two different reasons, and the same locked door. They are not rare. The World Health
-Organization counts 1.3 billion people, one in six of us, living with a significant disability, and many of them move
-through the web by keyboard: people with tremors or limited hand movement, screen-reader users, anyone with a broken
-wrist. When the UK government checked its own public-sector websites between 2022 and 2024, keyboard access was the
-third most common failure it found.
+Two people in one family, for two different reasons, and the same locked door. They are not rare. The
+[World Health Organization](https://www.who.int/news-room/fact-sheets/detail/disability-and-health) counts 1.3
+billion people, one in six of us, living with a significant disability, and many of them move through the web by
+keyboard: people with tremors or limited hand movement, screen-reader users, anyone with a broken wrist. When the
+UK government checked its own public-sector websites between 2022 and 2024, keyboard access was the third most
+common failure it found.
 
 So we built the moment that stops them. Picture a checkout page. You tab to "Checkout", press Enter, and a promo pops
 up: "Join the Coven." Tab goes round and round inside it. Escape does nothing. The only way out is a small "×" that
-answers to a mouse and nothing else. No error appears. The order is never placed, and the shop never learns it lost a
-customer.
+answers to a mouse and nothing else. Nothing tells you how to get out. The order is never placed, and the shop never
+learns it lost a customer.
 
 Then we ran the standard automated checker, axe, on that page. Zero serious or critical issues. That is not a bug in
 axe: of the 105 rules it lists, not one is tagged to WCAG's "No Keyboard Trap" criterion. Scanners read the code.
@@ -42,7 +43,7 @@ each key leads, and tells you, in plain words, what it found:
 - **trap** — a group of controls that no tested key can leave, on the way to the goal or back to the page;
 - **intentional-loop** — a dialog that keeps focus inside on purpose and lets you out with Escape or a real button. A
   good modal, never reported as a trap;
-- **blocked** — the goal can't be reached with the keyboard at all, and the search was complete;
+- **blocked** — the goal can't be reached with the tested keys, and the search was complete;
 - **completed** — the task can be finished by keyboard, with the shortest key sequence that does it;
 - **focus-lost** — focus drops back to the top of the page after something changes, leaving the user nowhere.
 
@@ -51,7 +52,7 @@ We would rather admit a gap than accuse a page.
 
 Then it shows you. The web app replays the journey as a haunted maze: a glowing wisp is the keyboard, a trap is a
 blood-red room marked "No keyboard exit", a fair loop is a purple ward, an unreachable goal is a tombstone. Every
-step is also written out as text ("Escape → focus stays on 'Email' textbox in dialog 'Join the Coven'") and read out
+step is also written out as text ("Step 5: Escape → focus on 'Email' textbox in dialog 'Join the Coven'") and read out
 to screen readers, because an accessibility tool that only works with your eyes would be its own trap.
 
 **Show fix** replays the repaired page so you can watch the same journey get out. For supported dialog traps,
@@ -60,7 +61,7 @@ stays fixed. **Possess the wisp** lets you try the trap yourself with your own k
 
 And it works on real code. In the editors inside VS Code and many websites — Monaco, CodeMirror 5 and Ace, loaded
 exactly as published — Tab only types, and none of the five keys TabQuest tests gets you out. Switch on each editor's
-own Tab setting and the same journey completes. The repository root is also a GitHub Action, so any team can run
+own documented fix and the trap goes away. The repository root is also a GitHub Action, so any team can run
 TabQuest on every pull request and stop a trap before it ships.
 
 ## How we built it
@@ -78,10 +79,10 @@ A pnpm monorepo in TypeScript on Node 22:
 
 Pressing a key can change the page — a dialog opens, a step appears — so a single tab order isn't enough. TabQuest
 treats each version of the page as its own state, walks its tab order, then tries every state-changing key from every
-position, each time in a fresh browser, replaying the exact keys that led there. The search is bounded at 40 macro
-states, 80 ring positions, depth 25 and 90 seconds per task, and the trace records when a bound was hit. The live demo
-is a static site that replays traces recorded by CI. We never fake key presses in the browser, because synthetic key
-events don't move focus.
+position, each time in a fresh browser context, replaying the exact keys that led there. The search is bounded at 40
+macro states, 80 ring positions, depth 25 and 90 seconds per task, and the trace records when a bound was hit. The live
+demo is a static site that replays traces recorded by CI. We never fake key presses in the browser, because synthetic
+key events don't move focus.
 
 ## Challenges
 
@@ -99,12 +100,12 @@ dressed as a button, an Escape handler that does nothing — and make them look 
 
 ## Accomplishments
 
-- On our own pages, recorded by CI: the Cursed Checkout yields **exactly one trap** ("Join the Coven"), in a complete
-  audit of 840 key presses, and anyone can reproduce the trap with a two-key replay.
+- On our own pages, recorded by CI: the Cursed Checkout yields **exactly one trap** ("Join the Coven"), in a complete,
+  untruncated audit, and anyone can reproduce the trap with a two-key replay.
 - The fixed checkout **completes with the keyboard alone**: a seven-key replay places the order.
 - Haunted Settings, a well-built dialog, is an **intentional loop and a completion**, never a trap.
-- Real libraries: Monaco, CodeMirror 5 and Ace go from trap to completed when their own setting is switched on, and
-  we report the cases where a fix didn't help, too.
+- Real libraries: Monaco, CodeMirror 5 and Ace report a trap by default, and the trap is gone once each editor's own
+  documented fix is applied. We report the cases where a fix didn't help, too.
 - TabQuest audits its own interface in CI, and the axe checks we run on it report zero serious or critical issues in
   both themes. Everything the maze shows is also available as text.
 - A static demo with no backend and no tracking.
