@@ -89,12 +89,12 @@ async function main() {
       // Either a trace renders, or the page explains that this task has no recording yet.
       await page.waitForFunction(() => {
         const steps = document.querySelectorAll('[data-testid="trace-steps"] li').length;
-        return steps > 0 || document.body.innerText.includes('Not recorded yet');
+        return steps > 0 || document.body.innerText.includes('No recording for this task yet.');
       });
       const steps = await page.locator('[data-testid="trace-steps"] li').count();
-      const notRecorded = (await page.getByText('Not recorded yet').count()) > 0;
+      const notRecorded = (await page.getByText('No recording for this task yet.').count()) > 0;
       check(
-        `task "${option.value}" shows a trace (${steps} steps) or "Not recorded yet"`,
+        `task "${option.value}" shows a trace (${steps} steps) or "No recording for this task yet."`,
         steps > 0 || notRecorded,
       );
     }
