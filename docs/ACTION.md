@@ -4,8 +4,8 @@ TabQuest ships a composite GitHub Action at the root of this repository. It expl
 files with real Playwright keystrokes (Tab, Shift+Tab, Enter, Space, Escape) against a URL you give
 it, and fails the step when it finds a keyboard trap or a blocked task.
 
-This is a bounded keyboard audit. It is not WCAG certification, and it only reports on the states it
-reached within the explorer bounds.
+This is a bounded keyboard audit, not WCAG certification. It only reports on the states it reached within
+the explorer bounds.
 
 ## Quick start
 
