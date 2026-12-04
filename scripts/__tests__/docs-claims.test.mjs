@@ -1,8 +1,11 @@
 // @vitest-environment node
-// Spec: .kiro/specs/docs-claims/ (Properties 1-6 of design.md). Non-ASCII characters are written as \u escapes.
+// Spec: .kiro/specs/docs-claims/ (Properties 1-8 of design.md). Non-ASCII characters are written as \u escapes.
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+
+import { RUNS } from '../../packages/core/src/test-arbitraries.ts';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const read = (p) => readFileSync(resolve(root, p), 'utf8');
@@ -92,6 +95,103 @@ export function durationClaims(text, boundSeconds) {
     });
 }
 
+/** Requirement 6: a patrol or the cron, said to run on a schedule, without saying the schedule is off or unverified. */
+const PATROL_WORDS = ['patrol', 'patrols', 'cron'];
+const SCHEDULE_WORDS = ['nightly', 'scheduled', 'every night', 'each night', 'daily', 'on a schedule'];
+const QUALIFIERS = ['paused', 'disabled', 'not verified', 'unverified', 'did not verify', 'never verified', 'by hand', 'off by default'];
+const anyWord = (list) => new RegExp(`\\b(?:${list.join('|')})\\b`, 'i');
+const PATROL_WORD = anyWord(PATROL_WORDS);
+const SCHEDULE_WORD = anyWord(SCHEDULE_WORDS);
+const QUALIFIER = anyWord(QUALIFIERS);
+/** Sentence borders (6.2): end punctuation + whitespace, a blank line, a newline before a list item, a table cell border. */
+const SENTENCE_END = /[.!?](?=\s)|\n\s*\n|\n(?=\s*(?:[-*+]|\d+\.)\s)|\|/g;
+/** Clause borders inside a sentence (6.5): `;`, a spaced dash, and before a coordinating or contrast conjunction. */
+const CLAUSE_END = /;|\s(?:\u2014|\u2013|--)\s|\s(?=(?:and|but|while|whereas|although|though)\b)/gi;
+const SCHEDULE_AT = new RegExp(SCHEDULE_WORD.source, 'gi');
+/** Always adverbs: they say when the sentence's patrol runs (6.3). */
+const ALWAYS_ADVERB = /^(?:every night|each night|on a schedule)$/i;
+/** A word after an adjective schedule word that makes it an adverb instead ("run daily at 03:00"). */
+const LINKERS = new Set(['at', 'on', 'in', 'for', 'from', 'to', 'by', 'with', 'since', 'until', 'when', 'and', 'or', 'but', 'while', 'whereas', 'although', 'though', 'so', 'if', 'unless', 'via', 'after', 'before', 'around', 'of']);
+const PATROL_HEAD = /^(?:patrol|patrols|cron)$/i;
+
+/** Does the schedule word at `[at, end)` of `sentence` describe a patrol or the cron (6.3)? */
+function describesPatrol(sentence, word, end) {
+  if (ALWAYS_ADVERB.test(word)) return PATROL_WORD.test(sentence);
+  const rest = sentence.slice(end);
+  // Adverb: the word ends the clause, or a linker follows it ("Patrols run daily at 03:00").
+  if (/^\s*(?:$|[.,;:!?)\]|]|\s(?:\u2014|\u2013|--)\s)/.test(rest)) return PATROL_WORD.test(sentence);
+  const tokens = rest.trim().split(/\s+/).slice(0, 3);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const raw = tokens[i];
+    const tok = raw.replace(/^[("'*_`[]+|[)"'*_`\].,;:!?]+$/g, '');
+    if (!tok) continue;
+    if (LINKERS.has(tok.toLowerCase())) return i === 0 ? PATROL_WORD.test(sentence) : false;
+    if (PATROL_HEAD.test(tok)) return true;
+    if (/[.,;:!?]$/.test(raw)) return false; // the noun phrase ended on another noun
+  }
+  return false;
+}
+
+/** Words that start another noun phrase between a patrol word and a qualifier said of it (6.7). */
+const OTHER_PHRASE = /\b(?:the|a|an|its|their|our|your|this|these|those|with|without)\b/i;
+/** What a qualifier can describe (6.7): a patrol, the cron, the schedule or a run. */
+const QUALIFIED_HEAD = /^(?:patrol|patrols|cron|schedule|run|runs)$/i;
+const ANCHOR_AT = new RegExp(`\\b(?:${[...PATROL_WORDS, ...SCHEDULE_WORDS, 'schedule'].join('|')})\\b`, 'gi');
+const QUALIFIER_AT = new RegExp(QUALIFIER.source, 'gi');
+
+/** Is the qualifier at `[at, end)` of `clause` said of a patrol, the cron or the schedule (6.7)? */
+function qualifierDescribesPatrol(clause, at, end) {
+  const saidOf = () => {
+    const anchors = [...clause.slice(0, at).matchAll(ANCHOR_AT)];
+    if (!anchors.length) return false;
+    const last = anchors[anchors.length - 1];
+    return !OTHER_PHRASE.test(clause.slice(last.index + last[0].length, at));
+  };
+  const rest = clause.slice(end);
+  if (/^\s*(?:$|[.,;:!?)\]|]|\s(?:\u2014|\u2013|--)\s)/.test(rest)) return saidOf();
+  const tokens = rest.trim().split(/\s+/).slice(0, 5);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const raw = tokens[i];
+    const tok = raw.replace(/^[("'*_`[]+|[)"'*_`\].,;:!?]+$/g, '');
+    if (!tok) continue;
+    const low = tok.toLowerCase();
+    if (LINKERS.has(low)) return i === 0 ? saidOf() : false;
+    if (QUALIFIED_HEAD.test(tok)) return true;
+    if (/[.,;:!?]$/.test(raw)) return false; // the phrase ended on another noun
+    // Determiners, schedule words and other modifiers: keep reading the phrase.
+  }
+  return false;
+}
+
+/** Does `clause` hold a qualifier that describes a patrol, the cron or the schedule (6.5, 6.7)? */
+function qualifies(clause) {
+  return [...clause.matchAll(QUALIFIER_AT)].some((q) => qualifierDescribesPatrol(clause, q.index, q.index + q[0].length));
+}
+
+/** Every sentence of `text` that claims a Patrol schedule with no qualifier in the same clause, with its 1-based line. */
+export function scheduleClaims(text) {
+  const out = [];
+  let start = 0;
+  for (const end of [...text.matchAll(SENTENCE_END)].map((m) => m.index).concat(text.length)) {
+    const sentence = text.slice(start, end);
+    const borders = [...sentence.matchAll(CLAUSE_END)].map((m) => m.index);
+    const clauseOf = (i) => {
+      const from = Math.max(0, ...borders.filter((b) => b < i));
+      const to = Math.min(sentence.length, ...borders.filter((b) => b >= i));
+      return sentence.slice(from, to);
+    };
+    const unexcused = [...sentence.matchAll(SCHEDULE_AT)].some(
+      (m) => describesPatrol(sentence, m[0], m.index + m[0].length) && !qualifies(clauseOf(m.index)),
+    );
+    if (unexcused) {
+      const lead = sentence.length - sentence.trimStart().length;
+      out.push({ line: text.slice(0, start + lead).split('\n').length, sentence: sentence.trim() });
+    }
+    start = end + 1;
+  }
+  return out;
+}
+
 const cursed = golden('cursed-checkout');
 const fixed = golden('cursed-checkout-fixed');
 const haunted = golden('haunted-settings');
@@ -99,6 +199,7 @@ const keysOf = (t) => t.steps.map((s) => s.key);
 const trap = cursed.findings.find((f) => f.kind === 'trap');
 const README = read('README.md');
 const DEVPOST = read('docs/DEVPOST.md');
+const WRITEUP = read('docs/KIRO_WRITEUP.md');
 const WORD = '(?:\\d+|[a-z]+)';
 
 const boundSeconds = Number(/timeoutMs:\s*([\d_]+)/.exec(read('packages/core/src/types.ts'))?.[1].replace(/_/g, '')) / 1000;
@@ -168,6 +269,110 @@ describe('no run-specific numbers in prose (Requirement 2)', () => {
 describe('the README renders as written (Requirement 5)', () => {
   it('Property 7: placeholders such as <date> sit in code spans, so GitHub does not strip them as HTML tags', () => {
     expect(strippedTags(README), 'README: tag-like text outside code spans').toEqual([]);
+  });
+});
+
+describe('the Patrol schedule as it ships (Requirement 6)', () => {
+  it('Property 8: no doc says patrols run nightly or on a schedule without saying the cron is paused or unverified', () => {
+    const bad = [];
+    for (const [name, text] of [['README', README], ['DEVPOST', DEVPOST], ['KIRO_WRITEUP', WRITEUP]]) {
+      for (const { line, sentence } of scheduleClaims(text)) bad.push(`${name}:${line} "${sentence}"`);
+    }
+    expect(bad, 'unqualified Patrol schedule claims (the cron ships enabled:false; no scheduled run is verified)').toEqual([]);
+  });
+
+  it('Property 8 (self-test): samples', () => {
+    const dev16 = '| **Kiro Crew** | Built the **TabQuest Patrol** Crew app: nightly keyboard-trap patrols with a haunted dashboard. Installed in Crew 0.14.1 | link |';
+    expect(scheduleClaims(`intro\n\n${dev16}`)).toEqual([{ line: 3, sentence: 'Built the **TabQuest Patrol** Crew app: nightly keyboard-trap patrols with a haunted dashboard' }]);
+    expect(scheduleClaims(dev16.replace('dashboard.', 'dashboard (the cron ships paused).'))).toEqual([]);
+    // A qualifier in another cell, bullet or sentence does not excuse the claim (6.2).
+    expect(scheduleClaims('| nightly patrols | paused |')).toHaveLength(1);
+    expect(scheduleClaims('- nightly patrols\n- the cron is paused')).toHaveLength(1);
+    expect(scheduleClaims('It runs nightly patrols. The cron is paused.')).toHaveLength(1);
+    expect(scheduleClaims('a nightly cron that ships paused and silent;')).toEqual([]);
+    expect(scheduleClaims('we did not verify a scheduled (nightly) patrol; the cron ships paused')).toEqual([]);
+    // Out of scope (6.3): a schedule word about something else.
+    expect(scheduleClaims('a "new" trap could hide behind an old one in the nightly diff.')).toEqual([]);
+    expect(scheduleClaims('Patrols run daily\nat 03:00. Fine.')).toEqual([{ line: 1, sentence: 'Patrols run daily\nat 03:00' }]);
+    // Codex CHANGES dfb4a45 on #183 (6.3, 6.5): the qualifier and the schedule word must describe the patrol.
+    expect(scheduleClaims('The Patrol runs nightly; the daytime dashboard is disabled.')).toHaveLength(1);
+    expect(scheduleClaims('The on-demand Patrol shows the nightly diff.')).toEqual([]);
+    expect(scheduleClaims('A nightly summary of patrols.')).toEqual([]);
+    expect(scheduleClaims('Patrols run nightly \u2014 the dashboard is paused.')).toHaveLength(1);
+    // Codex CHANGES fa3ab04 on #183 (6.7): the qualifier must describe the patrol, the cron or the schedule.
+    expect(scheduleClaims('The Patrol runs nightly, with a disabled daytime dashboard.')).toHaveLength(1);
+    expect(scheduleClaims('The Patrol runs nightly, with the dashboard disabled.')).toHaveLength(1);
+    expect(scheduleClaims('The Patrol runs nightly, disabled by default.')).toEqual([]);
+    expect(scheduleClaims('It has unverified nightly patrols.')).toEqual([]);
+    // Known limit (6.8): a qualifier before every patrol and schedule word is a false alarm.
+    expect(scheduleClaims('Paused by default, the Patrol runs nightly.')).toHaveLength(1);
+  });
+
+  it('Property 8c (seeded): a qualifier excuses a claim only when it describes the patrol, the cron or the schedule', () => {
+    // Oracle written from Requirement 6.7, not from the lists under test.
+    const patrol = fc.constantFrom('patrol', 'patrols', 'cron', 'Patrol');
+    const adverb = fc.constantFrom('nightly', 'daily', 'every night', 'each night', 'on a schedule');
+    const qualifier = fc.constantFrom('paused', 'disabled', 'unverified');
+    const noun = fc.constantFrom('dashboard', 'summary', 'report', 'diff', 'widget');
+    fc.assert(
+      fc.property(patrol, adverb, qualifier, noun, (p, s, q, n) => {
+        expect(scheduleClaims(`The ${p} runs ${s}, with a ${q} daytime ${n}.`)).toHaveLength(1);
+        expect(scheduleClaims(`The ${p} runs ${s}, with the ${n} ${q}.`)).toHaveLength(1);
+        expect(scheduleClaims(`The ${p} runs ${s}, ${q} by default.`)).toEqual([]);
+        expect(scheduleClaims(`There are ${q} nightly ${p}.`)).toEqual([]);
+      }),
+      RUNS,
+    );
+  });
+
+  it('Property 8b (seeded): schedule word and qualifier are matched to what they describe', () => {
+    // Oracle written from Requirement 6.3 and 6.5, not from the lists under test.
+    const patrol = fc.constantFrom('patrol', 'patrols', 'cron', 'Patrol');
+    const adverb = fc.constantFrom('nightly', 'daily', 'every night', 'each night', 'on a schedule');
+    const adjective = fc.constantFrom('nightly', 'daily', 'scheduled');
+    const qualifier = fc.constantFrom('paused', 'disabled', 'not verified', 'unverified', 'did not verify', 'never verified', 'by hand', 'off by default');
+    const joiner = fc.constantFrom('; ', ' \u2014 ', ' and ', ', but ', ' while ');
+    const noun = fc.constantFrom('diff', 'summary', 'report', 'digest', 'dashboard');
+    fc.assert(
+      fc.property(patrol, adverb, adjective, qualifier, joiner, noun, (p, s, a, q, j, n) => {
+        expect(scheduleClaims(`The ${p} runs ${s}${j}the dashboard is ${q}.`)).toHaveLength(1);
+        // 6.5 after 6.7: a qualifier said of a patrol in another clause still excuses nothing.
+        expect(scheduleClaims(`The ${p} runs ${s}${j}the ${p} is ${q}.`)).toHaveLength(1);
+        expect(scheduleClaims(`The ${p} runs ${s} (${q}).`)).toEqual([]);
+        expect(scheduleClaims(`The on-demand ${p} shows the ${a} ${n}.`)).toEqual([]);
+        expect(scheduleClaims(`It runs ${a} keyboard-trap ${p}.`)).toHaveLength(1);
+      }),
+      RUNS,
+    );
+  });
+
+  it('Property 8 (seeded): a sentence is reported exactly when it has a patrol word and a schedule word and no qualifier', () => {
+    // The oracle is Requirement 6.1's word lists, written out here, not the lists under test (a dropped word must fail).
+    const req61 = {
+      patrol: ['patrol', 'patrols', 'cron'],
+      schedule: ['nightly', 'scheduled', 'every night', 'each night', 'daily', 'on a schedule'],
+      qualifier: ['paused', 'disabled', 'not verified', 'unverified', 'did not verify', 'never verified', 'by hand', 'off by default'],
+    };
+    const pick = (list) => fc.constantFrom(...list);
+    const filler = fc.constantFrom('the', 'app', 'runs', 'with', 'a', 'haunted', 'dashboard', 'Crew', 'keyboard-trap', '(see #182)');
+    const parts = fc.tuple(
+      fc.array(filler, { maxLength: 6 }),
+      fc.option(pick(req61.patrol), { nil: undefined }),
+      fc.option(pick(req61.schedule), { nil: undefined }),
+      fc.option(pick(req61.qualifier), { nil: undefined }),
+    );
+    fc.assert(
+      fc.property(parts, fc.constantFrom(' | ', '. ', '\n- ', '\n\n'), fc.boolean(), ([fill, p, s, q], border, qualifierElsewhere) => {
+        const claim = [...fill, p, s].filter(Boolean);
+        const same = scheduleClaims(`${[...claim, q].filter(Boolean).join(' ')}.`);
+        expect(same.length).toBe(p && s && !q ? 1 : 0);
+        if (qualifierElsewhere && p && s && q) {
+          // The qualifier sits behind a sentence border: the claim must still be reported.
+          expect(scheduleClaims(`${claim.join(' ')}${border}${q}`)).toHaveLength(1);
+        }
+      }),
+      RUNS,
+    );
   });
 });
 

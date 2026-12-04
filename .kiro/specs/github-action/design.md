@@ -9,12 +9,12 @@ A composite action that glues existing pieces together and keeps the one piece o
 caller workflow
   uses: Haadesx/Kiroween26@ref
     1 read packageManager from action_path/package.json
-    2 actions/setup-node 22, then `npm install --global pnpm@<that version>` (no pnpm/action-setup)
+    2 actions/setup-node 22, then `npm install --global --ignore-scripts pnpm@<that version>` (no pnpm/action-setup)
     3 pnpm install --frozen-lockfile --filter "@tabquest/cli..." ; pnpm --filter "@tabquest/cli..." build
     4 pnpm exec playwright install --with-deps chromium        (cwd packages/cli)
     5 explore-all.sh    -> <out>/<id>.trace.json, <out>/tests/<id>.spec.ts, <out>/results.tsv
     6 summarize.mjs     -> <out>/summary.md, $GITHUB_STEP_SUMMARY, $GITHUB_OUTPUT (traps, blocked, summary-path, failed)
-    7 actions/upload-artifact@v4  (if: always())
+    7 actions/upload-artifact v4.6.2, pinned to its commit  (if: always())
     8 gate: fail if failed=true or no verdict (if: always())
 ```
 
@@ -32,8 +32,8 @@ before the audit. Options considered:
 
 The pnpm commands also run with `working-directory: ${{ github.action_path }}`, so pnpm's own
 `packageManager` check sees TabQuest's manifest. A step verifies `pnpm --version` equals the pinned
-version. `actions/setup-node@v4` is used without a `cache` input, so it does not read the consumer's
-manifest either.
+version. `actions/setup-node` (pinned to a commit, Requirement 9) is used without a `cache` input, so it
+does not read the consumer's manifest either.
 
 Installing with `--filter "@tabquest/cli..."` skips the web app and fixtures dependencies: the action
 only needs the CLI and what it depends on (`core`, `explorer`).
@@ -120,9 +120,62 @@ persistent format and no change to `types.ts` or the JSON schema.
   fixtures build.
 - CI end-to-end: the dogfood workflow.
 
+## Pinned dependencies (Requirement 9, G-84)
+
+The action runs inside a consumer's job with that job's token. Before G-84 it referenced
+`actions/setup-node@v4` and `actions/upload-artifact@v4`: a consumer who pinned TabQuest to a commit
+still ran whatever those tags pointed at that day. The pins now name the commits the `v4` tags
+pointed at when they were set (resolved with `gh api` on 2026-12-03):
+
+| Action | Release | Commit |
+| --- | --- | --- |
+| `actions/setup-node` | v4.4.0 | `49933ea5288caeca8642d1e84afbd3f7d6820020` |
+| `actions/upload-artifact` | v4.6.2 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+
+These are the same commits `@v4` resolved to, so behaviour does not change. `npm install --global
+pnpm@<version>` gains `--ignore-scripts`: pnpm 10.27.0 defines no install lifecycle scripts (`npm
+view pnpm@10.27.0 scripts`), so the flag changes nothing today and stops a later version from
+running one.
+
+The check is `scripts/__tests__/action-pins.test.mjs` (vitest, `pnpm test:scripts`). It reads
+`action.yml` as text: the file has one `uses:` per line and no anchors, so a line scan is exact and
+needs no YAML dependency. A `uses:` value that spans lines or uses an expression is reported as not
+pinned.
+
+### Correctness properties
+
+- **Property 9.1 (pin shape).** For any string `ref`, `pinOf("owner/repo@" + ref)` is `pinned` if
+  and only if `ref` is 40 lowercase hexadecimal characters. Tested with seeded generators for full
+  SHAs, abbreviated SHAs (7-39 characters), uppercase SHAs, 41-character strings and tag-like
+  strings (`v4`, `v4.4.0`, `main`). _Validates: Requirements 9.1, 9.2._
+- **Property 9.2 (release comment).** A pinned line is accepted only with a trailing
+  `# v<major>.<minor>.<patch>` comment; the same SHA line with no comment, `# v4` or `# latest`
+  is rejected. _Validates: Requirement 9.1._
+- **Property 9.3 (the file).** Every `uses:` line in `action.yml` is pinned with a release comment,
+  there is at least one such line (so an empty scan cannot pass), and every line that runs
+  `npm install` contains `--ignore-scripts`. On dev before G-84 this fails at lines 68, 79 and 125.
+  Both the `npm install` match and the option match read only the shell code of the line:
+  `shellCode(line)` cuts the line at the first `#` that starts a word outside single or double
+  quotes (bash's comment rule), so `npm install --global "pnpm@1" # --ignore-scripts` is rejected
+  and `"a#b"` or `x#y` are not cut. _Validates: Requirements 9.1-9.3._
+
+### Mutation plan
+
+- A1 test: accept SHAs of 7-40 characters (Property 9.1).
+- A2 test: drop the lowercase restriction (Property 9.1).
+- A3 test: make the release comment optional (Property 9.2).
+- A4 `action.yml`: one pin back to `@v4` (Property 9.3).
+- A5 `action.yml`: drop `--ignore-scripts` (Property 9.3).
+- A6 test: the file scan finds no `uses:` lines (the non-empty guard in Property 9.3).
+- A7 `action.yml`: `--ignore-scripts` moved into a shell comment on the install line (Property
+  9.3; the case Codex found on 21168a7, where all 8 tests passed).
+- A8 test: `shellCode` returns the whole line (comments no longer cut; Property 9.3).
+
 ## Decisions and limits
 
 - Linux runners only (`--with-deps` uses apt).
+- The workflows under `.github/workflows/` still use tags; they are Hades's CI lane and are not part of
+  this action (Requirement 9 covers `action.yml` only).
 - No dependency cache: caching the pnpm store would need the caller to pass a lockfile path outside
   their workspace; a cold install of two packages is cheap enough.
 - `README.md` is another lane's file; `docs/ACTION.md` carries the documentation and the README link
