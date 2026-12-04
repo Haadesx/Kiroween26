@@ -108,7 +108,7 @@ describe('blocked goal jump link (G-74 f)', () => {
 
   it('renders no jump link for the Haunted Settings loop that no step enters', () => {
     render(<Findings trace={haunted} onJumpToStep={vi.fn()} />);
-    const loop = screen.getByRole('heading', { level: 3, name: /^Intentional loop/ }).closest('li');
+    const loop = screen.getByRole('heading', { level: 3, name: /^Loop with a way out/ }).closest('li');
     expect(loop).not.toBeNull();
     if (loop === null) return;
     expect(within(loop).queryAllByRole('link')).toHaveLength(0);

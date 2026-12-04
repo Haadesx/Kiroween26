@@ -4,7 +4,7 @@ import type { Finding, FindingKind, NodeId, Trace } from '@tabquest/core';
 export const FINDING_LABEL: Record<FindingKind, string> = {
   trap: 'Keyboard trap',
   blocked: 'Goal not reached',
-  'intentional-loop': 'Intentional loop',
+  'intentional-loop': 'Loop with a way out',
   completed: 'Task completed',
   'focus-lost': 'Keyboard lost',
 };
@@ -24,9 +24,13 @@ export function goalText(trace: Trace): string {
   return goal.type === 'textVisible' ? goal.text : trace.task.title;
 }
 
+// An unnamed control is still named by what it is ("an unnamed text box"), so the sentence says where.
 const controlName = (trace: Trace, node: NodeId): string => {
-  const name = trace.nodes[node]?.focus.name.trim();
-  return name === undefined || name.length === 0 ? 'an unnamed control' : name;
+  const focus = trace.nodes[node]?.focus;
+  const name = focus?.name.trim();
+  if (name !== undefined && name.length > 0) return `“${name}”`;
+  const role = (focus?.role ?? '').replace('textbox', 'text box');
+  return role.length > 0 ? `an unnamed ${role}` : 'an unnamed control';
 };
 
 /** "Email and Join", "Email, Join and Close": the controls as one plain list. */
@@ -44,6 +48,11 @@ export function plainExplanation(trace: Trace, finding: Finding): string {
   switch (finding.kind) {
     case 'trap': {
       const names = nameList(finding.nodes.map((node) => controlName(trace, node)));
+      if (finding.nodes.length === 1) {
+        return finding.container === null
+          ? `The keyboard is stuck on ${names}: no key gets it out.`
+          : `In the “${finding.container}” popup the keyboard is stuck on ${names}: no key gets it out.`;
+      }
       return finding.container === null
         ? `The keyboard goes round ${names}, and no key gets it out.`
         : `In the “${finding.container}” popup the keyboard goes round ${names}, and no key gets it out.`;
