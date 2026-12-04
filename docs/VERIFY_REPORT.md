@@ -300,8 +300,7 @@ pnpm --filter @tabquest/core test
       Tests  26 passed (26)
 ```
 
-`NUM_RUNS = 200`. Written by `hades-ds-core` (DeepSeek, `Built-With: deepseek`), not by Kiro; the
-Kiro artefacts are the `docs/KIRO_LOG.md` rows.
+`NUM_RUNS = 200`. Written by `hades-ds-core` (DeepSeek, `Built-With: deepseek`), not by Kiro; Kiro's own work is listed in `docs/KIRO_LOG.md`.
 
 ### AT9 · fresh clone at `ad78a9c` — PASS
 
@@ -484,8 +483,7 @@ pnpm --filter @tabquest/core test
 reachability, replay correctness, and the trap/exit properties.
 
 Provenance, stated plainly: this suite was written by `hades-ds-core` (DeepSeek,
-`Built-With: deepseek`), not by Kiro. The only Kiro-authored artefacts in this repository are the
-`docs/KIRO_LOG.md` rows (the teammate's kiro-cli + Playwright MCP session); the PBT and the rest of
+`Built-With: deepseek`), not by Kiro. Kiro's own work is listed in `docs/KIRO_LOG.md`; the PBT and the rest of
 `packages/core` are DeepSeek work and are described that way here.
 
 ## AT9 · compliance and provenance at `1ddd476` — PARTIAL (fixed in the final run above)

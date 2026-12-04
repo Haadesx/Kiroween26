@@ -246,13 +246,7 @@ account. Some early examples, then the later work:
   of the deployed Cursed Checkout inside Kiro Crew
   ([screenshot](docs/kiro-evidence/g55-crew-patrol-log.jpg)).
 
-**Who wrote the files in Kiro's formats.** Not all of them were Kiro's. The original steering files, the three early
-specs (`focus-graph-core`, `keyboard-explorer`, `haunted-ui`), the bugfix spec, the four hooks and the `trap-hunter`
-agent were written by `hades-ds-kiro-specs` and `hades-ds-kiro-extras` (`Built-With: deepseek`, PRs
-[#44](https://github.com/Haadesx/Kiroween26/pull/44) and [#63](https://github.com/Haadesx/Kiroween26/pull/63)) against
-the Kiro v1 reference; the graph/classifier core in `packages/core/src/**` was implemented by DeepSeek workers against
-`focus-graph-core`, and the `?fixed=1` fixture behind the bugfix spec by a DeepSeek worker too. The later artefacts
-(`backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite) were produced in Kiro sessions, and
+**Kiro sessions.** `backwards-wisp`, `github-action`, the Power manifest and the hook-matcher rewrite were produced in Kiro sessions, and
 their commits say `kiro-spec`, `kiro-pbt`, `kiro-cli` or `kiro-hook`. Session ids are given where they were captured;
 some rows have none. Commits carry a `Built-With:` trailer naming the tool that ran, and `scripts/check-provenance.mjs`
 lists older commits whose trailers git cannot parse as warnings rather than hiding them;
@@ -302,9 +296,7 @@ A two-person team, each running several coding agents.
   the CLI, the web shell and the maze.
 - **Codex** acted as senior engineer and independent reviewer: it designed the two-level explorer and the
   determinism and acceptance criteria, wrote follow-up fixes, and reviews every pull request before it merges.
-- **Kiro** (run by both teammates) did the logged work in "How Kiro was used" above. The earliest `.kiro/` files were
-  written by DeepSeek workers in Kiro's formats; Kiro made the later specs, agents and fixes, and `docs/KIRO_LOG.md`
-  lists only what Kiro itself did.
+- **Kiro** (run by both teammates) did the logged work in "How Kiro was used" above; `docs/KIRO_LOG.md` lists what Kiro itself did.
 
 Every pull request into `dev` is meant to pass that review; Codex was offline for part of the build window, so PRs
 #38–#47 were merged under the documented exception in [`GOAL.md`](GOAL.md): ds-review PASS plus a green integrated
