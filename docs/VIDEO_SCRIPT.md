@@ -1,168 +1,78 @@
-# TabQuest — demo video script (2:45 total)
+# TabQuest — demo video script (final, 2:59)
 
-Kiroween 2026 · Costume Contest · hard limit 3:00, target 2:45. 1920×1080, browser at 100% zoom, bookmarks bar off,
-mouse never touches the page except where the script says so. Captions on. No music we do not own.
+The submitted video is an animated explainer (HyperFrames, 1920×1080, 30 fps) narrated by an ElevenLabs voice,
+with ElevenLabs-generated music and sound effects. Product scenes are rebuilt from the real fixtures' copy. Four
+parts are real footage: the live app replaying Cursed Checkout, the Monaco recording made with `scripts/broll-real`,
+Kiro's recorded red → green run (`docs/kiro-evidence/g32-red-green.cast`) beside its hook log, and two Kiro Crew
+screenshots of TabQuest Patrol (`docs/kiro-evidence/g55-*.jpg`). Thirteen scenes, 178.8 s, under the 3:00 limit.
+The end card credits Varesh (@Haadesx) and Mudit (@MuditxGarg).
 
-**Timing with Shot 5b (added 2026-12-03):** 5b adds 33 s. To stay under the 3:00 hard limit, Shot 4 keeps only
-the purple ward and the intentional-loop finding (18 s to 8 s, drop the Try it yourself walk), Shot 8 drops its second
-beat (17 s to 10 s) and Shot 9 closes on the URL sooner (35 s to 25 s): about 2:51 in total. The shot headings below
-still carry the original 2:45 times.
-
-**Voice-over budget:** ~370 words at ~150 wpm ≈ 148 s, leaving ~17 s of breathing room in the 165 s runtime.
-
-Every URL is the deployed site (<https://haadesx.github.io/Kiroween26/>) unless a shot says localhost. The one
-localhost shot is the `tabquest replay` terminal in Shot 6, and it has to be local: measured on 2026-12-02, the same
-command against the deployed fixtures reports **DIFFERENT** because the Pages build's macro hashes drift from the
-goldens CI recorded, while against the repo's own fixtures build it prints `3 traces replayed · all identical`.
+Sources for the statistics in *How common it is*:
+- WHO, Disability fact sheet (2023): about 1.3 billion people, 1 in 6 worldwide, live with significant disability —
+  <https://www.who.int/news-room/fact-sheets/detail/disability-and-health>
+- UK Government Digital Service, accessibility monitoring of public-sector websites 2022–2024: 63.6% for WCAG 2.1.1
+  (Keyboard) among sites monitored by simplified testing — <https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-from-2022-to-2024>
 
 ---
 
-## Shot 1 — 0:00–0:05 · The contrast (hook)
+## 1. A shop that passes the checker · 0:00.0–0:08.4
 
-- **On screen:** split screen, no voice for the first second. Left: the axe result for `/fixtures/cursed-checkout/` —
-  **0 serious or critical violations on load** (WCAG 2 A/AA tags, as the fixture suite asserts), large. Right: the same
-  page with the "Join the Coven" modal open, focus ring stuck on Email, the "×" visibly not focused. Caption:
-  _axe: 0 serious/critical on load. cannot check out._
-- **VO:** "This checkout passes axe with zero serious or critical violations on load. A keyboard user cannot buy
-  anything."
+This online shop passes an automatic accessibility checker. But if you only use a keyboard, you can't buy anything here.
 
-## Shot 2 — 0:05–0:18 · Why the scan misses it
+## 2. Stuck in the pop-up · 0:08.4–0:26.2
 
-- **On screen:** the modal close-up. Hover the "×" (mouse only, do not click) so it is obvious it is a `<div>`.
-  Cut to `/fixtures/cursed-checkout/`: **6 × Tab** lands on _Checkout_ → **Enter** opens the modal with focus on
-  _Email_ → **Escape ×3** does nothing.
-- **VO:** "axe checks markup. It cannot tell you that this promo wraps Tab inside itself, swallows Escape, and hides
-  its only close button behind a mouse click. Static tools test rules. Nobody tests the journey."
+Many people can't use a mouse, so they move through a page with the Tab key. I tab to Checkout and press Enter. A pop-up opens, and the keyboard is stuck inside it. Escape does nothing. Only a mouse can close it. The checker missed this, because it never presses a key.
 
-## Shot 3 — 0:18–0:48 · TabQuest finds it
+## 3. How common it is · 0:26.2–0:36.5
 
-- **On screen:** `/` (TabQuest). Task picker → **Cursed Checkout** → **Summon** (or Space). The wisp walks the rooms;
-  one room turns blood-red with the "No keyboard exit" sigil. Cut to the trace list at the Escape step:
-  _Escape → focus stays on "Email" textbox in dialog "Join the Coven"_. Then the findings panel: **trap in dialog
-  "Join the Coven"**.
-- **VO:** "TabQuest does. I pick a task — reach 'Order placed' — and press Summon. These are real keystrokes, recorded
-  in a real browser. The will-o'-the-wisp is focus, walking room to room. One room turns blood-red: no keyboard exit.
-  And the trace tells the story in text: the Escape step, where focus stays on the Email textbox inside the Join the
-  Coven dialog."
+One in six people worldwide lives with a disability. And in UK government checks, almost two in three public websites failed keyboard users.
 
-## Shot 4 — 0:48–1:06 · The modal that is allowed to loop
+## 4. What TabQuest does · 0:36.5–0:51.4
 
-- **On screen:** task picker → **Haunted Settings**. Purple ward, findings read **intentional-loop**, zero traps.
-  **Try it yourself** → `/fixtures/haunted-settings/`: **6 × Tab** lands on _Change familiar_ → **Enter** opens the
-  dialog (focus on the familiar select) → **Escape** closes it and focus returns to _Change familiar_.
-- **VO:** "Same tool, a modal built correctly. A native dialog with Escape wired up. The ward is purple, not red,
-  because the loop has a door. TabQuest calls it an intentional loop, and never a trap. That distinction is the whole
-  point."
+So we built TabQuest. You give it a goal, which here is a placed order. It opens the page in a real browser and tries every path it can, using only Tab, Shift and Tab, Enter, Space, and Escape.
 
-## Shot 5 — 1:06–1:30 · The fixed page, and a test that stays red
+## 5. The red room (real recording of the live app) · 0:51.4–1:02.3
 
-- **On screen:** `/fixtures/cursed-checkout/?fixed=1`, keyboard only: **6 × Tab** to _Checkout_ → **Enter** → **Escape**
-  (focus returns to _Checkout_) → **3 × Tab** to _Place order_ → **Enter** → "Order placed". Then terminal:
-  `pnpm tabquest codegen traces/cursed.json --out tests/generated`, then the red run **against the port this session
-  uses**: `TABQUEST_BASE_URL=http://localhost:4731/ pnpm exec playwright test tests/generated` — red on the cursed page.
-  Cut, same spec pointed at the fixed page with the full URL:
-  `TABQUEST_TASK_URL='http://localhost:4731/cursed-checkout/?fixed=1' pnpm exec playwright test tests/generated` — green.
-- **VO:** "Here's the fixed page. Escape closes the promo, focus returns to the checkout button, Place order is a real
-  button, and the order completes with the keyboard alone. TabQuest exports the finding as a Playwright test. Red
-  against the broken page, green against the fixed one. A bug report that can't rot."
+The light shows where the keyboard is. When TabQuest finds a spot that no key can leave, it turns that room red and explains what happened in plain words.
 
-## Shot 5b — after Shot 5 · A real-life test (33 s)
+## 6. A loop with an exit is fine · 1:02.3–1:16.2
 
-- **On screen:** the pre-cut clip `real-world-monaco-short.mp4` (recorded by `scripts/broll-real/record.mjs`, cut by
-  `LIB=monaco SHORT=1 node scripts/broll-real/edit.mjs`; the ~48 s long cut is `real-world-monaco-segment.mp4`, and
-  the same pair exists for Ace and for tingle.js with `LIB=ace` and `LIB=tingle`; they run 35 s and each needs its
-  own VO, below).
-  Monaco Editor 0.52.2, the editor inside VS Code, loaded exactly as published (`examples/real-world/monaco-tab-trapping/`): two **Tab**s reach
-  the editor, more **Tab**s only indent, **Shift+Tab** and **Escape** do not get out. Then TabQuest with that
-  recording picked under "Real libraries, as published": the ghost on _Editor content_ and the **Keyboard trap**
-  card. **Show fix**: the trap card is gone. Then the fixed page: **Tab** leaves the editor, **Enter** shows "Terms
-  accepted". End card: Ace and CodeMirror 5 trap Tab too; the tingle.js modal drops focus when it closes.
-- **VO:** "That was our test shop. So we pointed TabQuest at real code: Monaco, the editor inside VS Code, exactly as
-  published. A keyboard user tabs in, and Tab only indents. Shift+Tab, Escape: still stuck. TabQuest names it, a
-  keyboard trap in the editor. Switch on Monaco's own Tab-moves-focus mode and the trap is gone. Ace and CodeMirror
-  trap Tab the same way."
-- **VO if the Ace clip is used instead:** "So we pointed TabQuest at real code: Ace, the editor behind Cloud9, exactly
-  as published. A keyboard user tabs in, and Tab only indents. Shift+Tab, Escape: still stuck. TabQuest names it, a
-  keyboard trap in the editor. Switch on Ace's own keyboard-accessibility mode and the trap is gone."
-- **VO if the tingle.js clip is used instead:** "So we pointed TabQuest at a real popup library: tingle.js, exactly as
-  published. The notice opens, but focus stays behind it, and closing it drops focus on the page, so Tab starts over at
-  the top. TabQuest names it: focus lost. Move focus in and back out in tingle's own open and close callbacks, page code
-  rather than a library option, and no focus is lost."
+Not every loop is a problem. This settings window keeps the keyboard inside while it's open, which is correct. But Escape closes it and takes you back to where you were, so TabQuest colors it purple, not red.
 
-## Shot 6 — 1:30–1:38 · How it works (8 s)
+## 7. The fix, and a test that keeps it fixed · 1:16.2–1:29.8
 
-- **On screen:** quick cut between the trace list beside the maze and the finished output of
-  `node packages/cli/dist/bin.js replay traces/golden --base http://localhost:4731/`: last line
-  `3 traces replayed · all identical`. Pre-recorded; it takes about 89 s, so do not run it live.
-- **VO:** "Every keystroke becomes an edge between focus states. Rings are Tarjan SCCs, exits are judged separately,
-  and the same run twice produces the same graph."
+Here is the shop after the fix. Escape closes the pop-up, and the order goes through. TabQuest also turns each problem into an automated test that fails on the broken shop and passes on the fixed one.
 
-## Shot 7 — 1:38–1:53 · Kiro (15 s)
+> Scope of "each problem": the line above is the narration as recorded. Every finding is kept in the trace and shown in the report, but `packages/explorer/src/codegen/index.ts` emits a runnable test only for dialog traps and completed goals; a trap with no dialog container is written out as a comment instead. The red/green footage later in the video is the Join the Coven Escape regression.
 
-- **If the red→green hook recording exists** (`docs/KIRO_LOG.md` row supplied by issue #99): **On screen:** Kiro with
-  the `cursed-checkout-trap-fix` spec open; the hook fires on save and replays `traces/golden/cursed-checkout.trace.json`;
-  terminal goes red → green. **VO:** "A Kiro hook replayed the audit from the bugfix spec on save — red to green, with
-  nobody touching a mouse." The spec and the fix in it are DeepSeek-authored (`.kiro/specs/cursed-checkout-trap-fix`,
-  PR #63), so the shot credits Kiro with the replay, not the authorship.
-- **Otherwise** (today's state): **On screen:** the backwards-wisp spec in Kiro (`.kiro/specs/backwards-wisp`), then a
-  fast cut of its property tests passing (`pnpm --filter @tabquest/web test`), and the Kiro Power loading in
-  `kiro-cli`. **VO:** "Kiro wrote this feature from a spec: requirements, then eight correctness properties, then the
-  code and its tests. The same Kiro sessions built the reusable Action and the Power this demo can hand to your repo."
+## 8. Real code: Monaco (real recording) · 1:29.8–1:48.9
 
-Either way: saying "Kiro wrote the fix" (implementation) needs a Kiro-authored implementation commit **and** a
-`KIRO_LOG` row for it. A hook replay, or issue #99 closing, establishes that the audit ran — never who wrote the fix.
+This is Monaco, the editor inside VS Code, exactly as it's published. Once a keyboard user tabs into it, Tab only adds spaces, and no key gets them out. TabQuest finds the trap and marks it on the real page. Turn on Monaco's own Tab setting, and the trap is gone.
 
-## Shot 8 — 1:53–2:10 · Nonvisual parity, and its own medicine
+> Scope of "no key": the line above is the narration as recorded. It means none of the five keys TabQuest tests (Tab, Shift+Tab, Enter, Space, Escape). Monaco documents its own escape, the "Toggle Tab Key Moves Focus" action (Ctrl+M in VS Code), which is outside that set; see `examples/real-world/monaco-tab-trapping/README.md`.
 
-- **On screen:** tab through the TabQuest page itself: skip link, task picker, controls, the trace list with
-  `aria-current="step"`, the live region text as a step changes. Toggle **High contrast**. Banner visible: "Bounded
-  keyboard audit — not a WCAG certification".
-- **VO:** "Everything visual has a text equivalent: the trace list, the live region, the maze's descriptions, both
-  themes. We ran TabQuest on TabQuest — no traps, no blocked paths. It is a bounded audit, not a WCAG certification,
-  and it says so on the banner."
+## 9. How it decides · 1:48.9–2:06.9
 
-## Shot 9 — 2:10–2:45 · Close
+How does it decide? Every key press moves the keyboard from one spot to another. A trap is a group of spots that no key can leave. We tested that rule a hundred and forty thousand ways. When TabQuest can't be sure, it says so instead of guessing.
 
-- **On screen:** back to `/` mid-replay, then the address bar, then the repo, then the root `action.yml` for two
-  seconds, then the title card: **TabQuest — find where keyboard users get lost, before they do**.
-- **VO:** "TabQuest turns keyboard navigation into a maze you can see, and tells you exactly where it traps people.
-  The same audit runs as a GitHub Action on your next pull request. Demo and source below. Built for Kiroween 2026.
-  Find where keyboard users get lost — before they do."
+> Scope of "a group of spots that no key can leave": the line above is the narration as recorded. The shipped rule (GOAL.md Decision 2026-12-02; `canRecover` and `recoversOutside` in `packages/core/src/classify.ts`) is a ring where no path of tested keys reaches the goal or page-level focus, so an exit into a dead end still leaves a trap. The tested keys are Tab, Shift+Tab, Enter, Space and Escape. The same rule scopes Scene 5's "a spot that no key can leave".
 
----
+> Scope of "a hundred and forty thousand ways": the line above is the narration as recorded. The committed suite runs 200 cases per property (`NUM_RUNS` in `packages/core/src/test-arbitraries.ts`). The 140,000 figure comes from a one-off local run at 10,000 cases per property, whose log is not in the repository.
 
-## Pre-flight checklist (before hitting record)
+## 10. Built with Kiro (real Kiro CLI recording and hook log) · 2:06.9–2:25.5
 
-1. **Goldens present for all three tasks** (`traces/golden/*.trace.json`): cursed = trap + blocked, fixed =
-   intentional-loop + completed, settings = intentional-loop + completed, zero traps in the last two. The deployed app
-   shows a recordedAt line under the maze; if a task says "No maze map yet", run `gh workflow run deploy.yml --ref dev`
-   and wait for Pages.
-2. **Deployed fixtures behave as scripted** (measured 2026-12-02): 6 Tabs → _Checkout_; Enter → _Email_; Escape ×3 does
-   nothing. Fixed: Escape returns focus to _Checkout_, then 3 Tabs → _Place order_, Enter → "Order placed". Settings:
-   6 Tabs → _Change familiar_, Enter opens the dialog, Escape returns focus to the button.
-3. **The Shot 6 replay is local and pre-recorded** against `http://localhost:4731/`; it prints
-   `3 traces replayed · all identical` in ~89 s and exits **1** because the Cursed Checkout genuinely has a trap. Do not
-   run it against the deployed base: measured DIFFERENT there (macro hashes drift), which would look like a regression
-   on camera.
-4. **One preview at a time.** The fixtures e2e suite wants port 4273 and the web suite 4274; kill any stray
-   `vite preview` of your own before recording. Never kill a process you did not start.
-5. **"Try it yourself" resolves** to `…/fixtures/<task>/` on the deployed URL.
-6. **Keyboard-only discipline:** no mouse cursor on the fixture pages except the deliberate hover on the "×" in Shot 2
-   (hover, never click).
-7. **Captions** on, on-screen text ≥ 18 px so it survives 1080p compression.
-8. **Audio:** voice-over only, or music you can prove a licence for. No copyrighted tracks.
-9. **Runtime check:** under 3:00, ideally 2:45; trim Shot 6 first if long.
+We built TabQuest with Kiro. Here, Kiro follows our written bug-fix spec, and each time it saves, a hook replays our recordings. They pass. Kiro removes the Escape fix, and they fail. Kiro writes the fix back from the spec, and they pass again.
 
-## Narration notes
+## 11. Accessible itself · 2:25.5–2:35.1
 
-- Say "bounded keyboard audit", never "WCAG compliant" or "certified".
-- Say "axe" and "zero serious or critical violations **on load**" (WCAG 2 A/AA tags) — that is what the fixture suite
-  and the smoke check assert. Never say "zero violations" unqualified, and do not cite a Lighthouse result: we have not
-  recorded one.
-- Say "intentional loop" for the settings dialog, never "trap".
-- Say "no traps, no blocked paths" for the self-audit only because the dogfood run on `dev` is green (run
-  [46870071882](https://github.com/Haadesx/Kiroween26/actions/runs/46870071882): one `completed`, zero trap/blocked).
-- Do not say Kiro wrote the bugfix unless `docs/KIRO_LOG.md` has a row for the implementation itself. A hook replay, or
-  issue [#99](https://github.com/Haadesx/Kiroween26/issues/99) closing, establishes that the audit ran — not who wrote
-  the fix.
-- The word "haunted" belongs to the visuals, not the claims: keep the technical sentences plain.
+TabQuest is accessible too. Everything in the map is also written out as text for screen readers, and you can try the shop yourself, right on the page.
+
+> Scope of "everything in the map": the line above is the narration as recorded. Screen readers get the step list, the findings, and the map summary (counts only), not a text version of every room; rooms off the replay path are not listed.
+
+## 12. Use it in GitHub and in Kiro Crew (real Kiro Crew screenshots) · 2:35.1–2:51.6
+
+Add TabQuest to your GitHub project, and it checks every change before it's merged. In Kiro Crew, our TabQuest Patrol app runs the same audit and reports what changed. It won't replace a full accessibility review, but it catches what scanners miss.
+
+## 13. Close · 2:51.6–2:58.8
+
+This is TabQuest. It finds where keyboard users get stuck, before they do.

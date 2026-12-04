@@ -29,9 +29,7 @@ describe('PagePane', () => {
   it('names a finding it cannot box in text', () => {
     render(<PagePane trace={getTrace('tingle-modal-focus-lost')!.trace} step={0} src="/x" label="X" reducedMotion />);
     expect(screen.queryByTestId('page-problem')).toBeNull();
-    expect(screen.getByTestId('page-unboxed').textContent).toBe(
-      'Focus lost: no control on the starting page to box. Findings, below, explains it.',
-    );
+    expect(screen.getByTestId('page-unboxed').textContent).toBe('Keyboard lost: see Findings below.');
   });
 
   it('rings the control focus stands on, at its recorded position', () => {
@@ -41,7 +39,7 @@ describe('PagePane', () => {
     const ring = screen.getByTestId('page-ring');
     expect(ring.style.left).toBe(`${focus.rect!.x - 8}px`);
     expect(ring.style.top).toBe(`${focus.rect!.y - 8}px`);
-    expect(caption()).toContain(`Focus: “${focus.name}”`);
+    expect(caption()).toContain(`The keyboard is on the “${focus.name}”`);
   });
 
   it('boxes the trap where it sits on the page', () => {
@@ -55,7 +53,7 @@ describe('PagePane', () => {
     Object.assign(focus, { isBody: true, rect: null });
     render(<PagePane trace={trace} step={1} src="/x" label="X" reducedMotion />);
     expect(screen.queryByTestId('page-ring')).toBeNull();
-    expect(caption()).toContain('Focus: the page itself');
+    expect(caption()).toContain('The keyboard is on the page itself');
   });
 
   it('draws no ring once the page has left the state it loaded in', () => {
@@ -66,7 +64,7 @@ describe('PagePane', () => {
     expect(step).toBeGreaterThan(0);
     render(<PagePane trace={trace} step={step} src="/x" label="X" reducedMotion />);
     expect(screen.queryByTestId('page-ring')).toBeNull();
-    expect(caption()).toContain('The page has changed since it loaded, so the screenshot no longer shows it');
+    expect(caption()).toContain('The page has changed since it loaded, so this picture is out of date');
   });
 
   it('places the ring by the box measured in the screenshot, not the trace rect', () => {

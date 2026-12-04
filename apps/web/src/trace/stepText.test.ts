@@ -56,7 +56,9 @@ const trace = {
 
 describe('stepAnnouncement', () => {
   it('announces the finding on the step that first enters it', () => {
-    expect(stepAnnouncement(trace, 2)).toContain('Finding (Keyboard trap): span finding');
+    expect(stepAnnouncement(trace, 2)).toContain(
+      'Finding (Keyboard trap): The keyboard goes round “Button 1” and “Button 3”, and no key gets it out.',
+    );
   });
 
   it('stays quiet while the replay continues inside the span, and on steps outside it', () => {
@@ -64,7 +66,9 @@ describe('stepAnnouncement', () => {
   });
 
   it('announces again when a later step re-enters the span from outside', () => {
-    expect(stepAnnouncement(trace, 4)).toContain('Finding (Keyboard trap): span finding');
+    expect(stepAnnouncement(trace, 4)).toContain(
+      'Finding (Keyboard trap): The keyboard goes round “Button 1” and “Button 3”, and no key gets it out.',
+    );
   });
 
   it('returns nothing for a cursor past the end of the trace', () => {
@@ -88,7 +92,7 @@ describe('backwards focus in the step sentence', () => {
     const description = describeStep(spatial, spatial.steps[2]!, backwards);
 
     expect(description.backwardsFocus).toBe(true);
-    expect(description.text).toBe("Step 3: Tab → focus on 'A' button — focus jumped backwards");
+    expect(description.text).toBe("Step 3: Tab → focus on 'A' button — the keyboard jumped backwards");
   });
 
   it('leaves a step outside the backwards set unchanged', () => {
@@ -102,7 +106,7 @@ describe('backwards focus in the step sentence', () => {
     const step = spatial.steps[2]!;
 
     expect(describeStep(spatial, step)).toEqual(describeStep(spatial, step, []));
-    expect(describeStep(spatial, step).text).not.toContain('focus jumped backwards');
+    expect(describeStep(spatial, step).text).not.toContain('the keyboard jumped backwards');
   });
 });
 
@@ -114,7 +118,7 @@ describe('invisible focus in the step sentence', () => {
     ]);
 
     expect(describeStep(invisible, invisible.steps[0]!).text).toBe(
-      "Step 1: Tab → focus on 'Remove Ghost Lantern' button — no visible focus indicator",
+      "Step 1: Tab → focus on 'Remove Ghost Lantern' button — no outline",
     );
     expect(describeStep(invisible, invisible.steps[0]!).invisibleFocus).toBe(true);
   });
@@ -133,7 +137,7 @@ describe('invisible focus in the step sentence', () => {
   it('says so in the live-region sentence too', () => {
     const invisible = syntheticTrace([{ name: 'Remove Ghost Lantern', role: 'button', visibleFocus: false }]);
 
-    expect(stepAnnouncement(invisible, 1)).toContain('No visible focus indicator.');
+    expect(stepAnnouncement(invisible, 1)).toContain('No outline shows where the keyboard is.');
   });
 });
 

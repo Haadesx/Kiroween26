@@ -37,7 +37,7 @@ export function ReplayControls({
     <div className="replay-controls">
       <div className="control-row">
         <button type="button" className="primary" onClick={replay.toggle} disabled={!hasTrace}>
-          {replay.playing ? 'Pause' : 'Summon'}
+          {replay.playing ? 'Pause' : 'Play'}
         </button>
         <button type="button" onClick={replay.prev} disabled={!hasTrace}>
           Step back
@@ -63,13 +63,13 @@ export function ReplayControls({
         </button>
         <a className="try-it" href={fixtureHref} target="_blank" rel="noopener noreferrer">
           Try it yourself
-          <span className="visually-hidden"> (opens the {fixtureLabel} fixture in a new tab)</span>
+          <span className="visually-hidden"> (opens {fixtureLabel} in a new tab)</span>
         </a>
       </div>
       <p className="hint">
         {hasTrace
-          ? `Step ${replay.cursor} of ${lastStep}. Space plays or pauses, and the Left and Right arrow keys step back and forward, while focus is not on a control.`
-          : 'No trace is recorded for this task yet, so the replay controls are disabled. Try it yourself opens the fixture, and the task picker switches traces.'}
+          ? `Step ${replay.cursor} of ${lastStep}. Keyboard: Space plays or pauses, Left and Right step.`
+          : 'No recording for this task yet, so the replay controls are off. Try it yourself opens the page, and the task picker switches recordings.'}
       </p>
     </div>
   );

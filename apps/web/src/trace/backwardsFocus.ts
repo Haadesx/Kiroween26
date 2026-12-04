@@ -28,7 +28,9 @@ interface PlacedNode {
  * comparison is not: A(x20,y0), B(x10,y5), C(x0,y10) would give B<A, C<B and A<C.
  */
 function readingOrder(nodes: { nodeId: NodeId; rect: { x: number; y: number } }[]): PlacedNode[] {
-  const byY = nodes.slice().sort((a, b) => a.rect.y - b.rect.y || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
+  const byY = nodes
+    .slice()
+    .sort((a, b) => a.rect.y - b.rect.y || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
   const placed: PlacedNode[] = [];
   let row = -1;
   let anchor = 0;

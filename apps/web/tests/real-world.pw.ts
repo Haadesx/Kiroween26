@@ -25,11 +25,11 @@ test('real library: tingle.js loses focus on close, and Show fix replays a run t
   await gotoApp(page);
   await page.locator('#task-select').selectOption('tingle-modal-focus-lost');
   await expect(page.locator('[data-testid="task-title"]')).toContainText(/tingle\.js 0\.16\.0/);
-  await expect(page.getByTestId('findings')).toContainText(/Focus lost|focus fell back/i);
+  await expect(page.getByTestId('findings')).toContainText(/Keyboard lost|dropped on the page/i);
 
   await page.getByRole('button', { name: 'Show fix' }).click();
   await expect(page.locator('#task-select')).toHaveValue('tingle-modal-focus-lost-fixed');
-  await expect(page.getByTestId('findings')).not.toContainText(/Focus lost|focus fell back/i);
+  await expect(page.getByTestId('findings')).not.toContainText(/Keyboard lost|dropped on the page/i);
   await expect(page.getByTestId('findings')).toContainText(/Completed/i);
 });
 

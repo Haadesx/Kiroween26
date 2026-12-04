@@ -1,8 +1,9 @@
-/** "Possess the wisp": the visitor's own keyboard trail, live, inside the real fixture.
+/** "Try it with your keyboard": the visitor's own path, live, inside the real test page.
  *
- *  This is deliberately not an audit. TabQuest's findings come from a recorded trace; this panel
- *  shows what *your* keys do in this tab, right now, by listening for focusin inside a same-origin
- *  iframe. No synthetic key events are ever dispatched — the browser moves focus, we only watch.
+ *  This is deliberately not an audit. TabQuest's findings come from a recorded run; this panel
+ *  shows what *your* keys do in this tab, right now, by watching where the keyboard goes inside the
+ *  embedded page. No key events are ever sent by the panel — the browser moves the keyboard, we only
+ *  watch.
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactElement, type SyntheticEvent } from 'react';
@@ -14,65 +15,58 @@ import { addStop, EMPTY_PATH, type PathState } from './pathReducer';
 import './possess.css';
 
 /**
- * Per task: the fixture this panel loads, and what the visitor should expect from its own Escape.
- * The cursed shop swallows the key on purpose; the fixed shop and the settings dialog hand focus
- * back, so "this shop traps the keyboard" is only true for one of the three.
+ * Per task: the page this panel loads, and what the visitor should expect from its own Escape.
+ * The cursed shop swallows the key on purpose; the fixed shop and the settings dialog hand the
+ * keyboard back, so "this shop traps the keyboard" is only true for one of the three.
  */
 const POSSESSED: Record<TaskId, { fixturePath: string; escapeNote: string }> = {
   'cursed-checkout': {
     fixturePath: 'cursed-checkout/',
-    escapeNote:
-      "This shop traps the keyboard on purpose, so the fixture's own Escape will not save you. Press Escape twice to leave the demo: the shop swallows the first press — that is the bug on show — and the second one is ours. It works with focus stuck inside the promo, holding the key does not count as two presses, and there is no time limit between them.",
+    escapeNote: 'The shop swallows the first Escape: that is the bug on show. The second press is ours.',
   },
   'cursed-checkout-fixed': {
     fixturePath: 'cursed-checkout/?fixed=1',
-    escapeNote:
-      'This is the fixed shop: Escape closes the promo and hands focus back, so the promo never holds you. Press Escape twice to leave the demo — the first press goes to the shop, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+    escapeNote: 'The fixed shop closes the popup on Escape and hands the keyboard back.',
   },
   'haunted-settings': {
     fixturePath: 'haunted-settings/',
-    escapeNote:
-      'This is a native dialog: Escape closes it and returns focus to whatever opened it, so the page never holds you. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+    escapeNote: 'Escape closes this popup and returns the keyboard to whatever opened it.',
   },
   'monaco-tab-trapping': {
     fixturePath: 'real-world/monaco-tab-trapping/before.html',
     escapeNote:
-      'This is the real Monaco Editor with its default settings: once you are in the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+      'The real Monaco Editor with its default settings: inside the editor, Tab and Shift+Tab indent instead of moving on.',
   },
   'monaco-tab-trapping-fixed': {
     fixturePath: 'real-world/monaco-tab-trapping/after.html',
-    escapeNote:
-      'This is the same Monaco version with its Tab-moves-focus mode on: Tab and Shift+Tab leave the editor. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+    escapeNote: 'The same Monaco version with the setting that makes Tab move on: Tab and Shift+Tab leave the editor.',
   },
   'codemirror5-tab-trapping': {
     fixturePath: 'real-world/codemirror5-tab-trapping/before.html',
     escapeNote:
-      'This is the real CodeMirror 5 with its default keymap: inside the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+      'The real CodeMirror 5 with its default settings: inside the editor, Tab and Shift+Tab indent instead of moving on.',
   },
   'ace-tab-trapping': {
     fixturePath: 'real-world/ace-tab-trapping/before.html',
-    escapeNote:
-      'This is the real Ace editor with its default settings: once you are in the editor, Tab and Shift+Tab indent instead of moving on, so they will not take you out. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+    escapeNote: 'The real Ace editor with its default settings: Tab indents rather than moving on.',
   },
   'ace-tab-trapping-fixed': {
     fixturePath: 'real-world/ace-tab-trapping/after.html',
-    escapeNote:
-      'This is the same Ace version with its keyboard-accessibility mode on: Tab leaves the editor. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+    escapeNote: 'The same Ace version with its keyboard-accessibility setting on: Tab leaves the editor.',
   },
   'tingle-modal-focus-lost': {
     fixturePath: 'real-world/tingle-modal-focus-lost/before.html',
     escapeNote:
-      'This is the real tingle.js modal with its default settings: opening it leaves focus behind the overlay, and closing it drops focus on the page body. That is the bug on show. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+      'The real tingle.js popup: opening it leaves the keyboard behind it, and closing it drops the keyboard on the page itself, so the next Tab starts from the top.',
   },
   'tingle-modal-focus-lost-fixed': {
     fixturePath: 'real-world/tingle-modal-focus-lost/after.html',
     escapeNote:
-      'This is the same tingle.js version with focus moved into the modal and handed back to the button that opened it. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+      'The same tingle.js version with the keyboard moved into the popup and handed back to the button that opened it.',
   },
   'codemirror5-tab-trapping-fixed': {
     fixturePath: 'real-world/codemirror5-tab-trapping/after.html',
-    escapeNote:
-      'This is the same CodeMirror version with Tab and Shift+Tab rebound to move focus: both leave the editor. Press Escape twice to leave the demo — the first press goes to the page, the second one is ours — and holding the key does not count as two presses. There is no time limit between them.',
+    escapeNote: 'The same CodeMirror version with Tab and Shift+Tab set to move on: both leave the editor.',
   },
 };
 
@@ -197,21 +191,29 @@ export function PossessPanel({ taskId = 'cursed-checkout' }: { taskId?: TaskId }
 
   return (
     <section className="possess" data-testid="possess-panel" aria-labelledby="possess-heading">
-      <h2 id="possess-heading">Possess the wisp</h2>
+      <h2 id="possess-heading">Try it with your keyboard</h2>
       <p className="possess__note">
-        <strong>Your path, not an audit.</strong> The findings above come from a recorded trace. This is a live,
-        same-origin copy of {task.label}: press Tab, Enter, Space and Escape yourself and watch your own trail. Nothing
-        here is synthesised — the panel only listens for focus moving.
+        {taskId === 'cursed-checkout' ? (
+          <>
+            Try the test shop yourself with <kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>,
+            and watch your own path. The shop traps the keyboard on purpose: to leave, press Escape twice.
+          </>
+        ) : (
+          <>
+            Try {task.label} yourself with <kbd>Tab</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd> and <kbd>Escape</kbd>, and
+            watch your own path. To leave the demo, press Escape twice.
+          </>
+        )}
       </p>
       <p className="possess__escape">{possessed.escapeNote}</p>
 
       <details className="possess__details" open={isOpen} onToggle={toggled}>
-        <summary ref={summaryRef}>Possess the wisp</summary>
+        <summary ref={summaryRef}>Try it with your keyboard</summary>
 
         <div className="possess__body">
-          {/* Before the iframe on purpose: Shift+Tab from inside the fixture lands here. */}
+          {/* Before the iframe on purpose: Shift+Tab from inside the page lands here. */}
           <button type="button" className="possess__leave" onClick={leave}>
-            Leave the fixture
+            Leave the demo
           </button>
 
           {armed ? (
@@ -225,19 +227,19 @@ export function PossessPanel({ taskId = 'cursed-checkout' }: { taskId?: TaskId }
               ref={frameRef}
               className="possess__frame"
               data-testid="possess-frame"
-              title={`${task.label} fixture — press Tab to walk it with your own keyboard`}
+              title={`${task.label} — press Tab to walk it with your own keyboard`}
               src={fixtureUrl}
             />
           ) : null}
 
           <p className="possess__stuck" role="status" data-testid="possess-status">
-            {path.stuckDialog === null ? '' : `You're stuck in ${path.stuckDialog}: no keyboard exit`}
+            {path.stuckDialog === null ? '' : `You're stuck in ${path.stuckDialog}: no key gets you out.`}
           </p>
 
           <ol className="possess__list" aria-live="polite" data-testid="possess-path">
             {path.stops.map((stop, index) => (
               <li key={index}>
-                Your step {index + 1}: focus on {describeStop(stop)}
+                Your step {index + 1}: the keyboard on {describeStop(stop)}
               </li>
             ))}
           </ol>

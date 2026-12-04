@@ -47,7 +47,7 @@ export async function serveFixtures(page: Page): Promise<void> {
 }
 
 /**
- * Serious/critical axe violations as one line each, with rule id and DOM target.
+ * Serious or critical axe violations as one line each, with rule id and DOM target.
  * `legacyMode` runs `axe.run` in the page itself instead of finishing in a blank page; a test on
  * Playwright's fake clock needs it, since the clock is per context and would drive that page too.
  */

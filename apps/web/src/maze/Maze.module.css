@@ -475,7 +475,7 @@
   font-family: var(--plan-mono);
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -526,7 +526,7 @@
   font-family: var(--plan-mono);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -725,7 +725,6 @@
   .lamp[data-animated='true'][data-sealed='true'] .lampGlow {
     animation: gutter 1.4s ease-out 1;
   }
-
 }
 
 @keyframes breathe {
