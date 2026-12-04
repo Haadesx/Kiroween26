@@ -292,9 +292,10 @@ _Implemented in:_ `apps/web/src/theme/base.css`, `apps/web/src/maze/Maze.module.
 _Covered by:_ `apps/web/tests/a11y.pw.ts` (axe, both themes, default viewport),
 `apps/web/tests/keyboard.pw.ts`, `apps/web/tests/focus-visible.pw.ts` (every Tab stop shows an
 indicator), `apps/web/tests/reduced-motion.pw.ts`, `apps/web/src/app/autoplay.test.tsx`,
-`.github/workflows/dogfood.yml`, and axe at 360×640 in both themes in `apps/web/tests/haunted-settings.pw.ts`
-("on a 360x640 phone", task 10.7, #126). Criteria 8.1 (computed contrast) and 8.7 have no dedicated
-test; axe's text-contrast rule is the only contrast check (task 3.2 open).
+`.github/workflows/dogfood.yml`, axe at 360×640 in both themes in `apps/web/tests/haunted-settings.pw.ts`
+("on a 360x640 phone", task 10.7, #126), and for 8.1 `apps/web/src/theme/tokens.test.ts` (drawn token pairs,
+both themes) and `apps/web/tests/contrast.pw.ts` (focus rings and control edges, both themes; spec `ui-contrast`).
+Criterion 8.7 has no dedicated test.
 
 ### Requirement 9: Static deployment (guardrail 4)
 
