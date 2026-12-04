@@ -571,7 +571,7 @@ main > section > h2,
   color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: none;
 }
